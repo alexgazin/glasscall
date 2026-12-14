@@ -308,6 +308,7 @@ function applyFilter(ctx, w, h) {
 // ---------- pipeline ----------
 let st = null; // running pipeline state
 export const running = () => !!st;
+export const faceFound = () => !!st && performance.now() - (st.faceAt || 0) < 1500;
 export const track = () => st?.track || null;
 
 export async function start(rawTrack, { maxW = 1920 } = {}) {
@@ -338,7 +339,7 @@ function render(now) {
   let g = null;
   if (needFace || needSeg) {
     const sw = 640, sh = Math.round((640 * h) / w); const small = cv('small', sw, sh); small.x.drawImage(video, 0, 0, sw, sh);
-    if (needFace) { const r = ML.face.detectForVideo(small.c, ts); const lm = r.faceLandmarks?.[0]; if (lm) { st.nofaceSince = 0; g = faceGeom(smoothLm(lm), w, h); } else { prevLm = null; } }
+    if (needFace) { const r = ML.face.detectForVideo(small.c, ts); const lm = r.faceLandmarks?.[0]; if (lm) { st.faceAt = now; g = faceGeom(smoothLm(lm), w, h); } else { prevLm = null; } }
     if (needSeg && (cfg.bg === 'blur' || cfg.bg === 'blur2' || true)) { try { ML.seg.segmentForVideo(small.c, ts, updateMask); } catch (e) { console.warn('seg', e); } }
   }
   // layer 0: background + person

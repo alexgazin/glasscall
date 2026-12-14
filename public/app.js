@@ -26,7 +26,7 @@ const I18N = {
     protect: 'Защита комнаты', newPass: 'Новый пароль (пусто — не менять, «-» — убрать)', allowedNames: 'Разрешённые имена через запятую (пусто — все)', lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не сможет войти, пока вы не откроете её.',
     save: 'Сохранить', saved: 'Сохранено', roomLocked: 'Комната под паролем', password: 'Пароль', enter: 'Войти', cancel: 'Отмена', badPass: 'Неверный пароль',
     deniedLocked: 'Комната закрыта хозяином', deniedNames: 'Вашего имени нет в списке гостей', deniedMany: 'Слишком много попыток',
-    fxMasks: 'Эффекты и маски', tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
+    fxMasks: 'Эффекты и маски', tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не найдено: встаньте ближе к камере и включите свет.', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
     fxPick: 'Выберите фото', fxNoFilter: 'Не поддерживается этим браузером', typeMsg: 'Сообщение', pinned: 'Закреплено', tapSound: 'Нажмите на экран, чтобы включить звук' },
   en: { title: 'Calls for your people', subtitle: 'Maximum picture and sound quality. No accounts, no server-side recording, straight between you.',
     yourName: 'Your name', newCall: 'New call', or: 'or join with a code', join: 'Join', room: 'Room', joinCall: 'Join call',
@@ -44,7 +44,7 @@ const I18N = {
     protect: 'Room protection', newPass: 'New password (empty — keep, "-" — remove)', allowedNames: 'Allowed names, comma separated (empty — everyone)', lockRoom: 'Lock room', lockHint: 'Nobody new can enter until you unlock it.',
     save: 'Save', saved: 'Saved', roomLocked: 'Password-protected room', password: 'Password', enter: 'Enter', cancel: 'Cancel', badPass: 'Wrong password',
     deniedLocked: 'The host locked this room', deniedNames: 'Your name is not on the guest list', deniedMany: 'Too many attempts',
-    fxMasks: 'Effects & masks', tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
+    fxMasks: 'Effects & masks', tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
     fxPick: 'Pick a photo', fxNoFilter: 'Not supported by this browser', typeMsg: 'Message', pinned: 'Pinned', tapSound: 'Tap the screen to enable sound' },
 };
 const lang = (navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
@@ -514,6 +514,7 @@ function floatEmoji(fromId, emojiChar) {
   el.style.left = Math.min(lr.width - 60, Math.max(10, r.left - lr.left + 20 + Math.random() * Math.max(30, r.width - 100))) + 'px'; el.style.top = Math.max(80, r.bottom - lr.top - 100) + 'px';
   layer.appendChild(el); setTimeout(() => el.remove(), 2700);
 }
+$('#bFx').onclick = () => { closePops(); openFx(); };
 $('#mFlip').onclick = () => { closePops(); flipCamera(); };
 $('#mView').onclick = () => { S.view = S.view === 'grid' ? 'speaker' : 'grid'; S.pin = null; closePops(); updateControls(); layout(); };
 $('#mStats').onclick = () => { closePops(); $('#stats').hidden = !$('#stats').hidden; pollStats(); };
@@ -597,14 +598,16 @@ function renderFx() {
 }
 function fxHint() {
   const h = $('#fxHint'); const st = Fx.status;
-  h.textContent = st === 'loading' ? t('fxLoading') : st === 'error' ? t('fxError') : !S.rawVideo ? t('fxNoCam') : fxTab === 'face' || fxTab === 'mask' ? t('fxFace') : '';
+  const wantFace = Fx.cfg.face !== 'none' || Fx.cfg.mask !== 'none';
+  h.textContent = st === 'loading' ? t('fxLoading') : st === 'error' ? t('fxError') : !S.rawVideo ? t('fxNoCam') : wantFace && Fx.running() && !Fx.faceFound() ? t('fxNoFace') : fxTab === 'face' || fxTab === 'mask' ? t('fxFace') : '';
 }
 Fx.onStatus.cb = () => { if (!$('#fxWrap').hidden) fxHint(); };
+setInterval(() => { if (!$('#fxWrap').hidden) fxHint(); }, 700);
 async function pickFx(tab, id) {
   if (tab === 'bg' && id === 'image') {
     const f = $('#bgFile'); f.onchange = () => { const file = f.files[0]; if (!file) return; const img = new Image(); img.onload = async () => { Fx.setBgImage(img); Fx.cfg.bg = 'image'; await applyFx(); }; img.src = URL.createObjectURL(file); f.value = ''; }; f.click(); return;
   }
-  Fx.cfg[tab] = id; await applyFx();
+  Fx.cfg[tab] = id; const it = Fx.CATALOG[tab].find((x) => x.id === id); if (id !== 'none') toast(`${it.e} ${it[lang]}`, 1400); await applyFx();
 }
 async function applyFx() {
   Fx.save(); renderFx(); await Fx.ensureModels(); await pipelineChanged(); updateControls(); renderFx(); setTimeout(fxHint, 100);
