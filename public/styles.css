@@ -296,3 +296,6 @@ h2, h3 { margin: 0; letter-spacing: -.015em; }
 .fx-gchip { flex: none; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); color: var(--text-2); transition: background .2s, transform .3s var(--spring); }
 .fx-gchip[aria-pressed="true"] { background: rgba(255,255,255,.88); color: #111; } .fx-gchip small { opacity: .6; font-weight: 500; margin-left: 3px; }
 .fx-grid { max-height: 38dvh; } .fx-chip { min-height: 74px; } .fx-chip span:not(.fe) { display: block; }
+
+.adv { border-radius: var(--r-md); } .adv summary { cursor: pointer; color: var(--text-2); font-size: 14px; font-weight: 600; padding: 6px 4px; list-style: none; } .adv summary::-webkit-details-marker { display: none; } .adv summary::before { content: "＋ "; } .adv[open] summary::before { content: "－ "; }
+.adv-body { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }

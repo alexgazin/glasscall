@@ -14,7 +14,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=8">
+<link rel="stylesheet" href="/styles.css?v=9">
 </head>
 <body>
 <!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
@@ -79,7 +79,7 @@
         <div class="preview-controls">
           <button id="pvMic" class="round glass" aria-label="Микрофон"><svg class="ic"><use href="#i-mic"/></svg></button>
           <button id="pvCam" class="round glass" aria-label="Камера"><svg class="ic"><use href="#i-cam"/></svg></button>
-          <button id="pvFx" class="round glass" aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
+          <button id="pvFx" class="round glass" hidden aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
         </div>
         <div class="meter"><i id="pvMeter"></i></div>
       </div>
@@ -90,11 +90,12 @@
           <span data-i18n="yourName">Ваше имя</span>
           <input id="lobbyName" type="text" maxlength="40" autocomplete="nickname">
         </label>
-        <label class="field glass-inset"><span data-i18n="roomPass">Пароль комнаты (необязательно)</span>
-          <input id="lobbyPass" type="password" autocomplete="off" maxlength="64"></label>
+        
         <div id="lobbyDevices" class="devices"></div>
+        <details class="adv"><summary data-i18n="more">Дополнительно</summary><div class="adv-body"><label class="field glass-inset"><span data-i18n="roomPass">Пароль комнаты (необязательно)</span>
+          <input id="lobbyPass" type="password" autocomplete="off" maxlength="64"></label><button id="fxOpen" class="btn big"><svg class="ic"><use href="#i-fx"/></svg><span data-i18n="fxMasks">Эффекты и маски</span></button></div></details>
         <p id="lobbyHint" class="hint" hidden></p>
-        <button id="fxOpen" class="btn big"><svg class="ic"><use href="#i-fx"/></svg><span data-i18n="fxMasks">Эффекты и маски</span></button>
+        
         <button id="joinBtn" class="btn primary big"><span data-i18n="joinCall">Присоединиться</span></button>
       </div>
     </div>
@@ -119,10 +120,10 @@
       <button id="bMic" class="ctl" aria-label="Микрофон"><svg class="ic"><use href="#i-mic"/></svg></button>
       <button id="bCam" class="ctl" aria-label="Камера"><svg class="ic"><use href="#i-cam"/></svg></button>
       <button id="bShare" class="ctl" aria-label="Демонстрация экрана" hidden><svg class="ic"><use href="#i-share"/></svg></button>
-      <button id="bFx" class="ctl" aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
-      <button id="bReact" class="ctl" aria-label="Реакции"><svg class="ic"><use href="#i-smile"/></svg></button>
-      <button id="bChat" class="ctl" aria-label="Чат"><svg class="ic"><use href="#i-chat"/></svg><i id="chatBadge" class="badge" hidden></i></button>
-      <button id="bMore" class="ctl" aria-label="Ещё"><svg class="ic"><use href="#i-more"/></svg></button>
+      <button id="bFx" class="ctl" hidden aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
+      <button id="bReact" class="ctl" hidden aria-label="Реакции"><svg class="ic"><use href="#i-smile"/></svg></button>
+      <button id="bChat" class="ctl" hidden aria-label="Чат"><svg class="ic"><use href="#i-chat"/></svg><i id="chatBadge" class="badge" hidden></i></button>
+      <button id="bMore" class="ctl" aria-label="Ещё"><svg class="ic"><use href="#i-more"/></svg><i id="moreBadge" class="badge" hidden></i></button>
       <button id="bLeave" class="ctl danger" aria-label="Выйти"><svg class="ic"><use href="#i-hangup"/></svg></button>
     </nav>
 
@@ -131,6 +132,9 @@
       <button id="handBtn" class="pop-item"><span class="pe">✋</span><span data-i18n="hand">Поднять руку</span></button>
     </div>
     <div id="morePop" class="pop glass" hidden>
+      <button id="mChat" class="pop-item"><svg class="ic sm"><use href="#i-chat"/></svg><span data-i18n="chat">Чат</span></button>
+      <button id="mReact" class="pop-item"><svg class="ic sm"><use href="#i-smile"/></svg><span data-i18n="reactions">Реакции и рука</span></button>
+      <button id="mFx" class="pop-item"><svg class="ic sm"><use href="#i-fx"/></svg><span data-i18n="effects">Эффекты</span></button>
       <button id="mFlip" class="pop-item" hidden><svg class="ic sm"><use href="#i-flip"/></svg><span data-i18n="flip">Перевернуть камеру</span></button>
       <button id="mView" class="pop-item"><svg class="ic sm"><use href="#i-focus"/></svg><span id="mViewT"></span></button>
       <button id="mRec" class="pop-item"><svg class="ic sm"><use href="#i-rec"/></svg><span id="mRecT"></span></button>
@@ -208,6 +212,6 @@
   </form>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=8"></script>
+<script type="module" src="/app.js?v=9"></script>
 </body>
 </html>

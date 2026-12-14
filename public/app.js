@@ -21,7 +21,7 @@ const I18N = {
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
     reconnecting: 'Связь потеряна, переподключаемся…', back: 'Связь восстановлена', shareOn: 'Вы показываете экран', direct: 'напрямую', relay: 'через relay',
     httpsOnly: 'Для камеры нужно HTTPS-соединение.', roomPass: 'Пароль комнаты (необязательно)',
-    hand: 'Поднять руку', handDown: 'Опустить руку', handUp: 'поднял руку', flip: 'Перевернуть камеру', stats: 'Статистика связи', chat: 'Чат', effects: 'Эффекты',
+    hand: 'Поднять руку', handDown: 'Опустить руку', handUp: 'поднял руку', flip: 'Перевернуть камеру', stats: 'Статистика связи', chat: 'Чат', effects: 'Эффекты', reactions: 'Реакции и рука', more: 'Дополнительно',
     viewSpeaker: 'Вид: докладчик', viewGrid: 'Вид: сетка', rec: 'Записать звонок', recStop: 'Остановить запись', recStarted: 'записывает звонок', recSaved: 'Запись сохранена',
     protect: 'Защита комнаты', newPass: 'Новый пароль (пусто — не менять, «-» — убрать)', allowedNames: 'Разрешённые имена через запятую (пусто — все)', lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не сможет войти, пока вы не откроете её.',
     save: 'Сохранить', saved: 'Сохранено', roomLocked: 'Комната под паролем', password: 'Пароль', enter: 'Войти', cancel: 'Отмена', badPass: 'Неверный пароль',
@@ -39,7 +39,7 @@ const I18N = {
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
     reconnecting: 'Connection lost, reconnecting…', back: 'Back online', shareOn: 'You are sharing your screen', direct: 'direct', relay: 'relay',
     httpsOnly: 'Camera access requires HTTPS.', roomPass: 'Room password (optional)',
-    hand: 'Raise hand', handDown: 'Lower hand', handUp: 'raised a hand', flip: 'Flip camera', stats: 'Connection stats', chat: 'Chat', effects: 'Effects',
+    hand: 'Raise hand', handDown: 'Lower hand', handUp: 'raised a hand', flip: 'Flip camera', stats: 'Connection stats', chat: 'Chat', effects: 'Effects', reactions: 'Reactions & hand', more: 'More',
     viewSpeaker: 'View: speaker', viewGrid: 'View: grid', rec: 'Record call', recStop: 'Stop recording', recStarted: 'is recording the call', recSaved: 'Recording saved',
     protect: 'Room protection', newPass: 'New password (empty — keep, "-" — remove)', allowedNames: 'Allowed names, comma separated (empty — everyone)', lockRoom: 'Lock room', lockHint: 'Nobody new can enter until you unlock it.',
     save: 'Save', saved: 'Saved', roomLocked: 'Password-protected room', password: 'Password', enter: 'Enter', cancel: 'Cancel', badPass: 'Wrong password',
@@ -85,7 +85,7 @@ const S = {
   rawAudio: null, audioTrack: null, audioPipe: null, rawVideo: null, videoTrack: null, screenTrack: null, shareAudio: null, sharing: false,
   micOn: true, camOn: true, facing: 'user', hand: false, rec: null,
   devices: { mic: localStorage.getItem('gc-mic') || '', cam: localStorage.getItem('gc-cam') || '', spk: localStorage.getItem('gc-spk') || '' },
-  quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1', denoise: bool(localStorage.getItem('gc-denoise'), true),
+  quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1', denoise: bool(localStorage.getItem('gc-denoise2'), false),
   view: 'grid', pin: null, activeId: null, unread: 0,
   ws: null, wsTries: 0, leaving: false, startedAt: 0, audioCtx: null, wakeLock: null,
 };
@@ -317,11 +317,13 @@ function renderPeerState(p) {
 function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(me, { hand: S.hand, rec: !!S.rec }); }
 
 // ---------------- Peer connections (perfect negotiation) ----------------
-const codecOrder = () => (IS_MOBILE || IS_SAFARI ? ['video/H264', 'video/VP8', 'video/VP9', 'video/AV1'] : ['video/VP9', 'video/H264', 'video/VP8', 'video/AV1']);
+// Hardware H.264 (VideoToolbox / NVENC / QuickSync / MediaCodec) keeps 1080p30 smooth with ~0% CPU; software VP9 makes the browser drop resolution under load.
+const IS_LINUX_DESKTOP = /Linux/.test(UA) && !/Android/.test(UA);
+const codecOrder = () => (IS_LINUX_DESKTOP ? ['video/VP9', 'video/H264', 'video/VP8', 'video/AV1'] : ['video/H264', 'video/VP9', 'video/VP8', 'video/AV1']);
 function setCodecPrefs(tr) {
   try {
     const caps = RTCRtpSender.getCapabilities('video'); if (!caps || !tr.setCodecPreferences) return;
-    const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); return i < 0 ? 99 : i; };
+    const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); if (i < 0) return 999; if (c.mimeType !== 'video/H264') return i * 10; const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || '', pm = /packetization-mode=1/.test(f) ? 0 : 5; return i * 10 + pm + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 1 : 2); }; // High > Main > Baseline
     tr.setCodecPreferences([...caps.codecs].sort((a, b) => rank(a) - rank(b)));
   } catch (e) { console.warn('codec prefs', e); }
 }
@@ -415,7 +417,7 @@ function applyQuality() {
     try {
       if (!p.vSender) return; const vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
       Object.assign(vp.encodings[0], { maxBitrate: Math.round(bps), maxFramerate: 30, scaleResolutionDownBy: S.sharing ? 1 : scale, networkPriority: 'high' });
-      vp.degradationPreference = S.sharing ? 'maintain-resolution' : 'balanced'; await p.vSender.setParameters(vp);
+      vp.degradationPreference = 'maintain-resolution'; await p.vSender.setParameters(vp);
       const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
       Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
       const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; sp.encodings[0].maxBitrate = 128000; await p.sSender.setParameters(sp);
@@ -502,6 +504,9 @@ const REACTIONS = ['❤️', '😂', '👏', '🔥', '🎉', '👍', '😮'];
 $('#reactPop .emoji-row').innerHTML = REACTIONS.map((e) => `<button type="button" data-e="${e}">${e}</button>`).join('');
 function closePops() { $('#reactPop').hidden = true; $('#morePop').hidden = true; }
 function togglePop(id) { const el = $('#' + id); const was = !el.hidden; closePops(); el.hidden = was; }
+$('#mFx').onclick = () => { closePops(); openFx(); };
+$('#mReact').onclick = (e) => { e.stopPropagation(); closePops(); $('#handBtn span:last-child').textContent = S.hand ? t('handDown') : t('hand'); $('#reactPop').hidden = false; };
+$('#mChat').onclick = () => { closePops(); toggleChat(); };
 $('#bReact').onclick = (e) => { e.stopPropagation(); $('#handBtn span:last-child').textContent = S.hand ? t('handDown') : t('hand'); togglePop('reactPop'); };
 $('#bMore').onclick = (e) => { e.stopPropagation(); updateControls(); togglePop('morePop'); };
 document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) closePops(); });
@@ -527,9 +532,10 @@ function addChat(m) {
   const mine = m.from === S.id; const log = $('#chatLog'); const el = document.createElement('div'); el.className = 'msg' + (mine ? ' me' : '');
   const b = document.createElement('b'); b.textContent = m.name; const tx = document.createElement('span'); tx.textContent = m.text; el.append(b, tx);
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80; log.appendChild(el); if (atBottom || mine) log.scrollTop = log.scrollHeight;
-  if ($('#chat').hidden && !mine) { S.unread++; $('#chatBadge').hidden = false; $('#chatBadge').textContent = S.unread; toast(`${m.name}: ${m.text.slice(0, 60)}`, 3000); }
+  if ($('#chat').hidden && !mine) { S.unread++; $('#chatBadge').hidden = false; $('#chatBadge').textContent = S.unread; $('#moreBadge').hidden = false; toast(`${m.name}: ${m.text.slice(0, 60)}`, 3000); }
 }
-$('#bChat').onclick = () => { const open = $('#chat').hidden; $('#chat').hidden = !open; closePops(); if (open) { S.unread = 0; $('#chatBadge').hidden = true; setTimeout(() => { $('#chatLog').scrollTop = 1e9; if (!IS_MOBILE) $('#chatInput').focus(); }, 30); } };
+function toggleChat() { const open = $('#chat').hidden; $('#chat').hidden = !open; closePops(); if (open) { S.unread = 0; $('#chatBadge').hidden = true; setTimeout(() => { $('#chatLog').scrollTop = 1e9; if (!IS_MOBILE) $('#chatInput').focus(); }, 30); $('#moreBadge').hidden = true; } }
+$('#bChat').onclick = toggleChat;
 $('#chatClose').onclick = () => ($('#chat').hidden = true);
 $('#chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('#chatInput').value.trim(); if (!v) return; wsSend({ type: 'chat', text: v }); $('#chatInput').value = ''; };
 
@@ -579,7 +585,7 @@ function renderSwitches() { for (const [id, on] of [['studioBtn', S.studio], ['d
 async function applyCameraRes() { const tr = S.rawVideo; if (!tr || S.sharing) return; const v = videoConstraints(); try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate }); } catch {} }
 document.querySelectorAll('#qualitySeg button').forEach((b) => (b.onclick = () => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); applyCameraRes(); applyQuality(); }));
 $('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); };
-$('#denoiseBtn').onclick = async () => { if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); };
+$('#denoiseBtn').onclick = async () => { if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); };
 const closeSheets = () => ['sheet', 'fxWrap', 'protectWrap'].forEach((i) => ($('#' + i).hidden = true));
 $('#sheetClose').onclick = closeSheets; $('#fxClose').onclick = closeSheets; $('#protectClose').onclick = closeSheets;
 document.querySelectorAll('.sheet-wrap .sheet-back').forEach((b) => (b.onclick = () => { if (b.parentElement.id !== 'passWrap') closeSheets(); }));

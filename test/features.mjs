@@ -5,25 +5,26 @@ const PORT = 3114; const srv = spawn('node', ['server.js'], { env: { ...process.
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const errs = [];
-const mk = async (name, room, pass = '') => { const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['camera', 'microphone'] }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); if (pass) await p.fill('#lobbyPass', pass); return p; };
+const mk = async (name, room, pass = '') => { const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['camera', 'microphone'] }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); if (pass) { await p.click('.adv summary'); await p.fill('#lobbyPass', pass); } return p; };
 const join = async (p) => { await p.click('#joinBtn'); await p.waitForTimeout(500); };
 try {
   const A = await mk('Alex', 'feat-1'), B = await mk('Masha', 'feat-1'), C = await mk('Dima', 'feat-1');
   await A.waitForTimeout(2500);
-  check(await A.evaluate(() => !!window.__glass.S.audioPipe), 'RNNoise denoise pipeline active');
+  check(await A.evaluate(() => !window.__glass.S.audioPipe), 'plain browser audio by default (neural denoise is opt-in)');
+  await A.evaluate(async () => { window.__glass.S.denoise = true; });
   for (const p of [A, B, C]) await join(p); await A.waitForTimeout(5000);
   check((await A.$$('.tile:not(.self)')).length === 2, 'group of 3 connected');
   // chat
-  await A.click('#bChat'); await B.click('#bChat'); await A.fill('#chatInput', 'привет <b>всем</b>'); await A.press('#chatInput', 'Enter'); await B.waitForTimeout(600);
+  await A.click('#bMore'); await A.click('#mChat'); await B.click('#bMore'); await B.click('#mChat'); await A.fill('#chatInput', 'привет <b>всем</b>'); await A.press('#chatInput', 'Enter'); await B.waitForTimeout(600);
   check((await B.innerText('#chatLog')).includes('привет <b>всем</b>'), 'chat delivered, HTML escaped');
-  check((await C.innerText('#chatBadge')) === '1', 'unread badge on closed chat');
+  check((await C.innerText('#chatBadge')) === '1' && await C.isVisible('#moreBadge'), 'unread badge on closed chat');
   // reactions & hand
-  await A.click('#bReact'); await A.click('#reactPop [data-e="🔥"]'); await B.waitForTimeout(500);
+  await A.click('#bMore'); await A.click('#mReact'); await A.click('#reactPop [data-e="🔥"]'); await B.waitForTimeout(500);
   check((await B.$$('.float-emoji')).length >= 1, 'reaction floats on other screen');
-  await A.click('#bReact'); await A.click('#handBtn'); await B.waitForTimeout(500);
+  await A.click('#bMore'); await A.click('#mReact'); await A.click('#handBtn'); await B.waitForTimeout(500);
   check((await B.$$('.tile.hand')).length === 1, 'raised hand highlighted for others');
   await B.click('#chatClose'); await A.click('#chatClose');
-  await A.click('#bFx'); check(await A.isVisible('#fxWrap'), 'effects button works inside the call'); await A.click('#fxTabs [data-tab="mask"]'); await A.click('#fxGrid [data-id="cat"]'); await A.waitForTimeout(1500); check(await A.evaluate(() => window.__glass.Fx.cfg.mask === 'cat' && window.__glass.Fx.running()), 'mask can be picked in the call'); await A.click('#fxClose');
+  await A.click('#bMore'); await A.click('#mFx'); check(await A.isVisible('#fxWrap'), 'effects button works inside the call'); await A.click('#fxTabs [data-tab="mask"]'); await A.click('#fxGrid [data-id="cat"]'); await A.waitForTimeout(1500); check(await A.evaluate(() => window.__glass.Fx.cfg.mask === 'cat' && window.__glass.Fx.running()), 'mask can be picked in the call'); await A.click('#fxClose');
   // pin + speaker view
   await B.click('.tile:not(.self)'); await B.waitForTimeout(300);
   check((await B.$$('.tile.pinned')).length === 1, 'tile pin works');
