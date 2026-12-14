@@ -23,7 +23,7 @@ try {
     }
     await pages[0].screenshot({ path: 'shots/sfu-room.png' });
     // a peer leaves: tracks are closed via the API without errors, tile disappears
-    await pages[3].click('#bLeave'); await pages[0].waitForTimeout(2500);
+    await pages[3].dblclick('#bLeave'); await pages[0].waitForTimeout(2500);
     check((await pages[0].$$('.tile:not(.self)')).length === 2, 'peer-left removes tile in SFU mode');
   } else { // fallback: media cannot reach CF from here -> after 15 s the room must drop back to direct connections
     await pages[0].waitForTimeout(22000);

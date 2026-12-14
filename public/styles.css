@@ -248,3 +248,33 @@ h3 { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; font-weight: 650
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 @media (forced-colors: active) { .btn, .ctl, .field input, .tile { border: 1px solid CanvasText; } }
+
+/* ---------- review round 1 ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 13px; font-weight: 600; } .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.panel .row .field { gap: 0; }
+/* off state: calm white (FaceTime-like) so only Leave is solid red; a red chip in the top bar keeps the state visible when controls hide */
+.ctl.off { background: rgba(255, 255, 255, .92); color: #11131a; } .ctl.off .lbl { color: #11131a; } .ctl.off:hover { background: #fff; }
+.round.off { background: rgba(255, 255, 255, .92); color: #11131a; }
+.off-chip { background: rgba(217, 48, 54, .85); border-color: transparent; color: #fff; pointer-events: none; }
+.topbar { gap: 8px; } .topbar .btn-chip { margin-left: auto; } .topbar .chip:first-child { min-width: 0; } #roomChip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
+.ctl { min-width: 76px; } .ctl.danger { margin-left: 8px; }
+.pop { background: rgba(24, 27, 38, .82); } @media (pointer: fine) { .pop-item { min-height: 44px; font-size: 15px; } }
+.tile.pip { box-shadow: var(--shadow-2), inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.qbadge { font-size: 11px; padding: 2px 8px; }
+#call.idle .qbadge { opacity: 0; } .qbadge { transition: opacity var(--dur); }
+#call.idle .controls, #call.idle .topbar { visibility: hidden; transition: opacity var(--dur), transform var(--dur) var(--ease), visibility 0s linear var(--dur); }
+.stats { left: auto; right: calc(var(--safe-r) + 12px); font-size: 14px; }
+.chat .field input:focus-visible { box-shadow: 0 0 0 2px rgba(143, 176, 255, .45); }
+.side { gap: 16px; }
+@media (max-width: 860px) {
+  .preview { max-height: 40dvh; aspect-ratio: 4 / 3; }
+  .side { padding-bottom: 88px; } .side #joinBtn { position: fixed; left: calc(var(--safe-l) + 20px); right: calc(var(--safe-r) + 20px); bottom: calc(var(--safe-b) + 16px); width: auto; z-index: 20; box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 6px 20px rgba(42, 98, 240, .35); }
+}
+@media (max-width: 640px) {
+  .ctl { min-width: 0; } .ctl.danger { margin-left: 8px; } .topbar .btn-chip span { position: static; width: auto; height: auto; clip: auto; font-size: 14px; } .topbar .btn-chip { padding: 0 14px; }
+  #roomChip { max-width: 30vw; } .chat { height: 48dvh; bottom: calc(var(--safe-b) + 90px); } .tile { border-radius: 20px; }
+}
+@media (max-height: 520px) and (orientation: landscape) { .topbar { right: calc(var(--safe-r) + 84px); } .ctl.danger { margin-left: 0; margin-top: 8px; } .ctl { min-width: 0; } .waiting { width: min(320px, 50%); left: 40%; } .preview { max-height: none; } .lobby { grid-template-columns: 1fr 1fr; } .side { padding-bottom: 0; } .side #joinBtn { position: static; } }
+@media (max-height: 520px) and (orientation: landscape) { .topbar .btn-chip span { position: static; width: auto; height: auto; clip: auto; } }
+.ctl.armed { background: var(--danger-hover); box-shadow: 0 0 0 3px rgba(255, 255, 255, .55); }

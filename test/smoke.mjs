@@ -31,7 +31,7 @@ try {
   await a.click('#bMore'); await a.click('#mStats'); await new Promise((r) => setTimeout(r, 2500));
   const st = await a.innerText('#stats'); console.log(st.slice(0, 600)); if (!/Camera delivers|Камера отдаёт/.test(st)) fail('stats panel lacks camera line');
   await a.screenshot({ path: 'shots/call-desktop.png' }); await b.screenshot({ path: 'shots/call-mobile.png' });
-  await c.click('#bLeave'); await new Promise((r) => setTimeout(r, 1500));
+  await c.dblclick('#bLeave'); await new Promise((r) => setTimeout(r, 1500));
   if ((await a.$$('.tile:not(.self)')).length !== 1) fail('peer-left not handled');
   await a.screenshot({ path: 'shots/call-1on1.png' });
 } finally { await browser.close(); srv.kill(); }

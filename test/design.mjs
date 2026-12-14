@@ -23,7 +23,7 @@ for (const kind of ['desktop', 'phone']) {
   await A.click('#bMore'); await A.click('#mChat'); await B.click('#bMore'); await B.click('#mChat'); await B.fill('#chatInput', 'Привет! Меня видно?'); await B.press('#chatInput', 'Enter'); await A.waitForTimeout(500); await shot(A, `${kind}-8-chat`); await audit(A, `${kind}-chat`); await A.click('#chatClose');
   await A.click('#bMore'); await A.click('#mFx'); await A.waitForTimeout(500); await shot(A, `${kind}-9-effects`); await audit(A, `${kind}-effects`); await A.click('#fxClose');
   await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500); await shot(A, `${kind}-10-stats`); await A.click('#bMore'); await A.click('#mStats');
-  await C.click('#bLeave'); await A.waitForTimeout(1500); await shot(A, `${kind}-11-call-1on1`);
+  await C.dblclick('#bLeave'); await A.waitForTimeout(1500); await shot(A, `${kind}-11-call-1on1`);
   await A.evaluate(() => { window.__noIdle = false; }); await A.mouse.move(5, 5); await A.waitForTimeout(5200); await shot(A, `${kind}-12-idle`);
 }
 const L = await mk('land', 'Lio', '/r/design-2'); await L.waitForTimeout(1500); await shot(L, 'land-1-lobby'); await L.click('#joinBtn'); await L.waitForTimeout(1500); await shot(L, 'land-2-call'); await audit(L, 'land-call');

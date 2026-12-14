@@ -14,7 +14,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=13">
+<link rel="stylesheet" href="/styles.css?v=14">
 </head>
 <body>
 <!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
@@ -57,11 +57,12 @@
       <div class="panel">
         <label class="field"><span data-i18n="yourName">Ваше имя</span><input id="homeName" type="text" maxlength="40" autocomplete="nickname" enterkeyhint="go"></label>
         <button id="newCall" class="btn primary big"><span data-i18n="newCall">Новый звонок</span></button>
+        <div class="or"><span data-i18n="or">или войти по коду</span></div>
+        <form id="joinForm" class="row">
+          <label class="field grow"><span class="sr" data-i18n="roomCode">Код комнаты</span><input id="joinCode" type="text" placeholder="amber-fox-42" aria-label="Код комнаты" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go"></label>
+          <button class="btn" type="submit" data-i18n="join">Войти</button>
+        </form>
       </div>
-      <form id="joinForm" class="panel row">
-        <label class="field grow"><span data-i18n="roomCode">Код комнаты</span><input id="joinCode" type="text" placeholder="amber-fox-42" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go"></label>
-        <button class="btn" type="submit" data-i18n="join">Войти</button>
-      </form>
     </div>
   </section>
 
@@ -75,6 +76,7 @@
         <div class="preview-controls">
           <button id="pvMic" class="round glass" aria-label="Микрофон" aria-pressed="true"><svg class="ic"><use href="#i-mic"/></svg></button>
           <button id="pvCam" class="round glass" aria-label="Камера" aria-pressed="true"><svg class="ic"><use href="#i-cam"/></svg></button>
+          <button id="pvFlip" class="round glass" hidden aria-label="Перевернуть камеру"><svg class="ic"><use href="#i-flip"/></svg></button>
           <button id="pvFx" class="round glass" hidden aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
         </div>
       </div>
@@ -98,6 +100,7 @@
 
     <div class="topbar">
       <div class="chip glass"><span class="dot live"></span><span id="roomChip"></span><span class="sep"></span><span id="timer">00:00</span></div>
+      <div id="muteChip" class="chip glass off-chip" role="status" hidden></div>
       <button id="copyLink" class="chip glass btn-chip"><svg class="ic sm"><use href="#i-link"/></svg><span data-i18n="invite">Пригласить</span></button>
     </div>
 
@@ -108,8 +111,8 @@
     </div>
 
     <nav class="controls glass" aria-label="Управление звонком">
-      <button id="bMic" class="ctl" aria-pressed="false" title="M"><svg class="ic"><use href="#i-mic"/></svg><span class="lbl" data-i18n="mic">Микрофон</span></button>
-      <button id="bCam" class="ctl" aria-pressed="false" title="V"><svg class="ic"><use href="#i-cam"/></svg><span class="lbl" data-i18n="cam">Камера</span></button>
+      <button id="bMic" class="ctl" aria-pressed="false" aria-keyshortcuts="M" title="M"><svg class="ic"><use href="#i-mic"/></svg><span class="lbl" data-i18n="mic">Микрофон</span></button>
+      <button id="bCam" class="ctl" aria-pressed="false" aria-keyshortcuts="V" title="V"><svg class="ic"><use href="#i-cam"/></svg><span class="lbl" data-i18n="cam">Камера</span></button>
       <button id="bShare" class="ctl" aria-pressed="false" hidden><svg class="ic"><use href="#i-share"/></svg><span class="lbl" data-i18n="screen">Экран</span></button>
       <button id="bFx" class="ctl" hidden aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
       <button id="bReact" class="ctl" hidden aria-label="Реакции"><svg class="ic"><use href="#i-smile"/></svg></button>
@@ -138,7 +141,7 @@
 
     <aside id="chat" class="chat glass" hidden>
       <div class="sheet-head"><h3 data-i18n="chat">Чат</h3><button id="chatClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
-      <div id="chatLog" class="chat-log"></div>
+      <div id="chatLog" class="chat-log" role="log" aria-live="polite"></div>
       <form id="chatForm" class="row"><label class="field grow"><input id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-label="Сообщение"></label>
         <button class="round glass send" aria-label="Отправить"><svg class="ic"><use href="#i-send"/></svg></button></form>
     </aside>
@@ -211,6 +214,6 @@
   </form>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=13"></script>
+<script type="module" src="/app.js?v=14"></script>
 </body>
 </html>
