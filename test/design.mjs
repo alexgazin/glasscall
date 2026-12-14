@@ -1,0 +1,31 @@
+// Design QA: screenshots of every screen/state on desktop, phone and phone-landscape + axe-core accessibility audit (contrast, names, roles).
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
+const require = createRequire(import.meta.url); const { chromium } = require('playwright'); const AXE = require.resolve('axe-core/axe.min.js');
+const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m'; const PORT = 3130; const OUT = process.env.OUT || 'shots/design';
+fs.mkdirSync(OUT, { recursive: true });
+const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox'] });
+const VPS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
+const issues = {};
+const audit = async (page, name) => { await page.addScriptTag({ path: AXE }); const r = await page.evaluate(async () => { const x = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }); return x.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, sample: v.nodes.slice(0, 2).map((n) => (n.html || '').slice(0, 90) + ' :: ' + (n.any?.[0]?.message || n.failureSummary || '').slice(0, 110)) })); }); if (r.length) issues[name] = r; };
+const mk = async (kind, name, room) => { const ctx = await b.newContext({ ...VPS[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); const p = await ctx.newPage(); await p.goto(`http://localhost:${PORT}${room}`); if (name) await p.fill('#lobbyName', name); return p; };
+const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
+for (const kind of ['desktop', 'phone']) {
+  const h = await mk(kind, null, '/'); await h.waitForTimeout(700); await shot(h, `${kind}-1-home`); await audit(h, `${kind}-home`);
+  const A = await mk(kind, 'Alex', '/r/design-1'); await A.waitForTimeout(1800); await shot(A, `${kind}-2-lobby`); await audit(A, `${kind}-lobby`);
+  await A.click('.adv summary'); await A.waitForTimeout(300); await shot(A, `${kind}-3-lobby-more`);
+  const B = await mk(kind, 'Masha', '/r/design-1'); const C = await mk('desktop', 'Dima', '/r/design-1');
+  for (const p of [A, B, C]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await A.waitForTimeout(5500);
+  await shot(A, `${kind}-4-call-3`); await audit(A, `${kind}-call`);
+  await A.click('#bMic'); await A.click('#bCam'); await A.waitForTimeout(500); await shot(A, `${kind}-5-muted`); await A.click('#bMic'); await A.click('#bCam'); await A.waitForTimeout(400);
+  await A.click('#bMore'); await A.waitForTimeout(300); await shot(A, `${kind}-6-menu`); await audit(A, `${kind}-menu`);
+  await A.click('#mSettings'); await A.waitForTimeout(400); await shot(A, `${kind}-7-settings`); await audit(A, `${kind}-settings`); await A.click('#sheetClose');
+  await A.click('#bMore'); await A.click('#mChat'); await B.click('#bMore'); await B.click('#mChat'); await B.fill('#chatInput', 'Привет! Меня видно?'); await B.press('#chatInput', 'Enter'); await A.waitForTimeout(500); await shot(A, `${kind}-8-chat`); await audit(A, `${kind}-chat`); await A.click('#chatClose');
+  await A.click('#bMore'); await A.click('#mFx'); await A.waitForTimeout(500); await shot(A, `${kind}-9-effects`); await audit(A, `${kind}-effects`); await A.click('#fxClose');
+  await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500); await shot(A, `${kind}-10-stats`); await A.click('#bMore'); await A.click('#mStats');
+  await C.click('#bLeave'); await A.waitForTimeout(1500); await shot(A, `${kind}-11-call-1on1`);
+  await A.evaluate(() => { window.__noIdle = false; }); await A.mouse.move(5, 5); await A.waitForTimeout(5200); await shot(A, `${kind}-12-idle`);
+}
+const L = await mk('land', 'Lio', '/r/design-2'); await L.waitForTimeout(1500); await shot(L, 'land-1-lobby'); await L.click('#joinBtn'); await L.waitForTimeout(1500); await shot(L, 'land-2-call'); await audit(L, 'land-call');
+fs.writeFileSync(`${OUT}/axe.json`, JSON.stringify(issues, null, 1)); console.log(Object.keys(issues).length ? JSON.stringify(issues, null, 1).slice(0, 6000) : 'axe: no violations');
+await b.close(); srv.kill();

@@ -17,5 +17,8 @@
     "@mediapipe/tasks-vision": "^1.4.0",
     "@sapphi-red/web-noise-suppressor": "^0.4.2",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1"
   }
 }

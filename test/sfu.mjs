@@ -10,7 +10,7 @@ const pages = []; const errs = [];
 try {
   for (const n of ['A', 'B', 'C', 'D']) {
     const ctx = await b.newContext({ viewport: { width: 1100, height: 760 }, permissions: ['camera', 'microphone'] }); if (MODE === 'choreo') await ctx.addInitScript(() => { window.__sfuTimeout = 120000; });
-    const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); p.on('console', (m) => { if (/sfu|pull failed/i.test(m.text()) && m.type() === 'warning') errs.push(n + ' ' + m.text().slice(0, 120)); });
+    await ctx.addInitScript(() => { window.__noIdle = true; }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); p.on('console', (m) => { if (/sfu|pull failed/i.test(m.text()) && m.type() === 'warning') errs.push(n + ' ' + m.text().slice(0, 120)); });
     await p.goto(`http://localhost:${PORT}/r/sfu-room`); await p.fill('#lobbyName', n); await p.waitForTimeout(1200); await p.click('#joinBtn'); pages.push(p); await p.waitForTimeout(MODE === 'choreo' ? 1500 : 1000);
   }
   if (MODE === 'choreo') {

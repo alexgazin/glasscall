@@ -11,10 +11,10 @@ const IS_SAFARI = /Safari\//.test(UA) && !/Chrome\/|Chromium\/|Android/.test(UA)
 
 // ---------------- i18n ----------------
 const I18N = {
-  ru: { title: 'Звонки для своих', subtitle: 'Максимум качества картинки и звука. Без аккаунтов, без записи на сервере, напрямую между вами.',
+  ru: { title: 'Звонки для своих', subtitle: 'Лучшее качество видео и звука. Без аккаунтов, напрямую между вами.', roomCode: 'Код комнаты', screen: 'Экран', moreBtn: 'Ещё', leaveBtn: 'Выйти', audioSec: 'Звук',
     yourName: 'Ваше имя', newCall: 'Новый звонок', or: 'или войти по коду', join: 'Войти', room: 'Комната', joinCall: 'Присоединиться',
     invite: 'Пригласить', waitTitle: 'Пока вы одни', waitText: 'Отправьте ссылку друзьям — они появятся здесь.', copyLink: 'Скопировать ссылку',
-    settings: 'Настройки', quality: 'Качество', qUltra: '4K', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
+    settings: 'Настройки', quality: 'Качество видео', qUltra: '4K', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
     sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: чёткость важнее плавности (24 кадра/с вместо 30).', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'Собеседник шлёт низкое разрешение (его канал, процессор или камера).', dRes: 'Разрешение снижено под нагрузку.', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
     denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
@@ -29,10 +29,10 @@ const I18N = {
     deniedLocked: 'Комната закрыта хозяином', deniedNames: 'Вашего имени нет в списке гостей', deniedMany: 'Слишком много попыток',
     fxMasks: 'Эффекты и маски', search: 'Поиск эффектов…', all: 'Все',  tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не найдено: встаньте ближе к камере и включите свет.', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
     fxPick: 'Выберите фото', fxNoFilter: 'Не поддерживается этим браузером', typeMsg: 'Сообщение', pinned: 'Закреплено', tapSound: 'Нажмите на экран, чтобы включить звук' },
-  en: { title: 'Calls for your people', subtitle: 'Maximum picture and sound quality. No accounts, no server-side recording, straight between you.',
+  en: { title: 'Calls for your people', subtitle: 'The best video and sound quality. No accounts, straight between you.', roomCode: 'Room code', screen: 'Screen', moreBtn: 'More', leaveBtn: 'Leave', audioSec: 'Sound',
     yourName: 'Your name', newCall: 'New call', or: 'or join with a code', join: 'Join', room: 'Room', joinCall: 'Join call',
     invite: 'Invite', waitTitle: "You're the only one here", waitText: 'Send the link to your friends — they will show up here.', copyLink: 'Copy link',
-    settings: 'Settings', quality: 'Quality', qUltra: '4K', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
+    settings: 'Settings', quality: 'Video quality', qUltra: '4K', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
     sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: sharpness over smoothness (24 fps instead of 30).', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'The other side sends low resolution (their link, CPU or camera).', dRes: 'Resolution was reduced under load.', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
     denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
@@ -150,7 +150,7 @@ async function enumerate() { try { return await navigator.mediaDevices.enumerate
 async function buildDeviceSelects(container, onChange) {
   const devs = await enumerate();
   const mk = (label, key, list) => {
-    if (!list.length) return null;
+    if (list.length < 2) return null; // nothing to choose from: do not clutter the UI
     const wrap = document.createElement('label'); wrap.className = 'field glass-inset'; wrap.innerHTML = `<span>${label}</span><select></select>`;
     const sel = wrap.querySelector('select');
     sel.innerHTML = `<option value="">${t('default')}</option>` + list.map((d, i) => `<option value="${d.deviceId}">${(d.label || `${label} ${i + 1}`).replace(/</g, '&lt;')}</option>`).join('');
@@ -188,15 +188,16 @@ function goRoom(room) { history.pushState({}, '', `/r/${room}`); startLobby(room
 
 // ---------------- Views: lobby ----------------
 let previewStop = null;
+// a toggle button: icon + red 'off' look + aria-pressed (= feature is ON) without touching its text label
+function setBtn(btn, on, iconOn, iconOff) { btn.classList.toggle('off', !on); btn.setAttribute('aria-pressed', String(on)); btn.querySelector('use').setAttribute('href', '#' + (on ? iconOn : iconOff)); }
 function lobbySync() {
   const pv = $('#previewVideo');
-  $('#pvMic').classList.toggle('off', !S.micOn); $('#pvMic').innerHTML = `<svg class="ic"><use href="#i-mic${S.micOn ? '' : '-off'}"/></svg>`;
-  $('#pvCam').classList.toggle('off', !S.camOn); $('#pvCam').innerHTML = `<svg class="ic"><use href="#i-cam${S.camOn ? '' : '-off'}"/></svg>`;
+  setBtn($('#pvMic'), S.micOn, 'i-mic', 'i-mic-off'); setBtn($('#pvCam'), S.camOn, 'i-cam', 'i-cam-off');
   $('#previewOff').hidden = S.camOn && !!S.videoTrack; pv.style.visibility = S.camOn && S.videoTrack ? 'visible' : 'hidden';
 }
 function attachPreview() {
   $('#previewVideo').srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; previewStop?.(); previewStop = null;
-  if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.audioTrack]), (l) => { $('#pvMeter').style.width = Math.min(100, l * 380) + '%'; });
+  if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.audioTrack]), (l) => { $('#pvMic').style.setProperty('--lvl', S.micOn ? Math.min(1, l * 7).toFixed(2) : 0); });
   lobbySync();
 }
 async function startLobby(room) {
@@ -399,7 +400,8 @@ function setCodecPrefs(tr) {
 function tuneSdp(sdp) {
   const m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/);
   if (m) {
-    const pt = m[1]; const want = { minptime: 10, useinbandfec: 1, usedtx: 0, stereo: 1, 'sprop-stereo': 1, maxaveragebitrate: 192000, maxplaybackrate: 48000, cbr: 0 };
+    // Voice is MONO (a mono headset mic often has signal only in the left channel; forcing stereo then plays the voice from the left speaker only). Stereo is for Studio sound.
+    const st = S.studio ? 1 : 0; const pt = m[1]; const want = { minptime: 10, useinbandfec: 1, usedtx: 0, stereo: st, 'sprop-stereo': st, maxaveragebitrate: S.studio ? 192000 : 96000, maxplaybackrate: 48000, cbr: 0 };
     const re = new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`);
     sdp = re.test(sdp)
       ? sdp.replace(re, (_, params) => { const o = Object.fromEntries(params.split(';').filter(Boolean).map((p) => p.split('='))); Object.assign(o, want); return `a=fmtp:${pt} ${Object.entries(o).map(([k, v]) => `${k}=${v}`).join(';')}`; })
@@ -497,7 +499,7 @@ function applyQuality() {
 
 // ---------------- Call lifecycle ----------------
 async function joinCall() {
-  ensureAudioCtx(); S.leaving = false; S.sfuMode = false; S.sfu = null; S.sfuReady = null; S.sfuUp = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now();
+  ensureAudioCtx(); S.leaving = false; S.sfuMode = false; S.sfu = null; S.sfuReady = null; S.sfuUp = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now(); wakeUI();
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => { me.el.classList.toggle('speaking', S.micOn && l > 0.03); if (S.micOn && l > 0.04) me.lastLoud = performance.now(); });
@@ -526,9 +528,8 @@ function leave() {
 }
 function updateControls() {
   const mic = $('#bMic'), cam = $('#bCam');
-  mic.classList.toggle('off', !S.micOn || !S.audioTrack); mic.innerHTML = `<svg class="ic"><use href="#i-mic${S.micOn && S.audioTrack ? '' : '-off'}"/></svg>`;
-  const camOn = !!currentVideoTrack() || !!S.videoTrack; cam.classList.toggle('off', !camOn); cam.innerHTML = `<svg class="ic"><use href="#i-cam${camOn ? '' : '-off'}"/></svg>`;
-  $('#bShare').classList.toggle('active', S.sharing); $('#bFx').classList.toggle('active', Fx.isActive()); $('#bReact').classList.toggle('active', S.hand);
+  setBtn(mic, S.micOn && !!S.audioTrack, 'i-mic', 'i-mic-off'); const camOn = !!currentVideoTrack() || !!S.videoTrack; setBtn(cam, camOn, 'i-cam', 'i-cam-off');
+  $('#bShare').classList.toggle('active', S.sharing); $('#bShare').setAttribute('aria-pressed', String(S.sharing)); $('#bFx').classList.toggle('active', Fx.isActive()); $('#bReact').classList.toggle('active', S.hand);
   $('#mViewT').textContent = S.view === 'grid' ? t('viewSpeaker') : t('viewGrid'); $('#mRecT').textContent = S.rec ? t('recStop') : t('rec'); $('#mRec').classList.toggle('on', !!S.rec);
   $('.topbar .chip').classList.toggle('rec', !!S.rec);
 }
@@ -572,10 +573,20 @@ $('#copyLink').onclick = copyLink; $('#waitCopy').onclick = copyLink;
 // ---------------- popovers: reactions & more ----------------
 const REACTIONS = ['❤️', '😂', '👏', '🔥', '🎉', '👍', '😮'];
 $('#reactPop .emoji-row').innerHTML = REACTIONS.map((e) => `<button type="button" data-e="${e}">${e}</button>`).join('');
-function closePops() { $('#reactPop').hidden = true; $('#morePop').hidden = true; }
-function togglePop(id) { const el = $('#' + id); const was = !el.hidden; closePops(); el.hidden = was; }
+function closePops() { $('#reactPop').hidden = true; $('#morePop').hidden = true; $('#bMore').setAttribute('aria-expanded', 'false'); }
+function anchorPop(el) { const b = $('#bMore').getBoundingClientRect(), c = $('#call').getBoundingClientRect(), half = (el.offsetWidth || 300) / 2; el.style.setProperty('--pop-x', Math.max(half + 12, Math.min(c.width - half - 12, b.left + b.width / 2 - c.left)) + 'px'); }
+function togglePop(id) { const el = $('#' + id); const was = !el.hidden; closePops(); el.hidden = was; if (!was) anchorPop(el); if (id === 'morePop') $('#bMore').setAttribute('aria-expanded', String(!was)); }
+// ---- calm UI: controls and bars fade out after a few idle seconds so the picture is all you see; any movement/tap/key brings them back
+let idleTimer = null;
+const uiPinned = () => window.__noIdle || !$('#morePop').hidden || !$('#reactPop').hidden || !$('#chat').hidden || !$('#stats').hidden || !$('#sheet').hidden || !$('#fxWrap').hidden || !$('#protectWrap').hidden || !$('#passWrap').hidden || tiles.size < 2 || !!document.activeElement?.closest?.('.controls, .pop, .chat, .sheet-wrap, .topbar');
+function wakeUI() { const c = $('#call'); if (!c || c.hidden) return; c.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(() => (uiPinned() ? wakeUI() : c.classList.add('idle')), 4200); }
+['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, wakeUI, { passive: true }));
+addEventListener('keydown', (e) => { // layout-independent shortcuts: M = mic, V = camera
+  if ($('#call').hidden || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
+  if (e.code === 'KeyM') { e.preventDefault(); $('#bMic').click(); } else if (e.code === 'KeyV') { e.preventDefault(); $('#bCam').click(); }
+});
 $('#mFx').onclick = () => { closePops(); openFx(); };
-$('#mReact').onclick = (e) => { e.stopPropagation(); closePops(); $('#handBtn span:last-child').textContent = S.hand ? t('handDown') : t('hand'); $('#reactPop').hidden = false; };
+$('#mReact').onclick = (e) => { e.stopPropagation(); closePops(); $('#handBtn span:last-child').textContent = S.hand ? t('handDown') : t('hand'); $('#reactPop').hidden = false; anchorPop($('#reactPop')); };
 $('#mChat').onclick = () => { closePops(); toggleChat(); };
 $('#bReact').onclick = (e) => { e.stopPropagation(); $('#handBtn span:last-child').textContent = S.hand ? t('handDown') : t('hand'); togglePop('reactPop'); };
 $('#bMore').onclick = (e) => { e.stopPropagation(); updateControls(); togglePop('morePop'); };
@@ -655,7 +666,7 @@ function renderSwitches() { for (const [id, on] of [['studioBtn', S.studio], ['d
 async function applyCameraRes() { const tr = S.rawVideo; if (!tr || S.sharing) return; const v = videoConstraints(); try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate }); } catch {} }
 document.querySelectorAll('#qualitySeg button').forEach((b) => (b.onclick = () => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); applyCameraRes(); applyQuality(); }));
 $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sharp', S.sharp ? '1' : '0'); for (const tr of [S.rawVideo, S.videoTrack]) if (tr && !S.sharing) tr.contentHint = S.sharp ? 'detail' : 'motion'; renderSwitches(); applyQuality(); };
-$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); };
+$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of peers.values()) p.pc?.restartIce?.(); /* renegotiate: stereo flag lives in the SDP */ };
 $('#denoiseBtn').onclick = async () => { if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); };
 const closeSheets = () => ['sheet', 'fxWrap', 'protectWrap'].forEach((i) => ($('#' + i).hidden = true));
 $('#sheetClose').onclick = closeSheets; $('#fxClose').onclick = closeSheets; $('#protectClose').onclick = closeSheets;
@@ -667,7 +678,7 @@ let fxTab = 'bg'; const fxGroup = { bg: 'all', face: 'all', mask: 'all', filter:
 const TAB_KEYS = { bg: 'tabBg', face: 'tabFace', mask: 'tabMask', filter: 'tabFilter' };
 function openFx() { $('#fxWrap').hidden = false; $('#fxSearch').placeholder = t('search'); renderFx(); Fx.ensureModels(); }
 function renderFx() {
-  $('#fxTabs').innerHTML = Object.keys(TAB_KEYS).map((k) => `<button role="tab" data-tab="${k}" aria-checked="${k === fxTab}">${t(TAB_KEYS[k])}</button>`).join('');
+  $('#fxTabs').innerHTML = Object.keys(TAB_KEYS).map((k) => `<button role="tab" data-tab="${k}" aria-selected="${k === fxTab}">${t(TAB_KEYS[k])}</button>`).join('');
   $('#fxTabs').querySelectorAll('button').forEach((b) => (b.onclick = () => { fxTab = b.dataset.tab; renderFx(); }));
   const all = Fx.CATALOG[fxTab]; const gs = Fx.GROUPS[fxTab] || {}; const counts = {}; all.forEach((i) => (counts[i.g || 'classic'] = (counts[i.g || 'classic'] || 0) + 1));
   const gk = Object.keys(gs).filter((k) => counts[k]);
