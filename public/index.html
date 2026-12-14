@@ -14,7 +14,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=3">
+<link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
 <!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
@@ -94,6 +94,7 @@
           <input id="lobbyPass" type="password" autocomplete="off" maxlength="64"></label>
         <div id="lobbyDevices" class="devices"></div>
         <p id="lobbyHint" class="hint" hidden></p>
+        <button id="fxOpen" class="btn big"><svg class="ic"><use href="#i-fx"/></svg><span data-i18n="fxMasks">Эффекты и маски</span></button>
         <button id="joinBtn" class="btn primary big"><span data-i18n="joinCall">Присоединиться</span></button>
       </div>
     </div>
@@ -204,6 +205,6 @@
   </form>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=3"></script>
+<script type="module" src="/app.js?v=4"></script>
 </body>
 </html>

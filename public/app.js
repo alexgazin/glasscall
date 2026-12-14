@@ -26,7 +26,7 @@ const I18N = {
     protect: 'Защита комнаты', newPass: 'Новый пароль (пусто — не менять, «-» — убрать)', allowedNames: 'Разрешённые имена через запятую (пусто — все)', lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не сможет войти, пока вы не откроете её.',
     save: 'Сохранить', saved: 'Сохранено', roomLocked: 'Комната под паролем', password: 'Пароль', enter: 'Войти', cancel: 'Отмена', badPass: 'Неверный пароль',
     deniedLocked: 'Комната закрыта хозяином', deniedNames: 'Вашего имени нет в списке гостей', deniedMany: 'Слишком много попыток',
-    tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
+    fxMasks: 'Эффекты и маски', tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
     fxPick: 'Выберите фото', fxNoFilter: 'Не поддерживается этим браузером', typeMsg: 'Сообщение', pinned: 'Закреплено', tapSound: 'Нажмите на экран, чтобы включить звук' },
   en: { title: 'Calls for your people', subtitle: 'Maximum picture and sound quality. No accounts, no server-side recording, straight between you.',
     yourName: 'Your name', newCall: 'New call', or: 'or join with a code', join: 'Join', room: 'Room', joinCall: 'Join call',
@@ -44,7 +44,7 @@ const I18N = {
     protect: 'Room protection', newPass: 'New password (empty — keep, "-" — remove)', allowedNames: 'Allowed names, comma separated (empty — everyone)', lockRoom: 'Lock room', lockHint: 'Nobody new can enter until you unlock it.',
     save: 'Save', saved: 'Saved', roomLocked: 'Password-protected room', password: 'Password', enter: 'Enter', cancel: 'Cancel', badPass: 'Wrong password',
     deniedLocked: 'The host locked this room', deniedNames: 'Your name is not on the guest list', deniedMany: 'Too many attempts',
-    tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
+    fxMasks: 'Effects & masks', tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
     fxPick: 'Pick a photo', fxNoFilter: 'Not supported by this browser', typeMsg: 'Message', pinned: 'Pinned', tapSound: 'Tap the screen to enable sound' },
 };
 const lang = (navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
@@ -205,7 +205,7 @@ async function startLobby(room) {
   };
   $('#pvMic').onclick = () => { S.micOn = !S.micOn; if (S.audioTrack) S.audioTrack.enabled = S.micOn; lobbySync(); };
   $('#pvCam').onclick = async () => { S.camOn = !S.camOn; if (S.camOn) await startVideo(); else stopVideo(); attachPreview(); };
-  $('#pvFx').onclick = openFx;
+  $('#pvFx').onclick = openFx; $('#fxOpen').onclick = openFx;
   $('#joinBtn').onclick = () => {
     const n = nameIn.value.trim() || (lang === 'ru' ? 'Гость' : 'Guest'); S.name = n; localStorage.setItem('gc-name', n); S.pass = $('#lobbyPass').value.trim();
     previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null; joinCall();
