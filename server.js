@@ -14,7 +14,7 @@ const MAX_PEERS = Number(process.env.MAX_PEERS || 8);
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
-  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.mjs': 'text/javascript; charset=utf-8', '.task': 'application/octet-stream', '.tflite': 'application/octet-stream',
 };
 
 // ---- ICE servers. STUN always; TURN if configured (needed for ~10% of strict networks) ----
@@ -74,61 +74,89 @@ const server = http.createServer(async (req, res) => {
     const ext = path.extname(file);
     res.writeHead(200, {
       ...headers, 'content-type': MIME[ext] || 'application/octet-stream',
-      'cache-control': ext === '.html' || ext === '.webmanifest' ? 'no-cache' : 'public, max-age=300',
+      'cache-control': ext === '.html' || ext === '.webmanifest' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=86400',
     });
     res.end(data);
   });
 });
 
 // ---- Signaling ----
-const rooms = new Map(); // roomId -> Map(peerId -> {ws, name})
+// room = { peers: Map(id -> {ws, name}), host, hash, salt, allowed:Set|null, locked }
+const rooms = new Map();
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 const send = (ws, msg) => ws.readyState === 1 && ws.send(JSON.stringify(msg));
 const cleanRoom = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 48);
+const hashPass = (pass, salt) => crypto.scryptSync(String(pass), salt, 32);
+const passOk = (room, pass) => { try { return crypto.timingSafeEqual(hashPass(pass || '', room.salt), room.hash); } catch { return false; } };
+const info = (room) => ({ type: 'room-info', locked: room.locked, hasPass: !!room.hash, restricted: !!room.allowed });
+const broadcast = (room, msg, except) => { for (const [id, p] of room.peers) if (id !== except) send(p.ws, msg); };
+const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
 
 wss.on('connection', (ws) => {
-  ws.isAlive = true;
+  ws.isAlive = true; ws.tries = 0; ws.tokens = 20; ws.lastRefill = Date.now();
   ws.on('pong', () => (ws.isAlive = true));
   let roomId = null, peerId = null;
 
   const leave = () => {
     if (!roomId) return;
     const room = rooms.get(roomId);
-    if (room) {
-      room.delete(peerId);
-      for (const p of room.values()) send(p.ws, { type: 'peer-left', id: peerId });
-      if (!room.size) rooms.delete(roomId);
+    if (room && room.peers.get(peerId)?.ws === ws) {
+      room.peers.delete(peerId);
+      broadcast(room, { type: 'peer-left', id: peerId });
+      if (!room.peers.size) rooms.delete(roomId);
+      else if (room.host === peerId) { room.host = room.peers.keys().next().value; broadcast(room, { type: 'host', id: room.host }); }
     }
     roomId = peerId = null;
   };
 
   ws.on('message', (raw) => {
+    const nowT = Date.now(); ws.tokens = Math.min(20, ws.tokens + (nowT - ws.lastRefill) / 100); ws.lastRefill = nowT;
+    if (ws.tokens < 1) return; ws.tokens -= 1; // flood guard
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.type === 'join') {
       if (roomId) return;
-      const id = cleanRoom(m.room); const pid = String(m.id || '').slice(0, 36);
+      const id = cleanRoom(m.room); const pid = String(m.id || '').slice(0, 36); const name = String(m.name || 'Guest').slice(0, 40);
       if (!id || !pid) return;
-      const room = rooms.get(id) || new Map();
-      const existing = room.get(pid);
-      if (existing && existing.ws !== ws) { // reconnect of the same peer: replace old socket
-        try { existing.ws.close(); } catch {}
-        room.delete(pid);
-        for (const p of room.values()) send(p.ws, { type: 'peer-left', id: pid });
+      let room = rooms.get(id); const fresh = !room;
+      if (fresh) {
+        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false };
+        if (m.pass) room.hash = hashPass(m.pass, room.salt);
+      } else {
+        const existing = room.peers.get(pid); const isRejoin = existing && existing.ws !== ws;
+        if (!isRejoin) {
+          if (room.locked) return send(ws, { type: 'denied', reason: 'locked' });
+          if (room.allowed && !room.allowed.has(name.toLowerCase())) return send(ws, { type: 'denied', reason: 'not-allowed' });
+        }
+        if (room.hash && !passOk(room, m.pass)) {
+          if (++ws.tries > 6) { send(ws, { type: 'denied', reason: 'too-many' }); return ws.close(); }
+          return send(ws, { type: 'need-pass', bad: !!m.pass });
+        }
+        if (isRejoin) { try { existing.ws.close(); } catch {} room.peers.delete(pid); broadcast(room, { type: 'peer-left', id: pid }); }
       }
-      if (room.size >= MAX_PEERS) return send(ws, { type: 'full', max: MAX_PEERS });
-      const peers = [...room].map(([pid2, p]) => ({ id: pid2, name: p.name }));
-      room.set(pid, { ws, name: String(m.name || 'Guest').slice(0, 40) });
-      rooms.set(id, room); roomId = id; peerId = pid;
-      send(ws, { type: 'joined', peers });
-      for (const [pid2, p] of room) if (pid2 !== pid) send(p.ws, { type: 'peer-joined', id: pid, name: room.get(pid).name });
-    } else if (m.type === 'signal' && roomId) {
-      const target = rooms.get(roomId)?.get(m.to);
-      if (target) send(target.ws, { type: 'signal', from: peerId, data: m.data });
-    } else if (m.type === 'meta' && roomId) { // name / state broadcast
-      const room = rooms.get(roomId);
-      const me = room?.get(peerId); if (!me) return;
-      if (m.name) me.name = String(m.name).slice(0, 40);
-      for (const [pid2, p] of room) if (pid2 !== peerId) send(p.ws, { type: 'meta', from: peerId, name: me.name, state: m.state });
+      if (room.peers.size >= MAX_PEERS) return send(ws, { type: 'full', max: MAX_PEERS });
+      const peers = [...room.peers].map(([pid2, p]) => ({ id: pid2, name: p.name }));
+      room.peers.set(pid, { ws, name }); rooms.set(id, room); roomId = id; peerId = pid;
+      if (!room.peers.has(room.host)) room.host = pid;
+      send(ws, { type: 'joined', peers, host: room.host }); send(ws, info(room));
+      broadcast(room, { type: 'peer-joined', id: pid, name }, pid);
+    } else if (!roomId) return;
+    else {
+      const room = rooms.get(roomId); if (!room) return;
+      if (m.type === 'signal') { const target = room.peers.get(m.to); if (target) send(target.ws, { type: 'signal', from: peerId, data: m.data }); }
+      else if (m.type === 'meta') {
+        const me = room.peers.get(peerId); if (!me) return; if (m.name) me.name = String(m.name).slice(0, 40);
+        broadcast(room, { type: 'meta', from: peerId, name: me.name, state: m.state }, peerId);
+      } else if (m.type === 'chat') {
+        const text = String(m.text || '').trim().slice(0, 1000); if (!text) return;
+        broadcast(room, { type: 'chat', from: peerId, name: room.peers.get(peerId).name, text, ts: Date.now() });
+      } else if (m.type === 'react') {
+        const e = String(m.emoji || ''); if (EMOJI_RE.test(e)) broadcast(room, { type: 'react', from: peerId, emoji: e });
+      } else if (m.type === 'protect' && room.host === peerId) { // host-only: password, name allow-list, lock
+        if ('pass' in m) { room.hash = m.pass ? hashPass(m.pass, room.salt) : null; }
+        if ('allowed' in m) { const list = (m.allowed || []).map((n) => String(n).trim().toLowerCase()).filter(Boolean).slice(0, 50); room.allowed = list.length ? new Set(list) : null; }
+        if ('locked' in m) room.locked = !!m.locked;
+        broadcast(room, info(room)); send(ws, { type: 'protect-state', allowed: room.allowed ? [...room.allowed] : [] });
+      }
     }
   });
   ws.on('close', leave);

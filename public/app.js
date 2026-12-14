@@ -1,4 +1,7 @@
 // Glass client — peer-to-peer WebRTC mesh tuned for maximum quality.
+import * as Fx from '/fx.js';
+import * as Aud from '/audio.js';
+
 const $ = (s, r = document) => r.querySelector(s);
 const UA = navigator.userAgent;
 const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -7,30 +10,49 @@ const IS_SAFARI = /Safari\//.test(UA) && !/Chrome\/|Chromium\/|Android/.test(UA)
 
 // ---------------- i18n ----------------
 const I18N = {
-  ru: { title: 'Звонки для своих', subtitle: 'Максимум качества картинки и звука. Без аккаунтов, без записи, напрямую между вами.',
+  ru: { title: 'Звонки для своих', subtitle: 'Максимум качества картинки и звука. Без аккаунтов, без записи на сервере, напрямую между вами.',
     yourName: 'Ваше имя', newCall: 'Новый звонок', or: 'или войти по коду', join: 'Войти', room: 'Комната', joinCall: 'Присоединиться',
     invite: 'Пригласить', waitTitle: 'Пока вы одни', waitText: 'Отправьте ссылку друзьям — они появятся здесь.', copyLink: 'Скопировать ссылку',
-    settings: 'Настройки', quality: 'Качество', qUltra: '4K', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.', qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
-    qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
+    settings: 'Настройки', quality: 'Качество', qUltra: '4K', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
+    qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
+    studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
+    denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
-    reconnecting: 'Связь потеряна, переподключаемся…', back: 'Связь восстановлена', sharing: 'демонстрация экрана', shareOn: 'Вы показываете экран', direct: 'напрямую', relay: 'через relay',
-    httpsOnly: 'Для камеры нужно HTTPS-соединение.' },
-  en: { title: 'Calls for your people', subtitle: 'Maximum picture and sound quality. No accounts, no recording, straight between you.',
+    reconnecting: 'Связь потеряна, переподключаемся…', back: 'Связь восстановлена', shareOn: 'Вы показываете экран', direct: 'напрямую', relay: 'через relay',
+    httpsOnly: 'Для камеры нужно HTTPS-соединение.', roomPass: 'Пароль комнаты (необязательно)',
+    hand: 'Поднять руку', handDown: 'Опустить руку', handUp: 'поднял руку', flip: 'Перевернуть камеру', stats: 'Статистика связи', chat: 'Чат', effects: 'Эффекты',
+    viewSpeaker: 'Вид: докладчик', viewGrid: 'Вид: сетка', rec: 'Записать звонок', recStop: 'Остановить запись', recStarted: 'записывает звонок', recSaved: 'Запись сохранена',
+    protect: 'Защита комнаты', newPass: 'Новый пароль (пусто — не менять, «-» — убрать)', allowedNames: 'Разрешённые имена через запятую (пусто — все)', lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не сможет войти, пока вы не откроете её.',
+    save: 'Сохранить', saved: 'Сохранено', roomLocked: 'Комната под паролем', password: 'Пароль', enter: 'Войти', cancel: 'Отмена', badPass: 'Неверный пароль',
+    deniedLocked: 'Комната закрыта хозяином', deniedNames: 'Вашего имени нет в списке гостей', deniedMany: 'Слишком много попыток',
+    tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
+    fxPick: 'Выберите фото', fxNoFilter: 'Не поддерживается этим браузером', typeMsg: 'Сообщение', pinned: 'Закреплено', tapSound: 'Нажмите на экран, чтобы включить звук' },
+  en: { title: 'Calls for your people', subtitle: 'Maximum picture and sound quality. No accounts, no server-side recording, straight between you.',
     yourName: 'Your name', newCall: 'New call', or: 'or join with a code', join: 'Join', room: 'Room', joinCall: 'Join call',
     invite: 'Invite', waitTitle: "You're the only one here", waitText: 'Send the link to your friends — they will show up here.', copyLink: 'Copy link',
-    settings: 'Settings', quality: 'Quality', qUltra: '4K', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.', qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
-    qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
+    settings: 'Settings', quality: 'Quality', qUltra: '4K', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
+    qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
+    studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
+    denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
-    reconnecting: 'Connection lost, reconnecting…', back: 'Back online', sharing: 'screen share', shareOn: 'You are sharing your screen', direct: 'direct', relay: 'relay',
-    httpsOnly: 'Camera access requires HTTPS.' },
+    reconnecting: 'Connection lost, reconnecting…', back: 'Back online', shareOn: 'You are sharing your screen', direct: 'direct', relay: 'relay',
+    httpsOnly: 'Camera access requires HTTPS.', roomPass: 'Room password (optional)',
+    hand: 'Raise hand', handDown: 'Lower hand', handUp: 'raised a hand', flip: 'Flip camera', stats: 'Connection stats', chat: 'Chat', effects: 'Effects',
+    viewSpeaker: 'View: speaker', viewGrid: 'View: grid', rec: 'Record call', recStop: 'Stop recording', recStarted: 'is recording the call', recSaved: 'Recording saved',
+    protect: 'Room protection', newPass: 'New password (empty — keep, "-" — remove)', allowedNames: 'Allowed names, comma separated (empty — everyone)', lockRoom: 'Lock room', lockHint: 'Nobody new can enter until you unlock it.',
+    save: 'Save', saved: 'Saved', roomLocked: 'Password-protected room', password: 'Password', enter: 'Enter', cancel: 'Cancel', badPass: 'Wrong password',
+    deniedLocked: 'The host locked this room', deniedNames: 'Your name is not on the guest list', deniedMany: 'Too many attempts',
+    tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
+    fxPick: 'Pick a photo', fxNoFilter: 'Not supported by this browser', typeMsg: 'Message', pinned: 'Pinned', tapSound: 'Tap the screen to enable sound' },
 };
 const lang = (navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
 const t = (k) => I18N[lang][k] ?? k;
 document.documentElement.lang = lang;
 document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
 if (lang === 'en') document.title = 'Glass — calls for your people';
+$('#chatInput').placeholder = t('typeMsg');
 
 // ---------------- helpers ----------------
 const WORDS_A = ['amber', 'azure', 'coral', 'cedar', 'dawn', 'ember', 'frost', 'golden', 'indigo', 'jade', 'lunar', 'maple', 'misty', 'neon', 'opal', 'pearl', 'quartz', 'ruby', 'solar', 'velvet'];
@@ -41,6 +63,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random(
 const initials = (n) => (n || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 const roomLink = (room) => `${location.origin}/r/${room}`;
 const cleanRoom = (s) => String(s || '').trim().replace(/^.*\/r\//, '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function toast(text, ms = 2600) {
   const el = document.createElement('div'); el.className = 'toast glass'; el.textContent = text;
   $('#toasts').appendChild(el); setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, ms);
@@ -53,17 +76,18 @@ function show(view) {
   for (const v of ['home', 'lobby', 'call']) $('#' + v).hidden = v !== view;
   document.body.classList.toggle('in-call', view === 'call');
 }
+const bool = (v, d) => (v === null || v === undefined ? d : v === '1');
 
 // ---------------- state ----------------
 const S = {
-  id: sessionStorage.getItem('gc-id') || uid(), name: localStorage.getItem('gc-name') || '', room: null,
-  ice: [], maxPeers: 8,
-  audioTrack: null, videoTrack: null, screenTrack: null, sharing: false,
-  micOn: true, camOn: true, facing: 'user',
+  id: sessionStorage.getItem('gc-id') || uid(), name: localStorage.getItem('gc-name') || '', room: null, pass: '',
+  ice: [], maxPeers: 8, hostId: null, roomInfo: {},
+  rawAudio: null, audioTrack: null, audioPipe: null, rawVideo: null, videoTrack: null, screenTrack: null, shareAudio: null, sharing: false,
+  micOn: true, camOn: true, facing: 'user', hand: false, rec: null,
   devices: { mic: localStorage.getItem('gc-mic') || '', cam: localStorage.getItem('gc-cam') || '', spk: localStorage.getItem('gc-spk') || '' },
-  quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1',
-  ws: null, wsTries: 0, leaving: false, startedAt: 0,
-  audioCtx: null, wakeLock: null,
+  quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1', denoise: bool(localStorage.getItem('gc-denoise'), true),
+  view: 'grid', pin: null, activeId: null, unread: 0,
+  ws: null, wsTries: 0, leaving: false, startedAt: 0, audioCtx: null, wakeLock: null,
 };
 sessionStorage.setItem('gc-id', S.id);
 const peers = new Map();
@@ -78,46 +102,60 @@ function videoConstraints() {
 }
 function audioConstraints() {
   const c = S.studio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 }
-    : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
+    : { echoCancellation: true, noiseSuppression: !S.denoise, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
   if (S.devices.mic) c.deviceId = { exact: S.devices.mic };
   return c;
 }
 async function getTrack(kind) {
-  const attempts = kind === 'video'
-    ? [videoConstraints(), { facingMode: S.facing }, true]
-    : [audioConstraints(), true];
+  const attempts = kind === 'video' ? [videoConstraints(), { facingMode: S.facing }, true] : [audioConstraints(), true];
   for (const c of attempts) {
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ [kind]: c });
-      const tr = s.getTracks()[0];
-      if (kind === 'video') tr.contentHint = 'motion';
-      return tr;
-    } catch (e) { if (e.name === 'NotAllowedError' || e.name === 'NotFoundError') { if (e.name === 'NotAllowedError') return null; } }
+      const s = await navigator.mediaDevices.getUserMedia({ [kind]: c }); const tr = s.getTracks()[0];
+      if (kind === 'video') tr.contentHint = 'motion'; return tr;
+    } catch (e) { if (e.name === 'NotAllowedError') return null; }
   }
   return null;
 }
-async function enumerate() {
-  try { return await navigator.mediaDevices.enumerateDevices(); } catch { return []; }
+// audio: raw mic -> (RNNoise) -> outgoing track
+async function startAudio() {
+  stopAudio(); const raw = await getTrack('audio'); S.rawAudio = raw; if (!raw) { S.audioTrack = null; return null; }
+  S.audioTrack = raw;
+  if (S.denoise && !S.studio) { try { S.audioPipe = await Aud.denoise(raw); S.audioTrack = S.audioPipe.track; } catch (e) { console.warn('denoise unavailable', e); } }
+  S.audioTrack.enabled = S.micOn; S.rec?.addAudio(S.audioTrack); return S.audioTrack;
 }
+function stopAudio() { S.audioPipe?.stop(); S.audioPipe = null; S.rawAudio?.stop(); S.audioTrack?.stop(); S.rawAudio = S.audioTrack = null; }
+async function swapAudio() { await startAudio(); for (const p of peers.values()) p.aSender?.replaceTrack(S.audioTrack).catch(() => {}); applyQuality(); updateControls(); }
+// video: raw camera -> (effects) -> outgoing track
+const maxProcW = () => (IS_MOBILE ? 1280 : 1920);
+async function startVideo() {
+  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; await refreshPipeline(); return S.videoTrack;
+}
+function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; }
+async function refreshPipeline() { // returns true when the outgoing track changed
+  if (!S.rawVideo) return false; const before = S.videoTrack;
+  if (Fx.isActive()) { S.videoTrack = Fx.running() ? Fx.track() : await Fx.start(S.rawVideo, { maxW: maxProcW() }); }
+  else { if (Fx.running()) Fx.stop(); S.videoTrack = S.rawVideo; }
+  return before !== S.videoTrack;
+}
+async function pipelineChanged() {
+  const changed = await refreshPipeline(); if (!changed) return;
+  if (!$('#lobby').hidden) attachPreview(); else if (!$('#call').hidden && !S.sharing) await setOutgoingVideo(S.videoTrack);
+}
+async function enumerate() { try { return await navigator.mediaDevices.enumerateDevices(); } catch { return []; } }
 async function buildDeviceSelects(container, onChange) {
   const devs = await enumerate();
-  const mk = (label, kind, key, list) => {
+  const mk = (label, key, list) => {
     if (!list.length) return null;
-    const wrap = document.createElement('label'); wrap.className = 'field glass-inset';
-    wrap.innerHTML = `<span>${label}</span><select></select>`;
+    const wrap = document.createElement('label'); wrap.className = 'field glass-inset'; wrap.innerHTML = `<span>${label}</span><select></select>`;
     const sel = wrap.querySelector('select');
-    sel.innerHTML = `<option value="">${t('default')}</option>` + list.map((d, i) => `<option value="${d.deviceId}">${d.label || `${label} ${i + 1}`}</option>`).join('');
+    sel.innerHTML = `<option value="">${t('default')}</option>` + list.map((d, i) => `<option value="${d.deviceId}">${(d.label || `${label} ${i + 1}`).replace(/</g, '&lt;')}</option>`).join('');
     sel.value = list.some((d) => d.deviceId === S.devices[key]) ? S.devices[key] : '';
     sel.onchange = () => { S.devices[key] = sel.value; localStorage.setItem('gc-' + key, sel.value); onChange(key); };
     return wrap;
   };
   container.innerHTML = '';
-  const parts = [
-    mk(t('mic'), 'audioinput', 'mic', devs.filter((d) => d.kind === 'audioinput')),
-    IS_MOBILE ? null : mk(t('cam'), 'videoinput', 'cam', devs.filter((d) => d.kind === 'videoinput')),
-    'setSinkId' in HTMLMediaElement.prototype ? mk(t('speaker'), 'audiooutput', 'spk', devs.filter((d) => d.kind === 'audiooutput')) : null,
-  ].filter(Boolean);
-  parts.forEach((p) => container.appendChild(p));
+  [mk(t('mic'), 'mic', devs.filter((d) => d.kind === 'audioinput')), IS_MOBILE ? null : mk(t('cam'), 'cam', devs.filter((d) => d.kind === 'videoinput')),
+    'setSinkId' in HTMLMediaElement.prototype ? mk(t('speaker'), 'spk', devs.filter((d) => d.kind === 'audiooutput')) : null].filter(Boolean).forEach((p) => container.appendChild(p));
 }
 
 // ---------------- audio level (speaking detection + lobby meter) ----------------
@@ -128,24 +166,15 @@ function ensureAudioCtx() {
 }
 function makeLevel(stream, cb) {
   let src, an;
-  try {
-    const ctx = ensureAudioCtx(); an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.6;
-    src = ctx.createMediaStreamSource(stream); src.connect(an);
-  } catch { return () => {}; }
+  try { const ctx = ensureAudioCtx(); an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.6; src = ctx.createMediaStreamSource(stream); src.connect(an); } catch { return () => {}; }
   const buf = new Uint8Array(an.fftSize); let alive = true;
-  const tick = () => {
-    if (!alive) return; an.getByteTimeDomainData(buf);
-    let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
-    cb(Math.sqrt(sum / buf.length)); setTimeout(tick, 120);
-  };
-  tick();
-  return () => { alive = false; try { src.disconnect(); } catch {} };
+  const tick = () => { if (!alive) return; an.getByteTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; } cb(Math.sqrt(sum / buf.length)); setTimeout(tick, 120); };
+  tick(); return () => { alive = false; try { src.disconnect(); } catch {} };
 }
 
 // ---------------- Views: home ----------------
 function startHome() {
-  show('home');
-  const input = $('#homeName'); input.value = S.name;
+  show('home'); const input = $('#homeName'); input.value = S.name;
   const need = () => { const n = input.value.trim(); if (!n) { input.focus(); return null; } S.name = n; localStorage.setItem('gc-name', n); return n; };
   $('#newCall').onclick = () => { if (need()) goRoom(newRoomId()); };
   $('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#joinCode').value); if (r && need()) goRoom(r); };
@@ -154,123 +183,105 @@ function goRoom(room) { history.pushState({}, '', `/r/${room}`); startLobby(room
 
 // ---------------- Views: lobby ----------------
 let previewStop = null;
-async function startLobby(room) {
-  S.room = room; show('lobby');
-  $('#lobbyRoom').textContent = room;
-  const nameIn = $('#lobbyName'); nameIn.value = S.name;
+function lobbySync() {
   const pv = $('#previewVideo');
+  $('#pvMic').classList.toggle('off', !S.micOn); $('#pvMic').innerHTML = `<svg class="ic"><use href="#i-mic${S.micOn ? '' : '-off'}"/></svg>`;
+  $('#pvCam').classList.toggle('off', !S.camOn); $('#pvCam').innerHTML = `<svg class="ic"><use href="#i-cam${S.camOn ? '' : '-off'}"/></svg>`;
+  $('#previewOff').hidden = S.camOn && !!S.videoTrack; pv.style.visibility = S.camOn && S.videoTrack ? 'visible' : 'hidden';
+}
+function attachPreview() {
+  $('#previewVideo').srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; previewStop?.(); previewStop = null;
+  if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.audioTrack]), (l) => { $('#pvMeter').style.width = Math.min(100, l * 380) + '%'; });
+  lobbySync();
+}
+async function startLobby(room) {
+  S.room = room; show('lobby'); $('#lobbyRoom').textContent = room;
+  const nameIn = $('#lobbyName'); nameIn.value = S.name; const setAvatar = () => { $('#previewAvatar').textContent = initials(nameIn.value || S.name); }; nameIn.oninput = setAvatar; setAvatar();
   if (!navigator.mediaDevices?.getUserMedia) { $('#lobbyHint').hidden = false; $('#lobbyHint').textContent = t('httpsOnly'); }
-
-  const setAvatar = () => { $('#previewAvatar').textContent = initials(nameIn.value || S.name); };
-  nameIn.oninput = setAvatar; setAvatar();
-  const sync = () => {
-    $('#pvMic').classList.toggle('off', !S.micOn); $('#pvMic').innerHTML = `<svg class="ic"><use href="#i-mic${S.micOn ? '' : '-off'}"/></svg>`;
-    $('#pvCam').classList.toggle('off', !S.camOn); $('#pvCam').innerHTML = `<svg class="ic"><use href="#i-cam${S.camOn ? '' : '-off'}"/></svg>`;
-    $('#previewOff').hidden = S.camOn && !!S.videoTrack; pv.style.visibility = S.camOn && S.videoTrack ? 'visible' : 'hidden';
-  };
-  const stopLevel = () => { previewStop?.(); previewStop = null; };
-  const attachPreview = () => {
-    pv.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null;
-    stopLevel();
-    if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.audioTrack]), (l) => { $('#pvMeter').style.width = Math.min(100, l * 380) + '%'; });
-  };
   const acquire = async () => {
-    S.audioTrack?.stop(); S.videoTrack?.stop();
-    [S.audioTrack, S.videoTrack] = await Promise.all([getTrack('audio'), S.camOn ? getTrack('video') : null]);
-    if (S.audioTrack) S.audioTrack.enabled = S.micOn;
-    attachPreview(); sync();
+    await Promise.all([startAudio(), S.camOn ? startVideo() : null]); attachPreview();
     if (!S.audioTrack && !S.videoTrack) { $('#lobbyHint').hidden = false; $('#lobbyHint').textContent = t('noMedia'); }
-    await buildDeviceSelects($('#lobbyDevices'), (k) => { if (k === 'spk') return; acquire(); });
+    await buildDeviceSelects($('#lobbyDevices'), (k) => { if (k !== 'spk') acquire(); });
   };
-  $('#pvMic').onclick = () => { S.micOn = !S.micOn; if (S.audioTrack) S.audioTrack.enabled = S.micOn; sync(); };
-  $('#pvCam').onclick = async () => {
-    S.camOn = !S.camOn;
-    if (S.camOn) S.videoTrack = await getTrack('video'); else { S.videoTrack?.stop(); S.videoTrack = null; }
-    attachPreview(); sync();
-  };
+  $('#pvMic').onclick = () => { S.micOn = !S.micOn; if (S.audioTrack) S.audioTrack.enabled = S.micOn; lobbySync(); };
+  $('#pvCam').onclick = async () => { S.camOn = !S.camOn; if (S.camOn) await startVideo(); else stopVideo(); attachPreview(); };
+  $('#pvFx').onclick = openFx;
   $('#joinBtn').onclick = () => {
-    const n = nameIn.value.trim() || (lang === 'ru' ? 'Гость' : 'Guest'); S.name = n; localStorage.setItem('gc-name', n);
-    stopLevel(); pv.srcObject = null; joinCall();
+    const n = nameIn.value.trim() || (lang === 'ru' ? 'Гость' : 'Guest'); S.name = n; localStorage.setItem('gc-name', n); S.pass = $('#lobbyPass').value.trim();
+    previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null; joinCall();
   };
-  sync(); await acquire();
+  lobbySync(); await acquire();
 }
 
 // ---------------- Call: tiles & layout ----------------
 const grid = () => $('#grid');
-const tiles = new Map(); // id -> {el, video, ...}
+const tiles = new Map();
 function makeTile(id, name, isSelf) {
   const el = document.createElement('div'); el.className = 'tile' + (isSelf ? ' self' : '');
   el.innerHTML = `<video playsinline autoplay ${isSelf ? 'muted' : ''}></video>
     <div class="avatar-off"><div class="avatar"></div></div>
     <div class="qbadge glass"></div>
-    <div class="nameplate glass"><i class="qdot"></i><span class="nm"></span><svg class="ic mi" hidden><use href="#i-mic-off"/></svg></div>`;
-  const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null };
+    <div class="nameplate glass"><i class="qdot"></i><span class="nm"></span><span class="badges"></span><svg class="ic mi" hidden><use href="#i-mic-off"/></svg></div>`;
+  const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
+  el.addEventListener('click', () => { if (el.classList.contains('pip') || tiles.size < 3) return; S.pin = S.pin === id ? null : id; layout(); });
   grid().appendChild(el); tiles.set(id, tile); setTileName(tile, name);
   if (!isSelf && S.devices.spk && tile.video.setSinkId) tile.video.setSinkId(S.devices.spk).catch(() => {});
   layout(); return tile;
 }
-function setTileName(tile, name) {
-  tile.name = name; tile.el.querySelector('.nm').textContent = tile.isSelf ? `${name} (${t('you')})` : name;
-  tile.el.querySelector('.avatar').textContent = initials(name);
-}
-function removeTile(id) { const tl = tiles.get(id); if (!tl) return; tl.stopLevel?.(); tl.el.remove(); tiles.delete(id); layout(); }
+function setTileName(tile, name) { tile.name = name; tile.el.querySelector('.nm').textContent = tile.isSelf ? `${name} (${t('you')})` : name; tile.el.querySelector('.avatar').textContent = initials(name); }
+function removeTile(id) { const tl = tiles.get(id); if (!tl) return; tl.stopLevel?.(); tl.el.remove(); tiles.delete(id); if (S.pin === id) S.pin = null; if (S.activeId === id) S.activeId = null; layout(); }
 function layout() {
   const g = grid(); if (!g) return;
-  const all = [...tiles.values()]; const remotes = all.filter((x) => !x.isSelf);
-  const self = tiles.get('self');
+  const all = [...tiles.values()]; const remotes = all.filter((x) => !x.isSelf); const self = tiles.get('self');
   const usePip = !!self && remotes.length === 1;
-  all.forEach((x) => x.el.classList.remove('pip'));
+  all.forEach((x) => { x.el.classList.remove('pip'); x.el.style.gridColumn = x.el.style.gridRow = ''; x.el.classList.toggle('pinned', S.pin === x.id); });
   if (usePip) { self.el.classList.add('pip'); self.el.style.position = ''; }
-  const flow = usePip ? remotes : all;
-  const n = Math.max(1, flow.length);
-  const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const aspect = w < h ? 0.75 : 1.6; let best = 1, bestA = 0;
-  for (let c = 1; c <= n; c++) {
-    const r = Math.ceil(n / c); const tw = (w - 10 * (c - 1)) / c, th = (h - 10 * (r - 1)) / r;
-    const a = Math.min(tw, th * aspect) * Math.min(th, tw / aspect); if (a > bestA) { bestA = a; best = c; }
+  const flow = usePip ? remotes : all; const n = Math.max(1, flow.length);
+  const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let main = null;
+  if (!usePip && n >= 3) main = tiles.get(S.pin) || (S.view === 'speaker' ? tiles.get(S.activeId) || remotes[0] : null);
+  if (main) {
+    const others = flow.filter((x) => x !== main); const k = others.length;
+    if (w >= h) {
+      g.style.gridTemplateColumns = 'minmax(0,1fr) clamp(140px,18vw,240px)'; g.style.gridTemplateRows = `repeat(${k},minmax(0,1fr))`;
+      main.el.style.gridColumn = '1'; main.el.style.gridRow = `1 / span ${k}`; others.forEach((x, i) => { x.el.style.gridColumn = '2'; x.el.style.gridRow = String(i + 1); });
+    } else {
+      const cols = Math.min(k, 3); g.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; g.style.gridTemplateRows = `minmax(0,1fr) repeat(${Math.ceil(k / cols)},clamp(90px,16dvh,140px))`;
+      main.el.style.gridColumn = `1 / span ${cols}`; main.el.style.gridRow = '1';
+    }
+  } else {
+    const aspect = w < h ? 0.75 : 1.6; let best = 1, bestA = 0;
+    for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c); const tw = (w - 10 * (c - 1)) / c, th = (h - 10 * (r - 1)) / r; const a = Math.min(tw, th * aspect) * Math.min(th, tw / aspect); if (a > bestA) { bestA = a; best = c; } }
+    g.style.gridTemplateColumns = `repeat(${best},minmax(0,1fr))`; g.style.gridTemplateRows = `repeat(${Math.ceil(n / best)},minmax(0,1fr))`;
   }
-  g.style.setProperty('--cols', best); g.style.setProperty('--rows', Math.ceil(n / best));
   $('#waiting').hidden = remotes.length > 0;
-  $('#roomChip').textContent = S.room + (remotes.length ? ` · ${remotes.length + 1}` : '');
+  $('#roomChip').textContent = S.room + (remotes.length ? ` · ${remotes.length + 1}` : '') + (S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted ? ' 🔒' : '');
 }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
-
-// pip dragging
+setInterval(() => { // active speaker (speaker view)
+  if (S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
+  for (const tl of tiles.values()) if (!tl.isSelf && now - tl.lastLoud < 1200 && (!best || tl.lastLoud > best.lastLoud)) best = tl;
+  const cur = tiles.get(S.activeId); if (best && best.id !== S.activeId && (!cur || now - cur.lastLoud > 2000)) { S.activeId = best.id; layout(); }
+}, 500);
 (function pipDrag() {
   let drag = null;
-  document.addEventListener('pointerdown', (e) => {
-    const el = e.target.closest?.('.tile.pip'); if (!el) return; const r = el.getBoundingClientRect(); const gr = grid().getBoundingClientRect();
-    drag = { el, dx: e.clientX - r.left, dy: e.clientY - r.top, gr }; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing';
-  });
-  document.addEventListener('pointermove', (e) => {
-    if (!drag) return; const { el, dx, dy, gr } = drag;
-    const x = Math.min(Math.max(e.clientX - dx, 8), gr.width - el.offsetWidth - 8); const y = Math.min(Math.max(e.clientY - dy, 8), gr.height - el.offsetHeight - 8);
-    Object.assign(el.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
-  });
+  document.addEventListener('pointerdown', (e) => { const el = e.target.closest?.('.tile.pip'); if (!el) return; const r = el.getBoundingClientRect(); drag = { el, dx: e.clientX - r.left, dy: e.clientY - r.top, gr: grid().getBoundingClientRect() }; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
+  document.addEventListener('pointermove', (e) => { if (!drag) return; const { el, dx, dy, gr } = drag; const x = Math.min(Math.max(e.clientX - dx, 8), gr.width - el.offsetWidth - 8), y = Math.min(Math.max(e.clientY - dy, 8), gr.height - el.offsetHeight - 8); Object.assign(el.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' }); });
   document.addEventListener('pointerup', () => { if (drag) { drag.el.style.cursor = ''; drag = null; } });
 })();
 
 // ---------------- Signaling ----------------
+function sendJoin() { S.ws?.send(JSON.stringify({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass })); }
 function connectWS() {
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(`${proto}://${location.host}/ws`); S.ws = ws;
-  ws.onopen = () => {
-    ws.send(JSON.stringify({ type: 'join', room: S.room, id: S.id, name: S.name }));
-    if (S.wsTries > 0) toast(t('back'));
-    S.wsTries = 0;
-  };
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws;
+  ws.onopen = () => { sendJoin(); if (S.wsTries > 0) toast(t('back')); S.wsTries = 0; };
   ws.onmessage = (e) => onWS(JSON.parse(e.data));
-  ws.onclose = () => {
-    if (S.leaving) return;
-    if (S.wsTries++ === 0) toast(t('reconnecting'), 4000);
-    setTimeout(connectWS, Math.min(1000 * 2 ** Math.min(S.wsTries, 4), 8000));
-  };
+  ws.onclose = () => { if (S.leaving) return; if (S.wsTries++ === 0) toast(t('reconnecting'), 4000); setTimeout(connectWS, Math.min(1000 * 2 ** Math.min(S.wsTries, 4), 8000)); };
 }
 const wsSend = (m) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(m));
 function onWS(m) {
   if (m.type === 'joined') {
-    // (re)join: rebuild every connection from the authoritative peer list
+    $('#passWrap').hidden = true; S.hostId = m.host; updateHost();
     for (const id of [...peers.keys()]) closePeer(id);
     for (const p of m.peers) createPeer(p.id, p.name);
     broadcastState();
@@ -279,33 +290,42 @@ function onWS(m) {
   else if (m.type === 'signal') onSignal(m.from, m.data);
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); }
-    if (m.state) { p.state = m.state; renderPeerState(p); }
-  } else if (m.type === 'full') { toast(t('full'), 4000); leave(); }
+    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (m.state.hand && !prev.hand) toast(`✋ ${p.name} ${t('handUp')}`); if (m.state.rec && !prev.rec) toast(`⏺ ${p.name} ${t('recStarted')}`, 4000); }
+  } else if (m.type === 'chat') addChat(m);
+  else if (m.type === 'react') floatEmoji(m.from, m.emoji);
+  else if (m.type === 'host') { S.hostId = m.id; updateHost(); }
+  else if (m.type === 'room-info') { S.roomInfo = m; layout(); }
+  else if (m.type === 'protect-state') { if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
+  else if (m.type === 'need-pass') askPass(m.bad);
+  else if (m.type === 'full') { toast(t('full'), 4000); leave(); }
+  else if (m.type === 'denied') { toast(t({ locked: 'deniedLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany' }[m.reason] || 'deniedLocked'), 4500); leave(); }
 }
-function broadcastState() { wsSend({ type: 'meta', name: S.name, state: { mic: S.micOn && !!S.audioTrack, cam: !!currentVideoTrack(), sharing: S.sharing } }); }
+function updateHost() { $('#mProtect').hidden = S.hostId !== S.id; }
+function askPass(bad) {
+  $('#passWrap').hidden = false; $('#passErr').hidden = !bad; $('#passErr').textContent = t('badPass'); $('#passInput').value = ''; setTimeout(() => $('#passInput').focus(), 50);
+}
+$('#passForm').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value; sendJoin(); };
+$('#passCancel').onclick = () => { $('#passWrap').hidden = true; leave(); };
+const myState = () => ({ mic: S.micOn && !!S.audioTrack, cam: !!currentVideoTrack(), sharing: S.sharing, hand: S.hand, rec: !!S.rec });
+function broadcastState() { wsSend({ type: 'meta', name: S.name, state: myState() }); renderSelfState(); }
 const currentVideoTrack = () => (S.sharing ? S.screenTrack : S.videoTrack);
+function renderBadges(tl, st) { tl.el.querySelector('.badges').textContent = (st.hand ? '✋' : '') + (st.rec ? '⏺' : ''); tl.el.classList.toggle('hand', !!st.hand); }
 function renderPeerState(p) {
   const tl = tiles.get(p.id); if (!tl) return;
-  tl.el.querySelector('.mi').toggleAttribute('hidden', p.state.mic !== false);
-  tl.el.classList.toggle('cam-off', p.state.cam === false);
-  tl.el.classList.toggle('contain', !!p.state.sharing);
+  tl.el.querySelector('.mi').toggleAttribute('hidden', p.state.mic !== false); tl.el.classList.toggle('cam-off', p.state.cam === false); tl.el.classList.toggle('contain', !!p.state.sharing); renderBadges(tl, p.state);
 }
+function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(me, { hand: S.hand, rec: !!S.rec }); }
 
 // ---------------- Peer connections (perfect negotiation) ----------------
-function pickCodecOrder() {
-  const prefer = IS_MOBILE || IS_SAFARI ? ['video/H264', 'video/VP8', 'video/VP9', 'video/AV1'] : ['video/VP9', 'video/H264', 'video/VP8', 'video/AV1'];
-  return prefer;
-}
-function setCodecPrefs(transceiver) {
+const codecOrder = () => (IS_MOBILE || IS_SAFARI ? ['video/H264', 'video/VP8', 'video/VP9', 'video/AV1'] : ['video/VP9', 'video/H264', 'video/VP8', 'video/AV1']);
+function setCodecPrefs(tr) {
   try {
-    const caps = RTCRtpSender.getCapabilities('video'); if (!caps || !transceiver.setCodecPreferences) return;
-    const order = pickCodecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); return i < 0 ? 99 : i; };
-    const sorted = [...caps.codecs].sort((a, b) => rank(a) - rank(b));
-    transceiver.setCodecPreferences(sorted);
+    const caps = RTCRtpSender.getCapabilities('video'); if (!caps || !tr.setCodecPreferences) return;
+    const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); return i < 0 ? 99 : i; };
+    tr.setCodecPreferences([...caps.codecs].sort((a, b) => rank(a) - rank(b)));
   } catch (e) { console.warn('codec prefs', e); }
 }
 function tuneSdp(sdp) {
-  // Opus: in-band FEC, no DTX, stereo-capable up to 192 kbps; actual rate is set per sender (voice 96k, studio 192k)
   const m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/);
   if (m) {
     const pt = m[1]; const want = { minptime: 10, useinbandfec: 1, usedtx: 0, stereo: 1, 'sprop-stereo': 1, maxaveragebitrate: 192000, maxplaybackrate: 48000, cbr: 0 };
@@ -314,7 +334,7 @@ function tuneSdp(sdp) {
       ? sdp.replace(re, (_, params) => { const o = Object.fromEntries(params.split(';').filter(Boolean).map((p) => p.split('='))); Object.assign(o, want); return `a=fmtp:${pt} ${Object.entries(o).map(([k, v]) => `${k}=${v}`).join(';')}`; })
       : sdp.replace(new RegExp(`(a=rtpmap:${pt} opus/48000/2\\r?\\n)`), `$1a=fmtp:${pt} ${Object.entries(want).map(([k, v]) => `${k}=${v}`).join(';')}\r\n`);
   }
-  if (IS_CHROMIUM) { // skip Chrome's slow bandwidth ramp: start high, let congestion control back off if needed
+  if (IS_CHROMIUM) {
     const start = Math.round(bitrateFor(Math.max(1, peers.size)) / 1000 * 0.6);
     sdp = sdp.split(/(?=\r?\nm=)/).map((sec) => (/^\r?\n?m=video/.test(sec) ? sec.replace(/^(a=fmtp:\d+ (?!apt=)[^\r\n]*)/gm, `$1;x-google-start-bitrate=${start}`) : sec)).join('');
   }
@@ -323,26 +343,23 @@ function tuneSdp(sdp) {
 function createPeer(id, name) {
   if (peers.has(id)) return peers.get(id);
   const pc = new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
-  const peer = { id, name, pc, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], state: { mic: true, cam: true }, stream: new MediaStream(), restartTimer: null, stats: {} };
+  const peer = { id, name, pc, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], state: { mic: true, cam: true }, stream: new MediaStream(), restartTimer: null, stats: {}, audioCount: 0 };
   peers.set(id, peer);
   const tile = makeTile(id, name, false); tile.video.srcObject = peer.stream;
-
-  const at = pc.addTransceiver('audio', { direction: 'sendrecv' }); const vt = pc.addTransceiver('video', { direction: 'sendrecv' });
-  peer.aSender = at.sender; peer.vSender = vt.sender; setCodecPrefs(vt);
-  if (S.audioTrack) at.sender.replaceTrack(S.audioTrack).catch(() => {});
-  const vtr = currentVideoTrack(); if (vtr) vt.sender.replaceTrack(vtr).catch(() => {});
-
+  // Only one side (the impolite one) creates the m-lines and offers; the other attaches its senders to the transceivers the offer created.
+  if (!peer.polite) attachSenders(peer, [pc.addTransceiver('audio', { direction: 'sendrecv' }), pc.addTransceiver('video', { direction: 'sendrecv' }), pc.addTransceiver('audio', { direction: 'sendrecv' })]);
   pc.ontrack = (e) => {
+    if (e.track.kind === 'audio' && pc.getTransceivers().indexOf(e.transceiver) === 2) { // 2nd audio m-line = screen-share sound
+      const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([e.track]); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(e.track); return;
+    }
     peer.stream.addTrack(e.track);
-    if (e.track.kind === 'audio' && !tile.stopLevel) tile.stopLevel = makeLevel(new MediaStream([e.track]), (l) => tile.el.classList.toggle('speaking', l > 0.03));
+    if (e.track.kind === 'audio') { S.rec?.addAudio(e.track); if (!tile.stopLevel) tile.stopLevel = makeLevel(new MediaStream([e.track]), (l) => { const loud = l > 0.03; tile.el.classList.toggle('speaking', loud); if (l > 0.04) tile.lastLoud = performance.now(); }); }
     playTile(tile);
   };
   pc.onicecandidate = (e) => e.candidate && sendSignal(id, { candidate: e.candidate });
   pc.onnegotiationneeded = async () => {
-    try {
-      peer.makingOffer = true; const offer = await pc.createOffer(); offer.sdp = tuneSdp(offer.sdp);
-      if (pc.signalingState !== 'stable') return; await pc.setLocalDescription(offer); sendSignal(id, { description: pc.localDescription });
-    } catch (e) { console.warn('negotiation', e); } finally { peer.makingOffer = false; }
+    try { peer.makingOffer = true; const offer = await pc.createOffer(); offer.sdp = tuneSdp(offer.sdp); if (pc.signalingState !== 'stable') return; await pc.setLocalDescription(offer); sendSignal(id, { description: pc.localDescription }); }
+    catch (e) { console.warn('negotiation', e); } finally { peer.makingOffer = false; }
   };
   pc.oniceconnectionstatechange = () => {
     clearTimeout(peer.restartTimer);
@@ -350,12 +367,19 @@ function createPeer(id, name) {
     else if (pc.iceConnectionState === 'disconnected') peer.restartTimer = setTimeout(() => pc.iceConnectionState !== 'connected' && pc.restartIce(), 3500);
     if (['connected', 'completed'].includes(pc.iceConnectionState)) applyQuality();
   };
-  renderPeerState(peer); applyQuality(); layout();
-  return peer;
+  renderPeerState(peer); applyQuality(); layout(); return peer;
+}
+function attachSenders(peer, [at, vt, st]) {
+  if (peer.attached) return; peer.attached = true; for (const tr of [at, vt, st]) tr.direction = 'sendrecv';
+  peer.aSender = at.sender; peer.vSender = vt.sender; peer.sSender = st.sender; setCodecPrefs(vt);
+  if (S.audioTrack) at.sender.replaceTrack(S.audioTrack).catch(() => {});
+  const vtr = currentVideoTrack(); if (vtr) vt.sender.replaceTrack(vtr).catch(() => {});
+  if (S.shareAudio) st.sender.replaceTrack(S.shareAudio).catch(() => {});
+  applyQuality();
 }
 function playTile(tile) {
   tile.video.play().catch(() => {
-    if (tile._wait) return; tile._wait = true; toast(lang === 'ru' ? 'Нажмите на экран, чтобы включить звук' : 'Tap the screen to enable sound', 5000);
+    if (tile._wait) return; tile._wait = true; toast(t('tapSound'), 5000);
     document.addEventListener('pointerdown', () => { tile._wait = false; tile.video.play().catch(() => {}); }, { once: true });
   });
 }
@@ -367,114 +391,105 @@ async function onSignal(from, { description, candidate }) {
       const collision = description.type === 'offer' && (peer.makingOffer || pc.signalingState !== 'stable');
       peer.ignoreOffer = !peer.polite && collision; if (peer.ignoreOffer) return;
       await pc.setRemoteDescription(description);
+      if (!peer.attached && description.type === 'offer') { const trs = pc.getTransceivers(); if (trs.length >= 3) attachSenders(peer, trs); }
       for (const c of peer.pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
-      if (description.type === 'offer') {
-        const ans = await pc.createAnswer(); ans.sdp = tuneSdp(ans.sdp); await pc.setLocalDescription(ans); sendSignal(from, { description: pc.localDescription });
-      }
+      if (description.type === 'offer') { const ans = await pc.createAnswer(); ans.sdp = tuneSdp(ans.sdp); await pc.setLocalDescription(ans); sendSignal(from, { description: pc.localDescription }); }
     } else if (candidate) {
       if (!pc.remoteDescription) peer.pending.push(candidate);
       else try { await pc.addIceCandidate(candidate); } catch (e) { if (!peer.ignoreOffer) console.warn('ice', e); }
     }
   } catch (e) { console.warn('signal', e); }
 }
-function closePeer(id) {
-  const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); try { p.pc.close(); } catch {} peers.delete(id); removeTile(id); applyQuality();
-}
+function closePeer(id) { const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); try { p.pc.close(); } catch {} peers.delete(id); removeTile(id); applyQuality(); }
 
 // ---------------- Bitrate & quality ----------------
 const QMUL = { ultra: 2.3, max: 1, balanced: 0.55, saver: 0.28 };
-function bitrateFor(n) { // per-peer outgoing video bitrate (bps); mesh uplink = n * this
+function bitrateFor(n) {
   const table = IS_MOBILE ? [3.2e6, 2.0e6, 1.4e6, 1.0e6] : [6.0e6, 3.2e6, 2.2e6, 1.5e6];
-  let b = n >= 5 ? table[3] * 0.8 : table[Math.min(n, 4) - 1];
-  b *= QMUL[S.quality]; if (S.sharing) b *= 1.3; return b;
+  let b = n >= 5 ? table[3] * 0.8 : table[Math.min(n, 4) - 1]; b *= QMUL[S.quality]; if (S.sharing) b *= 1.3; return b;
 }
 function applyQuality() {
   const n = peers.size; if (!n) return; const bps = bitrateFor(n);
   const scale = S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1;
-  for (const p of peers.values()) {
-    (async () => {
-      try {
-        const vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
-        Object.assign(vp.encodings[0], { maxBitrate: Math.round(bps), maxFramerate: S.sharing ? 30 : 30, scaleResolutionDownBy: S.sharing ? 1 : scale, networkPriority: 'high' });
-        vp.degradationPreference = S.sharing ? 'maintain-resolution' : 'balanced';
-        await p.vSender.setParameters(vp);
-        const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
-        Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, priority: 'high', networkPriority: 'high' });
-        await p.aSender.setParameters(ap);
-      } catch (e) { /* sender not negotiated yet; retried on connect */ }
-    })();
-  }
+  for (const p of peers.values()) (async () => {
+    try {
+      if (!p.vSender) return; const vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
+      Object.assign(vp.encodings[0], { maxBitrate: Math.round(bps), maxFramerate: 30, scaleResolutionDownBy: S.sharing ? 1 : scale, networkPriority: 'high' });
+      vp.degradationPreference = S.sharing ? 'maintain-resolution' : 'balanced'; await p.vSender.setParameters(vp);
+      const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
+      Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
+      const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; sp.encodings[0].maxBitrate = 128000; await p.sSender.setParameters(sp);
+    } catch { /* not negotiated yet; retried on connect */ }
+  })();
 }
 
 // ---------------- Call lifecycle ----------------
 async function joinCall() {
-  ensureAudioCtx(); S.leaving = false; show('call'); S.startedAt = Date.now();
+  ensureAudioCtx(); S.leaving = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now();
   const me = makeTile('self', S.name, true);
-  me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {});
-  me.el.classList.toggle('cam-off', !S.videoTrack);
-  if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => me.el.classList.toggle('speaking', S.micOn && l > 0.03));
+  me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
+  if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => { me.el.classList.toggle('speaking', S.micOn && l > 0.03); if (S.micOn && l > 0.04) me.lastLoud = performance.now(); });
   me.el.querySelector('.mi').toggleAttribute('hidden', S.micOn && !!S.audioTrack);
   if (!S.videoTrack) toast(t('noCam'), 3500);
   updateControls(); layout();
-  $('#bShare').hidden = IS_MOBILE || !navigator.mediaDevices?.getDisplayMedia; $('#bFlip').hidden = !IS_MOBILE || !S.videoTrack;
+  $('#bShare').hidden = IS_MOBILE || !navigator.mediaDevices?.getDisplayMedia; $('#mFlip').hidden = !IS_MOBILE; $('#mRec').hidden = !window.MediaRecorder;
   try { const r = await fetch('/api/ice'); const j = await r.json(); S.ice = j.iceServers; S.maxPeers = j.maxPeers; } catch { S.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
   connectWS(); requestWakeLock();
-  S.timer = setInterval(() => {
-    const s = Math.floor((Date.now() - S.startedAt) / 1000); const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'); const ss = String(s % 60).padStart(2, '0');
-    $('#timer').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`;
-  }, 1000);
+  S.timer = setInterval(() => { const s = Math.floor((Date.now() - S.startedAt) / 1000); const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); $('#timer').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`; }, 1000);
   S.statsTimer = setInterval(pollStats, 2000);
 }
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#call').hidden) requestWakeLock(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('#call').hidden) requestWakeLock();
+  if ($('#call').hidden || S.sharing || !Fx.running()) return; // canvas pipeline pauses in background tabs: send the raw camera meanwhile
+  const tr = document.visibilityState === 'hidden' ? S.rawVideo : S.videoTrack; for (const p of peers.values()) p.vSender?.replaceTrack(tr).catch(() => {});
+});
 function leave() {
-  S.leaving = true; clearInterval(S.timer); clearInterval(S.statsTimer);
+  S.leaving = true; clearInterval(S.timer); clearInterval(S.statsTimer); if (S.rec) stopRec(); closePops();
   try { S.ws?.close(); } catch {} for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  [S.audioTrack, S.videoTrack, S.screenTrack].forEach((t) => t?.stop()); S.audioTrack = S.videoTrack = S.screenTrack = null; S.sharing = false;
-  S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true;
+  stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false;
+  S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null;
+  ['sheet', 'fxWrap', 'protectWrap', 'passWrap'].forEach((i) => ($('#' + i).hidden = true)); $('#chat').hidden = true; $('#stats').hidden = true;
   history.pushState({}, '', '/'); startHome();
 }
-
 function updateControls() {
   const mic = $('#bMic'), cam = $('#bCam');
   mic.classList.toggle('off', !S.micOn || !S.audioTrack); mic.innerHTML = `<svg class="ic"><use href="#i-mic${S.micOn && S.audioTrack ? '' : '-off'}"/></svg>`;
-  const camOn = !!S.videoTrack; cam.classList.toggle('off', !camOn); cam.innerHTML = `<svg class="ic"><use href="#i-cam${camOn ? '' : '-off'}"/></svg>`;
-  $('#bShare').classList.toggle('active', S.sharing); $('#bStats').classList.toggle('active', !$('#stats').hidden);
+  const camOn = !!currentVideoTrack() || !!S.videoTrack; cam.classList.toggle('off', !camOn); cam.innerHTML = `<svg class="ic"><use href="#i-cam${camOn ? '' : '-off'}"/></svg>`;
+  $('#bShare').classList.toggle('active', S.sharing); $('#bFx').classList.toggle('active', Fx.isActive()); $('#bReact').classList.toggle('active', S.hand);
+  $('#mViewT').textContent = S.view === 'grid' ? t('viewSpeaker') : t('viewGrid'); $('#mRecT').textContent = S.rec ? t('recStop') : t('rec'); $('#mRec').classList.toggle('on', !!S.rec);
+  $('.topbar .chip').classList.toggle('rec', !!S.rec);
 }
 async function setOutgoingVideo(track) {
-  await Promise.all([...peers.values()].map((p) => p.vSender.replaceTrack(track).catch(() => {})));
+  await Promise.all([...peers.values()].map((p) => p.vSender?.replaceTrack(track).catch(() => {})));
   const me = tiles.get('self'); if (me) { me.video.srcObject = track ? new MediaStream([track]) : null; me.el.classList.toggle('cam-off', !track); me.el.classList.toggle('sharing', S.sharing); me.video.play().catch(() => {}); }
   broadcastState(); updateControls(); applyQuality();
 }
 $('#bMic').onclick = async () => {
-  if (!S.audioTrack) { S.audioTrack = await getTrack('audio'); if (S.audioTrack) { S.micOn = true; for (const p of peers.values()) p.aSender.replaceTrack(S.audioTrack); } }
-  else S.micOn = !S.micOn, (S.audioTrack.enabled = S.micOn);
+  if (!S.audioTrack) { await swapAudio(); S.micOn = true; if (S.audioTrack) S.audioTrack.enabled = true; } else { S.micOn = !S.micOn; S.audioTrack.enabled = S.micOn; }
   tiles.get('self')?.el.querySelector('.mi').toggleAttribute('hidden', S.micOn && !!S.audioTrack); broadcastState(); updateControls();
 };
 $('#bCam').onclick = async () => {
   if (S.sharing) await stopShare(true);
-  if (S.videoTrack) { S.videoTrack.stop(); S.videoTrack = null; await setOutgoingVideo(null); }
-  else { S.videoTrack = await getTrack('video'); if (!S.videoTrack) return toast(t('noCam')); await setOutgoingVideo(S.videoTrack); }
-  $('#bFlip').hidden = !IS_MOBILE || !S.videoTrack;
+  if (S.videoTrack) { stopVideo(); await setOutgoingVideo(null); }
+  else { if (!(await startVideo())) return toast(t('noCam')); await setOutgoingVideo(S.videoTrack); }
 };
-$('#bFlip').onclick = async () => {
-  S.facing = S.facing === 'user' ? 'environment' : 'user'; S.videoTrack?.stop(); S.videoTrack = await getTrack('video');
-  const me = tiles.get('self'); me?.el.classList.toggle('self', S.facing === 'user'); await setOutgoingVideo(S.videoTrack);
-};
-$('#bShare').onclick = async () => (S.sharing ? stopShare() : startShare());
+async function flipCamera() { S.facing = S.facing === 'user' ? 'environment' : 'user'; if (!(await startVideo())) return; const me = tiles.get('self'); me?.el.classList.toggle('self', S.facing === 'user'); await setOutgoingVideo(S.videoTrack); }
 async function startShare() {
   try {
-    const ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 }, height: { ideal: 1080 }, cursor: 'always' }, audio: false });
-    S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true;
-    S.screenTrack.onended = () => stopShare(); await setOutgoingVideo(S.screenTrack); toast(t('shareOn'));
+    const ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 }, height: { ideal: 1080 }, cursor: 'always' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include' });
+    S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare();
+    S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio) for (const p of peers.values()) p.sSender?.replaceTrack(S.shareAudio).catch(() => {});
+    await setOutgoingVideo(S.screenTrack); toast(t('shareOn'));
   } catch { /* cancelled */ }
 }
 async function stopShare(skipRestore) {
-  if (!S.sharing) return; S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null;
-  if (!skipRestore) await setOutgoingVideo(S.videoTrack); else { await setOutgoingVideo(null); }
+  if (!S.sharing) return; S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null;
+  for (const p of peers.values()) p.sSender?.replaceTrack(null).catch(() => {});
+  await setOutgoingVideo(skipRestore ? null : S.videoTrack);
 }
+$('#bShare').onclick = () => (S.sharing ? stopShare() : startShare());
 $('#bLeave').onclick = leave;
-$('#bStats').onclick = () => { $('#stats').hidden = !$('#stats').hidden; updateControls(); pollStats(); };
 async function copyLink() {
   const url = roomLink(S.room);
   try { if (IS_MOBILE && navigator.share) { await navigator.share({ url, title: 'Glass' }); return; } await navigator.clipboard.writeText(url); toast(t('copied')); }
@@ -482,57 +497,153 @@ async function copyLink() {
 }
 $('#copyLink').onclick = copyLink; $('#waitCopy').onclick = copyLink;
 
-// settings sheet
+// ---------------- popovers: reactions & more ----------------
+const REACTIONS = ['❤️', '😂', '👏', '🔥', '🎉', '👍', '😮'];
+$('#reactPop .emoji-row').innerHTML = REACTIONS.map((e) => `<button type="button" data-e="${e}">${e}</button>`).join('');
+function closePops() { $('#reactPop').hidden = true; $('#morePop').hidden = true; }
+function togglePop(id) { const el = $('#' + id); const was = !el.hidden; closePops(); el.hidden = was; }
+$('#bReact').onclick = (e) => { e.stopPropagation(); $('#handBtn span:last-child').textContent = S.hand ? t('handDown') : t('hand'); togglePop('reactPop'); };
+$('#bMore').onclick = (e) => { e.stopPropagation(); updateControls(); togglePop('morePop'); };
+document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) closePops(); });
+$('#reactPop .emoji-row').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; wsSend({ type: 'react', emoji: b.dataset.e }); closePops(); };
+$('#handBtn').onclick = () => { S.hand = !S.hand; broadcastState(); updateControls(); closePops(); };
+function floatEmoji(fromId, emojiChar) {
+  const tl = tiles.get(fromId === S.id ? 'self' : fromId); const layer = $('#reactLayer'); const lr = layer.getBoundingClientRect(); const r = tl?.el.getBoundingClientRect() || lr;
+  const el = document.createElement('div'); el.className = 'float-emoji'; el.textContent = emojiChar;
+  if (tl && !tl.isSelf) { const nm = document.createElement('small'); nm.textContent = tl.name; el.appendChild(nm); }
+  el.style.left = Math.min(lr.width - 60, Math.max(10, r.left - lr.left + 20 + Math.random() * Math.max(30, r.width - 100))) + 'px'; el.style.top = Math.max(80, r.bottom - lr.top - 100) + 'px';
+  layer.appendChild(el); setTimeout(() => el.remove(), 2700);
+}
+$('#mFlip').onclick = () => { closePops(); flipCamera(); };
+$('#mView').onclick = () => { S.view = S.view === 'grid' ? 'speaker' : 'grid'; S.pin = null; closePops(); updateControls(); layout(); };
+$('#mStats').onclick = () => { closePops(); $('#stats').hidden = !$('#stats').hidden; pollStats(); };
+$('#mRec').onclick = () => { closePops(); S.rec ? stopRec() : startRec(); };
+$('#mSettings').onclick = () => { closePops(); openSheet(); };
+$('#mProtect').onclick = () => { closePops(); openProtect(); };
+
+// ---------------- chat ----------------
+function addChat(m) {
+  const mine = m.from === S.id; const log = $('#chatLog'); const el = document.createElement('div'); el.className = 'msg' + (mine ? ' me' : '');
+  const b = document.createElement('b'); b.textContent = m.name; const tx = document.createElement('span'); tx.textContent = m.text; el.append(b, tx);
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80; log.appendChild(el); if (atBottom || mine) log.scrollTop = log.scrollHeight;
+  if ($('#chat').hidden && !mine) { S.unread++; $('#chatBadge').hidden = false; $('#chatBadge').textContent = S.unread; toast(`${m.name}: ${m.text.slice(0, 60)}`, 3000); }
+}
+$('#bChat').onclick = () => { const open = $('#chat').hidden; $('#chat').hidden = !open; closePops(); if (open) { S.unread = 0; $('#chatBadge').hidden = true; setTimeout(() => { $('#chatLog').scrollTop = 1e9; if (!IS_MOBILE) $('#chatInput').focus(); }, 30); } };
+$('#chatClose').onclick = () => ($('#chat').hidden = true);
+$('#chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('#chatInput').value.trim(); if (!v) return; wsSend({ type: 'chat', text: v }); $('#chatInput').value = ''; };
+
+// ---------------- recording (local file; others are notified) ----------------
+function startRec() {
+  const ctx = ensureAudioCtx(); const dest = ctx.createMediaStreamDestination(); const nodes = new Map();
+  const addAudio = (tr) => { if (!tr || nodes.has(tr.id)) return; try { const n = ctx.createMediaStreamSource(new MediaStream([tr])); n.connect(dest); nodes.set(tr.id, n); } catch {} };
+  if (S.audioTrack) addAudio(S.audioTrack); for (const p of peers.values()) p.stream.getAudioTracks().forEach(addAudio);
+  const W = 1280, H = 720; const cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d');
+  const cell = (tl, dx, dy, dw, dh, contain) => {
+    x.save(); x.beginPath(); x.roundRect(dx, dy, dw, dh, 18); x.clip(); x.fillStyle = '#10142b'; x.fillRect(dx, dy, dw, dh);
+    const v = tl.video, ok = v.videoWidth && !tl.el.classList.contains('cam-off');
+    if (ok) { const s = (contain ? Math.min : Math.max)(dw / v.videoWidth, dh / v.videoHeight); const vw = v.videoWidth * s, vh = v.videoHeight * s; if (tl.isSelf && !S.sharing) { x.translate(dx + dw, 0); x.scale(-1, 1); x.drawImage(v, dw / 2 - vw / 2 + 0, dy + (dh - vh) / 2, vw, vh); } else x.drawImage(v, dx + (dw - vw) / 2, dy + (dh - vh) / 2, vw, vh); }
+    else { x.fillStyle = '#4c6ef5'; x.beginPath(); x.arc(dx + dw / 2, dy + dh / 2, Math.min(dw, dh) * .16, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `600 ${Math.min(dw, dh) * .14}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(initials(tl.name), dx + dw / 2, dy + dh / 2); }
+    x.restore(); x.fillStyle = 'rgba(0,0,0,.55)'; x.font = '600 18px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const label = tl.name; const tw = x.measureText(label).width + 20; x.beginPath(); x.roundRect(dx + 10, dy + dh - 38, tw, 28, 14); x.fill(); x.fillStyle = '#fff'; x.fillText(label, dx + 20, dy + dh - 18);
+  };
+  const draw = () => {
+    x.fillStyle = '#0b0d1a'; x.fillRect(0, 0, W, H); const all = [...tiles.values()]; if (!all.length) return;
+    const sharer = all.find((tl) => (tl.isSelf ? S.sharing : peers.get(tl.id)?.state.sharing)); const g = 8;
+    if (sharer) { const others = all.filter((a) => a !== sharer); const sw = others.length ? W * .78 : W; cell(sharer, g, g, sw - 2 * g, H - 2 * g, true); others.forEach((o, i) => { const h = (H - g) / others.length - g; cell(o, sw, g + i * (h + g), W - sw - g, h); }); return; }
+    const n = all.length; let best = 1, bA = 0; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c); const a = Math.min((W - g) / c, ((H - g) / r) * 1.78); if (a > bA) { bA = a; best = c; } }
+    const cols = best, rows = Math.ceil(n / cols), cw = (W - g * (cols + 1)) / cols, ch = (H - g * (rows + 1)) / rows;
+    all.forEach((tl, i) => cell(tl, g + (i % cols) * (cw + g), g + Math.floor(i / cols) * (ch + g), cw, ch));
+  };
+  const mimes = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']; const mime = mimes.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192000 }); const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `glass-${S.room}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${rec.mimeType.includes('mp4') ? 'mp4' : 'webm'}`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast(t('recSaved')); };
+  const timer = setInterval(draw, 1000 / 30); rec.start(1000);
+  S.rec = { rec, timer, nodes, addAudio }; broadcastState(); updateControls();
+}
+function stopRec() { const r = S.rec; if (!r) return; S.rec = null; clearInterval(r.timer); try { r.rec.stop(); } catch {} r.nodes.forEach((n) => { try { n.disconnect(); } catch {} }); broadcastState(); updateControls(); }
+
+// ---------------- settings sheet ----------------
 function openSheet() {
   $('#sheet').hidden = false;
   buildDeviceSelects($('#sheetDevices'), async (k) => {
-    if (k === 'mic') { S.audioTrack?.stop(); S.audioTrack = await getTrack('audio'); if (S.audioTrack) S.audioTrack.enabled = S.micOn; for (const p of peers.values()) p.aSender.replaceTrack(S.audioTrack); }
-    else if (k === 'cam' && S.videoTrack && !S.sharing) { S.videoTrack.stop(); S.videoTrack = await getTrack('video'); await setOutgoingVideo(S.videoTrack); }
+    if (k === 'mic') await swapAudio();
+    else if (k === 'cam' && S.videoTrack && !S.sharing) { await startVideo(); await setOutgoingVideo(S.videoTrack); }
     else if (k === 'spk') for (const tl of tiles.values()) tl.video.setSinkId?.(S.devices.spk).catch(() => {});
   });
-  renderQuality(); renderStudio();
+  renderQuality(); renderSwitches();
 }
-function renderQuality() {
-  document.querySelectorAll('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality)));
-  $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]);
-}
+function renderQuality() { document.querySelectorAll('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality))); $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]); }
+function renderSwitches() { for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio]]) { const b = $('#' + id); b.setAttribute('aria-checked', String(on)); b.classList.toggle('on', on); } }
+async function applyCameraRes() { const tr = S.rawVideo; if (!tr || S.sharing) return; const v = videoConstraints(); try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate }); } catch {} }
 document.querySelectorAll('#qualitySeg button').forEach((b) => (b.onclick = () => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); applyCameraRes(); applyQuality(); }));
-async function applyCameraRes() {
-  const tr = S.videoTrack; if (!tr || S.sharing) return; const v = videoConstraints();
-  try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate }); } catch { /* camera cannot do it: keeps best mode */ }
+$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); };
+$('#denoiseBtn').onclick = async () => { if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); };
+const closeSheets = () => ['sheet', 'fxWrap', 'protectWrap'].forEach((i) => ($('#' + i).hidden = true));
+$('#sheetClose').onclick = closeSheets; $('#fxClose').onclick = closeSheets; $('#protectClose').onclick = closeSheets;
+document.querySelectorAll('.sheet-wrap .sheet-back').forEach((b) => (b.onclick = () => { if (b.parentElement.id !== 'passWrap') closeSheets(); }));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheets(); closePops(); } });
+
+// ---------------- effects sheet ----------------
+let fxTab = 'bg';
+const TAB_KEYS = { bg: 'tabBg', face: 'tabFace', mask: 'tabMask', filter: 'tabFilter' };
+function openFx() { $('#fxWrap').hidden = false; renderFx(); Fx.ensureModels(); }
+function renderFx() {
+  $('#fxTabs').innerHTML = Object.keys(TAB_KEYS).map((k) => `<button role="tab" data-tab="${k}" aria-checked="${k === fxTab}">${t(TAB_KEYS[k])}</button>`).join('');
+  $('#fxTabs').querySelectorAll('button').forEach((b) => (b.onclick = () => { fxTab = b.dataset.tab; renderFx(); }));
+  $('#fxGrid').innerHTML = Fx.CATALOG[fxTab].map((i) => `<button class="fx-chip" data-id="${i.id}" aria-pressed="${Fx.cfg[fxTab] === i.id}" ${Fx.filterAvailable(i.id) ? '' : `disabled title="${t('fxNoFilter')}"`}><span class="fe">${i.e}</span>${i[lang]}</button>`).join('');
+  $('#fxGrid').querySelectorAll('.fx-chip').forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
+  fxHint();
 }
-function renderStudio() { const b = $('#studioBtn'); b.setAttribute('aria-checked', String(S.studio)); b.classList.toggle('on', S.studio); }
-$('#studioBtn').onclick = async () => {
-  S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderStudio();
-  S.audioTrack?.stop(); S.audioTrack = await getTrack('audio'); if (S.audioTrack) S.audioTrack.enabled = S.micOn;
-  for (const p of peers.values()) p.aSender.replaceTrack(S.audioTrack); applyQuality();
+function fxHint() {
+  const h = $('#fxHint'); const st = Fx.status;
+  h.textContent = st === 'loading' ? t('fxLoading') : st === 'error' ? t('fxError') : !S.rawVideo ? t('fxNoCam') : fxTab === 'face' || fxTab === 'mask' ? t('fxFace') : '';
+}
+Fx.onStatus.cb = () => { if (!$('#fxWrap').hidden) fxHint(); };
+async function pickFx(tab, id) {
+  if (tab === 'bg' && id === 'image') {
+    const f = $('#bgFile'); f.onchange = () => { const file = f.files[0]; if (!file) return; const img = new Image(); img.onload = async () => { Fx.setBgImage(img); Fx.cfg.bg = 'image'; await applyFx(); }; img.src = URL.createObjectURL(file); f.value = ''; }; f.click(); return;
+  }
+  Fx.cfg[tab] = id; await applyFx();
+}
+async function applyFx() {
+  Fx.save(); renderFx(); await Fx.ensureModels(); await pipelineChanged(); updateControls(); renderFx(); setTimeout(fxHint, 100);
+}
+
+// ---------------- room protection (host) ----------------
+let protLocked = false;
+function openProtect() {
+  $('#protectWrap').hidden = false; delete $('#protNames').dataset.dirty; protLocked = !!S.roomInfo.locked; $('#protLock').setAttribute('aria-checked', String(protLocked)); $('#protLock').classList.toggle('on', protLocked); $('#protPass').value = '';
+  $('#protPass').placeholder = S.roomInfo.hasPass ? '••••••' : ''; wsSend({ type: 'protect' });
+}
+$('#protNames').oninput = () => ($('#protNames').dataset.dirty = '1');
+$('#protLock').onclick = () => { protLocked = !protLocked; $('#protLock').setAttribute('aria-checked', String(protLocked)); $('#protLock').classList.toggle('on', protLocked); };
+$('#protSave').onclick = () => {
+  const m = { type: 'protect', locked: protLocked, allowed: $('#protNames').value.split(',').map((x) => x.trim()).filter(Boolean) };
+  const p = $('#protPass').value.trim(); if (p === '-') { m.pass = null; S.pass = ''; } else if (p) { m.pass = p; S.pass = p; } // empty = keep current
+  wsSend(m); closeSheets(); toast(t('saved'));
 };
-$('#bSettings').onclick = openSheet;
-$('#sheetClose').onclick = () => ($('#sheet').hidden = true); $('.sheet-back').onclick = () => ($('#sheet').hidden = true);
 
 // ---------------- Live stats ----------------
 async function pollStats() {
   const panel = $('#stats'); const lines = [];
   for (const p of peers.values()) {
     let rep; try { rep = await p.pc.getStats(); } catch { continue; }
-    const now = performance.now(); const st = p.stats; const o = {}; let pair, codecs = {}, locals = {};
+    const now = performance.now(); const st = p.stats; const o = {}; let pair; const codecs = {}, locals = {};
     rep.forEach((r) => {
-      if (r.type === 'codec') codecs[r.id] = r.mimeType?.replace('video/', '');
-      if (r.type === 'local-candidate') locals[r.id] = r;
-      if (r.type === 'outbound-rtp' && r.kind === 'video') o.out = r;
-      if (r.type === 'inbound-rtp' && r.kind === 'video') o.in = r;
-      if (r.type === 'candidate-pair' && (r.state === 'succeeded' && (r.nominated || r.selected))) pair = r;
+      if (r.type === 'codec') codecs[r.id] = r.mimeType?.replace('video/', ''); if (r.type === 'local-candidate') locals[r.id] = r;
+      if (r.type === 'outbound-rtp' && r.kind === 'video') o.out = r; if (r.type === 'inbound-rtp' && r.kind === 'video') o.in = r;
+      if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r;
     });
     const dt = st.t ? (now - st.t) / 1000 : 0; const mbps = (cur, prev) => (dt && prev != null ? ((cur - prev) * 8) / dt / 1e6 : 0);
-    const outMbps = o.out ? mbps(o.out.bytesSent, st.sent) : 0, inMbps = o.in ? mbps(o.in.bytesReceived, st.recv) : 0;
-    st.t = now; st.sent = o.out?.bytesSent; st.recv = o.in?.bytesReceived;
+    const outMbps = o.out ? mbps(o.out.bytesSent, st.sent) : 0, inMbps = o.in ? mbps(o.in.bytesReceived, st.recv) : 0; st.t = now; st.sent = o.out?.bytesSent; st.recv = o.in?.bytesReceived;
     const rtt = pair?.currentRoundTripTime != null ? Math.round(pair.currentRoundTripTime * 1000) : null;
     let loss = 0; if (o.in) { const tot = o.in.packetsReceived + o.in.packetsLost; loss = tot ? (o.in.packetsLost / tot) * 100 : 0; const dl = o.in.packetsLost - (st.lost ?? o.in.packetsLost); st.lost = o.in.packetsLost; st.recentLoss = dl; }
     const type = pair ? locals[pair.localCandidateId]?.candidateType : null;
     const level = rtt == null ? '' : rtt > 300 || (st.recentLoss || 0) > 30 ? 'poor' : rtt > 150 || (st.recentLoss || 0) > 8 ? 'fair' : 'good';
-    const tl = tiles.get(p.id);
-    if (tl) { tl.el.querySelector('.qdot').className = 'qdot ' + level; tl.el.querySelector('.qbadge').textContent = o.in?.frameHeight && p.state.cam !== false ? `${o.in.frameHeight}p` : ''; }
-    lines.push(`<b>${p.name}</b><span>↑ ${outMbps.toFixed(1)} Mbps ${o.out ? `${o.out.frameWidth || '–'}×${o.out.frameHeight || '–'}@${Math.round(o.out.framesPerSecond || 0)} ${codecs[o.out.codecId] || ''}${o.out.qualityLimitationReason && o.out.qualityLimitationReason !== 'none' ? ' · ⚠ ' + o.out.qualityLimitationReason : ''}` : ''}</span>` +
+    const tl = tiles.get(p.id); if (tl) { tl.el.querySelector('.qdot').className = 'qdot ' + level; tl.el.querySelector('.qbadge').textContent = o.in?.frameHeight && p.state.cam !== false ? `${o.in.frameHeight}p` : ''; }
+    const esc = (s) => String(s).replace(/</g, '&lt;');
+    lines.push(`<b>${esc(p.name)}</b><span>↑ ${outMbps.toFixed(1)} Mbps ${o.out ? `${o.out.frameWidth || '–'}×${o.out.frameHeight || '–'}@${Math.round(o.out.framesPerSecond || 0)} ${codecs[o.out.codecId] || ''}${o.out.qualityLimitationReason && o.out.qualityLimitationReason !== 'none' ? ' · ⚠ ' + o.out.qualityLimitationReason : ''}` : ''}</span>` +
       `<span>↓ ${inMbps.toFixed(1)} Mbps ${o.in ? `${o.in.frameWidth || '–'}×${o.in.frameHeight || '–'}@${Math.round(o.in.framesPerSecond || 0)}` : ''}</span>` +
       `<span>RTT ${rtt ?? '–'} ms · loss ${loss.toFixed(1)}% · ${type === 'relay' ? t('relay') : t('direct')}</span>`);
   }
@@ -540,13 +651,8 @@ async function pollStats() {
 }
 
 // ---------------- boot ----------------
-async function boot() {
-  const m = location.pathname.match(/^\/r\/([a-z0-9-]+)/i);
-  if (m && S.name) startLobby(cleanRoom(m[1]));
-  else if (m) { // need a name first: reuse lobby, which has a name field
-    startLobby(cleanRoom(m[1]));
-  } else startHome();
-}
+function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)/i); if (m) startLobby(cleanRoom(m[1])); else startHome(); }
 addEventListener('popstate', () => { if (!$('#call').hidden) return; boot(); });
 addEventListener('pagehide', () => { try { S.ws?.close(); } catch {} });
+window.__glass = { S, Fx, peers, tiles }; // debugging / tests
 boot();
