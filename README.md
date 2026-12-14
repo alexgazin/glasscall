@@ -20,6 +20,7 @@ npm test                     # E2E: 3 браузера, фейковая кам�
 
 ## TURN (для строгих сетей, ~5–10% случаев)
 Без TURN звонок работает, если хотя бы у одной стороны NAT «мягкий» (большинство домашних сетей и мобильных операторов). Railway не поддерживает UDP, поэтому TURN ставится отдельно. Переменные окружения сервиса:
+- **`CF_TURN_KEY_ID` + `CF_TURN_API_TOKEN` — Cloudflare Realtime TURN (рекомендуется, бесплатно до 1 ТБ/мес):** dash.cloudflare.com → Realtime → TURN Server → Create;
 - `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` — статический TURN; или
 - `TURN_URLS` + `TURN_SECRET` — coturn с `use-auth-secret` (временные ключи); или
 - `METERED_DOMAIN` + `METERED_API_KEY` — Metered/Open Relay.

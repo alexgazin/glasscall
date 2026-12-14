@@ -18,6 +18,21 @@ const MIME = {
 };
 
 // ---- ICE servers. STUN always; TURN if configured (needed for ~10% of strict networks) ----
+let cfCache = { at: 0, val: null };
+async function cloudflareTurn() { // Cloudflare Realtime TURN: short-lived credentials, cached 30 min
+  const { CF_TURN_KEY_ID, CF_TURN_API_TOKEN } = process.env;
+  if (!CF_TURN_KEY_ID || !CF_TURN_API_TOKEN) return null;
+  if (cfCache.val && Date.now() - cfCache.at < 30 * 60e3) return cfCache.val;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${CF_TURN_KEY_ID}/credentials/generate-ice-servers`, {
+      method: 'POST', headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }) });
+    if (!r.ok) { console.warn('cloudflare turn', r.status); return cfCache.val; }
+    // keep only TURN entries (we add our own STUN); drop port-53 URLs that browsers block
+    const j = await r.json(); const turn = (j.iceServers || []).filter((x) => x.username).map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !u.includes(':53')) }));
+    cfCache = { at: Date.now(), val: turn }; return turn;
+  } catch (e) { console.warn('cloudflare turn', e.message); return cfCache.val; }
+}
+
 async function iceServers() {
   const list = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
   const { TURN_URLS, TURN_USERNAME, TURN_CREDENTIAL, TURN_SECRET, METERED_DOMAIN, METERED_API_KEY } = process.env;
@@ -28,6 +43,7 @@ async function iceServers() {
   } else if (TURN_URLS && TURN_USERNAME) {
     list.push({ urls: TURN_URLS.split(','), username: TURN_USERNAME, credential: TURN_CREDENTIAL });
   }
+  const cf = await cloudflareTurn(); if (cf) list.push(...cf);
   if (METERED_DOMAIN && METERED_API_KEY) {
     try {
       const r = await fetch(`https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${METERED_API_KEY}`);
