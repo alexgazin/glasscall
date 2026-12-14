@@ -10,7 +10,7 @@ const I18N = {
   ru: { title: 'Звонки для своих', subtitle: 'Максимум качества картинки и звука. Без аккаунтов, без записи, напрямую между вами.',
     yourName: 'Ваше имя', newCall: 'Новый звонок', or: 'или войти по коду', join: 'Войти', room: 'Комната', joinCall: 'Присоединиться',
     invite: 'Пригласить', waitTitle: 'Пока вы одни', waitText: 'Отправьте ссылку друзьям — они появятся здесь.', copyLink: 'Скопировать ссылку',
-    settings: 'Настройки', quality: 'Качество', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
+    settings: 'Настройки', quality: 'Качество', qUltra: '4K', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.', qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
@@ -19,7 +19,7 @@ const I18N = {
   en: { title: 'Calls for your people', subtitle: 'Maximum picture and sound quality. No accounts, no recording, straight between you.',
     yourName: 'Your name', newCall: 'New call', or: 'or join with a code', join: 'Join', room: 'Room', joinCall: 'Join call',
     invite: 'Invite', waitTitle: "You're the only one here", waitText: 'Send the link to your friends — they will show up here.', copyLink: 'Copy link',
-    settings: 'Settings', quality: 'Quality', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
+    settings: 'Settings', quality: 'Quality', qUltra: '4K', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.', qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
@@ -61,7 +61,7 @@ const S = {
   audioTrack: null, videoTrack: null, screenTrack: null, sharing: false,
   micOn: true, camOn: true, facing: 'user',
   devices: { mic: localStorage.getItem('gc-mic') || '', cam: localStorage.getItem('gc-cam') || '', spk: localStorage.getItem('gc-spk') || '' },
-  quality: localStorage.getItem('gc-quality') || 'max',
+  quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1',
   ws: null, wsTries: 0, leaving: false, startedAt: 0,
   audioCtx: null, wakeLock: null,
 };
@@ -70,13 +70,15 @@ const peers = new Map();
 
 // ---------------- media capture ----------------
 function videoConstraints() {
-  const base = IS_MOBILE ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  const ultra = S.quality === 'ultra';
+  const base = IS_MOBILE ? (ultra ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1280 }, height: { ideal: 720 } }) : ultra ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
   const c = { ...base, frameRate: { ideal: 30, max: 30 } };
   if (S.devices.cam && !IS_MOBILE) c.deviceId = { exact: S.devices.cam }; else if (IS_MOBILE) c.facingMode = S.facing;
   return c;
 }
 function audioConstraints() {
-  const c = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
+  const c = S.studio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 }
+    : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
   if (S.devices.mic) c.deviceId = { exact: S.devices.mic };
   return c;
 }
@@ -303,10 +305,10 @@ function setCodecPrefs(transceiver) {
   } catch (e) { console.warn('codec prefs', e); }
 }
 function tuneSdp(sdp) {
-  // Opus: in-band FEC, no DTX, 96 kbps mono voice at 48 kHz = transparent speech
+  // Opus: in-band FEC, no DTX, stereo-capable up to 192 kbps; actual rate is set per sender (voice 96k, studio 192k)
   const m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/);
   if (m) {
-    const pt = m[1]; const want = { minptime: 10, useinbandfec: 1, usedtx: 0, stereo: 0, 'sprop-stereo': 0, maxaveragebitrate: 96000, maxplaybackrate: 48000, cbr: 0 };
+    const pt = m[1]; const want = { minptime: 10, useinbandfec: 1, usedtx: 0, stereo: 1, 'sprop-stereo': 1, maxaveragebitrate: 192000, maxplaybackrate: 48000, cbr: 0 };
     const re = new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`);
     sdp = re.test(sdp)
       ? sdp.replace(re, (_, params) => { const o = Object.fromEntries(params.split(';').filter(Boolean).map((p) => p.split('='))); Object.assign(o, want); return `a=fmtp:${pt} ${Object.entries(o).map(([k, v]) => `${k}=${v}`).join(';')}`; })
@@ -380,7 +382,7 @@ function closePeer(id) {
 }
 
 // ---------------- Bitrate & quality ----------------
-const QMUL = { max: 1, balanced: 0.55, saver: 0.28 };
+const QMUL = { ultra: 2.3, max: 1, balanced: 0.55, saver: 0.28 };
 function bitrateFor(n) { // per-peer outgoing video bitrate (bps); mesh uplink = n * this
   const table = IS_MOBILE ? [3.2e6, 2.0e6, 1.4e6, 1.0e6] : [6.0e6, 3.2e6, 2.2e6, 1.5e6];
   let b = n >= 5 ? table[3] * 0.8 : table[Math.min(n, 4) - 1];
@@ -388,7 +390,7 @@ function bitrateFor(n) { // per-peer outgoing video bitrate (bps); mesh uplink =
 }
 function applyQuality() {
   const n = peers.size; if (!n) return; const bps = bitrateFor(n);
-  const scale = S.quality === 'saver' ? 2 : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1;
+  const scale = S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1;
   for (const p of peers.values()) {
     (async () => {
       try {
@@ -397,7 +399,7 @@ function applyQuality() {
         vp.degradationPreference = S.sharing ? 'maintain-resolution' : 'balanced';
         await p.vSender.setParameters(vp);
         const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
-        Object.assign(ap.encodings[0], { maxBitrate: S.quality === 'saver' ? 48000 : 96000, priority: 'high', networkPriority: 'high' });
+        Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, priority: 'high', networkPriority: 'high' });
         await p.aSender.setParameters(ap);
       } catch (e) { /* sender not negotiated yet; retried on connect */ }
     })();
@@ -488,13 +490,23 @@ function openSheet() {
     else if (k === 'cam' && S.videoTrack && !S.sharing) { S.videoTrack.stop(); S.videoTrack = await getTrack('video'); await setOutgoingVideo(S.videoTrack); }
     else if (k === 'spk') for (const tl of tiles.values()) tl.video.setSinkId?.(S.devices.spk).catch(() => {});
   });
-  renderQuality();
+  renderQuality(); renderStudio();
 }
 function renderQuality() {
   document.querySelectorAll('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality)));
-  $('#qualityHint').textContent = t({ max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]);
+  $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]);
 }
-document.querySelectorAll('#qualitySeg button').forEach((b) => (b.onclick = () => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); applyQuality(); }));
+document.querySelectorAll('#qualitySeg button').forEach((b) => (b.onclick = () => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); applyCameraRes(); applyQuality(); }));
+async function applyCameraRes() {
+  const tr = S.videoTrack; if (!tr || S.sharing) return; const v = videoConstraints();
+  try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate }); } catch { /* camera cannot do it: keeps best mode */ }
+}
+function renderStudio() { const b = $('#studioBtn'); b.setAttribute('aria-checked', String(S.studio)); b.classList.toggle('on', S.studio); }
+$('#studioBtn').onclick = async () => {
+  S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderStudio();
+  S.audioTrack?.stop(); S.audioTrack = await getTrack('audio'); if (S.audioTrack) S.audioTrack.enabled = S.micOn;
+  for (const p of peers.values()) p.aSender.replaceTrack(S.audioTrack); applyQuality();
+};
 $('#bSettings').onclick = openSheet;
 $('#sheetClose').onclick = () => ($('#sheet').hidden = true); $('.sheet-back').onclick = () => ($('#sheet').hidden = true);
 
