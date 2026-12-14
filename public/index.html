@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Glass — видеозвонки для своих</title>
+<meta name="description" content="Приватные видеозвонки с максимальным качеством картинки и звука.">
+<meta name="theme-color" content="#0b0d1a">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Glass">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lens" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M19 10v2a7 7 0 0 1-.11 1.23"/><path d="M5 10v2a7 7 0 0 0 11.7 5.2"/><path d="M12 19v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.94a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="3"/></symbol>
+  <symbol id="i-cam-off" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M10.66 6H13a3 3 0 0 1 3 3v2.34"/><path d="M16 13l5.22 3.48a.5.5 0 0 0 .78-.42V7.94a.5.5 0 0 0-.75-.43L16 10.5"/><path d="M5 6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h8a3 3 0 0 0 2.5-1.35"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8M12 17v4"/><path d="m9 11 3-3 3 3M12 8v6"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/><path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3"/><path d="m6 2 3 3-3 3"/></symbol>
+  <symbol id="i-hangup" viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-3.33-2.6m-2.5-3.5A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><path d="M22 2 2 22"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="3"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="grain"></i></div>
+
+<main id="app">
+  <!-- HOME -->
+  <section id="home" class="view" hidden>
+    <div class="card glass hero">
+      <div class="logo"><span></span></div>
+      <h1 data-i18n="title">Звонки для своих</h1>
+      <p class="sub" data-i18n="subtitle">Максимум качества картинки и звука. Без аккаунтов, без записи, напрямую между вами.</p>
+      <label class="field glass-inset">
+        <span data-i18n="yourName">Ваше имя</span>
+        <input id="homeName" type="text" maxlength="40" autocomplete="nickname" enterkeyhint="go">
+      </label>
+      <button id="newCall" class="btn primary"><span data-i18n="newCall">Новый звонок</span><svg class="ic"><use href="#i-arrow"/></svg></button>
+      <div class="or"><span data-i18n="or">или войти по коду</span></div>
+      <form id="joinForm" class="row">
+        <label class="field glass-inset grow">
+          <input id="joinCode" type="text" placeholder="amber-fox-42" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go" aria-label="Код комнаты">
+        </label>
+        <button class="btn" type="submit" data-i18n="join">Войти</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" class="view" hidden>
+    <div class="lobby">
+      <div class="preview glass">
+        <video id="previewVideo" playsinline muted autoplay></video>
+        <div id="previewOff" class="avatar-off" hidden><div class="avatar" id="previewAvatar">?</div></div>
+        <div class="preview-controls">
+          <button id="pvMic" class="round glass" aria-label="Микрофон"><svg class="ic"><use href="#i-mic"/></svg></button>
+          <button id="pvCam" class="round glass" aria-label="Камера"><svg class="ic"><use href="#i-cam"/></svg></button>
+        </div>
+        <div class="meter"><i id="pvMeter"></i></div>
+      </div>
+      <div class="card glass side">
+        <p class="eyebrow" data-i18n="room">Комната</p>
+        <h2 id="lobbyRoom" class="room-name"></h2>
+        <label class="field glass-inset">
+          <span data-i18n="yourName">Ваше имя</span>
+          <input id="lobbyName" type="text" maxlength="40" autocomplete="nickname">
+        </label>
+        <div id="lobbyDevices" class="devices"></div>
+        <p id="lobbyHint" class="hint" hidden></p>
+        <button id="joinBtn" class="btn primary big"><span data-i18n="joinCall">Присоединиться</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALL -->
+  <section id="call" class="view" hidden>
+    <div id="grid" class="grid"></div>
+
+    <div class="topbar">
+      <div class="chip glass"><span class="dot live"></span><span id="roomChip"></span><span class="sep"></span><span id="timer">00:00</span></div>
+      <button id="copyLink" class="chip glass btn-chip"><svg class="ic sm"><use href="#i-link"/></svg><span data-i18n="invite">Пригласить</span></button>
+    </div>
+
+    <div id="waiting" class="waiting card glass" hidden>
+      <h3 data-i18n="waitTitle">Пока вы одни</h3>
+      <p data-i18n="waitText">Отправьте ссылку друзьям — они появятся здесь.</p>
+      <button id="waitCopy" class="btn primary"><svg class="ic sm"><use href="#i-link"/></svg><span data-i18n="copyLink">Скопировать ссылку</span></button>
+    </div>
+
+    <nav class="controls glass" aria-label="Управление звонком">
+      <button id="bMic" class="ctl" aria-label="Микрофон"><svg class="ic"><use href="#i-mic"/></svg></button>
+      <button id="bCam" class="ctl" aria-label="Камера"><svg class="ic"><use href="#i-cam"/></svg></button>
+      <button id="bShare" class="ctl" aria-label="Демонстрация экрана" hidden><svg class="ic"><use href="#i-share"/></svg></button>
+      <button id="bFlip" class="ctl" aria-label="Перевернуть камеру" hidden><svg class="ic"><use href="#i-flip"/></svg></button>
+      <button id="bStats" class="ctl" aria-label="Статистика"><svg class="ic"><use href="#i-pulse"/></svg></button>
+      <button id="bSettings" class="ctl" aria-label="Настройки"><svg class="ic"><use href="#i-gear"/></svg></button>
+      <button id="bLeave" class="ctl danger" aria-label="Выйти"><svg class="ic"><use href="#i-hangup"/></svg></button>
+    </nav>
+
+    <aside id="stats" class="stats glass" hidden></aside>
+  </section>
+</main>
+
+<!-- SETTINGS SHEET -->
+<div id="sheet" class="sheet-wrap" hidden>
+  <div class="sheet-back"></div>
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h3 id="sheetTitle" data-i18n="settings">Настройки</h3>
+      <button id="sheetClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="sheetDevices" class="devices"></div>
+    <p class="eyebrow" data-i18n="quality">Качество</p>
+    <div id="qualitySeg" class="seg glass-inset" role="radiogroup">
+      <button data-q="max" role="radio" data-i18n="qMax">Максимум</button>
+      <button data-q="balanced" role="radio" data-i18n="qBal">Баланс</button>
+      <button data-q="saver" role="radio" data-i18n="qSave">Экономия</button>
+    </div>
+    <p id="qualityHint" class="hint"></p>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
