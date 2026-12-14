@@ -14,7 +14,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=6">
+<link rel="stylesheet" href="/styles.css?v=8">
 </head>
 <body>
 <!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
@@ -177,6 +177,9 @@
   <div class="sheet glass fx-sheet" role="dialog" aria-modal="true">
     <div class="sheet-head"><h3 data-i18n="effects">Эффекты</h3><button id="fxClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div id="fxTabs" class="seg glass-inset fx-tabs" role="tablist"></div>
+    <div class="fx-tools"><label class="field glass-inset grow"><input id="fxSearch" type="search" autocomplete="off" aria-label="Поиск"></label>
+      <button id="fxRandom" class="round glass" aria-label="Случайный эффект" title="Случайный">🎲</button><button id="fxReset" class="round glass" aria-label="Сбросить всё" title="Сбросить всё">⟲</button></div>
+    <div id="fxGroups" class="fx-groups"></div>
     <div id="fxGrid" class="fx-grid"></div>
     <p id="fxHint" class="hint"></p>
     <input id="bgFile" type="file" accept="image/*" hidden>
@@ -205,6 +208,6 @@
   </form>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=6"></script>
+<script type="module" src="/app.js?v=8"></script>
 </body>
 </html>

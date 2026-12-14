@@ -290,3 +290,9 @@ h2, h3 { margin: 0; letter-spacing: -.015em; }
 @media (prefers-color-scheme: light) { body:not(.in-call) .seg button[aria-checked="true"] { background: #fff; } }
 
 @media (max-height: 700px) and (min-width: 761px) { .side { gap: 10px; padding: 18px; } .side .field { padding: 6px 14px; } .room-name { font-size: 22px; } }
+
+.fx-tools { display: flex; gap: 8px; align-items: center; } .fx-tools .field { padding: 6px 14px; } .fx-tools .field input { font-size: 16px; } .fx-tools .round { flex: none; width: 46px; height: 46px; font-size: 22px; }
+.fx-groups { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; } .fx-groups::-webkit-scrollbar { display: none; }
+.fx-gchip { flex: none; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); color: var(--text-2); transition: background .2s, transform .3s var(--spring); }
+.fx-gchip[aria-pressed="true"] { background: rgba(255,255,255,.88); color: #111; } .fx-gchip small { opacity: .6; font-weight: 500; margin-left: 3px; }
+.fx-grid { max-height: 38dvh; } .fx-chip { min-height: 74px; } .fx-chip span:not(.fe) { display: block; }

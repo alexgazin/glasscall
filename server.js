@@ -3,6 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 
@@ -53,6 +54,7 @@ async function iceServers() {
   return list;
 }
 
+const gz = new Map();
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const headers = {
@@ -72,10 +74,12 @@ const server = http.createServer(async (req, res) => {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, headers); return res.end('Not found'); }
     const ext = path.extname(file);
-    res.writeHead(200, {
-      ...headers, 'content-type': MIME[ext] || 'application/octet-stream',
-      'cache-control': ext === '.html' || ext === '.webmanifest' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=86400',
-    });
+    const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', 'cache-control': ext === '.html' || ext === '.webmanifest' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=86400' };
+    if (['.html', '.js', '.mjs', '.css', '.svg', '.json', '.webmanifest'].includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const key = file + data.length; let z = gz.get(key); if (!z) { z = zlib.gzipSync(data, { level: 9 }); gz.set(key, z); }
+      res.writeHead(200, { ...h, 'content-encoding': 'gzip', vary: 'Accept-Encoding' }); return res.end(z);
+    }
+    res.writeHead(200, h);
     res.end(data);
   });
 });

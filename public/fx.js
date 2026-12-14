@@ -2,6 +2,11 @@
 // Pipeline: raw camera track -> <video> -> 2D canvas (+MediaPipe face/segmentation) -> canvas.captureStream().
 // Everything runs locally in the browser; models are served from this server.
 
+import { build as buildMaskLib } from './fxlib/mask.js';
+import { build as buildFaceLib } from './fxlib/face.js';
+import { build as buildBgLib } from './fxlib/bg.js';
+import { build as buildFilterLib } from './fxlib/filter.js';
+
 export const CATALOG = {
   bg: [
     { id: 'none', e: '🚫', ru: 'Нет', en: 'None' },
@@ -104,6 +109,10 @@ function cv(name, w, h) {
   o.x.globalCompositeOperation = 'source-over'; o.x.globalAlpha = 1; o.x.setTransform(1, 0, 0, 1, 0, 0);
   return o;
 }
+function keep(name, w, h) { // persistent canvas (not cleared between frames)
+  let o = pool['k_' + name]; if (!o) { const c = document.createElement('canvas'); o = pool['k_' + name] = { c, x: c.getContext('2d') }; }
+  w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (o.c.width !== w || o.c.height !== h) { o.c.width = w; o.c.height = h; } return o;
+}
 function blurInto(dst, src, w, h, factor) { // cross-browser blur: downscale then upscale
   const s = cv('blurSmall', w / factor, h / factor); s.x.imageSmoothingQuality = 'high'; s.x.drawImage(src, 0, 0, s.c.width, s.c.height);
   dst.imageSmoothingEnabled = true; dst.imageSmoothingQuality = 'high'; dst.drawImage(s.c, 0, 0, w, h);
@@ -152,6 +161,7 @@ function bulge(ctx, src, cx, cy, r, k) { // magnify (k>1) or pinch (k<1) a soft 
 
 // ---------- backgrounds (procedural, cached) ----------
 function buildBg(kind, w, h) {
+  const libDef = LIB.bg.defs[kind]; if (libDef && !libDef.dyn) { const lo = cv('bg', w, h); libDef(lo.x, w, h); return lo.c; }
   const o = cv('bg', w, h), x = o.x; const lin = (stops, x0 = 0, y0 = 0, x1 = 0, y1 = h) => { const g = x.createLinearGradient(x0, y0, x1, y1); stops.forEach(([p, c]) => g.addColorStop(p, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); };
   if (kind === 'image' && bgImage) { const s = Math.max(w / bgImage.width, h / bgImage.height); x.drawImage(bgImage, (w - bgImage.width * s) / 2, (h - bgImage.height * s) / 2, bgImage.width * s, bgImage.height * s); }
   else if (kind === 'sunset') { lin([[0, '#2b1055'], [.45, '#d4507a'], [.75, '#ff9a5a'], [1, '#ffd37a']]); x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(w * .5, h * .72, h * .13, 0, 7); x.fill(); x.fillStyle = '#1b0f3a'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 20; i++) x.lineTo(w * i / 20, h * (.84 + .05 * Math.sin(i * 1.7))); x.lineTo(w, h); x.fill(); }
@@ -205,7 +215,12 @@ function tintSkin(ctx, g, w, h, op, color, alpha) {
   const t = cv('tint', w, h); t.x.drawImage(skinMasks(g, w, h, false), 0, 0); t.x.globalCompositeOperation = 'source-in'; t.x.fillStyle = color; t.x.fillRect(0, 0, w, h);
   ctx.save(); ctx.globalCompositeOperation = op; ctx.globalAlpha = alpha; ctx.drawImage(t.c, 0, 0); ctx.restore();
 }
-function applyFace(ctx, snap, g, w, h) {
+function applyFace(ctx, snap, g, w, h, now) {
+  const fd = LIB.face.defs[cfg.face]; if (fd) { LIB.face.apply(ctx, snap, g, w, h, fd, now); return; }
+  applyFaceLegacy(ctx, snap, g, w, h);
+}
+function legacyFace(id, ctx, snap, g, w, h) { const old = cfg.face; cfg.face = id; try { applyFaceLegacy(ctx, snap, g, w, h); } finally { cfg.face = old; } }
+function applyFaceLegacy(ctx, snap, g, w, h) {
   const f = cfg.face, eyes = [g.eR, g.eL], eyeR = g.fw * 0.2;
   if (f === 'youth') {
     smoothSkin(ctx, snap, g, w, h, 0.85); tintSkin(ctx, g, w, h, 'soft-light', '#fff', 0.45); tintSkin(ctx, g, w, h, 'screen', 'rgb(40,28,22)', 0.35);
@@ -244,6 +259,7 @@ function applyFace(ctx, snap, g, w, h) {
 
 // ---------- masks / accessories ----------
 function applyMask(ctx, g, now) {
+  const md = LIB.mask.defs[cfg.mask]; if (md) { LIB.mask.draw(ctx, g, now, md); return; }
   const m = cfg.mask;
   inFace(ctx, g, (L) => {
     const top = L(10), nose = L(1), mouth = L(g.mouth), lip = L(0), chin = L(152), eR = L(g.eR), eL = L(g.eL);
@@ -291,8 +307,9 @@ function applyMask(ctx, g, now) {
 }
 
 // ---------- colour filters ----------
-function applyFilter(ctx, w, h) {
+function applyFilter(ctx, w, h, now) {
   const f = cfg.filter; const snap = cv('fsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0);
+  const fdef = LIB.filter.defs[f]; if (fdef) { fdef(ctx, snap.c, w, h, now); return; }
   if (f === 'mosaic') { const px = Math.max(6, Math.round(w / 80)); const t = cv('mos', w / px, h / px); t.x.imageSmoothingQuality = 'medium'; t.x.drawImage(snap.c, 0, 0, t.c.width, t.c.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(t.c, 0, 0, w, h); ctx.imageSmoothingEnabled = true; }
   else if (f === 'mirror') { ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1); ctx.drawImage(snap.c, 0, 0, w / 2, h, 0, 0, w / 2, h); ctx.restore(); }
   else if (f === 'dream') { const bl = cv('dreamBlur', w, h); blurInto(bl.x, snap.c, w, h, 14); ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.45; ctx.drawImage(bl.c, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.5; ctx.drawImage(bl.c, 0, 0); ctx.restore(); }
@@ -304,6 +321,18 @@ function applyFilter(ctx, w, h) {
     }
   }
 }
+
+// ---------- extra libraries (bg / face / mask / filter) ----------
+const KIT = { cv, keep, blurInto, bulge, emoji, inFace, featherPoly, skinMasks, tintSkin, smoothSkin, legacyFace, OVAL, EYE_R, EYE_L, LIPS, BROW_R, BROW_L, EMOJI_FONT };
+const LIB = { bg: buildBgLib(KIT), face: buildFaceLib(KIT), mask: buildMaskLib(KIT), filter: buildFilterLib(KIT) };
+export const GROUPS = {};
+for (const k of ['bg', 'face', 'mask', 'filter']) {
+  const have = new Set(CATALOG[k].map((i) => i.id));
+  CATALOG[k].forEach((i) => (i.g ||= 'classic'));
+  CATALOG[k].push(...LIB[k].list.filter((i) => !have.has(i.id)));
+  GROUPS[k] = { classic: ['Классика', 'Classic'], ...LIB[k].groups };
+}
+export const debugCanvas = () => st?.out || null;
 
 // ---------- pipeline ----------
 let st = null; // running pipeline state
@@ -344,14 +373,14 @@ function render(now) {
   }
   // layer 0: background + person
   if (needSeg && maskState.ready) {
-    if (cfg.bg === 'blur' || cfg.bg === 'blur2') { blurInto(ctx, video, w, h, cfg.bg === 'blur' ? 10 : 22); } else drawBg(ctx, w, h);
+    const bd = LIB.bg.defs[cfg.bg]; if (cfg.bg === 'blur' || cfg.bg === 'blur2') { blurInto(ctx, video, w, h, cfg.bg === 'blur' ? 10 : 22); } else if (bd?.dyn) bd.v(ctx, video, w, h, now); else drawBg(ctx, w, h);
     const fg = cv('fg', w, h); fg.x.drawImage(video, 0, 0, w, h); fg.x.globalCompositeOperation = 'destination-in'; fg.x.imageSmoothingQuality = 'high'; fg.x.drawImage(maskState.c, 0, 0, w, h);
     ctx.drawImage(fg.c, 0, 0);
   } else ctx.drawImage(video, 0, 0, w, h);
   // face effects
   if (g) {
-    if (cfg.face !== 'none') { const snap = cv('snap', w, h); snap.x.drawImage(st.out, 0, 0); applyFace(ctx, snap.c, g, w, h); }
+    if (cfg.face !== 'none') { const snap = cv('snap', w, h); snap.x.drawImage(st.out, 0, 0); applyFace(ctx, snap.c, g, w, h, now); }
     if (cfg.mask !== 'none') applyMask(ctx, g, now);
   }
-  if (cfg.filter !== 'none') applyFilter(ctx, w, h);
+  if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
 }

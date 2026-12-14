@@ -26,7 +26,7 @@ const I18N = {
     protect: 'Защита комнаты', newPass: 'Новый пароль (пусто — не менять, «-» — убрать)', allowedNames: 'Разрешённые имена через запятую (пусто — все)', lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не сможет войти, пока вы не откроете её.',
     save: 'Сохранить', saved: 'Сохранено', roomLocked: 'Комната под паролем', password: 'Пароль', enter: 'Войти', cancel: 'Отмена', badPass: 'Неверный пароль',
     deniedLocked: 'Комната закрыта хозяином', deniedNames: 'Вашего имени нет в списке гостей', deniedMany: 'Слишком много попыток',
-    fxMasks: 'Эффекты и маски', tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не найдено: встаньте ближе к камере и включите свет.', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
+    fxMasks: 'Эффекты и маски', search: 'Поиск эффектов…', all: 'Все',  tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не найдено: встаньте ближе к камере и включите свет.', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
     fxPick: 'Выберите фото', fxNoFilter: 'Не поддерживается этим браузером', typeMsg: 'Сообщение', pinned: 'Закреплено', tapSound: 'Нажмите на экран, чтобы включить звук' },
   en: { title: 'Calls for your people', subtitle: 'Maximum picture and sound quality. No accounts, no server-side recording, straight between you.',
     yourName: 'Your name', newCall: 'New call', or: 'or join with a code', join: 'Join', room: 'Room', joinCall: 'Join call',
@@ -44,7 +44,7 @@ const I18N = {
     protect: 'Room protection', newPass: 'New password (empty — keep, "-" — remove)', allowedNames: 'Allowed names, comma separated (empty — everyone)', lockRoom: 'Lock room', lockHint: 'Nobody new can enter until you unlock it.',
     save: 'Save', saved: 'Saved', roomLocked: 'Password-protected room', password: 'Password', enter: 'Enter', cancel: 'Cancel', badPass: 'Wrong password',
     deniedLocked: 'The host locked this room', deniedNames: 'Your name is not on the guest list', deniedMany: 'Too many attempts',
-    fxMasks: 'Effects & masks', tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
+    fxMasks: 'Effects & masks', search: 'Search effects…', all: 'All',  tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
     fxPick: 'Pick a photo', fxNoFilter: 'Not supported by this browser', typeMsg: 'Message', pinned: 'Pinned', tapSound: 'Tap the screen to enable sound' },
 };
 const lang = (navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
@@ -586,19 +586,27 @@ document.querySelectorAll('.sheet-wrap .sheet-back').forEach((b) => (b.onclick =
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheets(); closePops(); } });
 
 // ---------------- effects sheet ----------------
-let fxTab = 'bg';
+let fxTab = 'bg'; const fxGroup = { bg: 'all', face: 'all', mask: 'all', filter: 'all' }; let fxQuery = '';
 const TAB_KEYS = { bg: 'tabBg', face: 'tabFace', mask: 'tabMask', filter: 'tabFilter' };
-function openFx() { $('#fxWrap').hidden = false; renderFx(); Fx.ensureModels(); }
+function openFx() { $('#fxWrap').hidden = false; $('#fxSearch').placeholder = t('search'); renderFx(); Fx.ensureModels(); }
 function renderFx() {
   $('#fxTabs').innerHTML = Object.keys(TAB_KEYS).map((k) => `<button role="tab" data-tab="${k}" aria-checked="${k === fxTab}">${t(TAB_KEYS[k])}</button>`).join('');
   $('#fxTabs').querySelectorAll('button').forEach((b) => (b.onclick = () => { fxTab = b.dataset.tab; renderFx(); }));
-  $('#fxGrid').innerHTML = Fx.CATALOG[fxTab].map((i) => `<button class="fx-chip" data-id="${i.id}" aria-pressed="${Fx.cfg[fxTab] === i.id}" ${Fx.filterAvailable(i.id) ? '' : `disabled title="${t('fxNoFilter')}"`}><span class="fe">${i.e}</span>${i[lang]}</button>`).join('');
+  const all = Fx.CATALOG[fxTab]; const gs = Fx.GROUPS[fxTab] || {}; const counts = {}; all.forEach((i) => (counts[i.g || 'classic'] = (counts[i.g || 'classic'] || 0) + 1));
+  const gk = Object.keys(gs).filter((k) => counts[k]);
+  $('#fxGroups').innerHTML = [`<button class="fx-gchip" data-g="all" aria-pressed="${fxGroup[fxTab] === 'all'}">${t('all')}<small>${all.length}</small></button>`, ...gk.map((k) => `<button class="fx-gchip" data-g="${k}" aria-pressed="${fxGroup[fxTab] === k}">${gs[k][lang === 'ru' ? 0 : 1]}<small>${counts[k]}</small></button>`)].join('');
+  $('#fxGroups').querySelectorAll('button').forEach((b) => (b.onclick = () => { fxGroup[fxTab] = b.dataset.g; renderFx(); }));
+  const q = fxQuery.trim().toLowerCase();
+  const items = all.filter((i) => (i.id === 'none' || fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab]) && (!q || i.ru.toLowerCase().includes(q) || i.en.toLowerCase().includes(q)));
+  $('#fxGrid').innerHTML = items.map((i) => `<button class="fx-chip" data-id="${i.id}" aria-pressed="${Fx.cfg[fxTab] === i.id}" ${Fx.filterAvailable(i.id) ? '' : `disabled title="${t('fxNoFilter')}"`}><span class="fe">${i.e}</span><span>${i[lang]}</span></button>`).join('');
   $('#fxGrid').querySelectorAll('.fx-chip').forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
   fxHint();
 }
+$('#fxSearch').oninput = (e) => { fxQuery = e.target.value; renderFx(); $('#fxSearch').focus(); };
+$('#fxRandom').onclick = () => { const pool = Fx.CATALOG[fxTab].filter((i) => i.id !== 'none' && i.id !== 'image' && Fx.filterAvailable(i.id) && (fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab])); if (pool.length) pickFx(fxTab, pool[Math.floor(Math.random() * pool.length)].id); };
+$('#fxReset').onclick = async () => { Object.assign(Fx.cfg, { bg: 'none', face: 'none', mask: 'none', filter: 'none' }); await applyFx(); };
 function fxHint() {
-  const h = $('#fxHint'); const st = Fx.status;
-  const wantFace = Fx.cfg.face !== 'none' || Fx.cfg.mask !== 'none';
+  const h = $('#fxHint'); const st = Fx.status; const wantFace = Fx.cfg.face !== 'none' || Fx.cfg.mask !== 'none';
   h.textContent = st === 'loading' ? t('fxLoading') : st === 'error' ? t('fxError') : !S.rawVideo ? t('fxNoCam') : wantFace && Fx.running() && !Fx.faceFound() ? t('fxNoFace') : fxTab === 'face' || fxTab === 'mask' ? t('fxFace') : '';
 }
 Fx.onStatus.cb = () => { if (!$('#fxWrap').hidden) fxHint(); };
@@ -607,11 +615,9 @@ async function pickFx(tab, id) {
   if (tab === 'bg' && id === 'image') {
     const f = $('#bgFile'); f.onchange = () => { const file = f.files[0]; if (!file) return; const img = new Image(); img.onload = async () => { Fx.setBgImage(img); Fx.cfg.bg = 'image'; await applyFx(); }; img.src = URL.createObjectURL(file); f.value = ''; }; f.click(); return;
   }
-  Fx.cfg[tab] = id; const it = Fx.CATALOG[tab].find((x) => x.id === id); if (id !== 'none') toast(`${it.e} ${it[lang]}`, 1400); await applyFx();
+  Fx.cfg[tab] = id; const it = Fx.CATALOG[tab].find((x) => x.id === id); if (id !== 'none' && it) toast(`${it.e} ${it[lang]}`, 1400); await applyFx();
 }
-async function applyFx() {
-  Fx.save(); renderFx(); await Fx.ensureModels(); await pipelineChanged(); updateControls(); renderFx(); setTimeout(fxHint, 100);
-}
+async function applyFx() { Fx.save(); renderFx(); await Fx.ensureModels(); await pipelineChanged(); updateControls(); renderFx(); setTimeout(fxHint, 100); }
 
 // ---------------- room protection (host) ----------------
 let protLocked = false;
