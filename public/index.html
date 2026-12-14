@@ -14,7 +14,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=9">
+<link rel="stylesheet" href="/styles.css?v=10">
 </head>
 <body>
 <!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
@@ -170,6 +170,7 @@
       <button data-q="saver" role="radio" data-i18n="qSave">Экономия</button>
     </div>
     <p id="qualityHint" class="hint"></p>
+    <button id="sharpBtn" class="switch glass-inset" role="switch"><span><b data-i18n="sharp">Максимальная чёткость</b><small data-i18n="sharpHint"></small></span><i></i></button>
     <button id="denoiseBtn" class="switch glass-inset" role="switch"><span><b data-i18n="denoise">Умное шумоподавление</b><small data-i18n="denoiseHint">Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.</small></span><i></i></button>
     <button id="studioBtn" class="switch glass-inset" role="switch"><span><b data-i18n="studio">Студийный звук</b><small data-i18n="studioHint"></small></span><i></i></button>
   </div>
@@ -212,6 +213,6 @@
   </form>
 </div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=9"></script>
+<script type="module" src="/app.js?v=10"></script>
 </body>
 </html>
