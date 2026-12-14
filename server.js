@@ -11,6 +11,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, 'public');
 const PORT = process.env.PORT || 3000;
 const MAX_PEERS = Number(process.env.MAX_PEERS || 8);
+// Cloudflare Realtime SFU: used automatically for bigger rooms (media goes up once, the SFU fans it out). Secret stays on the server.
+const { CF_SFU_APP_ID, CF_SFU_APP_SECRET } = process.env;
+const SFU_ON = !!(CF_SFU_APP_ID && CF_SFU_APP_SECRET);
+const SFU_AT = Number(process.env.SFU_AT || 4); // room switches to SFU when this many people are in it
+const MAX_PEERS_SFU = Number(process.env.MAX_PEERS_SFU || 16);
+const peerIndex = new Map(); // peerId -> roomId (who may call the SFU proxy)
+const sfuBuckets = new Map();
+const SFU_ROUTES = [['POST', /^\/sessions\/new$/], ['POST', /^\/sessions\/[A-Za-z0-9]{16,64}\/tracks\/new$/], ['PUT', /^\/sessions\/[A-Za-z0-9]{16,64}\/renegotiate$/], ['PUT', /^\/sessions\/[A-Za-z0-9]{16,64}\/tracks\/close$/]];
+async function sfuProxy(req, res, url, headers) {
+  const out = (code, obj) => { res.writeHead(code, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+  if (!SFU_ON) return out(503, { error: 'sfu disabled' });
+  const pid = String(req.headers['x-peer'] || ''); const room = rooms.get(peerIndex.get(pid));
+  if (!room || !room.sfu) return out(403, { error: 'not in an SFU room' });
+  const b = sfuBuckets.get(pid) || { n: 40, t: Date.now() }; b.n = Math.min(40, b.n + (Date.now() - b.t) / 250); b.t = Date.now(); sfuBuckets.set(pid, b); if (b.n < 1) return out(429, { error: 'slow down' }); b.n -= 1;
+  const sub = url.pathname.slice('/api/sfu'.length);
+  if (!SFU_ROUTES.some(([m, re]) => m === req.method && re.test(sub))) return out(404, { error: 'not found' });
+  let body = ''; for await (const c of req) { body += c; if (body.length > 131072) return out(413, { error: 'too large' }); }
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${CF_SFU_APP_ID}${sub}`, { method: req.method, headers: { Authorization: `Bearer ${CF_SFU_APP_SECRET}`, 'content-type': 'application/json' }, body: body || undefined });
+    const text = await r.text(); res.writeHead(r.status, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(text);
+  } catch (e) { out(502, { error: 'upstream' }); }
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -63,9 +85,10 @@ const server = http.createServer(async (req, res) => {
     'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), screen-wake-lock=(self)',
   };
   if (url.pathname === '/healthz') { res.writeHead(200, headers); return res.end('ok'); }
+  if (url.pathname.startsWith('/api/sfu/')) return sfuProxy(req, res, url, headers);
   if (url.pathname === '/api/ice') {
     res.writeHead(200, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' });
-    return res.end(JSON.stringify({ iceServers: await iceServers(), maxPeers: MAX_PEERS }));
+    return res.end(JSON.stringify({ iceServers: await iceServers(), maxPeers: MAX_PEERS, sfu: SFU_ON }));
   }
   // /r/<room> -> app shell
   let rel = url.pathname.startsWith('/r/') || url.pathname === '/' ? '/index.html' : url.pathname;
@@ -105,7 +128,7 @@ wss.on('connection', (ws) => {
     if (!roomId) return;
     const room = rooms.get(roomId);
     if (room && room.peers.get(peerId)?.ws === ws) {
-      room.peers.delete(peerId);
+      room.peers.delete(peerId); peerIndex.delete(peerId);
       broadcast(room, { type: 'peer-left', id: peerId });
       if (!room.peers.size) rooms.delete(roomId);
       else if (room.host === peerId) { room.host = room.peers.keys().next().value; broadcast(room, { type: 'host', id: room.host }); }
@@ -123,7 +146,7 @@ wss.on('connection', (ws) => {
       if (!id || !pid) return;
       let room = rooms.get(id); const fresh = !room;
       if (fresh) {
-        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false };
+        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, sfu: false, sfuBroken: false };
         if (m.pass) room.hash = hashPass(m.pass, room.salt);
       } else {
         const existing = room.peers.get(pid); const isRejoin = existing && existing.ws !== ws;
@@ -137,12 +160,15 @@ wss.on('connection', (ws) => {
         }
         if (isRejoin) { try { existing.ws.close(); } catch {} room.peers.delete(pid); broadcast(room, { type: 'peer-left', id: pid }); }
       }
-      if (room.peers.size >= MAX_PEERS) return send(ws, { type: 'full', max: MAX_PEERS });
-      const peers = [...room.peers].map(([pid2, p]) => ({ id: pid2, name: p.name }));
+      if (room.peers.size >= (room.sfu ? MAX_PEERS_SFU : MAX_PEERS)) return send(ws, { type: 'full', max: room.sfu ? MAX_PEERS_SFU : MAX_PEERS });
+      const peers = [...room.peers].map(([pid2, p]) => ({ id: pid2, name: p.name, sfu: p.sfu || null }));
       room.peers.set(pid, { ws, name }); rooms.set(id, room); roomId = id; peerId = pid;
       if (!room.peers.has(room.host)) room.host = pid;
-      send(ws, { type: 'joined', peers, host: room.host }); send(ws, info(room));
+      peerIndex.set(pid, id);
+      const flip = SFU_ON && !room.sfu && !room.sfuBroken && room.peers.size >= SFU_AT; if (flip) room.sfu = true; // big room -> SFU
+      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu }); send(ws, info(room));
       broadcast(room, { type: 'peer-joined', id: pid, name }, pid);
+      if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
     } else if (!roomId) return;
     else {
       const room = rooms.get(roomId); if (!room) return;
@@ -155,6 +181,11 @@ wss.on('connection', (ws) => {
         broadcast(room, { type: 'chat', from: peerId, name: room.peers.get(peerId).name, text, ts: Date.now() });
       } else if (m.type === 'react') {
         const e = String(m.emoji || ''); if (EMOJI_RE.test(e)) broadcast(room, { type: 'react', from: peerId, emoji: e });
+      } else if (m.type === 'sfu-publish' && room.sfu) { // this peer's SFU session + track names, for everyone to pull
+        const me = room.peers.get(peerId); const sid = String(m.sessionId || '').slice(0, 64); if (!me || !/^[A-Za-z0-9]{16,64}$/.test(sid)) return;
+        me.sfu = { sessionId: sid, tracks: { mic: 'mic', cam: 'cam', share: 'share' } }; broadcast(room, { type: 'sfu-peer', id: peerId, ...me.sfu }, peerId);
+      } else if (m.type === 'sfu-fail' && room.sfu) { // someone cannot reach the SFU (e.g. UDP blocked): fall back to direct connections for the room
+        room.sfu = false; room.sfuBroken = true; for (const p of room.peers.values()) p.sfu = null; broadcast(room, { type: 'sfu-mode', on: false });
       } else if (m.type === 'protect' && room.host === peerId) { // host-only: password, name allow-list, lock
         if ('pass' in m) { room.hash = m.pass ? hashPass(m.pass, room.salt) : null; }
         if ('allowed' in m) { const list = (m.allowed || []).map((n) => String(n).trim().toLowerCase()).filter(Boolean).slice(0, 50); room.allowed = list.length ? new Set(list) : null; }

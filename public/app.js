@@ -1,6 +1,7 @@
 // Glass client — peer-to-peer WebRTC mesh tuned for maximum quality.
 import * as Fx from '/fx.js';
 import * as Aud from '/audio.js';
+import { Sfu } from '/sfu.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const UA = navigator.userAgent;
@@ -15,7 +16,7 @@ const I18N = {
     invite: 'Пригласить', waitTitle: 'Пока вы одни', waitText: 'Отправьте ссылку друзьям — они появятся здесь.', copyLink: 'Скопировать ссылку',
     settings: 'Настройки', quality: 'Качество', qUltra: '4K', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
-    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: чёткость важнее плавности (24 кадра/с вместо 30).', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'Собеседник шлёт низкое разрешение (его канал, процессор или камера).', dRes: 'Разрешение снижено под нагрузку.', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
+    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: чёткость важнее плавности (24 кадра/с вместо 30).', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'Собеседник шлёт низкое разрешение (его канал, процессор или камера).', dRes: 'Разрешение снижено под нагрузку.', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
     denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
@@ -33,7 +34,7 @@ const I18N = {
     invite: 'Invite', waitTitle: "You're the only one here", waitText: 'Send the link to your friends — they will show up here.', copyLink: 'Copy link',
     settings: 'Settings', quality: 'Quality', qUltra: '4K', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
-    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: sharpness over smoothness (24 fps instead of 30).', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'The other side sends low resolution (their link, CPU or camera).', dRes: 'Resolution was reduced under load.', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
+    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: sharpness over smoothness (24 fps instead of 30).', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'The other side sends low resolution (their link, CPU or camera).', dRes: 'Resolution was reduced under load.', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
     denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
@@ -82,7 +83,7 @@ const bool = (v, d) => (v === null || v === undefined ? d : v === '1');
 const S = {
   id: sessionStorage.getItem('gc-id') || uid(), name: localStorage.getItem('gc-name') || '', room: null, pass: '',
   ice: [], maxPeers: 8, hostId: null, roomInfo: {},
-  rawAudio: null, audioTrack: null, audioPipe: null, rawVideo: null, videoTrack: null, screenTrack: null, shareAudio: null, sharing: false, sharp: localStorage.getItem('gc-sharp') === '1',
+  rawAudio: null, audioTrack: null, audioPipe: null, rawVideo: null, videoTrack: null, screenTrack: null, shareAudio: null, sfu: null, sfuMode: false, sfuReady: null, sfuTimer: null, sfuUp: false, sharing: false, sharp: localStorage.getItem('gc-sharp') === '1',
   micOn: true, camOn: true, facing: 'user', hand: false, rec: null,
   devices: { mic: localStorage.getItem('gc-mic') || '', cam: localStorage.getItem('gc-cam') || '', spk: localStorage.getItem('gc-spk') || '' },
   quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1', denoise: bool(localStorage.getItem('gc-denoise2'), false),
@@ -124,7 +125,10 @@ async function startAudio() {
   S.audioTrack.enabled = S.micOn; S.rec?.addAudio(S.audioTrack); return S.audioTrack;
 }
 function stopAudio() { S.audioPipe?.stop(); S.audioPipe = null; S.rawAudio?.stop(); S.audioTrack?.stop(); S.rawAudio = S.audioTrack = null; }
-async function swapAudio() { await startAudio(); for (const p of peers.values()) p.aSender?.replaceTrack(S.audioTrack).catch(() => {}); applyQuality(); updateControls(); }
+const sendAudio = (tr) => (S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => p.aSender?.replaceTrack(tr).catch(() => {}))));
+const sendVideo = (tr) => (S.sfuMode ? S.sfu?.replace('cam', tr) : Promise.all([...peers.values()].map((p) => p.vSender?.replaceTrack(tr).catch(() => {}))));
+const sendShare = (tr) => (S.sfuMode ? S.sfu?.replace('share', tr) : Promise.all([...peers.values()].map((p) => p.sSender?.replaceTrack(tr).catch(() => {}))));
+async function swapAudio() { await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls(); }
 // video: raw camera -> (effects) -> outgoing track
 const maxProcW = () => (IS_MOBILE ? 1280 : 1920);
 async function startVideo() {
@@ -283,15 +287,24 @@ const wsSend = (m) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(m));
 function onWS(m) {
   if (m.type === 'joined') {
     $('#passWrap').hidden = true; S.hostId = m.host; updateHost();
-    for (const id of [...peers.keys()]) closePeer(id);
-    for (const p of m.peers) createPeer(p.id, p.name);
+    if (m.sfu) { // big room: everyone talks through the SFU
+      S.sfuMode = true; const ids = new Set(m.peers.map((p) => p.id)); for (const id of [...peers.keys()]) if (!ids.has(id)) closePeer(id);
+      for (const p of m.peers) createSfuPeer(p.id, p.name, p.sfu || null);
+      if (!S.sfu) startSfu(); else { if (S.sfuUp) wsSend({ type: 'sfu-publish', sessionId: S.sfu.sessionId }); for (const p of peers.values()) pullPeer(p); }
+    } else {
+      if (S.sfuMode) { S.sfuMode = false; clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; }
+      for (const id of [...peers.keys()]) closePeer(id);
+      for (const p of m.peers) createPeer(p.id, p.name);
+    }
     broadcastState();
-  } else if (m.type === 'peer-joined') { createPeer(m.id, m.name); toast(`${m.name} ${t('joined')}`); broadcastState(); }
+  } else if (m.type === 'peer-joined') { S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); toast(`${m.name} ${t('joined')}`); broadcastState(); }
   else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) toast(`${p.name} ${t('left')}`); closePeer(m.id); }
   else if (m.type === 'signal') onSignal(m.from, m.data);
+  else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
+  else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); }
-    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (m.state.hand && !prev.hand) toast(`✋ ${p.name} ${t('handUp')}`); if (m.state.rec && !prev.rec) toast(`⏺ ${p.name} ${t('recStarted')}`, 4000); }
+    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) pullPeer(p); if (m.state.hand && !prev.hand) toast(`✋ ${p.name} ${t('handUp')}`); if (m.state.rec && !prev.rec) toast(`⏺ ${p.name} ${t('recStarted')}`, 4000); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); }
@@ -300,6 +313,60 @@ function onWS(m) {
   else if (m.type === 'need-pass') askPass(m.bad);
   else if (m.type === 'full') { toast(t('full'), 4000); leave(); }
   else if (m.type === 'denied') { toast(t({ locked: 'deniedLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany' }[m.reason] || 'deniedLocked'), 4500); leave(); }
+}
+// ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
+function createSfuPeer(id, name, info = null) {
+  const have = peers.get(id); if (have) { if (info) have.sfuInfo = info; return have; }
+  const peer = { id, name, sfuMode: true, sfuInfo: info, got: new Set(), busy: new Set(), state: { mic: true, cam: true }, stream: new MediaStream(), stats: {} };
+  peers.set(id, peer); const tile = makeTile(id, name, false); tile.video.srcObject = peer.stream; renderPeerState(peer); layout(); return peer;
+}
+function onSfuTrack(e, { owner, name }) {
+  const peer = peers.get(owner), tile = tiles.get(owner); if (!peer || !tile) return;
+  if (name === 'share') { const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([e.track]); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(e.track); return; }
+  peer.stream.addTrack(e.track);
+  if (name === 'mic') { S.rec?.addAudio(e.track); if (!tile.stopLevel) tile.stopLevel = makeLevel(new MediaStream([e.track]), (l) => { tile.el.classList.toggle('speaking', l > 0.03); if (l > 0.04) tile.lastLoud = performance.now(); }); }
+  playTile(tile);
+}
+const wantedTracks = (peer) => ['mic', ...(peer.state.cam !== false ? ['cam'] : []), ...(peer.state.sharing ? ['share'] : [])];
+async function pullPeer(peer, attempt = 0) { // pull whatever the peer is currently sending; retries until the SFU has the packets
+  if (!S.sfu || !S.sfuReady || !peer.sfuInfo) return; const sfu = S.sfu;
+  const todo = wantedTracks(peer).filter((n) => !peer.got.has(n) && !peer.busy.has(n)); if (!todo.length) return; todo.forEach((n) => peer.busy.add(n));
+  let res; try { await S.sfuReady; res = await sfu.pull(peer.sfuInfo.sessionId, peer.id, todo); } catch (e) { res = { ok: [], failed: todo }; console.warn('pull', e.message); }
+  todo.forEach((n) => peer.busy.delete(n)); res.ok.forEach((n) => peer.got.add(n));
+  if (S.sfu !== sfu || !peers.has(peer.id)) return;
+  const again = res.failed.filter((n) => wantedTracks(peer).includes(n));
+  if (again.length) { if (attempt < 9) setTimeout(() => pullPeer(peer, attempt + 1), 700 + attempt * 600); else if (!peer.got.size) sfuFail(); } // nothing ever arrived from this peer: the SFU path is broken
+}
+function startSfu() {
+  if (S.sfu) return; S.sfuUp = false;
+  const sfu = (S.sfu = new Sfu({ peerId: S.id, onTrack: onSfuTrack, onState: (st) => {
+    if (S.sfu !== sfu) return;
+    if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
+    else if (st === 'failed') { if (S.sfuUp) restartSfu(); else sfuFail(); }
+  } }));
+  S.sfuReady = (async () => { await sfu.start(); await sfu.publish({ audio: S.audioTrack, video: currentVideoTrack(), shareAudio: S.shareAudio }); applySfuQuality(); })();
+  S.sfuReady.then(() => { for (const p of peers.values()) pullPeer(p); }).catch((e) => { console.warn('sfu start failed', e.message); if (S.sfu === sfu) sfuFail(); });
+  clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(() => { if (S.sfu === sfu && !S.sfuUp) sfuFail(); }, window.__sfuTimeout || 15000); // no media path to the SFU -> fall back
+}
+function restartSfu() { S.sfu?.close(); S.sfu = null; S.sfuReady = null; for (const p of peers.values()) { p.got = new Set(); p.busy = new Set(); } startSfu(); }
+function sfuFail() { if (!S.sfuMode) return; clearTimeout(S.sfuTimer); toast(t('sfuFail'), 4500); wsSend({ type: 'sfu-fail' }); }
+function enterSfu() {
+  if (S.sfuMode) return; S.sfuMode = true; const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, state: p.state }));
+  for (const id of [...peers.keys()]) closePeer(id);
+  for (const r of roster) { const p = createSfuPeer(r.id, r.name); p.state = r.state; renderPeerState(p); }
+  startSfu(); toast(t('sfuOn'), 3500);
+}
+function leaveSfu() {
+  if (!S.sfuMode) return; S.sfuMode = false; clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false;
+  const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, state: p.state })); for (const id of [...peers.keys()]) closePeer(id);
+  for (const r of roster) { const p = createPeer(r.id, r.name); p.state = r.state; renderPeerState(p); }
+  broadcastState(); toast(t('sfuOff'), 3500);
+}
+function applySfuQuality() {
+  if (!S.sfu) return; const n = peers.size + 1;
+  const tb = IS_MOBILE ? [2.4e6, 1.6e6, 1.1e6, 0.8e6] : [4e6, 2.6e6, 1.8e6, 1.2e6]; const base = n <= 3 ? tb[0] : n <= 6 ? tb[1] : n <= 10 ? tb[2] : tb[3];
+  const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
+  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : n > 10 ? 1.5 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000 });
 }
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id; }
 function askPass(bad) {
@@ -389,7 +456,7 @@ function playTile(tile) {
 }
 function sendSignal(to, data) { wsSend({ type: 'signal', to, data }); }
 async function onSignal(from, { description, candidate }) {
-  const peer = peers.get(from); if (!peer) return; const pc = peer.pc;
+  const peer = peers.get(from); if (!peer || !peer.pc) return; const pc = peer.pc;
   try {
     if (description) {
       const collision = description.type === 'offer' && (peer.makingOffer || pc.signalingState !== 'stable');
@@ -404,7 +471,7 @@ async function onSignal(from, { description, candidate }) {
     }
   } catch (e) { console.warn('signal', e); }
 }
-function closePeer(id) { const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); try { p.pc.close(); } catch {} peers.delete(id); removeTile(id); applyQuality(); }
+function closePeer(id) { const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id); removeTile(id); applyQuality(); }
 
 // ---------------- Bitrate & quality ----------------
 const QMUL = { ultra: 1.8, max: 1, balanced: 0.55, saver: 0.28 };
@@ -413,6 +480,7 @@ function bitrateFor(n) {
   let b = n >= 5 ? table[3] * 0.8 : table[Math.min(n, 4) - 1]; b *= QMUL[S.quality]; if (S.sharing) b *= 1.3; return b;
 }
 function applyQuality() {
+  if (S.sfuMode) return applySfuQuality();
   const n = peers.size; if (!n) return; const bps = bitrateFor(n);
   const scale = S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1;
   for (const p of peers.values()) (async () => {
@@ -429,7 +497,7 @@ function applyQuality() {
 
 // ---------------- Call lifecycle ----------------
 async function joinCall() {
-  ensureAudioCtx(); S.leaving = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now();
+  ensureAudioCtx(); S.leaving = false; S.sfuMode = false; S.sfu = null; S.sfuReady = null; S.sfuUp = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now();
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => { me.el.classList.toggle('speaking', S.micOn && l > 0.03); if (S.micOn && l > 0.04) me.lastLoud = performance.now(); });
@@ -446,11 +514,11 @@ async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && !$('#call').hidden) requestWakeLock();
   if ($('#call').hidden || S.sharing || !Fx.running()) return; // canvas pipeline pauses in background tabs: send the raw camera meanwhile
-  const tr = document.visibilityState === 'hidden' ? S.rawVideo : S.videoTrack; for (const p of peers.values()) p.vSender?.replaceTrack(tr).catch(() => {});
+  const tr = document.visibilityState === 'hidden' ? S.rawVideo : S.videoTrack; sendVideo(tr);
 });
 function leave() {
   S.leaving = true; clearInterval(S.timer); clearInterval(S.statsTimer); if (S.rec) stopRec(); closePops();
-  try { S.ws?.close(); } catch {} for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  try { S.ws?.close(); } catch {} clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null;
   ['sheet', 'fxWrap', 'protectWrap', 'passWrap'].forEach((i) => ($('#' + i).hidden = true)); $('#chat').hidden = true; $('#stats').hidden = true;
@@ -465,7 +533,7 @@ function updateControls() {
   $('.topbar .chip').classList.toggle('rec', !!S.rec);
 }
 async function setOutgoingVideo(track) {
-  await Promise.all([...peers.values()].map((p) => p.vSender?.replaceTrack(track).catch(() => {})));
+  await sendVideo(track);
   const me = tiles.get('self'); if (me) { me.video.srcObject = track ? new MediaStream([track]) : null; me.el.classList.toggle('cam-off', !track); me.el.classList.toggle('sharing', S.sharing); me.video.play().catch(() => {}); }
   broadcastState(); updateControls(); applyQuality();
 }
@@ -483,13 +551,13 @@ async function startShare() {
   try {
     const ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 }, height: { ideal: 1080 }, cursor: 'always' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include' });
     S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare();
-    S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio) for (const p of peers.values()) p.sSender?.replaceTrack(S.shareAudio).catch(() => {});
+    S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio) sendShare(S.shareAudio);
     await setOutgoingVideo(S.screenTrack); toast(t('shareOn'));
   } catch { /* cancelled */ }
 }
 async function stopShare(skipRestore) {
   if (!S.sharing) return; S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null;
-  for (const p of peers.values()) p.sSender?.replaceTrack(null).catch(() => {});
+  sendShare(null);
   await setOutgoingVideo(skipRestore ? null : S.videoTrack);
 }
 $('#bShare').onclick = () => (S.sharing ? stopShare() : startShare());
@@ -643,7 +711,18 @@ $('#protSave').onclick = () => {
 };
 
 // ---------------- Live stats ----------------
+async function pollStatsSfu() {
+  const panel = $('#stats'); if (!S.sfu?.pc) return; let rep; try { rep = await S.sfu.pc.getStats(); } catch { return; }
+  const st = (S.sfuStats ||= { t: 0, sent: null, recv: {} }); const now = performance.now(); const dt = st.t ? (now - st.t) / 1000 : 0; st.t = now; const codecs = {}; let out; const ins = [];
+  rep.forEach((r) => { if (r.type === 'codec') codecs[r.id] = r.mimeType?.replace('video/', ''); if (r.type === 'outbound-rtp' && r.kind === 'video') out = r; if (r.type === 'inbound-rtp' && r.kind === 'video') ins.push(r); });
+  const mbps = (cur, prev) => (dt && prev != null ? ((cur - prev) * 8) / dt / 1e6 : 0); const esc = (x) => String(x).replace(/</g, '&lt;');
+  const lines = [`<b>SFU · ${S.sfuUp ? 'connected' : 'connecting…'}</b>`];
+  if (out) { lines.push(`<span>↑ ${mbps(out.bytesSent, st.sent).toFixed(1)} Mbps ${out.frameWidth || '–'}×${out.frameHeight || '–'}@${Math.round(out.framesPerSecond || 0)} ${codecs[out.codecId] || ''}${out.qualityLimitationReason && out.qualityLimitationReason !== 'none' ? ' · ⚠ ' + out.qualityLimitationReason : ''}</span>`); st.sent = out.bytesSent; if (out.qualityLimitationReason === 'cpu') lines.push(`<span style="color:var(--warn)">• ${t('dCpu')}</span>`); else if (out.qualityLimitationReason === 'bandwidth') lines.push(`<span style="color:var(--warn)">• ${t('dBw')}</span>`); }
+  for (const r of ins) { const who = S.sfu.midMap.get(r.mid); const p = who && peers.get(who.owner); if (!p) continue; const m = mbps(r.bytesReceived, st.recv[r.mid]); st.recv[r.mid] = r.bytesReceived; lines.push(`<span><b>${esc(p.name)}</b> ↓ ${m.toFixed(1)} Mbps ${r.frameWidth || '–'}×${r.frameHeight || '–'}@${Math.round(r.framesPerSecond || 0)}</span>`); const tl = tiles.get(p.id); if (tl) { tl.el.querySelector('.qbadge').textContent = r.frameHeight && p.state.cam !== false ? `${r.frameHeight}p` : ''; tl.el.querySelector('.qdot').className = 'qdot ' + ((r.framesPerSecond || 0) > 12 || p.state.cam === false ? 'good' : 'fair'); } }
+  if (!panel.hidden) panel.innerHTML = lines.join('');
+}
 async function pollStats() {
+  if (S.sfuMode) return pollStatsSfu();
   const panel = $('#stats'); const lines = [];
   for (const p of peers.values()) {
     let rep; try { rep = await p.pc.getStats(); } catch { continue; }
