@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT: 3141 }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 700));
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
+const mk = async (n) => { const c = await b.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1280, height: 800 } }); const p = await c.newPage(); await p.goto('http://localhost:3141/r/idle'); await p.fill('#lobbyName', n); await p.waitForTimeout(1000); await p.click('#joinBtn'); await p.waitForTimeout(500); return p; };
+const A = await mk('A'), B = await mk('B'); await A.waitForTimeout(3000);
+const idle = () => A.evaluate(() => document.querySelector('#call').classList.contains('idle'));
+let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
+await A.mouse.move(640, 700); await A.click('#bMic'); await A.waitForTimeout(5200); check(await idle(), 'desktop: UI hides after a mouse click on a button + 4s of stillness');
+await A.mouse.move(400, 400); await A.waitForTimeout(300); check(!(await idle()), 'mouse move brings the UI back');
+await A.mouse.move(700, 30); await A.click('#hideUi'); await A.waitForTimeout(400); check(await idle(), 'hide button hides the UI at once');
+await A.mouse.move(500, 300); await A.mouse.move(520, 320); await A.waitForTimeout(300); check(await idle(), 'mouse movement does not wake focus mode');
+await A.keyboard.press('Space'); await A.waitForTimeout(300); check(!(await idle()), 'any key wakes it');
+await A.keyboard.press('KeyH'); await A.waitForTimeout(300); check(await idle(), 'H hides it');
+await b.close(); srv.kill(); console.log(ok ? 'IDLE TEST OK' : 'IDLE TEST FAILED');
