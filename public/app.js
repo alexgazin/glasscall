@@ -16,7 +16,7 @@ const I18N = {
     invite: 'Пригласить', waitTitle: 'Пока вы одни', waitText: 'Отправьте ссылку друзьям — они появятся здесь.', copyLink: 'Скопировать ссылку',
     settings: 'Настройки', quality: 'Качество видео', qUltra: '4K', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
-    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: чёткость важнее плавности (24 кадра/с вместо 30).', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'Собеседник шлёт низкое разрешение (его канал, процессор или камера).', dRes: 'Разрешение снижено под нагрузку.', leaveConfirm: 'Нажмите ещё раз, чтобы выйти', micOffChip: 'Микрофон выключен', camOffChip: 'Камера выключена', bothOff: 'Микрофон и камера выключены', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
+    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: чёткость важнее плавности (24 кадра/с вместо 30).', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'шлёт низкое разрешение (его канал, процессор или камера).', dPeerCpu: 'его процессор не успевает кодировать, картинка режется. Пусть закроет тяжёлые вкладки или выберет «Баланс».', dPeerBw: 'не хватает его исходящего канала (Wi-Fi, VPN?).', dPeerCam: 'его камера отдаёт только', dPeerSends: 'шлёт', dRes: 'Разрешение снижено под нагрузку.', leaveConfirm: 'Нажмите ещё раз, чтобы выйти', micOffChip: 'Микрофон выключен', camOffChip: 'Камера выключена', bothOff: 'Микрофон и камера выключены', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
     denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
@@ -34,7 +34,7 @@ const I18N = {
     invite: 'Invite', waitTitle: "You're the only one here", waitText: 'Send the link to your friends — they will show up here.', copyLink: 'Copy link',
     settings: 'Settings', quality: 'Video quality', qUltra: '4K', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
-    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: sharpness over smoothness (24 fps instead of 30).', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'The other side sends low resolution (their link, CPU or camera).', dRes: 'Resolution was reduced under load.', leaveConfirm: 'Tap again to leave', micOffChip: 'Microphone is off', camOffChip: 'Camera is off', bothOff: 'Microphone and camera are off', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
+    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: sharpness over smoothness (24 fps instead of 30).', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'sends low resolution (their link, CPU or camera).', dPeerCpu: 'their CPU cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.', dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending', dRes: 'Resolution was reduced under load.', leaveConfirm: 'Tap again to leave', micOffChip: 'Microphone is off', camOffChip: 'Camera is off', bothOff: 'Microphone and camera are off', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
     denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
@@ -96,7 +96,7 @@ const peers = new Map();
 // ---------------- media capture ----------------
 function videoConstraints() {
   const ultra = S.quality === 'ultra';
-  const base = IS_MOBILE ? (ultra ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1280 }, height: { ideal: 720 } }) : ultra ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  const base = IS_MOBILE ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : ultra ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
   const c = { ...base, frameRate: { ideal: 30, max: 30 } };
   if (S.devices.cam && !IS_MOBILE) c.deviceId = { exact: S.devices.cam }; else if (IS_MOBILE) c.facingMode = S.facing;
   return c;
@@ -132,7 +132,7 @@ async function swapAudio() { await startAudio(); sendAudio(S.audioTrack); applyQ
 // video: raw camera -> (effects) -> outgoing track
 const maxProcW = () => (IS_MOBILE ? 1280 : 1920);
 async function startVideo() {
-  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; await refreshPipeline(); return S.videoTrack;
+  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; await refreshPipeline(); if (!$('#call').hidden) setTimeout(broadcastState, 300); return S.videoTrack;
 }
 function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; }
 async function refreshPipeline() { // returns true when the outgoing track changed
@@ -382,7 +382,8 @@ function askPass(bad) {
 }
 $('#passForm').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value; sendJoin(); };
 $('#passCancel').onclick = () => { $('#passWrap').hidden = true; leave(); };
-const myState = () => ({ mic: S.micOn && !!S.audioTrack, cam: !!currentVideoTrack(), sharing: S.sharing, hand: S.hand, rec: !!S.rec });
+const camInfo = () => { const c = S.rawVideo && !S.sharing ? S.rawVideo.getSettings() : null; return c?.height ? [c.width, c.height, Math.round(c.frameRate || 0)] : null; };
+const myState = () => ({ mic: S.micOn && !!S.audioTrack, cam: !!currentVideoTrack(), sharing: S.sharing, hand: S.hand, rec: !!S.rec, camRes: camInfo(), out: S.myOut || null });
 function broadcastState() { wsSend({ type: 'meta', name: S.name, state: myState() }); renderSelfState(); }
 const currentVideoTrack = () => (S.sharing ? S.screenTrack : S.videoTrack);
 function renderBadges(tl, st) { tl.el.querySelector('.badges').textContent = (st.hand ? '✋' : '') + (st.rec ? '⏺' : ''); tl.el.classList.toggle('hand', !!st.hand); }
@@ -768,6 +769,7 @@ async function pollStats() {
     const level = rtt == null ? '' : rtt > 300 || (st.recentLoss || 0) > 30 ? 'poor' : rtt > 150 || (st.recentLoss || 0) > 8 ? 'fair' : 'good';
     const tl = tiles.get(p.id); if (tl) { tl.el.querySelector('.qdot').className = 'qdot ' + level; tl.el.querySelector('.qbadge').textContent = o.in?.frameHeight && o.in.frameHeight < 720 && p.state.cam !== false ? `${o.in.frameHeight}p` : ''; }
     const esc = (s) => String(s).replace(/</g, '&lt;');
+    if (o.out && o.out.frameHeight) { const cur = [o.out.frameWidth, o.out.frameHeight, o.out.qualityLimitationReason || 'none']; const prev = S.myOut; if (!prev || prev[1] !== cur[1] || prev[2] !== cur[2]) { S.myOut = cur; if (!S.outAt || now - S.outAt > 4000) { S.outAt = now; broadcastState(); } } }
     const dg = [];
     const cs = S.rawVideo && !S.sharing ? S.rawVideo.getSettings() : null;
     if (o.out) {
@@ -775,7 +777,13 @@ async function pollStats() {
       if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
       if ((!why || why === 'none') && o.out.frameHeight && cs?.height && o.out.frameHeight < cs.height * 0.7 && !dg.length) dg.push(t('dRes'));
     }
-    if (type === 'relay') dg.push(t('dRelay')); if (loss > 2) dg.push(t('dLoss')); if (o.in?.frameHeight && o.in.frameHeight < 540 && inMbps > 0 && p.state.cam !== false && p.state.sharing !== true) dg.push(t('dPeerLow'));
+    if (o.in?.frameHeight && o.in.frameHeight < 1000 && inMbps > 0 && p.state.cam !== false && p.state.sharing !== true) { // why is THEIR picture soft?
+      const po = p.state.out, pc = p.state.camRes, nm = esc(p.name);
+      if (po?.[2] === 'cpu') dg.push(`${nm}: ${t('dPeerCpu')}`); else if (po?.[2] === 'bandwidth') dg.push(`${nm}: ${t('dPeerBw')}`);
+      else if (pc && pc[1] < 1000) dg.push(`${nm}: ${t('dPeerCam')} ${pc[0]}×${pc[1]}`); else if (!pc) dg.push(`${nm}: ${t('dPeerLow')}`);
+      else dg.push(`${nm}: ${t('dPeerSends')} ${o.in.frameWidth}×${o.in.frameHeight}`);
+    }
+    if (type === 'relay') dg.push(t('dRelay')); if (loss > 2) dg.push(t('dLoss'));
     const dgHtml = `<span style="color:${dg.length ? 'var(--warn)' : 'var(--ok)'}">${dg.length ? dg.map((x) => '• ' + x).join('<br>') : '✓ ' + t('diagOk')}</span>`;
     lines.push(`<b>${esc(p.name)}</b><span>↑ ${outMbps.toFixed(1)} Mbps ${o.out ? `${o.out.frameWidth || '–'}×${o.out.frameHeight || '–'}@${Math.round(o.out.framesPerSecond || 0)} ${codecs[o.out.codecId] || ''}${o.out.qualityLimitationReason && o.out.qualityLimitationReason !== 'none' ? ' · ⚠ ' + o.out.qualityLimitationReason : ''}` : ''}</span>` +
       `<span>↓ ${inMbps.toFixed(1)} Mbps ${o.in ? `${o.in.frameWidth || '–'}×${o.in.frameHeight || '–'}@${Math.round(o.in.framesPerSecond || 0)}` : ''}</span>` +
