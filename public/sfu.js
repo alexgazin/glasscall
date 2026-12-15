@@ -1,7 +1,7 @@
 // Cloudflare Realtime SFU client. One RTCPeerConnection to the SFU: we push 3 tracks (mic, cam, share-audio) and pull everyone else's.
 // The API secret never reaches the browser: calls go through our server (/api/sfu/*).
 export class Sfu {
-  constructor({ peerId, ice, tune, onTrack, onState }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.onTrack = onTrack; this.onState = onState; this.midMap = new Map(); this.owners = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
+  constructor({ peerId, ice, tune, onTrack, onState }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.onTrack = onTrack; this.onState = onState; this.midMap = new Map(); this.owners = new Map(); this.camMid = new Map(); this.layer = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
   async api(path, method, body) {
     const r = await fetch('/api/sfu' + path, { method, headers: { 'content-type': 'application/json', 'x-peer': this.peerId }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`sfu ${path} ${r.status} ${j.error || j.errorDescription || ''}`); return j;
@@ -18,7 +18,9 @@ export class Sfu {
   publish({ audio, video, shareAudio }) {
     return this.queue(async () => {
       const pc = this.pc; const defs = [['mic', audio || 'audio'], ['cam', video || 'video'], ['share', shareAudio || 'audio']];
-      const trs = defs.map(([n, src]) => pc.addTransceiver(src, { direction: 'sendonly' }));
+      // camera goes up as 3 simulcast layers (f = full, h = half, q = quarter resolution): every receiver picks the one that fits its tile and link
+      const SIM = [{ rid: 'f', scaleResolutionDownBy: 1 }, { rid: 'h', scaleResolutionDownBy: 2 }, { rid: 'q', scaleResolutionDownBy: 4 }];
+      const trs = defs.map(([n, src]) => { if (n === 'cam') { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: SIM }); } catch { /* browser cannot simulcast: single stream */ } } return pc.addTransceiver(src, { direction: 'sendonly' }); });
       this.senders = { mic: trs[0].sender, cam: trs[1].sender, share: trs[2].sender };
       try { // CF speaks H.264 and VP8
         const caps = RTCRtpSender.getCapabilities('video'); const rank = (c) => (c.mimeType === 'video/H264' ? (/packetization-mode=1/.test(c.sdpFmtpLine || '') ? 0 : 1) : c.mimeType === 'video/VP8' ? 2 : /rtx|red|ulpfec/.test(c.mimeType) ? 3 : 9);
@@ -32,25 +34,36 @@ export class Sfu {
   }
   // pull someone else's tracks (named mic / cam / share inside THEIR session). The SFU only has a track once the publisher is
   // connected and actually sending packets, so a track can come back as "not found" and must be retried by the caller.
-  pull(remoteSession, owner, names) {
+  pull(remoteSession, owner, names, rid = 'h') {
     return this.queue(async () => {
       if (this.closed) return { ok: [], failed: names }; const ok = [], failed = [];
-      const res = await this.api(`/sessions/${this.sessionId}/tracks/new`, 'POST', { tracks: names.map((n) => ({ location: 'remote', sessionId: remoteSession, trackName: n })) });
-      const mids = []; res.tracks?.forEach((t, i) => { if (t.errorCode || t.mid === '' || t.mid == null) { failed.push(names[i]); return; } this.midMap.set(String(t.mid), { owner, name: names[i] }); mids.push(String(t.mid)); ok.push(names[i]); });
+      const res = await this.api(`/sessions/${this.sessionId}/tracks/new`, 'POST', { tracks: names.map((n) => (n === 'cam' ? { location: 'remote', sessionId: remoteSession, trackName: n, simulcast: { preferredRid: rid, priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' } } : { location: 'remote', sessionId: remoteSession, trackName: n })) });
+      const mids = []; res.tracks?.forEach((t, i) => { if (t.errorCode || t.mid === '' || t.mid == null) { failed.push(names[i]); return; } this.midMap.set(String(t.mid), { owner, name: names[i] }); mids.push(String(t.mid)); ok.push(names[i]); if (names[i] === 'cam') { this.camMid.set(owner, String(t.mid)); this.layer.set(owner, rid); } });
       if (mids.length) this.owners.set(owner, [...(this.owners.get(owner) || []), ...mids]);
       if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription);
       return { ok, failed };
     });
   }
+  // switch which simulcast layer of someone's camera we receive (no renegotiation needed)
+  setLayer(owner, rid) {
+    const mid = this.camMid.get(owner); if (!mid || this.layer.get(owner) === rid || this.closed) return;
+    this.layer.set(owner, rid);
+    return this.queue(async () => { await this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid } }] }); }).catch(() => { this.layer.delete(owner); });
+  }
   async answer(offer) { const pc = this.pc; await pc.setRemoteDescription(offer); const a = await pc.createAnswer(); await pc.setLocalDescription(a); await this.api(`/sessions/${this.sessionId}/renegotiate`, 'PUT', { sessionDescription: { type: 'answer', sdp: a.sdp } }); }
   dropOwner(owner) {
-    const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
+    this.camMid.delete(owner); this.layer.delete(owner); const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
     return this.queue(async () => { const res = await this.api(`/sessions/${this.sessionId}/tracks/close`, 'PUT', { tracks: mids.map((mid) => ({ mid })), force: true }); if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription); }).catch(() => {});
   }
   replace(kind, track) { return this.senders[kind]?.replaceTrack(track).catch(() => {}); }
   async setEncoding({ videoBps, fps, scale, audioBps }) {
     try {
-      const v = this.senders.cam; if (v) { const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: Math.round(videoBps), maxFramerate: fps, scaleResolutionDownBy: scale, networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; await v.setParameters(p); }
+      const v = this.senders.cam; if (v) {
+        const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
+        if (p.encodings.length > 1) { const share = { f: 1, h: 0.4, q: 0.15 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(videoBps * (share[k] ?? 0.3)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: sc[k] ?? 1 }); }); }
+        else Object.assign(p.encodings[0], { maxBitrate: Math.round(videoBps), maxFramerate: fps, scaleResolutionDownBy: scale, networkPriority: 'high' });
+        p.degradationPreference = 'maintain-resolution'; await v.setParameters(p);
+      }
       const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); }
     } catch { /* before negotiation completes */ }
   }

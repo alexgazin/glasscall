@@ -344,12 +344,27 @@ const wantedTracks = (peer) => ['mic', ...(peer.state.cam !== false ? ['cam'] : 
 async function pullPeer(peer, attempt = 0) { // pull whatever the peer is currently sending; retries until the SFU has the packets
   if (!S.sfu || !S.sfuReady || !peer.sfuInfo) return; const sfu = S.sfu;
   const todo = wantedTracks(peer).filter((n) => !peer.got.has(n) && !peer.busy.has(n)); if (!todo.length) return; todo.forEach((n) => peer.busy.add(n));
-  let res; try { await S.sfuReady; res = await sfu.pull(peer.sfuInfo.sessionId, peer.id, todo); } catch (e) { res = { ok: [], failed: todo }; console.warn('pull', e.message); }
+  let res; try { await S.sfuReady; res = await sfu.pull(peer.sfuInfo.sessionId, peer.id, todo, wantedLayer(peer)); } catch (e) { res = { ok: [], failed: todo }; console.warn('pull', e.message); }
   todo.forEach((n) => peer.busy.delete(n)); res.ok.forEach((n) => peer.got.add(n));
   if (S.sfu !== sfu || !peers.has(peer.id)) return;
   const again = res.failed.filter((n) => wantedTracks(peer).includes(n));
   if (again.length) { if (attempt < 9) setTimeout(() => pullPeer(peer, attempt + 1), 700 + attempt * 600); else if (!peer.got.size) sfuFail(); } // nothing ever arrived from this peer: the SFU path is broken
 }
+// ---- simulcast: each tile asks the SFU for the layer that matches its on-screen size (f = 1080p, h = 540p, q = 270p)
+function wantedLayer(peer) {
+  const tl = tiles.get(peer.id); if (!tl) return 'h'; const need = tl.el.clientHeight * (window.devicePixelRatio || 1);
+  return need > 640 ? 'f' : need > 300 ? 'h' : 'q';
+}
+function adaptLayers() {
+  if (!S.sfu || !S.sfuMode) return; const now = performance.now();
+  for (const p of peers.values()) {
+    if (!p.sfuMode || !p.got?.has('cam')) continue; const want = wantedLayer(p), cur = S.sfu.layer.get(p.id) || 'h';
+    if (want === cur) { p.layerSince = 0; continue; }
+    const up = 'fhq'.indexOf(want) < 'fhq'.indexOf(cur); // upgrading quality is immediate, downgrading waits 2.5 s (no flapping)
+    if (up || (p.layerSince && now - p.layerSince > 2500)) { S.sfu.setLayer(p.id, want); p.layerSince = 0; } else if (!p.layerSince) p.layerSince = now;
+  }
+}
+setInterval(adaptLayers, 1000);
 function startSfu() {
   if (S.sfu) return; S.sfuUp = false;
   const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: tuneSdp, onTrack: onSfuTrack, onState: (st) => {
@@ -376,10 +391,11 @@ function leaveSfu() {
   broadcastState(); toast(t('sfuOff'), 3500);
 }
 function applySfuQuality() {
+  adaptLayers();
   if (!S.sfu) return; const n = peers.size + 1;
   const tb = IS_MOBILE ? [2.4e6, 1.6e6, 1.1e6, 0.8e6] : [4e6, 2.6e6, 1.8e6, 1.2e6]; const base = n <= 3 ? tb[0] : n <= 6 ? tb[1] : n <= 10 ? tb[2] : tb[3];
   const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
-  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : n > 3 ? 1.5 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000 });
+  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000 });
 }
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id; }
 function askPass(bad) {
