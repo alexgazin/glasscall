@@ -56,10 +56,10 @@ export const CATALOG = {
   ],
 };
 
-export const cfg = { bg: 'none', face: 'none', mask: 'none', filter: 'none' };
+export const cfg = { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('gc-fx') || '{}')); if (cfg.bg === 'image') cfg.bg = 'none'; } catch {}
 export const save = () => { try { localStorage.setItem('gc-fx', JSON.stringify(cfg)); } catch {} };
-export const isActive = () => cfg.bg !== 'none' || cfg.face !== 'none' || cfg.mask !== 'none' || cfg.filter !== 'none';
+export const isActive = () => cfg.bg !== 'none' || cfg.face !== 'none' || cfg.mask !== 'none' || cfg.filter !== 'none' || !!cfg.frame || !!cfg.light;
 export let status = 'idle'; // idle | loading | ready | error
 export const onStatus = { cb: null };
 const setStatus = (s) => { status = s; onStatus.cb?.(s); };
@@ -88,7 +88,7 @@ async function createTask(cls, asset, extra) {
   return null;
 }
 export async function ensureModels() {
-  const needFace = cfg.face !== 'none' || cfg.mask !== 'none', needSeg = cfg.bg !== 'none' && cfg.bg !== 'none';
+  const needFace = cfg.face !== 'none' || cfg.mask !== 'none' || cfg.frame || cfg.light, needSeg = cfg.bg !== 'none' && cfg.bg !== 'none';
   if (!needFace && !needSeg) return;
   if ((needFace && !ML.face) || (needSeg && !ML.seg)) setStatus('loading');
   try {
@@ -325,6 +325,7 @@ function applyFilter(ctx, w, h, now) {
 // ---------- extra libraries (bg / face / mask / filter) ----------
 const KIT = { cv, keep, blurInto, bulge, emoji, inFace, featherPoly, skinMasks, tintSkin, smoothSkin, legacyFace, OVAL, EYE_R, EYE_L, LIPS, BROW_R, BROW_L, EMOJI_FONT };
 const LIB = { bg: buildBgLib(KIT), face: buildFaceLib(KIT), mask: buildMaskLib(KIT), filter: buildFilterLib(KIT) };
+CATALOG.enh = [{ id: 'frame', e: '🎯', ru: 'Автокадр', en: 'Auto-frame', g: 'classic' }, { id: 'light', e: '💡', ru: 'Студийный свет', en: 'Studio light', g: 'classic' }];
 export const GROUPS = {};
 for (const k of ['bg', 'face', 'mask', 'filter']) {
   const have = new Set(CATALOG[k].map((i) => i.id));
@@ -361,9 +362,24 @@ export function stop() {
   if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; prevLm = null;
 }
 
+// ---- FaceTime-style enhancements ----
+// Studio Light: dim the surroundings slightly and relight the face (soft key light)
+function studioLight(ctx, g, w, h) {
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.3; ctx.fillStyle = 'rgb(200,202,214)'; ctx.fillRect(0, 0, w, h); ctx.restore();
+  tintSkin(ctx, g, w, h, 'soft-light', '#ffffff', 0.55); tintSkin(ctx, g, w, h, 'screen', 'rgb(62,46,36)', 0.55);
+}
+// Center Stage: a smooth digital crop/zoom that follows the face and keeps it framed
+function autoFrame(ctx, g, w, h) {
+  const c = st.crop || (st.crop = { cx: w / 2, cy: h / 2, z: 1 }); let tz = 1, tx = w / 2, ty = h / 2;
+  if (g) { const faceH = g.fw * 1.5; tz = Math.min(2.4, Math.max(1, (0.4 * h) / faceH)); const f = g.P(168); tx = f[0]; ty = f[1] + g.fw * 0.3; }
+  const k = g ? 0.07 : 0.025; c.z += (tz - c.z) * k; c.cx += (tx - c.cx) * k; c.cy += (ty - c.cy) * k;
+  if (c.z < 1.03) return; const sw = w / c.z, sh = h / c.z; const sx = Math.min(w - sw, Math.max(0, c.cx - sw / 2)), sy = Math.min(h - sh, Math.max(0, c.cy - sh / 2));
+  const snap = cv('afsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, sx, sy, sw, sh, 0, 0, w, h);
+}
+
 function render(now) {
   const { video, ctx, w, h } = st; if (video.readyState < 2) return;
-  const needFace = (cfg.face !== 'none' || cfg.mask !== 'none') && ML.face, needSeg = cfg.bg !== 'none' && ML.seg;
+  const needFace = (cfg.face !== 'none' || cfg.mask !== 'none' || cfg.frame || cfg.light) && ML.face, needSeg = cfg.bg !== 'none' && ML.seg;
   let ts = Math.max(now, st.last + 1); st.last = ts;
   let g = null;
   if (needFace || needSeg) {
@@ -377,10 +393,12 @@ function render(now) {
     const fg = cv('fg', w, h); fg.x.drawImage(video, 0, 0, w, h); fg.x.globalCompositeOperation = 'destination-in'; fg.x.imageSmoothingQuality = 'high'; fg.x.drawImage(maskState.c, 0, 0, w, h);
     ctx.drawImage(fg.c, 0, 0);
   } else ctx.drawImage(video, 0, 0, w, h);
+  if (g && cfg.light) studioLight(ctx, g, w, h);
   // face effects
   if (g) {
     if (cfg.face !== 'none') { const snap = cv('snap', w, h); snap.x.drawImage(st.out, 0, 0); applyFace(ctx, snap.c, g, w, h, now); }
     if (cfg.mask !== 'none') applyMask(ctx, g, now);
   }
   if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
+  if (cfg.frame) autoFrame(ctx, g, w, h);
 }

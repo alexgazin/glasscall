@@ -133,7 +133,7 @@ const send = (ws, msg) => ws && ws.readyState === 1 && ws.send(JSON.stringify(ms
 const cleanRoom = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 48);
 const hashPass = (pass, salt) => crypto.scryptSync(String(pass).slice(0, 128), salt, 32);
 const passOk = (room, pass) => { try { return crypto.timingSafeEqual(hashPass(pass || '', room.salt), room.hash); } catch { return false; } };
-const info = (room) => ({ type: 'room-info', locked: room.locked, hasPass: !!room.hash, restricted: !!room.allowed });
+const info = (room) => ({ type: 'room-info', locked: room.locked, hasPass: !!room.hash, restricted: !!room.allowed, approve: !!room.approve });
 const broadcast = (room, msg, except) => { for (const [id, p] of room.peers) if (id !== except && !p.gone) send(p.ws, msg); };
 const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -151,7 +151,7 @@ function removePeer(roomId, pid) { // final removal (explicit 'bye' or grace per
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   broadcast(room, { type: 'peer-left', id: pid });
   if (!room.peers.size) rooms.delete(roomId);
-  else if (room.host === pid) { room.host = room.peers.keys().next().value; broadcast(room, { type: 'host', id: room.host }); }
+  else if (room.host === pid) { room.host = room.peers.keys().next().value; broadcast(room, { type: 'host', id: room.host }); const nh = room.peers.get(room.host); for (const [kid, k] of room.pending || []) send(nh?.ws, { type: 'knock', id: kid, name: k.name }); }
 }
 
 wss.on('connection', (ws, req) => {
@@ -160,12 +160,13 @@ wss.on('connection', (ws, req) => {
   let roomId = null, peerId = null;
 
   const leave = () => { // socket gone: keep the seat for a moment instead of tearing the call down
+    if (ws.pendingRoom) { const r = rooms.get(ws.pendingRoom); if (r?.pending.get(ws.pendingPid)?.ws === ws) { r.pending.delete(ws.pendingPid); const h = r.peers.get(r.host); if (h && !h.gone) send(h.ws, { type: 'knock-cancel', id: ws.pendingPid }); } ws.pendingRoom = null; }
     if (!roomId) return; const room = rooms.get(roomId); const me = room?.peers.get(peerId); const rid = roomId, pid = peerId;
     if (me && me.ws === ws && !me.gone) { me.gone = true; me.graceT = setTimeout(() => removePeer(rid, pid), GRACE_MS); }
     roomId = peerId = null;
   };
 
-  const handle = (m) => {
+  const handle = (m, approved = false) => { // `approved` comes only from the host's admit action, never from the wire
     if (m.type === 'join') {
       if (roomId) return;
       if (!rateOk(ip, 'join', 40, 60000)) return send(ws, { type: 'denied', reason: 'too-many' });
@@ -174,7 +175,7 @@ wss.on('connection', (ws, req) => {
       if (!id || !pid) return;
       let room = rooms.get(id); const fresh = !room;
       if (fresh) {
-        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, sfu: false, sfuBroken: false };
+        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: false };
         if (pass) room.hash = hashPass(pass, room.salt);
       }
       const existing = room.peers.get(pid); let trusted = false;
@@ -187,7 +188,7 @@ wss.on('connection', (ws, req) => {
           return send(ws, { type: 'joined', peers: [...room.peers].filter(([k]) => k !== pid).map(([k, p]) => ({ id: k, name: p.name, sfu: p.sfu || null, state: p.state || null })), host: room.host, sfu: room.sfu, token: existing.token, resumed: true }), send(ws, info(room));
         }
         try { existing.ws?.close(); } catch {} removePeer(id, pid); // a reload: drop the old seat, then join normally
-        if (!rooms.has(id)) { room = { peers: new Map(), host: pid, hash: room.hash, salt: room.salt, allowed: room.allowed, locked: room.locked, sfu: false, sfuBroken: room.sfuBroken }; } else room = rooms.get(id);
+        if (!rooms.has(id)) { room = { peers: new Map(), host: pid, hash: room.hash, salt: room.salt, allowed: room.allowed, locked: room.locked, approve: room.approve, pending: room.pending, sfu: false, sfuBroken: room.sfuBroken }; } else room = rooms.get(id);
       }
       if (!fresh && !trusted) {
         if (room.locked) return send(ws, { type: 'denied', reason: 'locked' });
@@ -197,8 +198,15 @@ wss.on('connection', (ws, req) => {
         if (!rateOk(ip, 'pass', 10, 600000)) return send(ws, { type: 'denied', reason: 'too-many' }); // brute-force brake per IP
         if (!passOk(room, pass)) return send(ws, { type: 'need-pass', bad: !!pass });
       }
+      if (!fresh && !trusted && room.approve && !approved) { // waiting room: the host decides
+        const host = room.peers.get(room.host); if (!host || host.gone) return send(ws, { type: 'denied', reason: 'locked' });
+        if (room.pending.size >= 10) return send(ws, { type: 'denied', reason: 'too-many' });
+        room.pending.set(pid, { ws, m: { ...m, pass }, name }); ws.pendingRoom = id; ws.pendingPid = pid; ws.joinNow = (mm) => handle(mm, true);
+        send(ws, { type: 'waiting' }); send(host.ws, { type: 'knock', id: pid, name }); return;
+      }
       if (room.peers.size >= (room.sfu ? MAX_PEERS_SFU : MAX_PEERS)) return send(ws, { type: 'full', max: room.sfu ? MAX_PEERS_SFU : MAX_PEERS });
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
+      ws.pendingRoom = null;
       const peers = [...room.peers].map(([pid2, p]) => ({ id: pid2, name: p.name, sfu: p.sfu || null, state: p.state || null }));
       const newToken = crypto.randomBytes(18).toString('hex');
       room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false }); rooms.set(id, room); roomId = id; peerId = pid; peerIndex.set(newToken, id);
@@ -225,11 +233,19 @@ wss.on('connection', (ws, req) => {
       me.sfu = { sessionId: sid, tracks: { mic: 'mic', cam: 'cam', share: 'share' } }; broadcast(room, { type: 'sfu-peer', id: peerId, ...me.sfu }, peerId);
     } else if (m.type === 'sfu-fail' && room.sfu) { // someone cannot reach the SFU (e.g. UDP blocked): fall back to direct connections for the room
       room.sfu = false; room.sfuBroken = true; for (const p of room.peers.values()) p.sfu = null; broadcast(room, { type: 'sfu-mode', on: false });
+    } else if (m.type === 'cap') { // live captions: only the speaker's own words, short and clean
+      const text = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 220); if (text) broadcast(room, { type: 'cap', from: peerId, name: me.name, text, final: !!m.final }, peerId);
+    } else if (m.type === 'snap') { // someone took a snapshot of target's video: tell the target (FaceTime does too)
+      const t = room.peers.get(String(m.target || '')); if (t && !t.gone && t !== me) send(t.ws, { type: 'snap', from: peerId, name: me.name });
+    } else if (m.type === 'admit' && room.host === peerId) { // host answers a knock
+      const pend = room.pending.get(String(m.id || '')); if (!pend) return; room.pending.delete(String(m.id));
+      if (m.ok === true && pend.ws.readyState === 1) pend.ws.joinNow(pend.m); else send(pend.ws, { type: 'denied', reason: 'rejected' });
     } else if (m.type === 'bye') { removePeer(roomId, peerId); roomId = peerId = null; }
     else if (m.type === 'protect' && room.host === peerId) { // host-only: password, name allow-list, lock
       if ('pass' in m) { room.hash = typeof m.pass === 'string' && m.pass ? hashPass(m.pass.slice(0, 128), room.salt) : null; }
       if ('allowed' in m) { const list = (Array.isArray(m.allowed) ? m.allowed : []).map((n) => String(n).trim().toLowerCase()).filter(Boolean).slice(0, 50); room.allowed = list.length ? new Set(list) : null; }
       if ('locked' in m) room.locked = !!m.locked;
+      if ('approve' in m) room.approve = !!m.approve;
       broadcast(room, info(room)); send(ws, { type: 'protect-state', allowed: room.allowed ? [...room.allowed] : [] });
     }
   };

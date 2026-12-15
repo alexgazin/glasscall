@@ -14,7 +14,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=16">
+<link rel="stylesheet" href="/styles.css?v=18">
 </head>
 <body>
 <!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
@@ -44,6 +44,9 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7a11 11 0 0 1-2.9 4.2M6.6 6.7A11.6 11.6 0 0 0 2.5 12c1 2.8 4.5 7 9.5 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10a2 2 0 1 0 0 4M17 10a2 2 0 1 0 0 4"/></symbol>
+  <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="11" width="6" height="5" rx="1"/></symbol>
+  <symbol id="i-snap" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 </svg>
 
@@ -130,6 +133,8 @@
       <button id="mChat" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-chat"/></svg><span data-i18n="chat">Чат</span></button>
       <button id="mReact" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-smile"/></svg><span data-i18n="reactions">Реакции и рука</span></button>
       <div class="pop-sep"></div>
+      <button id="mCaps" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-cc"/></svg><span id="mCapsT"></span></button>
+      <button id="mPip" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-pip"/></svg><span data-i18n="pip">Картинка в картинке</span></button>
       <button id="mFx" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-fx"/></svg><span data-i18n="effects">Эффекты</span></button>
       <button id="mFlip" class="pop-item" role="menuitem" hidden><svg class="ic sm"><use href="#i-flip"/></svg><span data-i18n="flip">Перевернуть камеру</span></button>
       <button id="mView" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-focus"/></svg><span id="mViewT"></span></button>
@@ -147,6 +152,8 @@
         <button class="round glass send" aria-label="Отправить"><svg class="ic"><use href="#i-send"/></svg></button></form>
     </aside>
     <div id="reactLayer" class="react-layer" aria-hidden="true"></div>
+    <div id="caps" class="caps" role="log" aria-live="polite"></div>
+    <div id="knocks" class="knocks" role="alert"></div>
 
     <aside id="stats" class="stats glass" hidden></aside>
   </section>
@@ -177,6 +184,7 @@
     <div class="section">
       <p class="eyebrow" data-i18n="audioSec">Звук</p>
       <button id="denoiseBtn" class="switch" role="switch"><span><b data-i18n="denoise">Умное шумоподавление</b><small data-i18n="denoiseHint"></small></span><i></i></button>
+      <button id="spatialBtn" class="switch" role="switch"><span><b data-i18n="spatial">Пространственный звук</b><small data-i18n="spatialHint"></small></span><i></i></button>
       <button id="studioBtn" class="switch" role="switch"><span><b data-i18n="studio">Студийный звук</b><small data-i18n="studioHint"></small></span><i></i></button>
     </div>
   </div>
@@ -203,6 +211,7 @@
     <div class="sheet-head"><h3 id="protTitle" data-i18n="protect">Защита комнаты</h3><button id="protectClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <label class="field"><span data-i18n="newPass">Новый пароль (пусто — не менять, «-» — убрать)</span><input id="protPass" type="text" autocomplete="off" maxlength="64"></label>
     <label class="field"><span data-i18n="allowedNames">Разрешённые имена через запятую (пусто — все)</span><input id="protNames" type="text" autocomplete="off" placeholder="Маша, Дима, Алекс"></label>
+    <button id="protApprove" class="switch" role="switch"><span><b data-i18n="approveRoom">Подтверждать входящих</b><small data-i18n="approveHint">Новые гости ждут, пока вы их впустите.</small></span><i></i></button>
     <button id="protLock" class="switch" role="switch"><span><b data-i18n="lockRoom">Закрыть комнату</b><small data-i18n="lockHint">Никто новый не сможет войти, пока вы не откроете её.</small></span><i></i></button>
     <button id="protSave" class="btn primary big" data-i18n="save">Сохранить</button>
   </div>
@@ -218,7 +227,15 @@
     <button type="button" id="passCancel" class="btn big" data-i18n="cancel">Отмена</button>
   </form>
 </div>
+<div id="waitWrap" class="sheet-wrap" hidden>
+  <div class="sheet-back"></div>
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="waitTitle">
+    <h3 id="waitTitle" data-i18n="waitHost">Ждём хозяина комнаты</h3>
+    <p class="hint" data-i18n="waitHostText">Хозяин получил запрос и впустит вас, как только подтвердит.</p>
+    <button type="button" id="waitCancel" class="btn big" data-i18n="cancel">Отмена</button>
+  </div>
+</div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=18"></script>
+<script type="module" src="/app.js?v=22"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@ try {
   await A.click('#bMore'); await A.click('#mReact'); await A.click('#handBtn'); await B.waitForTimeout(500);
   check((await B.$$('.tile.hand')).length === 1, 'raised hand highlighted for others');
   await B.click('#chatClose'); await A.click('#chatClose');
-  await A.click('#bMore'); await A.click('#mFx'); check(await A.isVisible('#fxWrap'), 'effects button works inside the call'); await A.click('#fxTabs [data-tab="mask"]'); await A.click('#fxGrid [data-id="cat"]'); await A.waitForTimeout(1500); check(await A.evaluate(() => window.__glass.Fx.cfg.mask === 'cat' && window.__glass.Fx.running()), 'mask can be picked in the call'); await A.click('#fxClose');
+  await A.click('#bMore'); await A.click('#mFx'); check(await A.isVisible('#fxWrap'), 'effects button works inside the call'); await A.click('#fxTabs [data-tab="mask"]'); await A.click('#fxGrid [data-id="cat"]'); let mk2 = false; for (let i = 0; i < 40 && !mk2; i++) { await A.waitForTimeout(500); mk2 = await A.evaluate(() => window.__glass.Fx.cfg.mask === 'cat' && window.__glass.Fx.running()); } check(mk2, 'mask can be picked in the call'); await A.click('#fxClose');
   // pin + speaker view
   await B.click('.tile:not(.self)'); await B.waitForTimeout(300);
   check((await B.$$('.tile.pinned')).length === 1, 'tile pin works');

@@ -282,3 +282,17 @@ h3 { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; font-weight: 650
 /* ---------- focus mode: explicit hide button (works the same on laptop and phone) ---------- */
 .top-actions { margin-left: auto; display: flex; gap: 8px; } .topbar .top-actions .btn-chip { margin-left: 0; }
 .icon-chip { width: 44px; padding: 0; justify-content: center; } .icon-chip .ic { width: 20px; height: 20px; }
+
+/* ---------- FaceTime-style extras ---------- */
+.snapbtn { position: absolute; top: 10px; left: 10px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(10, 12, 18, .6); border: 1px solid var(--line); color: var(--text); opacity: 0; transition: opacity var(--dur), background var(--dur); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.tile:hover .snapbtn, .snapbtn:focus-visible { opacity: 1; } .snapbtn:hover { background: rgba(10, 12, 18, .85); } @media (hover: none) { .snapbtn { opacity: .85; width: 36px; height: 36px; } } .tile.pinned .snapbtn { left: 52px; }
+.tile.flash::before { content: ""; position: absolute; inset: 0; background: #fff; z-index: 4; animation: shutter .5s ease-out forwards; pointer-events: none; } @keyframes shutter { from { opacity: .85; } to { opacity: 0; } }
+.caps { position: absolute; z-index: 8; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 112px); width: min(760px, calc(100% - 24px)); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; transition: bottom var(--dur) var(--ease); }
+#call.idle .caps { bottom: calc(var(--safe-b) + 24px); }
+.cap { max-width: 100%; padding: 8px 16px; border-radius: 16px; background: rgba(8, 10, 16, .78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font-size: 18px; line-height: 1.35; font-weight: 500; text-align: center; animation: enter .2s var(--ease); }
+.cap b { color: var(--accent-soft); font-weight: 650; margin-right: 6px; font-size: 15px; } .cap.interim { opacity: .8; }
+.knocks { position: absolute; z-index: 30; top: calc(var(--safe-t) + 68px); left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 8px; }
+.knock { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--glass-solid); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); animation: enter .25s var(--ease); }
+.knock span { flex: 1; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .knock .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
+
+.fx-tabs { grid-template-columns: repeat(5, 1fr); } .fx-tabs button { font-size: 14px; padding: 0 4px; }
