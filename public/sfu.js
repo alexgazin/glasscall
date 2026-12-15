@@ -1,7 +1,7 @@
 // Cloudflare Realtime SFU client. One RTCPeerConnection to the SFU: we push 3 tracks (mic, cam, share-audio) and pull everyone else's.
 // The API secret never reaches the browser: calls go through our server (/api/sfu/*).
 export class Sfu {
-  constructor({ peerId, onTrack, onState }) { this.peerId = peerId; this.onTrack = onTrack; this.onState = onState; this.midMap = new Map(); this.owners = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
+  constructor({ peerId, ice, tune, onTrack, onState }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.onTrack = onTrack; this.onState = onState; this.midMap = new Map(); this.owners = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
   async api(path, method, body) {
     const r = await fetch('/api/sfu' + path, { method, headers: { 'content-type': 'application/json', 'x-peer': this.peerId }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`sfu ${path} ${r.status} ${j.error || j.errorDescription || ''}`); return j;
@@ -9,7 +9,7 @@ export class Sfu {
   queue(fn) { const run = this.chain.then(fn); this.chain = run.catch(() => {}); return run; } // renegotiations must not overlap
   async start() {
     const s = await this.api('/sessions/new', 'POST'); this.sessionId = s.sessionId;
-    const pc = (this.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' }));
+    const pc = (this.pc = new RTCPeerConnection({ iceServers: this.ice.length ? this.ice : [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 }));
     pc.ontrack = (e) => { const who = this.midMap.get(e.transceiver.mid); if (who) this.onTrack(e, who); };
     pc.oniceconnectionstatechange = () => this.onState?.(pc.iceConnectionState);
     return this.sessionId;
@@ -24,7 +24,7 @@ export class Sfu {
         const caps = RTCRtpSender.getCapabilities('video'); const rank = (c) => (c.mimeType === 'video/H264' ? (/packetization-mode=1/.test(c.sdpFmtpLine || '') ? 0 : 1) : c.mimeType === 'video/VP8' ? 2 : /rtx|red|ulpfec/.test(c.mimeType) ? 3 : 9);
         trs[1].setCodecPreferences([...caps.codecs].filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b)));
       } catch {}
-      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      const offer = await pc.createOffer(); try { if (this.tune) offer.sdp = this.tune(offer.sdp); } catch {} await pc.setLocalDescription(offer);
       const res = await this.api(`/sessions/${this.sessionId}/tracks/new`, 'POST', { sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: defs.map(([n], i) => ({ location: 'local', mid: trs[i].mid, trackName: n })) });
       const bad = res.tracks?.find((t) => t.errorCode); if (bad) throw new Error('publish: ' + (bad.errorDescription || bad.errorCode));
       await pc.setRemoteDescription(res.sessionDescription);

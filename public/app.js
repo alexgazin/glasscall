@@ -16,7 +16,7 @@ const I18N = {
     invite: 'Пригласить', waitTitle: 'Пока вы одни', waitText: 'Отправьте ссылку друзьям — они появятся здесь.', copyLink: 'Скопировать ссылку',
     settings: 'Настройки', quality: 'Качество видео', qUltra: '4K', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
-    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: чёткость важнее плавности (24 кадра/с вместо 30).', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'шлёт низкое разрешение (его канал, процессор или камера).', dPeerCpu: 'его процессор не успевает кодировать, картинка режется. Пусть закроет тяжёлые вкладки или выберет «Баланс».', dPeerBw: 'не хватает его исходящего канала (Wi-Fi, VPN?).', dPeerCam: 'его камера отдаёт только', dPeerSends: 'шлёт', dRes: 'Разрешение снижено под нагрузку.', leaveConfirm: 'Нажмите ещё раз, чтобы выйти', micOffChip: 'Микрофон выключен', camOffChip: 'Камера выключена', bothOff: 'Микрофон и камера выключены', uiSec: 'Интерфейс', autoHide: 'Автоскрытие панелей', autoHideHint: 'Панели исчезают через 4 секунды, остаётся только видео. Кнопка с глазом и клавиша H прячут их сразу.', hideUi: 'Скрыть панели', showUiHint: 'Нажмите на экран или любую клавишу, чтобы вернуть панели', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
+    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: приоритет чёткости картинки над частотой кадров.', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'шлёт низкое разрешение (его канал, процессор или камера).', dPeerCpu: 'его процессор не успевает кодировать, картинка режется. Пусть закроет тяжёлые вкладки или выберет «Баланс».', dPeerBw: 'не хватает его исходящего канала (Wi-Fi, VPN?).', dPeerCam: 'его камера отдаёт только', dPeerSends: 'шлёт', dRes: 'Разрешение снижено под нагрузку.', leaveConfirm: 'Нажмите ещё раз, чтобы выйти', micOffChip: 'Микрофон выключен', camOffChip: 'Камера выключена', bothOff: 'Микрофон и камера выключены', uiSec: 'Интерфейс', autoHide: 'Автоскрытие панелей', autoHideHint: 'Панели исчезают через 4 секунды, остаётся только видео. Кнопка с глазом и клавиша H прячут их сразу.', hideUi: 'Скрыть панели', showUiHint: 'Нажмите на экран или любую клавишу, чтобы вернуть панели', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
     denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
@@ -26,7 +26,7 @@ const I18N = {
     viewSpeaker: 'Вид: докладчик', viewGrid: 'Вид: сетка', rec: 'Записать звонок', recStop: 'Остановить запись', recStarted: 'записывает звонок', recSaved: 'Запись сохранена',
     protect: 'Защита комнаты', newPass: 'Новый пароль (пусто — не менять, «-» — убрать)', allowedNames: 'Разрешённые имена через запятую (пусто — все)', lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не сможет войти, пока вы не откроете её.',
     save: 'Сохранить', saved: 'Сохранено', roomLocked: 'Комната под паролем', password: 'Пароль', enter: 'Войти', cancel: 'Отмена', badPass: 'Неверный пароль',
-    deniedLocked: 'Комната закрыта хозяином', deniedNames: 'Вашего имени нет в списке гостей', deniedMany: 'Слишком много попыток',
+    deniedLocked: 'Комната закрыта хозяином', deniedNames: 'Вашего имени нет в списке гостей', deniedMany: 'Слишком много попыток', deniedTaken: 'Не удалось войти, попробуйте ещё раз',
     fxMasks: 'Эффекты и маски', search: 'Поиск эффектов…', all: 'Все',  tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не найдено: встаньте ближе к камере и включите свет.', fxError: 'Не удалось загрузить эффекты', fxNoCam: 'Включите камеру, чтобы увидеть эффект', fxFace: 'Покажите лицо в кадре — маски и эффекты лица следят за ним.',
     fxPick: 'Выберите фото', fxNoFilter: 'Не поддерживается этим браузером', typeMsg: 'Сообщение', pinned: 'Закреплено', tapSound: 'Нажмите на экран, чтобы включить звук' },
   en: { title: 'Calls for your people', subtitle: 'The best video and sound quality. No accounts, straight between you.', roomCode: 'Room code', screen: 'Screen', moreBtn: 'More', leaveBtn: 'Leave', audioSec: 'Sound',
@@ -34,7 +34,7 @@ const I18N = {
     invite: 'Invite', waitTitle: "You're the only one here", waitText: 'Send the link to your friends — they will show up here.', copyLink: 'Copy link',
     settings: 'Settings', quality: 'Video quality', qUltra: '4K', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
-    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: sharpness over smoothness (24 fps instead of 30).', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'sends low resolution (their link, CPU or camera).', dPeerCpu: 'their CPU cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.', dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending', dRes: 'Resolution was reduced under load.', leaveConfirm: 'Tap again to leave', micOffChip: 'Microphone is off', camOffChip: 'Camera is off', bothOff: 'Microphone and camera are off', uiSec: 'Interface', autoHide: 'Auto-hide panels', autoHideHint: 'Panels fade after 4 seconds so only the video stays. The eye button and the H key hide them at once.', hideUi: 'Hide panels', showUiHint: 'Tap the screen or press any key to bring the panels back', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
+    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: picture sharpness over frame rate.', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'sends low resolution (their link, CPU or camera).', dPeerCpu: 'their CPU cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.', dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending', dRes: 'Resolution was reduced under load.', leaveConfirm: 'Tap again to leave', micOffChip: 'Microphone is off', camOffChip: 'Camera is off', bothOff: 'Microphone and camera are off', uiSec: 'Interface', autoHide: 'Auto-hide panels', autoHideHint: 'Panels fade after 4 seconds so only the video stays. The eye button and the H key hide them at once.', hideUi: 'Hide panels', showUiHint: 'Tap the screen or press any key to bring the panels back', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
     denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
@@ -44,7 +44,7 @@ const I18N = {
     viewSpeaker: 'View: speaker', viewGrid: 'View: grid', rec: 'Record call', recStop: 'Stop recording', recStarted: 'is recording the call', recSaved: 'Recording saved',
     protect: 'Room protection', newPass: 'New password (empty — keep, "-" — remove)', allowedNames: 'Allowed names, comma separated (empty — everyone)', lockRoom: 'Lock room', lockHint: 'Nobody new can enter until you unlock it.',
     save: 'Save', saved: 'Saved', roomLocked: 'Password-protected room', password: 'Password', enter: 'Enter', cancel: 'Cancel', badPass: 'Wrong password',
-    deniedLocked: 'The host locked this room', deniedNames: 'Your name is not on the guest list', deniedMany: 'Too many attempts',
+    deniedLocked: 'The host locked this room', deniedNames: 'Your name is not on the guest list', deniedMany: 'Too many attempts', deniedTaken: 'Could not join, please try again',
     fxMasks: 'Effects & masks', search: 'Search effects…', all: 'All',  tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', fxLoading: 'Loading neural nets…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load effects', fxNoCam: 'Turn the camera on to see the effect', fxFace: 'Show your face — masks and face effects track it.',
     fxPick: 'Pick a photo', fxNoFilter: 'Not supported by this browser', typeMsg: 'Message', pinned: 'Pinned', tapSound: 'Tap the screen to enable sound' },
 };
@@ -59,7 +59,7 @@ $('#chatInput').placeholder = t('typeMsg');
 const WORDS_A = ['amber', 'azure', 'coral', 'cedar', 'dawn', 'ember', 'frost', 'golden', 'indigo', 'jade', 'lunar', 'maple', 'misty', 'neon', 'opal', 'pearl', 'quartz', 'ruby', 'solar', 'velvet'];
 const WORDS_B = ['fox', 'owl', 'wolf', 'lynx', 'otter', 'heron', 'panda', 'tiger', 'koala', 'falcon', 'orca', 'raven', 'bison', 'gecko', 'manta', 'puma'];
 const rnd = (a) => a[Math.floor(Math.random() * a.length)];
-const newRoomId = () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}-${Math.floor(10 + Math.random() * 90)}`;
+const newRoomId = () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}-${Math.floor(10 + Math.random() * 90)}-${[...crypto.getRandomValues(new Uint8Array(4))].map((b) => (b % 36).toString(36)).join('')}`; // ~1.7M x more combinations than before
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
 const initials = (n) => (n || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 const roomLink = (room) => `${location.origin}/r/${room}`;
@@ -81,7 +81,7 @@ const bool = (v, d) => (v === null || v === undefined ? d : v === '1');
 
 // ---------------- state ----------------
 const S = {
-  id: sessionStorage.getItem('gc-id') || uid(), name: localStorage.getItem('gc-name') || '', room: null, pass: '',
+  token: sessionStorage.getItem('gc-token') || '', id: sessionStorage.getItem('gc-id') || uid(), name: localStorage.getItem('gc-name') || '', room: null, pass: '',
   ice: [], maxPeers: 8, hostId: null, roomInfo: {},
   rawAudio: null, audioTrack: null, audioPipe: null, rawVideo: null, videoTrack: null, screenTrack: null, shareAudio: null, sfu: null, sfuMode: false, sfuReady: null, sfuTimer: null, sfuUp: false, sharing: false, sharp: localStorage.getItem('gc-sharp') === '1',
   micOn: true, camOn: true, facing: 'user', hand: false, rec: null,
@@ -108,7 +108,9 @@ function audioConstraints() {
   return c;
 }
 async function getTrack(kind) {
-  const attempts = kind === 'video' ? [videoConstraints(), { facingMode: S.facing }, true] : [audioConstraints(), true];
+  const vc = kind === 'video' ? videoConstraints() : null;
+  const exact = vc && S.quality !== 'ultra' ? { ...vc, width: { exact: 1920 }, height: { exact: 1080 } } : null; // Safari/Android/webcams silently give 720p for 'ideal': insist on 1080p first, then fall back
+  const attempts = kind === 'video' ? [...(exact ? [exact] : []), vc, { facingMode: S.facing }, true] : [audioConstraints(), true];
   for (const c of attempts) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ [kind]: c }); const tr = s.getTracks()[0];
@@ -201,6 +203,7 @@ function attachPreview() {
   lobbySync();
 }
 async function startLobby(room) {
+  S.icePromise = fetch('/api/ice').then((r) => r.json()).catch(() => null); // warm up TURN credentials while the person is still in the lobby
   S.room = room; show('lobby'); $('#lobbyRoom').textContent = room;
   const nameIn = $('#lobbyName'); nameIn.value = S.name; const setAvatar = () => { $('#previewAvatar').textContent = initials(nameIn.value || S.name); }; nameIn.oninput = setAvatar; setAvatar();
   if (!navigator.mediaDevices?.getUserMedia) { $('#lobbyHint').hidden = false; $('#lobbyHint').textContent = t('httpsOnly'); }
@@ -237,7 +240,7 @@ function makeTile(id, name, isSelf) {
   layout(); return tile;
 }
 function setTileName(tile, name) { tile.name = name; tile.el.querySelector('.nm').textContent = tile.isSelf ? `${name} (${t('you')})` : name; tile.el.querySelector('.avatar').textContent = initials(name); }
-function removeTile(id) { const tl = tiles.get(id); if (!tl) return; tl.stopLevel?.(); tl.el.remove(); tiles.delete(id); if (S.pin === id) S.pin = null; if (S.activeId === id) S.activeId = null; layout(); }
+function removeTile(id) { const tl = tiles.get(id); if (!tl) return; tl.stopLevel?.(); try { tl.video.srcObject = null; } catch {} tl.el.remove(); tiles.delete(id); if (S.pin === id) S.pin = null; if (S.activeId === id) S.activeId = null; layout(); }
 function layout() {
   const g = grid(); if (!g) return;
   const all = [...tiles.values()]; const remotes = all.filter((x) => !x.isSelf); const self = tiles.get('self');
@@ -284,7 +287,7 @@ setInterval(() => { // active speaker (speaker view)
 })();
 
 // ---------------- Signaling ----------------
-function sendJoin() { S.ws?.send(JSON.stringify({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass })); }
+function sendJoin() { S.ws?.send(JSON.stringify({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, resume: S.wsTries > 0 && peers.size + (S.sfu ? 1 : 0) > 0 })); } // resume = same tab, media connections kept alive
 function connectWS() {
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws;
   ws.onopen = () => { sendJoin(); if (S.wsTries > 0) toast(t('back')); S.wsTries = 0; };
@@ -294,14 +297,16 @@ function connectWS() {
 const wsSend = (m) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(m));
 function onWS(m) {
   if (m.type === 'joined') {
-    $('#passWrap').hidden = true; S.hostId = m.host; updateHost();
+    $('#passWrap').hidden = true; S.hostId = m.host; updateHost(); if (m.token) { S.token = m.token; sessionStorage.setItem('gc-token', m.token); }
     if (m.sfu) { // big room: everyone talks through the SFU
       S.sfuMode = true; const ids = new Set(m.peers.map((p) => p.id)); for (const id of [...peers.keys()]) if (!ids.has(id)) closePeer(id);
       for (const p of m.peers) createSfuPeer(p.id, p.name, p.sfu || null);
       if (!S.sfu) startSfu(); else { if (S.sfuUp) wsSend({ type: 'sfu-publish', sessionId: S.sfu.sessionId }); for (const p of peers.values()) pullPeer(p); }
     } else {
       if (S.sfuMode) { S.sfuMode = false; clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; }
-      for (const id of [...peers.keys()]) closePeer(id);
+      // seamless reconnect: if the server kept our seat, keep every media connection and only apply the roster difference
+      const keep = m.resumed ? new Set(m.peers.map((p) => p.id)) : new Set();
+      for (const id of [...peers.keys()]) if (!keep.has(id)) closePeer(id);
       for (const p of m.peers) createPeer(p.id, p.name);
     }
     broadcastState();
@@ -320,7 +325,7 @@ function onWS(m) {
   else if (m.type === 'protect-state') { if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
   else if (m.type === 'need-pass') askPass(m.bad);
   else if (m.type === 'full') { toast(t('full'), 4000); leave(); }
-  else if (m.type === 'denied') { toast(t({ locked: 'deniedLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany' }[m.reason] || 'deniedLocked'), 4500); leave(); }
+  else if (m.type === 'denied') { toast(t({ locked: 'deniedLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', taken: 'deniedTaken' }[m.reason] || 'deniedLocked'), 4500); leave(); }
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
 function createSfuPeer(id, name, info = null) {
@@ -347,7 +352,7 @@ async function pullPeer(peer, attempt = 0) { // pull whatever the peer is curren
 }
 function startSfu() {
   if (S.sfu) return; S.sfuUp = false;
-  const sfu = (S.sfu = new Sfu({ peerId: S.id, onTrack: onSfuTrack, onState: (st) => {
+  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: tuneSdp, onTrack: onSfuTrack, onState: (st) => {
     if (S.sfu !== sfu) return;
     if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
     else if (st === 'failed') { if (S.sfuUp) restartSfu(); else sfuFail(); }
@@ -374,7 +379,7 @@ function applySfuQuality() {
   if (!S.sfu) return; const n = peers.size + 1;
   const tb = IS_MOBILE ? [2.4e6, 1.6e6, 1.1e6, 0.8e6] : [4e6, 2.6e6, 1.8e6, 1.2e6]; const base = n <= 3 ? tb[0] : n <= 6 ? tb[1] : n <= 10 ? tb[2] : tb[3];
   const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
-  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : n > 10 ? 1.5 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000 });
+  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : n > 3 ? 1.5 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000 });
 }
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id; }
 function askPass(bad) {
@@ -401,7 +406,7 @@ const codecOrder = () => (IS_LINUX_DESKTOP ? ['video/VP9', 'video/H264', 'video/
 function setCodecPrefs(tr) {
   try {
     const caps = RTCRtpSender.getCapabilities('video'); if (!caps || !tr.setCodecPreferences) return;
-    const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); if (i < 0) return 999; if (c.mimeType !== 'video/H264') return i * 10; const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || '', pm = /packetization-mode=1/.test(f) ? 0 : 5; return i * 10 + pm + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 1 : 2); }; // High > Main > Baseline
+    const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); if (i < 0) return 999; if (c.mimeType !== 'video/H264') return i * 10; const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || '', pm = /packetization-mode=1/.test(f) ? 0 : 5, lvl = parseInt(prof.slice(4), 16) || 0; return i * 10 + pm + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 1 : 2) + (1 - Math.min(lvl, 255) / 256) * 0.9; }; // High > Main > Baseline, then HIGHER LEVEL first (3.1 = 720p cap, 4.x/5.x = 1080p+) // High > Main > Baseline
     tr.setCodecPreferences([...caps.codecs].sort((a, b) => rank(a) - rank(b)));
   } catch (e) { console.warn('codec prefs', e); }
 }
@@ -416,7 +421,7 @@ function tuneSdp(sdp) {
       : sdp.replace(new RegExp(`(a=rtpmap:${pt} opus/48000/2\\r?\\n)`), `$1a=fmtp:${pt} ${Object.entries(want).map(([k, v]) => `${k}=${v}`).join(';')}\r\n`);
   }
   if (IS_CHROMIUM) {
-    const start = Math.round(bitrateFor(Math.max(1, peers.size)) / 1000 * 0.75); // start high, congestion control backs off if the link is weaker
+    const start = Math.min(3000, Math.round(bitrateFor(Math.max(1, peers.size)) / 1000 * 0.4)); // ramps to the ceiling in seconds; an aggressive burst makes weak uplinks collapse to 720p
     sdp = sdp.split(/(?=\r?\nm=)/).map((sec) => (/^\r?\n?m=video/.test(sec) ? sec.replace(/^(a=fmtp:\d+ (?!apt=)[^\r\n]*)/gm, `$1;x-google-start-bitrate=${start}`) : sec)).join('');
   }
   return sdp;
@@ -492,11 +497,11 @@ function bitrateFor(n) {
 function applyQuality() {
   if (S.sfuMode) return applySfuQuality();
   const n = peers.size; if (!n) return; const bps = bitrateFor(n);
-  const scale = S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1;
+  const scale = S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) || (IS_MOBILE && n >= 3) ? 1.5 : 1;
   for (const p of peers.values()) (async () => {
     try {
       if (!p.vSender) return; const vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
-      Object.assign(vp.encodings[0], { maxBitrate: Math.round(bps), maxFramerate: S.sharp ? 24 : 30, scaleResolutionDownBy: S.sharing ? 1 : scale, networkPriority: 'high' });
+      Object.assign(vp.encodings[0], { maxBitrate: Math.round(bps), maxFramerate: 30, scaleResolutionDownBy: S.sharing ? 1 : scale, networkPriority: 'high' });
       vp.degradationPreference = 'maintain-resolution'; await p.vSender.setParameters(vp);
       const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
       Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
@@ -515,7 +520,7 @@ async function joinCall() {
   if (!S.videoTrack) toast(t('noCam'), 3500);
   updateControls(); layout();
   $('#bShare').hidden = IS_MOBILE || !navigator.mediaDevices?.getDisplayMedia; $('#mFlip').hidden = !IS_MOBILE; $('#mRec').hidden = !window.MediaRecorder;
-  try { const r = await fetch('/api/ice'); const j = await r.json(); S.ice = j.iceServers; S.maxPeers = j.maxPeers; } catch { S.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
+  try { const j = await (S.icePromise || fetch('/api/ice').then((r) => r.json())); S.icePromise = null; S.ice = j.iceServers; S.maxPeers = j.maxPeers; } catch { S.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
   connectWS(); requestWakeLock();
   S.timer = setInterval(() => { const s = Math.floor((Date.now() - S.startedAt) / 1000); const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); $('#timer').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`; }, 1000);
   S.statsTimer = setInterval(pollStats, 2000);
@@ -528,7 +533,7 @@ document.addEventListener('visibilitychange', () => {
 });
 function leave() {
   S.leaving = true; clearInterval(S.timer); clearInterval(S.statsTimer); if (S.rec) stopRec(); closePops();
-  try { S.ws?.close(); } catch {} clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  try { wsSend({ type: 'bye' }); S.ws?.close(); } catch {} clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null;
   ['sheet', 'fxWrap', 'protectWrap', 'passWrap'].forEach((i) => ($('#' + i).hidden = true)); $('#chat').hidden = true; $('#stats').hidden = true;
@@ -781,14 +786,14 @@ async function pollStats() {
       if ((!why || why === 'none') && o.out.frameHeight && cs?.height && o.out.frameHeight < cs.height * 0.7 && !dg.length) dg.push(t('dRes'));
     }
     if (o.in?.frameHeight && o.in.frameHeight < 1000 && inMbps > 0 && p.state.cam !== false && p.state.sharing !== true) { // why is THEIR picture soft?
-      const po = p.state.out, pc = p.state.camRes, nm = esc(p.name);
+      const po = p.state.out, pc = p.state.camRes, nm = esc(p.name); const n2 = (v) => Math.round(Number(v) || 0);
       if (po?.[2] === 'cpu') dg.push(`${nm}: ${t('dPeerCpu')}`); else if (po?.[2] === 'bandwidth') dg.push(`${nm}: ${t('dPeerBw')}`);
-      else if (pc && pc[1] < 1000) dg.push(`${nm}: ${t('dPeerCam')} ${pc[0]}×${pc[1]}`); else if (!pc) dg.push(`${nm}: ${t('dPeerLow')}`);
+      else if (pc && pc[1] < 1000) dg.push(`${nm}: ${t('dPeerCam')} ${n2(pc[0])}×${n2(pc[1])}`); else if (!pc) dg.push(`${nm}: ${t('dPeerLow')}`);
       else dg.push(`${nm}: ${t('dPeerSends')} ${o.in.frameWidth}×${o.in.frameHeight}`);
     }
     if (type === 'relay') dg.push(t('dRelay')); if (loss > 2) dg.push(t('dLoss'));
     const dgHtml = `<span style="color:${dg.length ? 'var(--warn)' : 'var(--ok)'}">${dg.length ? dg.map((x) => '• ' + x).join('<br>') : '✓ ' + t('diagOk')}</span>`;
-    lines.push(`<b>${esc(p.name)}</b><span>↑ ${outMbps.toFixed(1)} Mbps ${o.out ? `${o.out.frameWidth || '–'}×${o.out.frameHeight || '–'}@${Math.round(o.out.framesPerSecond || 0)} ${codecs[o.out.codecId] || ''}${o.out.qualityLimitationReason && o.out.qualityLimitationReason !== 'none' ? ' · ⚠ ' + o.out.qualityLimitationReason : ''}` : ''}</span>` +
+    lines.push(`<b>${esc(p.name)}</b><span>↑ ${outMbps.toFixed(1)} Mbps ${o.out ? `${o.out.frameWidth || '–'}×${o.out.frameHeight || '–'}@${Math.round(o.out.framesPerSecond || 0)} ${codecs[o.out.codecId] || ''}${o.out.encoderImplementation ? ' · ' + esc(String(o.out.encoderImplementation).slice(0, 24)) + (o.out.powerEfficientEncoder === false ? ' (software)' : '') : ''}${o.out.qualityLimitationReason && o.out.qualityLimitationReason !== 'none' ? ' · ⚠ ' + o.out.qualityLimitationReason : ''}` : ''}</span>` +
       `<span>↓ ${inMbps.toFixed(1)} Mbps ${o.in ? `${o.in.frameWidth || '–'}×${o.in.frameHeight || '–'}@${Math.round(o.in.framesPerSecond || 0)}` : ''}</span>` +
       `<span>RTT ${rtt ?? '–'} ms · loss ${loss.toFixed(1)}% · ${type === 'relay' ? t('relay') : t('direct')}</span>` + dgHtml);
   }
@@ -799,6 +804,7 @@ async function pollStats() {
 // ---------------- boot ----------------
 function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)/i); if (m) startLobby(cleanRoom(m[1])); else startHome(); }
 addEventListener('popstate', () => { if (!$('#call').hidden) return; boot(); });
-addEventListener('pagehide', () => { try { S.ws?.close(); } catch {} });
+addEventListener('pagehide', () => { try { wsSend({ type: 'bye' }); S.ws?.close(); } catch {} });
+addEventListener('online', () => { for (const p of peers.values()) p.pc?.restartIce?.(); }); // network came back (Wi-Fi <-> cellular): re-route media at once
 window.__glass = { S, Fx, peers, tiles }; // debugging / tests
 boot();
