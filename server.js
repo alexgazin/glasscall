@@ -46,39 +46,56 @@ const MIME = {
 };
 
 // ---- ICE servers. STUN always; TURN if configured (needed for ~10% of strict networks) ----
-let cfCache = { at: 0, val: null };
-async function cloudflareTurn() { // Cloudflare Realtime TURN: short-lived credentials, cached 30 min
+const TURN_TTL = 86400; // seconds. A relay cuts the call when its credentials expire, so they must outlive any call (Cloudflare allows up to 48 h)
+const upCache = {}; // upstream answers: cached 10 min, one request in flight for everybody, and the last good value keeps being served when the upstream fails
+async function upstream(name, maxAgeMs, fn) {
+  const c = (upCache[name] ||= { at: 0, val: null, busy: null });
+  if (c.val && Date.now() - c.at < 10 * 60e3) return c.val;
+  c.busy ||= fn().then((v) => { c.val = v; c.at = Date.now(); }).catch((e) => console.warn(name, e.message)).finally(() => { c.busy = null; });
+  await c.busy; return c.val && Date.now() - c.at < maxAgeMs ? c.val : null;
+}
+// A short list (every extra URL costs relay allocations on every network interface): UDP 3478 and TLS 443 in their query-less forms ("turn:" is UDP and "turns:" is TCP by default;
+// some WebKit builds throw on any "?transport=" URL), plus plain TCP in an entry of its own, which the client drops when the browser rejects it. Never port 53: browsers block it.
+function trimTurn(servers) {
+  const out = [], by = new Map(), pick = (list, re, end) => list.find((u) => re.test(u) && u.endsWith(end)) || list.find((u) => re.test(u));
+  for (const s of Array.isArray(servers) ? servers : []) { if (!s || !s.username) continue; const k = s.username + '\n' + s.credential; if (!by.has(k)) by.set(k, { ...s, urls: [] }); by.get(k).urls.push(...[].concat(s.urls || [])); } // some providers send one entry per URL
+  for (const s of by.values()) {
+    const urls = s.urls.filter((u) => typeof u === 'string' && !/:53(\?|$)/.test(u));
+    const bare = [...new Set(urls.filter((u) => !u.includes('?') || /^turn:.*\?transport=udp$/.test(u) || /^turns:.*\?transport=tcp$/.test(u)).map((u) => u.replace(/\?.*$/, '')))];
+    const main = [pick(bare, /^turn:/, ':3478'), pick(bare, /^turns:/, ':443')].filter(Boolean), tcp = pick(urls.filter((u) => /^turn:.*\?transport=tcp$/.test(u)), /^turn:/, ':80?transport=tcp');
+    if (main.length) out.push({ urls: main, username: s.username, credential: s.credential }); if (tcp) out.push({ urls: [tcp], username: s.username, credential: s.credential });
+  }
+  return out;
+}
+const splitQuery = (e) => [e.urls.filter((u) => !u.includes('?')), e.urls.filter((u) => u.includes('?'))].filter((u) => u.length).map((urls) => ({ ...e, urls })); // same hedge for an operator's own TURN_URLS
+function cloudflareTurn() { // Cloudflare Realtime TURN: time-limited credentials
   const { CF_TURN_KEY_ID, CF_TURN_API_TOKEN } = process.env;
   if (!CF_TURN_KEY_ID || !CF_TURN_API_TOKEN) return null;
-  if (cfCache.val && Date.now() - cfCache.at < 30 * 60e3) return cfCache.val;
-  try {
+  return upstream('cloudflare turn', (TURN_TTL - 3600) * 1000, async () => { // a value with less than an hour left is not handed out any more
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${CF_TURN_KEY_ID}/credentials/generate-ice-servers`, {
-      method: 'POST', headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: 7200 }) });
-    if (!r.ok) { console.warn('cloudflare turn', r.status); return cfCache.val; }
-    // keep only TURN entries (we add our own STUN); drop port-53 URLs that browsers block
-    const j = await r.json(); const turn = (j.iceServers || []).filter((x) => x.username).map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !u.includes(':53')) }));
-    cfCache = { at: Date.now(), val: turn }; return turn;
-  } catch (e) { console.warn('cloudflare turn', e.message); return cfCache.val; }
+      method: 'POST', headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ ttl: TURN_TTL }), signal: AbortSignal.timeout(3000) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const turn = trimTurn((await r.json()).iceServers); if (!turn.length) throw new Error('no TURN urls in the answer'); return turn; // we add our own STUN
+  });
 }
 
-async function iceServers() {
-  const list = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+async function iceServers() { // -> { list, ttl }: ttl = seconds the handed-out credentials stay valid (null when nothing expires)
+  const list = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }]; let ttl = null;
   const { TURN_URLS, TURN_USERNAME, TURN_CREDENTIAL, TURN_SECRET, METERED_DOMAIN, METERED_API_KEY } = process.env;
-  if (TURN_URLS && TURN_SECRET) { // coturn use-auth-secret: time-limited HMAC credentials
-    const username = String(Math.floor(Date.now() / 1000) + 6 * 3600);
+  const own = TURN_URLS ? TURN_URLS.split(',').map((u) => u.trim()).filter(Boolean) : [];
+  if (own.length && TURN_SECRET) { // coturn use-auth-secret: time-limited HMAC credentials
+    const username = String(Math.floor(Date.now() / 1000) + TURN_TTL); ttl = TURN_TTL;
     const credential = crypto.createHmac('sha1', TURN_SECRET).update(username).digest('base64');
-    list.push({ urls: TURN_URLS.split(','), username, credential });
-  } else if (TURN_URLS && TURN_USERNAME) {
-    list.push({ urls: TURN_URLS.split(','), username: TURN_USERNAME, credential: TURN_CREDENTIAL });
+    list.push(...splitQuery({ urls: own, username, credential }));
+  } else if (own.length && TURN_USERNAME) {
+    list.push(...splitQuery({ urls: own, username: TURN_USERNAME, credential: TURN_CREDENTIAL }));
   }
-  const cf = await cloudflareTurn(); if (cf) list.push(...cf);
-  if (METERED_DOMAIN && METERED_API_KEY) {
-    try {
-      const r = await fetch(`https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${METERED_API_KEY}`);
-      if (r.ok) list.push(...(await r.json()));
-    } catch { /* ignore, STUN still works */ }
+  const cf = await cloudflareTurn(); if (cf) { list.push(...cf); ttl = Math.min(ttl ?? Infinity, Math.round(TURN_TTL - (Date.now() - upCache['cloudflare turn'].at) / 1000)); }
+  if (METERED_DOMAIN && METERED_API_KEY) { // STUN still works without it
+    const mt = await upstream('metered turn', TURN_TTL * 1000, async () => { const r = await fetch(`https://${METERED_DOMAIN}/api/v1/turn/credentials?apiKey=${METERED_API_KEY}`, { signal: AbortSignal.timeout(3000) }); if (!r.ok) throw new Error('http ' + r.status); return trimTurn(await r.json()); });
+    if (mt) list.push(...mt);
   }
-  return list;
+  return { list, ttl };
 }
 
 const gz = new Map();
@@ -98,7 +115,14 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/ice') {
       if (!rateOk(ipOf(req), 'ice', 30, 60000)) { res.writeHead(429, headers); return res.end('slow down'); }
       res.writeHead(200, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' });
-      return res.end(JSON.stringify({ iceServers: await iceServers(), maxPeers: MAX_PEERS, sfu: SFU_ON }));
+      const ice = await iceServers(); return res.end(JSON.stringify({ iceServers: ice.list, maxPeers: MAX_PEERS, sfu: SFU_ON, ttl: ice.ttl }));
+    }
+    if (url.pathname === '/api/bye' && req.method === 'POST') { // a tab that leaves while its socket is down (or is being closed) gives its seat up here via navigator.sendBeacon; the secret token is the identity
+      if (!rateOk(ipOf(req), 'bye', 30, 60000)) { res.writeHead(429, headers); return res.end(); }
+      let body = ''; for await (const c of req) { body += c; if (body.length > 128) break; }
+      const token = body.trim(), rid = /^[0-9a-f]{36}$/.test(token) ? peerIndex.get(token) : null, room = rooms.get(rid);
+      for (const [pid, p] of room?.peers || []) if (p.token === token) { try { p.ws?.terminate(); } catch {} removePeer(rid, pid); break; }
+      res.writeHead(204, headers); return res.end();
     }
     // /r/<room> -> app shell
     let rel; try { rel = url.pathname.startsWith('/r/') || url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname); } catch { res.writeHead(400, headers); return res.end('Bad request'); }
@@ -122,9 +146,12 @@ const server = http.createServer(async (req, res) => {
 });
 
 // ---- Signaling ----
-// room = { peers: Map(id -> {ws, name, token, sfu, gone, graceT}), host, hash, salt, allowed:Set|null, locked, sfu, sfuBroken }
+// room = { peers: Map(id -> {ws, name, token, sfu, state, n, v, gone, goneAt, away, soft, graceT, q}), host, hash, salt, allowed:Set|null, locked, approve, pending, sfu, sfuBroken, seq, recent }
 const rooms = new Map();
-const GRACE_MS = 8000; // a dropped socket keeps its seat this long, so a Wi-Fi hiccup does not rebuild everybody's media
+// A dropped socket keeps its seat, so a network switch or a phone that slept for a moment does not rebuild everybody's media. In stages:
+// after AWAY_MS the others are told (the tile shows "reconnecting"); after SOFT_MS the seat stops being in anyone's way (the host role moves on,
+// a full room may give the seat to someone who is really there, it no longer counts towards the switch to the SFU); after GRACE_MS it is removed.
+const AWAY_MS = 2500, SOFT_MS = 8000, GRACE_MS = Math.max(SOFT_MS + 1000, Number(process.env.GRACE_MS) || 30000), RECENT_MS = 10 * 60e3;
 const wss = new WebSocketServer({
   server, path: '/ws', maxPayload: 32 * 1024,
   verifyClient: ({ origin, req }) => { if (!origin) return true; try { return new URL(origin).host === req.headers.host; } catch { return false; } }, // no cross-site WebSocket hijacking
@@ -135,6 +162,16 @@ const hashPass = (pass, salt) => crypto.scryptSync(String(pass).slice(0, 128), s
 const passOk = (room, pass) => { try { return crypto.timingSafeEqual(hashPass(pass || '', room.salt), room.hash); } catch { return false; } };
 const info = (room) => ({ type: 'room-info', locked: room.locked, hasPass: !!room.hash, restricted: !!room.allowed, approve: !!room.approve });
 const broadcast = (room, msg, except) => { for (const [id, p] of room.peers) if (id !== except && !p.gone) send(p.ws, msg); };
+// n = seat number (a peer id that comes back with another n is a new page: its old connections are gone), v = protocol level of that client, away = its socket is gone for the moment
+const roster = (room, except) => [...room.peers].filter(([k]) => k !== except).map(([k, p]) => ({ id: k, name: p.name, sfu: p.sfu || null, state: p.state || null, n: p.n, v: p.v, away: !!p.away }));
+const liveCount = (room) => { let n = 0; for (const p of room.peers.values()) if (!p.soft) n++; return n; };
+const sfuFlip = (room) => { if (!SFU_ON || room.sfu || room.sfuBroken || liveCount(room) < SFU_AT) return false; room.sfu = true; return true; }; // big room -> SFU
+const knocks = (room, ws) => { for (const [kid, k] of room.pending) send(ws, { type: 'knock', id: kid, name: k.name }); };
+function fixHost(room) { // the host role never stays with someone who has been gone for a while: nobody could admit guests or unlock the room
+  const h = room.peers.get(room.host); if (h && !h.soft) return;
+  const nh = [...room.peers].find(([, p]) => !p.gone) || (h ? null : [...room.peers][0]); if (!nh || nh[0] === room.host) return;
+  room.host = nh[0]; broadcast(room, { type: 'host', id: room.host }); if (!nh[1].gone) knocks(room, nh[1].ws);
+}
 const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
@@ -146,50 +183,68 @@ function cleanState(s) { // peers relay each other's state: only booleans and sm
   return o;
 }
 
-function removePeer(roomId, pid) { // final removal (explicit 'bye' or grace period over)
+function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a reload, or the grace period is over)
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return;
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
+  // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger.
+  if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(p.token, { pid, until: Date.now() + RECENT_MS });
+  for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, { type: 'peer-left', id: pid });
-  if (!room.peers.size) rooms.delete(roomId);
-  else if (room.host === pid) { room.host = room.peers.keys().next().value; broadcast(room, { type: 'host', id: room.host }); const nh = room.peers.get(room.host); for (const [kid, k] of room.pending || []) send(nh?.ws, { type: 'knock', id: kid, name: k.name }); }
+  if (room.peers.size) return fixHost(room);
+  rooms.delete(roomId); if (keepRoom) return;
+  for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); if (k.ws.readyState === 1) { k.ws.pendingRoom = null; k.ws.joinNow(k.m); } } // nobody is left to answer the knock: the room starts over with whoever is waiting
+}
+function grace(rid, pid, stage) { // see AWAY_MS / SOFT_MS / GRACE_MS
+  const room = rooms.get(rid), p = room?.peers.get(pid); if (!p || !p.gone) return;
+  if (stage === 0) { p.away = true; broadcast(room, { type: 'peer-away', id: pid }); p.graceT = setTimeout(grace, SOFT_MS - AWAY_MS, rid, pid, 1); }
+  else if (stage === 1) { p.soft = true; fixHost(room); p.graceT = setTimeout(grace, GRACE_MS - SOFT_MS, rid, pid, 2); }
+  else removePeer(rid, pid);
 }
 
 wss.on('connection', (ws, req) => {
-  ws.isAlive = true; ws.tokens = 20; ws.lastRefill = Date.now(); const ip = ipOf(req);
+  ws.isAlive = true; ws.raw = 400; ws.tokens = 20; ws.sig = 300; ws.drops = 0; ws.lastRefill = Date.now(); const ip = ipOf(req);
   ws.on('pong', () => (ws.isAlive = true));
   let roomId = null, peerId = null;
 
-  const leave = () => { // socket gone: keep the seat for a moment instead of tearing the call down
+  const leave = () => { // socket gone: keep the seat for a while instead of tearing the call down
     if (ws.pendingRoom) { const r = rooms.get(ws.pendingRoom); if (r?.pending.get(ws.pendingPid)?.ws === ws) { r.pending.delete(ws.pendingPid); const h = r.peers.get(r.host); if (h && !h.gone) send(h.ws, { type: 'knock-cancel', id: ws.pendingPid }); } ws.pendingRoom = null; }
     if (!roomId) return; const room = rooms.get(roomId); const me = room?.peers.get(peerId); const rid = roomId, pid = peerId;
-    if (me && me.ws === ws && !me.gone) { me.gone = true; me.graceT = setTimeout(() => removePeer(rid, pid), GRACE_MS); }
+    if (me && me.ws === ws && !me.gone) { me.gone = true; me.goneAt = Date.now(); me.graceT = setTimeout(grace, ws.dead ? 0 : AWAY_MS, rid, pid, 0); } // a socket the ping check gave up on has been silent for 10 s already
     roomId = peerId = null;
   };
 
   const handle = (m, approved = false) => { // `approved` comes only from the host's admit action, never from the wire
+    if (m.type === 'ping') return send(ws, { type: 'pong' }); // app-level heartbeat (browsers hide protocol pings from the page); answered before 'join' too
     if (m.type === 'join') {
       if (roomId) return;
-      if (!rateOk(ip, 'join', 40, 60000)) return send(ws, { type: 'denied', reason: 'too-many' });
       const id = cleanRoom(m.room); const pid = String(m.id || '').slice(0, 36); const name = String(m.name || 'Guest').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || 'Guest';
-      const token = String(m.token || '').slice(0, 64); const pass = typeof m.pass === 'string' ? m.pass.slice(0, 128) : '';
+      const token = String(m.token || '').slice(0, 64); const pass = typeof m.pass === 'string' ? m.pass.slice(0, 128) : ''; const v = Number.isInteger(m.v) && m.v > 0 && m.v < 100 ? m.v : 0;
+      let room = rooms.get(id); const fresh = !room; const existing = room?.peers.get(pid); const mine = !!existing && !!existing.token && existing.token === token;
+      // taking the own seat back is cheap and may happen in quick succession on a flaky link: it has its own, wider limit
+      if (!(mine && m.resume ? rateOk(ip, 'resume', 120, 60000) : rateOk(ip, 'join', 40, 60000))) return send(ws, { type: 'denied', reason: 'too-many' });
       if (!id || !pid) return;
-      let room = rooms.get(id); const fresh = !room;
       if (fresh) {
-        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: false };
+        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: false, seq: 0, recent: new Map() };
         if (pass) room.hash = hashPass(pass, room.salt);
       }
-      const existing = room.peers.get(pid); let trusted = false;
+      let trusted = false;
       if (existing) {
-        if (!existing.token || existing.token !== token) return send(ws, { type: 'denied', reason: 'taken' }); // a peer id is not an identity: the secret token is
+        if (!mine) return send(ws, { type: 'denied', reason: 'taken' }); // a peer id is not an identity: the secret token is
         trusted = true;
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
-          clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.close(); } catch {}
-          existing.ws = ws; existing.gone = false; roomId = id; peerId = pid;
-          return send(ws, { type: 'joined', peers: [...room.peers].filter(([k]) => k !== pid).map(([k, p]) => ({ id: k, name: p.name, sfu: p.sfu || null, state: p.state || null })), host: room.host, sfu: room.sfu, token: existing.token, resumed: true }), send(ws, info(room));
+          clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.terminate(); } catch {}
+          const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false }); roomId = id; peerId = pid; ws.pendingRoom = null;
+          const flip = sfuFlip(room); fixHost(room); // someone who was gone for a while counts again
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true }); send(ws, info(room));
+          for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
+          if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
+          if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
+          if (room.host === pid) knocks(room, ws);
+          return;
         }
-        try { existing.ws?.close(); } catch {} removePeer(id, pid); // a reload: drop the old seat, then join normally
-        if (!rooms.has(id)) { room = { peers: new Map(), host: pid, hash: room.hash, salt: room.salt, allowed: room.allowed, locked: room.locked, approve: room.approve, pending: room.pending, sfu: false, sfuBroken: room.sfuBroken }; } else room = rooms.get(id);
-      }
+        try { existing.ws?.terminate(); } catch {} removePeer(id, pid, true); // a reload: drop the old seat, then join normally
+        if (!rooms.has(id)) { room = { ...room, peers: new Map(), host: pid, sfu: false }; } else room = rooms.get(id);
+      } else { const r = room.recent.get(token); if (r && r.pid === pid && r.until > Date.now()) { trusted = true; room.recent.delete(token); } } // was here a moment ago (see removePeer)
       if (!fresh && !trusted) {
         if (room.locked) return send(ws, { type: 'denied', reason: 'locked' });
         if (room.allowed && !room.allowed.has(name.toLowerCase())) return send(ws, { type: 'denied', reason: 'not-allowed' });
@@ -199,27 +254,37 @@ wss.on('connection', (ws, req) => {
         if (!passOk(room, pass)) return send(ws, { type: 'need-pass', bad: !!pass });
       }
       if (!fresh && !trusted && room.approve && !approved) { // waiting room: the host decides
-        const host = room.peers.get(room.host); if (!host || host.gone) return send(ws, { type: 'denied', reason: 'locked' });
         if (room.pending.size >= 10) return send(ws, { type: 'denied', reason: 'too-many' });
         room.pending.set(pid, { ws, m: { ...m, pass }, name }); ws.pendingRoom = id; ws.pendingPid = pid; ws.joinNow = (mm) => handle(mm, true);
-        send(ws, { type: 'waiting' }); send(host.ws, { type: 'knock', id: pid, name }); return;
+        send(ws, { type: 'waiting' }); const host = room.peers.get(room.host); if (host && !host.gone) send(host.ws, { type: 'knock', id: pid, name }); return; // a host who is away for a moment sees the knock when back (or the next host does)
       }
-      if (room.peers.size >= (room.sfu ? MAX_PEERS_SFU : MAX_PEERS)) return send(ws, { type: 'full', max: room.sfu ? MAX_PEERS_SFU : MAX_PEERS });
+      const max = room.sfu ? MAX_PEERS_SFU : MAX_PEERS;
+      if (room.peers.size >= max) { // full: a seat whose owner has been gone for a while goes to the person who is really here
+        let old = null; for (const [k, p] of room.peers) if (p.soft && (old === null || p.goneAt < room.peers.get(old).goneAt)) old = k;
+        if (old === null) return send(ws, { type: 'full', max }); removePeer(id, old, true);
+      }
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
       ws.pendingRoom = null;
-      const peers = [...room.peers].map(([pid2, p]) => ({ id: pid2, name: p.name, sfu: p.sfu || null, state: p.state || null }));
-      const newToken = crypto.randomBytes(18).toString('hex');
-      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false }); rooms.set(id, room); roomId = id; peerId = pid; peerIndex.set(newToken, id);
+      const peers = roster(room), newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
+      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v }); rooms.set(id, room); roomId = id; peerId = pid; peerIndex.set(newToken, id);
       if (!room.peers.has(room.host)) room.host = pid;
-      const flip = SFU_ON && !room.sfu && !room.sfuBroken && room.peers.size >= SFU_AT; if (flip) room.sfu = true; // big room -> SFU
+      const flip = sfuFlip(room);
       send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken }); send(ws, info(room));
-      broadcast(room, { type: 'peer-joined', id: pid, name }, pid);
+      broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
+      fixHost(room);
       return;
     }
     if (!roomId) return;
     const room = rooms.get(roomId); const me = room?.peers.get(peerId); if (!room || !me) return;
-    if (m.type === 'signal') { const target = room.peers.get(m.to); if (target && !target.gone && isObj(m.data)) send(target.ws, { type: 'signal', from: peerId, data: m.data }); }
+    if (m.type === 'signal') {
+      const target = room.peers.get(m.to); if (!target || !isObj(m.data)) return; const msg = { type: 'signal', from: peerId, data: m.data };
+      if (!target.gone) return send(target.ws, msg);
+      // The target lost its socket for a moment. Keep a small queue for it (64 messages / 128 KB) and hand it over when it resumes: a lost offer or ICE restart would stall that pair.
+      const q = (target.q ||= []), s = JSON.stringify(msg), desc = !!m.data.description;
+      if (desc || m.data.reset) for (let i = q.length; i--;) if (q[i].from === peerId && (q[i].desc || m.data.reset)) q.splice(i, 1); // a newer description replaces the older one; a reset replaces everything
+      q.push({ from: peerId, desc, s }); let bytes = 0; for (const e of q) bytes += e.s.length; while (q.length > 64 || bytes > 131072) bytes -= q.shift().s.length;
+    }
     else if (m.type === 'meta') {
       if (typeof m.name === 'string' && m.name.trim()) me.name = m.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || me.name;
       me.state = cleanState(m.state); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId);
@@ -250,23 +315,32 @@ wss.on('connection', (ws, req) => {
     }
   };
 
+  const drop = (what) => { if (ws.drops++ % 50 === 0) console.warn('flood guard: dropped', what, 'from', peerId || 'a socket not in a room', `(${ws.drops} so far)`); };
   ws.on('message', (raw) => {
-    const nowT = Date.now(); ws.tokens = Math.min(20, ws.tokens + (nowT - ws.lastRefill) / 100); ws.lastRefill = nowT;
-    if (ws.tokens < 1) return; ws.tokens -= 1; // flood guard
+    ws.isAlive = true; const nowT = Date.now(), dt = nowT - ws.lastRefill; ws.lastRefill = nowT;
+    ws.raw = Math.min(400, ws.raw + dt / 6.6); ws.tokens = Math.min(20, ws.tokens + dt / 100); ws.sig = Math.min(300, ws.sig + dt / 10);
+    if (ws.raw < 1) return drop('everything'); ws.raw -= 1; // hard ceiling before anything is parsed: 150 messages a second
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!isObj(m) || typeof m.type !== 'string') return;
+    if (m.type === 'signal') {
+      // Negotiation comes in bursts (a description plus dozens of ICE candidates per connection, for several connections at once) and a lost description stalls a pair,
+      // so 'signal' has its own generous bucket: 300 units at once, 100 a second, where a message costs 1 + 1 per 2 KB (what one member can push at another stays near 200 KB/s).
+      // Past that, candidates are dropped (ICE has spares and restarts); a description still goes through on credit (down to -100 units), so only a deliberate flood loses one.
+      const cost = 1 + raw.length / 2048;
+      if (ws.sig < (isObj(m.data) && m.data.description ? -100 : cost)) return drop('a signal'); ws.sig -= cost;
+    } else { if (ws.tokens < 1) return drop(m.type.slice(0, 16)); ws.tokens -= 1; } // everything else: 20 at once, 10 a second
     try { handle(m); } catch (e) { console.warn('ws message', m.type, e.message); } // a malformed message must never take the server down
   });
   ws.on('close', leave);
   ws.on('error', leave);
 });
 
-setInterval(() => {
+setInterval(() => { // 10 s: a vanished phone is noticed (and shown as "reconnecting" to the others) within 10-20 s
   for (const ws of wss.clients) {
-    if (!ws.isAlive) { ws.terminate(); continue; }
-    ws.isAlive = false; ws.ping();
+    if (!ws.isAlive) { ws.dead = true; ws.terminate(); continue; }
+    ws.isAlive = false; try { ws.ping(); } catch {}
   }
-}, 25000);
+}, 10000);
 process.on('uncaughtException', (e) => console.error('uncaught', e));
 process.on('unhandledRejection', (e) => console.error('unhandled', e));
 

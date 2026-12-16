@@ -1,6 +1,6 @@
 // Server hardening tests (no browser): crash resistance, id hijack, state sanitising, headers, origin check, rejoin grace.
 import { spawn } from 'node:child_process'; import net from 'node:net'; import WebSocket from 'ws';
-const PORT = 3150; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'inherit' }); await new Promise((r) => setTimeout(r, 800));
+const PORT = 3150; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, GRACE_MS: 12000 /* really 30 s; shortened to keep the test quick */ }, stdio: 'inherit' }); await new Promise((r) => setTimeout(r, 800));
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const conn = (origin) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`, origin ? { origin } : {}); w.msgs = []; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('open', () => res(w)); w.on('error', rej); w.on('unexpected-response', (_, r) => rej(new Error('http ' + r.statusCode))); });
@@ -32,7 +32,8 @@ try {
   // 6. explicit bye removes at once; a lost socket is removed after the grace period
   a.msgs.length = 0; J(b2, { type: 'bye' }); await wait(300); check(!!last(a, 'peer-left'), 'bye announces peer-left immediately');
   const c = await conn(); J(c, { type: 'join', room: 'sec-1', id: 'C', name: 'Cy' }); await wait(200); a.msgs.length = 0; c.terminate(); await wait(9500);
-  check(!!last(a, 'peer-left'), 'a lost socket is removed after the 8 s grace period');
+  check(!last(a, 'peer-left') && last(a, 'peer-away')?.id === 'C', 'a lost socket keeps its seat (the others are told it is away) while the grace period runs'); await wait(3500);
+  check(!!last(a, 'peer-left'), 'and is removed when the grace period is over');
   // 7. origin check + headers + SFU proxy auth
   let blocked = false; try { await conn('https://evil.example'); } catch { blocked = true; } check(blocked, 'cross-site WebSocket is refused');
   const r = await fetch(`http://localhost:${PORT}/`); check(/default-src 'self'/.test(r.headers.get('content-security-policy') || '') && r.headers.get('x-frame-options') === 'DENY', 'CSP and X-Frame-Options are set');

@@ -26,6 +26,7 @@
 npm install && npm start     # http://localhost:3000
 npm test                     # E2E: 3 браузера, фейковая камера
 node test/features.mjs       # чат, реакции, запись, пароль, шумодав
+node test/signal.mjs         # связь: обрыв и зависание сокета, пропажа сети, переподключение, TURN-ключи
 node test/fx.mjs <video.y4m> # эффекты на видео с лицом (снимки в shots/fx)
 node test/fxall.mjs [bg,face,mask,filter]  # ВСЕ эффекты: ошибки отрисовки + миниатюры
 ```

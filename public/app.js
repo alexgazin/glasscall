@@ -20,7 +20,7 @@ const I18N = {
     denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
-    reconnecting: 'Связь потеряна, переподключаемся…', back: 'Связь восстановлена', shareOn: 'Вы показываете экран', direct: 'напрямую', relay: 'через relay',
+    reconnecting: 'Связь потеряна, переподключаемся…', back: 'Связь восстановлена', peerAway: 'переподключается…', shareOn: 'Вы показываете экран', direct: 'напрямую', relay: 'через relay',
     httpsOnly: 'Для камеры нужно HTTPS-соединение.', roomPass: 'Пароль комнаты (необязательно)',
     hand: 'Поднять руку', handDown: 'Опустить руку', handUp: 'поднял руку', flip: 'Перевернуть камеру', stats: 'Связь и качество', chat: 'Чат', effects: 'Эффекты', reactions: 'Реакции и рука', more: 'Дополнительно',
     viewSpeaker: 'Вид: докладчик', viewGrid: 'Вид: сетка', rec: 'Записать звонок', recStop: 'Остановить запись', recStarted: 'записывает звонок', recSaved: 'Запись сохранена',
@@ -38,7 +38,7 @@ const I18N = {
     denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
-    reconnecting: 'Connection lost, reconnecting…', back: 'Back online', shareOn: 'You are sharing your screen', direct: 'direct', relay: 'relay',
+    reconnecting: 'Connection lost, reconnecting…', back: 'Back online', peerAway: 'reconnecting…', shareOn: 'You are sharing your screen', direct: 'direct', relay: 'relay',
     httpsOnly: 'Camera access requires HTTPS.', roomPass: 'Room password (optional)',
     hand: 'Raise hand', handDown: 'Lower hand', handUp: 'raised a hand', flip: 'Flip camera', stats: 'Connection & quality', chat: 'Chat', effects: 'Effects', reactions: 'Reactions & hand', more: 'More',
     viewSpeaker: 'View: speaker', viewGrid: 'View: grid', rec: 'Record call', recStop: 'Stop recording', recStarted: 'is recording the call', recSaved: 'Recording saved',
@@ -82,13 +82,13 @@ const bool = (v, d) => (v === null || v === undefined ? d : v === '1');
 // ---------------- state ----------------
 const S = {
   token: sessionStorage.getItem('gc-token') || '', id: sessionStorage.getItem('gc-id') || uid(), name: localStorage.getItem('gc-name') || '', room: null, pass: '',
-  ice: [], maxPeers: 8, hostId: null, roomInfo: {},
+  ice: [], iceAt: 0, iceTtl: 0, iceP: null, iceNext: 0, iceGate: null, maxPeers: 8, hostId: null, roomInfo: {},
   rawAudio: null, audioTrack: null, audioPipe: null, rawVideo: null, videoTrack: null, screenTrack: null, shareAudio: null, sfu: null, sfuMode: false, sfuReady: null, sfuTimer: null, sfuUp: false, sharing: false, sharp: localStorage.getItem('gc-sharp') === '1',
   micOn: true, camOn: true, facing: 'user', hand: false, rec: null,
   devices: { mic: localStorage.getItem('gc-mic') || '', cam: localStorage.getItem('gc-cam') || '', spk: localStorage.getItem('gc-spk') || '' },
   spatial: localStorage.getItem('gc-spatial') === '1' && !!window.StereoPannerNode, autoHide: localStorage.getItem('gc-autohide') !== '0', focusMode: false, quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1', denoise: bool(localStorage.getItem('gc-denoise2'), false),
   view: 'grid', pin: null, activeId: null, unread: 0,
-  ws: null, wsTries: 0, leaving: false, startedAt: 0, audioCtx: null, wakeLock: null,
+  ws: null, wsTries: 0, wsTimer: null, wsPingAt: 0, wsPong: false, seat: false, netChanged: false, leaving: false, startedAt: 0, audioCtx: null, wakeLock: null,
 };
 sessionStorage.setItem('gc-id', S.id);
 const peers = new Map();
@@ -203,7 +203,7 @@ function attachPreview() {
   lobbySync();
 }
 async function startLobby(room) {
-  S.icePromise = fetch('/api/ice').then((r) => r.json()).catch(() => null); // warm up TURN credentials while the person is still in the lobby
+  fetchIce(); // warm up TURN credentials while the person is still in the lobby
   S.room = room; show('lobby'); $('#lobbyRoom').textContent = room;
   const nameIn = $('#lobbyName'); nameIn.value = S.name; const setAvatar = () => { $('#previewAvatar').textContent = initials(nameIn.value || S.name); }; nameIn.oninput = setAvatar; setAvatar();
   if (!navigator.mediaDevices?.getUserMedia) { $('#lobbyHint').hidden = false; $('#lobbyHint').textContent = t('httpsOnly'); }
@@ -232,7 +232,7 @@ function makeTile(id, name, isSelf) {
   el.innerHTML = `<video playsinline autoplay ${isSelf ? 'muted' : ''}></video>
     <div class="avatar-off"><div class="avatar"></div></div>
     <button class="snapbtn" type="button" aria-label="${t('snap')}" title="${t('snap')}"><svg class="ic sm"><use href="#i-snap"/></svg></button>
-    <div class="qbadge glass"></div>
+    <div class="qbadge glass"></div><div class="awaychip">${t('peerAway')}</div>
     <div class="nameplate glass"><i class="qdot"></i><span class="nm"></span><span class="badges"></span><svg class="ic mi" hidden><use href="#i-mic-off"/></svg></div>`;
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
   el.querySelector('.snapbtn').addEventListener('click', (e) => { e.stopPropagation(); takeSnapshot(id); });
@@ -289,31 +289,63 @@ setInterval(() => { // active speaker (speaker view)
 })();
 
 // ---------------- Signaling ----------------
-function sendJoin() { S.ws?.send(JSON.stringify({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, resume: S.wsTries > 0 && peers.size + (S.sfu ? 1 : 0) > 0 })); } // resume = same tab, media connections kept alive
+const PROTO = 2; // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
+function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, v: PROTO, resume: S.seat }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
+function dropWS() { const ws = S.ws; S.ws = null; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch {} }
 function connectWS() {
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws;
-  ws.onopen = () => { sendJoin(); if (S.wsTries > 0) toast(t('back')); S.wsTries = 0; };
-  ws.onmessage = (e) => onWS(JSON.parse(e.data));
-  ws.onclose = () => { if (S.leaving) return; if (S.wsTries++ === 0) toast(t('reconnecting'), 4000); setTimeout(connectWS, Math.min(1000 * 2 ** Math.min(S.wsTries, 4), 8000)); };
+  clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); if (S.leaving || !S.room) return; // leaving while a retry was pending must not bring us back into the room
+  dropWS(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws; S.wsStart = Date.now(); S.wsPingAt = 0;
+  ws.onopen = () => { if (S.ws !== ws) return; clearTimeout(S.wsOpenT); sendJoin(); wsPing(); };
+  ws.onmessage = (e) => { if (S.ws !== ws) return; S.wsPingAt = 0; let m; try { m = JSON.parse(e.data); } catch { return; } if (S.iceGate) S.iceGate.then(() => S.ws === ws && onWS(m)); else onWS(m); };
+  ws.onclose = () => { if (S.ws === ws) wsRetry(); };
+  S.wsOpenT = setTimeout(() => { if (S.ws === ws && ws.readyState === 0) wsRetry(); }, Math.min(4000 + 2000 * S.wsTries, 10000)); // on a dead network a connection attempt can hang for minutes; a slow link gets more time with every try
 }
-const wsSend = (m) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(m));
+function wsRetry(now) { // most drops are blips and the server keeps our seat for 30 s: first retry almost at once, then back off to 5 s
+  clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); dropWS(); if (S.leaving) return;
+  if (S.wsTries++ === 0) S.wsLostT = setTimeout(() => { S.wsLost = true; toast(t('reconnecting'), 4000); }, 1500); // a blip that heals at once needs no message
+  S.wsTimer = setTimeout(connectWS, now ? 0 : Math.min(250 * 2 ** Math.min(S.wsTries - 1, 6), 5000) * (0.7 + Math.random() * 0.6));
+}
+const wsSend = (m) => S.ws?.readyState === 1 && (S.ws.send(JSON.stringify(m)), true);
+function wsPing() { if (wsSend({ type: 'ping' }) && !S.wsPingAt) S.wsPingAt = Date.now(); } // wsPingAt = the oldest ping that nothing has come back for
+function wsProbe(net) { // the network (net) or the page just came back: find out now whether signalling still works, not when a timer gets round to it
+  if (S.leaving || $('#call').hidden || !S.room) return; const ws = S.ws, now = Date.now(); if (!net && now - (S.probeAt || 0) < 1000) return; S.probeAt = now;
+  if (!ws || ws.readyState > 1 || (ws.readyState === 0 && (net || now - S.wsStart > 1500))) return connectWS(); // an attempt begun on the old network may hang: start over
+  if (ws.readyState !== 1) return; if (now - (S.beatAt || now) > 12000) { S.beatAt = now; return wsRetry(true); } // the page was frozen (phone locked, app in the background): that socket is almost certainly dead, do not spend time asking it
+  S.probed = true; wsPing(); const at = S.wsPingAt;
+  setTimeout(() => { if (S.ws === ws && S.wsPong && S.wsPingAt && S.wsPingAt === at) wsRetry(true); }, 1500);
+}
+setInterval(() => { // heartbeat: browsers hide protocol pings, and a socket whose network is gone looks open for a long time. A ping unanswered for two rounds (8 s), or a page that was frozen -> replace the socket at once (the seat is resumed, the call stays up)
+  if (S.leaving || $('#call').hidden || !S.room) return; const now = Date.now(), froze = now - (S.beatAt || now) > 12000 && document.visibilityState === 'visible'; S.beatAt = now;
+  if (S.ws?.readyState === 1) { if (froze || (S.wsPong && S.wsPingAt && now - S.wsPingAt > 7000)) wsRetry(true); else { wsPing(); heal(); } }
+  if (iceStale() && Date.now() > S.iceNext && !S.iceP) fetchIce().then((ok) => ok && !S.leaving && upgradeIce());
+}, 4000);
+const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // what the server told us about a participant (kept when its connection is rebuilt)
 function onWS(m) {
-  if (m.type === 'joined') {
+  if (m.type === 'pong') { S.wsPong = true; if (S.netChanged || S.probed) { S.probed = false; heal(); } }
+  else if (m.type === 'joined') {
     $('#passWrap').hidden = true; $('#waitWrap').hidden = true; S.hostId = m.host; updateHost(); if (m.token) { S.token = m.token; sessionStorage.setItem('gc-token', m.token); }
-    if (m.sfu) { // big room: everyone talks through the SFU
-      S.sfuMode = true; const ids = new Set(m.peers.map((p) => p.id)); for (const id of [...peers.keys()]) if (!ids.has(id)) closePeer(id);
-      for (const p of m.peers) createSfuPeer(p.id, p.name, p.sfu || null);
-      if (!S.sfu) startSfu(); else { if (S.sfuUp) wsSend({ type: 'sfu-publish', sessionId: S.sfu.sessionId }); for (const p of peers.values()) pullPeer(p); }
-    } else {
-      if (S.sfuMode) { S.sfuMode = false; clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; }
-      // seamless reconnect: if the server kept our seat, keep every media connection and only apply the roster difference
-      const keep = m.resumed ? new Set(m.peers.map((p) => p.id)) : new Set();
-      for (const id of [...peers.keys()]) if (!keep.has(id)) closePeer(id);
-      for (const p of m.peers) createPeer(p.id, p.name);
+    S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast(t('back')); }
+    // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
+    // (n = its seat number). Everything else is closed here and built again below, which is exactly what the other side does at its end.
+    const ros = new Map(m.peers.map((r) => [r.id, r])), sfu = !!m.sfu;
+    for (const [id, p] of [...peers]) { const r = ros.get(id); if (!r || !!p.pc === sfu || (r.n != null && p.n != null && r.n !== p.n) || !(m.resumed || (sfu && p.sfuMode))) closePeer(id); }
+    if (sfu !== S.sfuMode) { S.sfuMode = sfu; if (!sfu) { clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false; } } // the room changed mode during the gap
+    for (const r of m.peers) {
+      const p = sfu ? createSfuPeer(r.id, r.name, r.sfu || null) : createPeer(r.id, r.name); Object.assign(p, { n: r.n, v: r.v || 0, away: !!r.away }); if (r.state) p.state = r.state;
+      if (r.name && r.name !== p.name) { p.name = r.name; const tl = tiles.get(r.id); tl && setTileName(tl, r.name); } renderPeerState(p);
     }
+    if (sfu) { if (!S.sfu) startSfu(); else { if (S.sfuUp) wsSend({ type: 'sfu-publish', sessionId: S.sfu.sessionId }); for (const p of peers.values()) pullPeer(p); } } // big room: everyone talks through the SFU
+    else heal(true);
     broadcastState();
-  } else if (m.type === 'peer-joined') { S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); toast(`${m.name} ${t('joined')}`); broadcastState(); }
+  } else if (m.type === 'peer-joined') {
+    const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); p.n = m.n; p.v = m.v || 0; toast(`${m.name} ${t('joined')}`); broadcastState();
+  }
   else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) toast(`${p.name} ${t('left')}`); closePeer(m.id); }
+  else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
+    const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; renderPeerState(p); if (!p.away && p.pc) heal(true, p);
+  }
   else if (m.type === 'signal') onSignal(m.from, m.data);
   else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
   else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
@@ -335,7 +367,7 @@ function onWS(m) {
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
 function createSfuPeer(id, name, info = null) {
-  const have = peers.get(id); if (have) { if (info) have.sfuInfo = info; return have; }
+  const have = peers.get(id); if (have) { if (info && have.sfuInfo && have.sfuInfo.sessionId !== info.sessionId) { S.sfu?.dropOwner(id); have.got = new Set(); } if (info) have.sfuInfo = info; return have; } // a new session of theirs (learnt after a socket gap): what we pulled from the old one is dead
   const peer = { id, name, sfuMode: true, sfuInfo: info, got: new Set(), busy: new Set(), state: { mic: true, cam: true }, stream: new MediaStream(), stats: {} };
   peers.set(id, peer); const tile = makeTile(id, name, false); tile.video.srcObject = peer.stream; renderPeerState(peer); layout(); return peer;
 }
@@ -378,22 +410,22 @@ function startSfu() {
     if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
     else if (st === 'failed') { if (S.sfuUp) restartSfu(); else sfuFail(); }
   } }));
-  S.sfuReady = (async () => { await sfu.start(); await sfu.publish({ audio: S.audioTrack, video: currentVideoTrack(), shareAudio: S.shareAudio }); applySfuQuality(); })();
+  S.sfuReady = (async () => { await freshIce(); sfu.ice = S.ice; await sfu.start(); await sfu.publish({ audio: S.audioTrack, video: currentVideoTrack(), shareAudio: S.shareAudio }); applySfuQuality(); })();
   S.sfuReady.then(() => { for (const p of peers.values()) pullPeer(p); }).catch((e) => { console.warn('sfu start failed', e.message); if (S.sfu === sfu) sfuFail(); });
   clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(() => { if (S.sfu === sfu && !S.sfuUp) sfuFail(); }, window.__sfuTimeout || 15000); // no media path to the SFU -> fall back
 }
 function restartSfu() { S.sfu?.close(); S.sfu = null; S.sfuReady = null; for (const p of peers.values()) { p.got = new Set(); p.busy = new Set(); } startSfu(); }
 function sfuFail() { if (!S.sfuMode) return; clearTimeout(S.sfuTimer); toast(t('sfuFail'), 4500); wsSend({ type: 'sfu-fail' }); }
 function enterSfu() {
-  if (S.sfuMode) return; S.sfuMode = true; const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, state: p.state }));
+  if (S.sfuMode) return; S.sfuMode = true; const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) }));
   for (const id of [...peers.keys()]) closePeer(id);
-  for (const r of roster) { const p = createSfuPeer(r.id, r.name); p.state = r.state; renderPeerState(p); }
+  for (const r of roster) renderPeerState(Object.assign(createSfuPeer(r.id, r.name), r.seat));
   startSfu(); toast(t('sfuOn'), 3500);
 }
 function leaveSfu() {
   if (!S.sfuMode) return; S.sfuMode = false; clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false;
-  const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, state: p.state })); for (const id of [...peers.keys()]) closePeer(id);
-  for (const r of roster) { const p = createPeer(r.id, r.name); p.state = r.state; renderPeerState(p); }
+  const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) })); for (const id of [...peers.keys()]) closePeer(id);
+  for (const r of roster) renderPeerState(Object.assign(createPeer(r.id, r.name), r.seat));
   broadcastState(); toast(t('sfuOff'), 3500);
 }
 function applySfuQuality() {
@@ -476,6 +508,7 @@ function renderBadges(tl, st) { tl.el.querySelector('.badges').textContent = (st
 function renderPeerState(p) {
   const tl = tiles.get(p.id); if (!tl) return;
   tl.el.querySelector('.mi').toggleAttribute('hidden', p.state.mic !== false); tl.el.classList.toggle('cam-off', p.state.cam === false); tl.el.classList.toggle('contain', !!p.state.sharing); renderBadges(tl, p.state);
+  tl.el.classList.toggle('away', p.pc ? !pcUp(p.pc) && (!!p.away || pcLost(p.pc)) : !!p.away); // "reconnecting…": the server lost that person's socket, or our media connection to them broke. The tile stays.
 }
 function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(me, { hand: S.hand, rec: !!S.rec }); }
 
@@ -507,12 +540,46 @@ function tuneSdp(sdp) {
   }
   return sdp;
 }
-function createPeer(id, name) {
+// ---- ICE servers (STUN / TURN). TURN credentials expire, and one failed request must not cost the relay for a whole call:
+// fetched with a timeout and retries, renewed every 30 min, and handed to live connections before every ICE restart.
+const STUN_ONLY = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+const timeoutSignal = (ms) => { try { return AbortSignal.timeout(ms); } catch { try { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; } catch { return undefined; } } };
+const plainUrls = (list) => list.map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !String(u).includes('?')) })).filter((x) => x.urls.length);
+const iceStale = () => Date.now() - S.iceAt > Math.min(30 * 60e3, (S.iceTtl || 1e9) * 500);
+function fetchIce() { // one request at a time, three tries; resolves true when S.ice was renewed
+  return (S.iceP ||= (async () => {
+    for (let i = 0; i < 3; i++) {
+      try {
+        const r = await fetch('/api/ice', { cache: 'no-store', signal: timeoutSignal(4000) }); const j = r.ok ? await r.json() : null;
+        if (Array.isArray(j?.iceServers) && j.iceServers.length) { S.ice = S.noQuery ? plainUrls(j.iceServers) : j.iceServers; S.iceAt = Date.now(); S.iceTtl = j.ttl > 0 ? j.ttl : 0; if (j.maxPeers) S.maxPeers = j.maxPeers; return true; }
+      } catch { /* next try */ }
+      if (i < 2) await sleep(400 * 3 ** i);
+    }
+    S.iceNext = Date.now() + 20000; return false; // the heartbeat tries again later
+  })().finally(() => { S.iceP = null; }));
+}
+const freshIce = () => (iceStale() && Date.now() > S.iceNext ? Promise.race([fetchIce(), sleep(1500)]) : Promise.resolve()); // never wait long: the list we have still works in most cases
+function applyIce(pc) { // setConfiguration replaces everything, so start from what the connection has
+  try { const c = pc.getConfiguration(); c.iceServers = S.ice; pc.setConfiguration(c); }
+  catch (e) { try { pc.setConfiguration({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }); } catch { console.warn('ice servers not applied', e); } }
+}
+function upgradeIce() { for (const p of peers.values()) if (p.pc) { p.iceAt = S.iceAt; applyIce(p.pc); if (!pcUp(p.pc)) iceRestart(p); } if (S.sfu?.pc) applyIce(S.sfu.pc); } // a connection that is still trying gathers again, now with the relay
+function newPc() { // some WebKit builds throw SyntaxError on any TURN URL with "?transport=": better a call without that one relay path than no call at all
+  const mk = () => new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }); // one bundled transport: one pre-gathered set of candidates is enough
+  try { return mk(); } catch (e) { console.warn('ice servers refused', e); S.noQuery = true; S.ice = plainUrls(S.ice); try { return mk(); } catch { S.ice = STUN_ONLY; return mk(); } }
+}
+async function setLocal(pc, desc) { // SDP tuning is a nicety: if the browser refuses our edited text, use the description exactly as the browser wrote it rather than lose the pair
+  const raw = desc.sdp; let sdp = raw; try { sdp = tuneSdp(raw); } catch (e) { console.warn('tune', e); }
+  try { await pc.setLocalDescription({ type: desc.type, sdp }); } catch (e) { if (sdp === raw) throw e; console.warn('tuned SDP refused, using the plain one', e); await pc.setLocalDescription({ type: desc.type, sdp: raw }); }
+}
+const pcLost = (pc) => ['disconnected', 'failed'].includes(pc.iceConnectionState) || ['disconnected', 'failed'].includes(pc.connectionState);
+function createPeer(id, name, gen = 0) {
   if (peers.has(id)) return peers.get(id);
-  const pc = new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 });
-  const peer = { id, name, pc, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], state: { mic: true, cam: true }, stream: new MediaStream(), restartTimer: null, stats: {}, audioCount: 0 };
+  const pc = newPc();
+  // gen: which incarnation of this pair's connection this is (see resetPeer). downAt: since when we have been waiting for it to connect (0 = it is up).
+  const peer = { id, name, pc, gen, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], outbox: [], state: { mic: true, cam: true }, stream: new MediaStream(), restartTimer: null, stats: {}, audioCount: 0, v: 0, downAt: performance.now(), offerAt: 0, iceAt: S.iceAt };
   peers.set(id, peer);
-  const tile = makeTile(id, name, false); tile.video.srcObject = peer.stream;
+  const tile = tiles.get(id) || makeTile(id, name, false); tile.video.srcObject = peer.stream;
   // Only one side (the impolite one) creates the m-lines and offers; the other attaches its senders to the transceivers the offer created.
   if (!peer.polite) attachSenders(peer, [pc.addTransceiver('audio', { direction: 'sendrecv' }), pc.addTransceiver('video', { direction: 'sendrecv' }), pc.addTransceiver('audio', { direction: 'sendrecv' })]);
   pc.ontrack = (e) => {
@@ -525,16 +592,18 @@ function createPeer(id, name) {
   };
   pc.onicecandidate = (e) => e.candidate && sendSignal(id, { candidate: e.candidate });
   pc.onnegotiationneeded = async () => {
-    try { peer.makingOffer = true; const offer = await pc.createOffer(); offer.sdp = tuneSdp(offer.sdp); if (pc.signalingState !== 'stable') return; await pc.setLocalDescription(offer); sendSignal(id, { description: pc.localDescription }); }
+    try { peer.makingOffer = true; const offer = await pc.createOffer(); if (pc.signalingState !== 'stable') return; await setLocal(pc, offer); peer.offerAt = performance.now(); sendSignal(id, { description: pc.localDescription }); }
     catch (e) { console.warn('negotiation', e); } finally { peer.makingOffer = false; }
   };
+  const link = () => { if (pcUp(pc)) { peer.downAt = 0; applyQuality(); } else if (!peer.downAt) peer.downAt = performance.now(); renderPeerState(peer); }; // iceConnectionState can stay 'new' on the answering side although media flows: both events count
   pc.oniceconnectionstatechange = () => {
-    clearTimeout(peer.restartTimer);
-    if (pc.iceConnectionState === 'failed') pc.restartIce();
-    else if (pc.iceConnectionState === 'disconnected') peer.restartTimer = setTimeout(() => pc.iceConnectionState !== 'connected' && pc.restartIce(), 3500);
-    if (['connected', 'completed'].includes(pc.iceConnectionState)) applyQuality();
+    clearTimeout(peer.restartTimer); const st = pc.iceConnectionState;
+    if (st === 'failed') iceRestart(peer);
+    // 'disconnected' = a few connectivity checks were missed. If media has stopped as well, the path is gone: restart now. If it still arrives, wait a little (rxTick restarts sooner if it stops).
+    else if (st === 'disconnected') { if (performance.now() - (peer.rxAt || 0) > 1500) iceRestart(peer); else peer.restartTimer = setTimeout(() => !pcUp(pc) && iceRestart(peer), 5000); }
+    link();
   };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') applyQuality(); }; // iceConnectionState can stay 'new' on the answering side although media flows
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && ['connected', 'completed'].includes(pc.iceConnectionState)) resetPeer(peer); link(); }; // ICE is fine but DTLS broke: no ICE restart repairs that
 
   renderPeerState(peer); applyQuality(); layout(); return peer;
 }
@@ -552,24 +621,95 @@ function playTile(tile) {
     document.addEventListener('pointerdown', () => { tile._wait = false; tile.video.play().catch(() => {}); }, { once: true });
   });
 }
-function sendSignal(to, data) { wsSend({ type: 'signal', to, data }); }
-async function onSignal(from, { description, candidate }) {
-  const peer = peers.get(from); if (!peer || !peer.pc) return; const pc = peer.pc;
+function sendSignal(to, data) { // every signal names the generation of the connection it belongs to. While the socket is down only ICE candidates are kept (descriptions are re-sent from the connection itself, see heal)
+  const p = peers.get(to); if (p?.pc) data.g = p.gen; if (wsSend({ type: 'signal', to, data })) return;
+  if (data.candidate && p?.outbox && p.outbox.push(data.candidate) > 40) p.outbox.shift();
+}
+function flushOutbox(p) { const q = p.outbox.splice(0); (function go() { if (peers.get(p.id) !== p) return; for (const c of q.splice(0, 20)) sendSignal(p.id, { candidate: c }); if (q.length) setTimeout(go, 200); })(); } // paced, the server meters signals
+const sdpId = (sdp) => (/^o=.*$/m.exec(sdp || '') || [''])[0] + (/^a=ice-ufrag:.*$/m.exec(sdp || '') || [''])[0]; // names one createOffer(): a re-sent offer has the same session version and ICE credentials (its full text differs: candidates get added)
+async function onSignal(from, data) {
+  let peer = peers.get(from); if (!peer || !peer.pc || !data) return;
+  if (Number.isInteger(data.g) && data.g >= 0) {
+    if (data.g < peer.gen) return; // from a connection that has been replaced
+    if (data.g > peer.gen) { peer = rebuildPeer(peer, data.g); peer.resets = (peer.resets || 0) + 1; peer.resetNext = performance.now() + 15000 * 2 ** Math.min(peer.resets, 2); } // the other side started over: follow, then use the signal
+  }
+  const { description, candidate } = data, pc = peer.pc;
+  if (data.restart) { if (!peer.polite && performance.now() - (peer.rsAt || -1e9) > 3000) iceRestart(peer); return; } // the polite side asks us to restart ICE (unless we just did, for the same incident)
   try {
     if (description) {
+      if (description.type === 'answer' && (pc.signalingState !== 'have-local-offer' || (data.re && data.re !== sdpId(pc.localDescription?.sdp)))) return; // a second answer to an offer we sent twice ('re' names the offer it answers): it must never be taken for the answer to our next offer
+      const sid = description.type === 'offer' ? sdpId(description.sdp) : '';
+      if (sid && sid === peer.offerBusy) return; // the same offer again while we are still answering it
+      if (sid && sid === peer.answered) { if (pc.signalingState === 'stable' && pc.localDescription?.type === 'answer') sendSignal(from, { description: pc.localDescription, re: sid }); return; } // our answer got lost: say it again, nothing to redo
       const collision = description.type === 'offer' && (peer.makingOffer || pc.signalingState !== 'stable');
       peer.ignoreOffer = !peer.polite && collision; if (peer.ignoreOffer) return;
-      await pc.setRemoteDescription(description);
-      if (!peer.attached && description.type === 'offer') { const trs = pc.getTransceivers(); if (trs.length >= 3) attachSenders(peer, trs); }
-      for (const c of peer.pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
-      if (description.type === 'offer') { const ans = await pc.createAnswer(); ans.sdp = tuneSdp(ans.sdp); await pc.setLocalDescription(ans); sendSignal(from, { description: pc.localDescription }); }
+      if (sid) peer.offerBusy = sid;
+      try {
+        if (sid && peer.iceAt !== S.iceAt) { peer.iceAt = S.iceAt; applyIce(pc); } // an ICE restart makes us gather again as well: with the TURN credentials of today
+        await pc.setRemoteDescription(description);
+        if (!peer.attached && description.type === 'offer') { const trs = pc.getTransceivers(); if (trs.length >= 3) attachSenders(peer, trs); }
+        for (const c of peer.pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+        if (description.type === 'offer') { await setLocal(pc, await pc.createAnswer()); sendSignal(from, { description: pc.localDescription, re: sid }); peer.answered = sid; }
+      } finally { if (sid) peer.offerBusy = ''; }
     } else if (candidate) {
       if (!pc.remoteDescription) peer.pending.push(candidate);
       else try { await pc.addIceCandidate(candidate); } catch (e) { if (!peer.ignoreOffer) console.warn('ice', e); }
     }
   } catch (e) { console.warn('signal', e); }
 }
-function closePeer(id) { const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id); removeTile(id); applyQuality(); }
+function closePeer(id, keepTile) {
+  const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id);
+  if (!keepTile) removeTile(id); else { const tl = tiles.get(id); if (tl) { unrouteSpatial(tl); tl.stopLevel?.(); tl.stopLevel = null; tl.el.querySelectorAll('audio').forEach((a) => a.remove()); } }
+  applyQuality();
+}
+
+// ---------------- Keeping connections alive ----------------
+function iceRestart(p) { // the one door for ICE restarts: never into a dead socket (the offer would be lost), not too often (5, 10, then 20 s apart), and with today's TURN credentials
+  const pc = p.pc, now = performance.now(); if (!pc || pc.signalingState === 'closed' || !pc.localDescription) return;
+  if (S.ws?.readyState !== 1 || now < (p.rsNext || 0)) { p.needRestart = true; return; } // heal() does it as soon as it can
+  p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN;
+  // Only the impolite side makes offers; the polite side asks it to. If both offered at once the polite one would have to roll its own offer back,
+  // and a rollback leaves its incoming video frozen for good in Chrome (reproduced in 158 with two bare RTCPeerConnections). A tab on the old protocol cannot be asked.
+  if (p.polite && p.v >= 2) return sendSignal(p.id, { restart: 1 });
+  freshIce().then(() => { if (peers.get(p.id) !== p) return; p.iceAt = S.iceAt; applyIce(pc); try { pc.restartIce(); } catch (e) { console.warn('restartIce', e); } });
+}
+// Last resort (DTLS broke, or ICE restarts got nowhere): a brand-new connection. Only the impolite side creates the m-lines, so one side alone must never rebuild:
+// the generation number travels in every signal, and whoever sees a higher one throws its connection away too. The tile stays.
+function rebuildPeer(old, gen) { const { id, name, resets, resetNext } = old, seat = seatOf(old); closePeer(id, true); const p = Object.assign(createPeer(id, name, gen), seat, { resets, resetNext }); renderPeerState(p); return p; }
+function resetPeer(p) {
+  const now = performance.now(); if (S.ws?.readyState !== 1 || now < (p.resetNext || 0)) return; if (!(p.v >= 2)) return iceRestart(p); // a tab on the old protocol would not follow
+  const np = rebuildPeer(p, p.gen + 1); np.resets = (p.resets || 0) + 1; np.resetNext = now + 15000 * 2 ** Math.min(np.resets, 2); sendSignal(np.id, { reset: 1 });
+}
+// Runs every 4 s while signalling works, and at once when it comes back (force): whatever a connection still needs is done here.
+function heal(force, only) {
+  if (S.ws?.readyState !== 1) return; const now = performance.now(), net = !only && S.netChanged; if (!only) S.netChanged = false; if (S.sfuMode) return;
+  for (const p of only ? [only] : [...peers.values()]) {
+    const pc = p.pc; if (!pc || peers.get(p.id) !== p) continue; const up = pcUp(pc), pending = pc.signalingState === 'have-local-offer';
+    if (!up && (force || !p.downAt)) p.downAt = now; // the clock for the last resort starts when both ends can talk again
+    if (up && p.rsN && now - p.rsAt > 30000) p.rsN = 0;
+    // An unanswered offer: lost in a socket gap, written into a dead socket, or sent while the other side was away. Say it again (the receiver answers a repeat without redoing anything).
+    if (pending && (force || now - p.offerAt > 3500)) { if (force && now - p.offerAt > 3000) p.needRestart = true; p.offerAt = now; sendSignal(p.id, { description: pc.localDescription }); } // an offer from before the gap may hold candidates of a network that is gone: gather again afterwards
+    if (p.outbox.length) flushOutbox(p);
+    if (p.away) continue; // their socket is gone: restarts and resets must wait for 'peer-back' (which brings us here again)
+    if (net || p.needRestart || (!up && !pending && (force || (pcLost(pc) && now - p.downAt > 7000)))) iceRestart(p); // (a first connection that is still being tried is left alone: restarting would throw its progress away)
+    if (!up && now - p.downAt > 15000) resetPeer(p);
+    else if (!up && p.polite && p.gen && !pc.remoteDescription && now - p.downAt > 3500) sendSignal(p.id, { reset: 1 }); // we cannot offer ourselves: ask again in case the request to start over was lost
+  }
+}
+// Media stopped arriving although nothing says the connection is down: ICE takes ~6 s to notice, and 'online' never fires on a Wi-Fi -> mobile handover.
+// After 2 s of silence on a path that was busy, check signalling and restart ICE straight away.
+async function rxTick() {
+  if (S.rxBusy || S.sfuMode || $('#call').hidden) return; S.rxBusy = true;
+  try {
+    for (const p of [...peers.values()]) {
+      const pc = p.pc; if (!pc || !(pcUp(pc) || pc.iceConnectionState === 'disconnected')) { p.rxRun = 0; continue; }
+      let rx = 0; try { (await pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; else if (r.type === 'inbound-rtp') rx += r.packetsReceived || 0; }); } catch { continue; }
+      const now = performance.now();
+      if (rx !== p.rx) { p.rx = rx; p.rxAt = now; p.rxRun = (p.rxRun || 0) + 1; }
+      else if (now - p.rxAt > 1700) { const busy = p.rxRun >= 5; p.rxRun = 0; if (busy) { iceRestart(p); wsProbe(); } } // an idle pair (nobody sends) only trickles: no verdict there
+    }
+  } finally { S.rxBusy = false; }
+}
 
 // ---------------- Bitrate & quality ----------------
 const QMUL = { ultra: 1.8, max: 1, balanced: 0.55, saver: 0.28 };
@@ -671,7 +811,7 @@ async function adaptTick() {
 
 // ---------------- Call lifecycle ----------------
 async function joinCall() {
-  ensureAudioCtx(); S.leaving = false; S.sfuMode = false; S.sfu = null; S.sfuReady = null; S.sfuUp = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now(); wakeUI(); armMuteWatch();
+  ensureAudioCtx(); S.leaving = false; S.beatAt = 0; S.sfuMode = false; S.sfu = null; S.sfuReady = null; S.sfuUp = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now(); wakeUI(); armMuteWatch();
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => { me.el.classList.toggle('speaking', S.micOn && l > 0.03); if (S.micOn && l > 0.04) me.lastLoud = performance.now(); });
@@ -679,26 +819,31 @@ async function joinCall() {
   if (!S.videoTrack) toast(t('noCam'), 3500);
   updateControls(); layout();
   $('#bShare').hidden = IS_MOBILE || !navigator.mediaDevices?.getDisplayMedia; $('#mFlip').hidden = !IS_MOBILE; $('#mRec').hidden = !window.MediaRecorder;
-  try { const j = await (S.icePromise || fetch('/api/ice').then((r) => r.json())); S.icePromise = null; S.ice = j.iceServers; S.maxPeers = j.maxPeers; } catch { S.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
+  // The TURN credentials request (started in the lobby) must never hold up the call. The socket opens in parallel; the first 'joined' waits for the credentials at most 1.5 s,
+  // after that the call starts with STUN only and live connections get the relay when it arrives (upgradeIce).
+  const got = !S.iceAt || iceStale() ? fetchIce() : null;
+  if (got) { const gate = (S.iceGate = Promise.race([got, sleep(1500)]).then(() => { if (S.iceGate === gate) S.iceGate = null; if (!S.ice.length) S.ice = STUN_ONLY; })); got.then((ok) => ok && !S.leaving && upgradeIce()); }
   connectWS(); requestWakeLock();
   S.timer = setInterval(() => { const s = Math.floor((Date.now() - S.startedAt) / 1000); const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); $('#timer').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`; }, 1000);
-  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(adaptTick, 1000);
+  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); }, 1000); // same tick: the browser answers both getStats() calls from one snapshot
 }
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !$('#call').hidden) requestWakeLock();
+  if (document.visibilityState === 'visible' && !$('#call').hidden) { requestWakeLock(); wsProbe(); } // back from the background: timers were frozen, the socket may be long dead
   if ($('#call').hidden || S.sharing || !Fx.running()) return; // canvas pipeline pauses in background tabs: send the raw camera meanwhile
   const tr = document.visibilityState === 'hidden' ? S.rawVideo : S.videoTrack; sendVideo(tr);
 });
 function leave() {
-  S.leaving = true; clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closePops();
+  S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
+  clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closePops();
   stopCaps(); $('#knocks').innerHTML = ''; $('#waitWrap').hidden = true;
-  try { wsSend({ type: 'bye' }); S.ws?.close(); } catch {} clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  sayBye(); dropWS(); clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null;
   ['sheet', 'fxWrap', 'protectWrap', 'passWrap'].forEach((i) => ($('#' + i).hidden = true)); $('#chat').hidden = true; $('#stats').hidden = true;
-  history.pushState({}, '', '/'); startHome();
+  history.pushState({}, '', '/'); S.room = null; startHome();
 }
+function sayBye(always) { try { const sent = wsSend({ type: 'bye' }); if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function updateControls() {
   const mic = $('#bMic'), cam = $('#bCam');
   setBtn(mic, S.micOn && !!S.audioTrack, 'i-mic', 'i-mic-off'); const camOn = !!currentVideoTrack() || !!S.videoTrack; setBtn(cam, camOn, 'i-cam', 'i-cam-off');
@@ -852,7 +997,7 @@ $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sh
 $('#spatialBtn').onclick = () => { if (!window.StereoPannerNode) return toast(t('capNo')); S.spatial = !S.spatial; localStorage.setItem('gc-spatial', S.spatial ? '1' : '0'); renderSwitches(); applySpatial(); };
 $('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; localStorage.setItem('gc-autohide', S.autoHide ? '1' : '0'); renderSwitches(); wakeUI(); };
 $('#hideUi').onclick = hideUiNow; $('#hideUi').setAttribute('aria-label', t('hideUi'));
-$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of peers.values()) p.pc?.restartIce?.(); /* renegotiate: stereo flag lives in the SDP */ };
+$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of peers.values()) iceRestart(p); /* renegotiate: stereo flag lives in the SDP */ };
 $('#denoiseBtn').onclick = async () => { if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); };
 const closeSheets = () => ['sheet', 'fxWrap', 'protectWrap'].forEach((i) => ($('#' + i).hidden = true));
 $('#sheetClose').onclick = closeSheets; $('#fxClose').onclick = closeSheets; $('#protectClose').onclick = closeSheets;
@@ -969,7 +1114,10 @@ async function pollStats() {
 // ---------------- boot ----------------
 function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)/i); if (m) startLobby(cleanRoom(m[1])); else startHome(); }
 addEventListener('popstate', () => { if (!$('#call').hidden) return; boot(); });
-addEventListener('pagehide', () => { try { wsSend({ type: 'bye' }); S.ws?.close(); } catch {} });
-addEventListener('online', () => { for (const p of peers.values()) p.pc?.restartIce?.(); }); // network came back (Wi-Fi <-> cellular): re-route media at once
-window.__glass = { S, Fx, peers, tiles, onMuteLevel, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold }; } }; // debugging / tests
+addEventListener('pagehide', () => { if ($('#call').hidden) return; sayBye(true); try { S.ws?.close(); } catch {} });
+// The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
+addEventListener('online', () => { S.netChanged = true; wsProbe(true); });
+addEventListener('pageshow', () => wsProbe());
+try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
+window.__glass = { S, Fx, peers, tiles, onMuteLevel, heal, wsProbe, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold }; } }; // debugging / tests
 boot();

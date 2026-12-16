@@ -140,6 +140,9 @@ h3 { font-size: 20px; line-height: 1.2; letter-spacing: -.01em; font-weight: 650
 .tile .avatar-off { display: none; } .tile.cam-off .avatar-off { display: grid; } .tile.cam-off video { visibility: hidden; }
 .tile .avatar { width: clamp(56px, 20%, 112px); height: auto; aspect-ratio: 1; font-size: clamp(22px, 5vw, 40px); }
 .tile:not(.pip) { cursor: pointer; }
+/* "reconnecting…": that person's connection dropped; the tile and its last picture stay. No backdrop blur here: it sits on live video. */
+.awaychip { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; padding: 6px 14px; border-radius: var(--r-pill); background: rgba(10, 12, 18, .78); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.tile.away .awaychip { display: block; } .tile.away video { filter: grayscale(.7) brightness(.55); } .tile.away .avatar-off { opacity: .35; }
 .tile.pinned::after { content: "📌"; position: absolute; top: 12px; left: 12px; font-size: 14px; background: rgba(0, 0, 0, .5); border-radius: 8px; padding: 2px 6px; }
 .nameplate { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; border-radius: var(--r-pill); font-size: 14px; font-weight: 600; background: rgba(10, 12, 18, .6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--line); box-shadow: none; }
 .nameplate::before { display: none; }

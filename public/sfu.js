@@ -9,7 +9,9 @@ export class Sfu {
   queue(fn) { const run = this.chain.then(fn); this.chain = run.catch(() => {}); return run; } // renegotiations must not overlap
   async start() {
     const s = await this.api('/sessions/new', 'POST'); this.sessionId = s.sessionId;
-    const pc = (this.pc = new RTCPeerConnection({ iceServers: this.ice.length ? this.ice : [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle', iceCandidatePoolSize: 2 }));
+    const mk = (ice) => new RTCPeerConnection({ iceServers: ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }), ice = this.ice.length ? this.ice : [{ urls: 'stun:stun.cloudflare.com:3478' }]; let pc;
+    try { pc = mk(ice); } catch { pc = mk(ice.map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !String(u).includes('?')) })).filter((x) => x.urls.length)); } // some WebKit builds throw on TURN URLs with "?transport=": go on without those
+    this.pc = pc;
     pc.ontrack = (e) => { const who = this.midMap.get(e.transceiver.mid); if (who) this.onTrack(e, who); };
     pc.oniceconnectionstatechange = () => this.onState?.(pc.iceConnectionState);
     return this.sessionId;
