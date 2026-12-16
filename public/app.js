@@ -16,7 +16,7 @@ const I18N = {
     invite: 'Пригласить', waitTitle: 'Пока вы одни', waitText: 'Отправьте ссылку друзьям — они появятся здесь.', copyLink: 'Скопировать ссылку',
     settings: 'Настройки', quality: 'Качество видео', qUltra: '4K', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintUltra: '4K, если камера умеет, до 14 Мбит/с. Для 1–2 собеседников и быстрого интернета.', qHintMax: 'Лучшая картинка и звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и мобильного интернета.',
-    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: приоритет чёткости картинки над частотой кадров.', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'шлёт низкое разрешение (его канал, процессор или камера).', dPeerCpu: 'его процессор не успевает кодировать, картинка режется. Пусть закроет тяжёлые вкладки или выберет «Баланс».', dPeerBw: 'не хватает его исходящего канала (Wi-Fi, VPN?).', dPeerCam: 'его камера отдаёт только', dPeerSends: 'шлёт', dRes: 'Разрешение снижено под нагрузку.', leaveConfirm: 'Нажмите ещё раз, чтобы выйти', micOffChip: 'Микрофон выключен', camOffChip: 'Камера выключена', bothOff: 'Микрофон и камера выключены', uiSec: 'Интерфейс', autoHide: 'Автоскрытие панелей', autoHideHint: 'Панели исчезают через 4 секунды, остаётся только видео. Кнопка с глазом и клавиша H прячут их сразу.', hideUi: 'Скрыть панели', showUiHint: 'Нажмите на экран или любую клавишу, чтобы вернуть панели', snap: 'Сделать снимок', snapSaved: 'Снимок сохранён', snapNo: 'Видео ещё не загрузилось', snapTaken: 'сделал снимок вашего видео', pip: 'Картинка в картинке', pipNo: 'Картинка в картинке недоступна в этом браузере', capsOn: 'Субтитры: включить', capsOff: 'Субтитры: выключить', capNo: 'Распознавание речи недоступно в этом браузере или запрещено', capHint: 'Субтитры включены. Речь распознаёт ваш браузер (Chrome отправляет звук в Google).', mutedTalk: 'Вы говорите, но микрофон выключен', waitHost: 'Ждём хозяина комнаты', waitHostText: 'Хозяин получил запрос и впустит вас, как только подтвердит.', approveRoom: 'Подтверждать входящих', approveHint: 'Новые гости ждут, пока вы их впустите.', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить', deniedRejected: 'Хозяин не впустил вас', tabEnh2: '', spatial: 'Пространственный звук', spatialHint: 'Голоса звучат слева и справа там, где плитка на экране. Лучше в наушниках.', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
+    sharp: 'Максимальная чёткость', sharpHint: 'Для разговора лицом к лицу: приоритет чёткости картинки над частотой кадров.', diag: 'Диагноз', diagOk: 'Всё в порядке: картинка идёт без ограничений.', dCam: 'Камера отдаёт', dCpu: 'Процессор не успевает кодировать: закройте тяжёлые вкладки и приложения или выберите «Баланс».', dBw: 'Не хватает канала: подключитесь по Ethernet или Wi-Fi 5 ГГц, отключите VPN или выберите «Баланс».', dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на Mac можно iPhone через Continuity Camera).', dFps: 'Камера снижает кадры из-за слабого света: добавьте свет спереди.', dRelay: 'Соединение идёт через relay: это добавляет задержку и режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi-Fi, возможно помехи.', dPeerLow: 'шлёт низкое разрешение (его канал, процессор или камера).', dPeerCpu: 'его процессор не успевает кодировать, картинка режется. Пусть закроет тяжёлые вкладки или выберет «Баланс».', dPeerBw: 'не хватает его исходящего канала (Wi-Fi, VPN?).', dPeerCam: 'его камера отдаёт только', dPeerSends: 'шлёт', dRes: 'Разрешение снижено под нагрузку.', netWeak: 'Слабая связь: уменьшаем картинку, чтобы видео шло плавно', dNet: 'Связь слабая: картинка временно уменьшена, чтобы видео не зависало. Вернётся сама, когда канал восстановится.', dPeerNet: 'у него слабая связь, картинка временно уменьшена.', leaveConfirm: 'Нажмите ещё раз, чтобы выйти', micOffChip: 'Микрофон выключен', camOffChip: 'Камера выключена', bothOff: 'Микрофон и камера выключены', uiSec: 'Интерфейс', autoHide: 'Автоскрытие панелей', autoHideHint: 'Панели исчезают через 4 секунды, остаётся только видео. Кнопка с глазом и клавиша H прячут их сразу.', hideUi: 'Скрыть панели', showUiHint: 'Нажмите на экран или любую клавишу, чтобы вернуть панели', snap: 'Сделать снимок', snapSaved: 'Снимок сохранён', snapNo: 'Видео ещё не загрузилось', snapTaken: 'сделал снимок вашего видео', pip: 'Картинка в картинке', pipNo: 'Картинка в картинке недоступна в этом браузере', capsOn: 'Субтитры: включить', capsOff: 'Субтитры: выключить', capNo: 'Распознавание речи недоступно в этом браузере или запрещено', capHint: 'Субтитры включены. Речь распознаёт ваш браузер (Chrome отправляет звук в Google).', mutedTalk: 'Вы говорите, но микрофон выключен', waitHost: 'Ждём хозяина комнаты', waitHostText: 'Хозяин получил запрос и впустит вас, как только подтвердит.', approveRoom: 'Подтверждать входящих', approveHint: 'Новые гости ждут, пока вы их впустите.', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить', deniedRejected: 'Хозяин не впустил вас', tabEnh2: '', spatial: 'Пространственный звук', spatialHint: 'Голоса звучат слева и справа там, где плитка на экране. Лучше в наушниках.', sfuOn: 'Большая комната: включён общий сервер (SFU)', sfuOff: 'Вернулись к прямым соединениям', sfuFail: 'Сервер для групп недоступен, переходим на прямые соединения', studio: 'Студийный звук', studioHint: 'Без шумо- и эхоподавления, стерео 192 кбит/с. Только в наушниках, иначе будет эхо.',
     denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
@@ -34,7 +34,7 @@ const I18N = {
     invite: 'Invite', waitTitle: "You're the only one here", waitText: 'Send the link to your friends — they will show up here.', copyLink: 'Copy link',
     settings: 'Settings', quality: 'Video quality', qUltra: '4K', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintUltra: '4K if your camera supports it, up to 14 Mbps. For 1–2 people on fast internet.', qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'Great picture, half the data.', qHintSave: 'For weak or mobile connections.',
-    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: picture sharpness over frame rate.', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'sends low resolution (their link, CPU or camera).', dPeerCpu: 'their CPU cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.', dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending', dRes: 'Resolution was reduced under load.', leaveConfirm: 'Tap again to leave', micOffChip: 'Microphone is off', camOffChip: 'Camera is off', bothOff: 'Microphone and camera are off', uiSec: 'Interface', autoHide: 'Auto-hide panels', autoHideHint: 'Panels fade after 4 seconds so only the video stays. The eye button and the H key hide them at once.', hideUi: 'Hide panels', showUiHint: 'Tap the screen or press any key to bring the panels back', snap: 'Take a snapshot', snapSaved: 'Snapshot saved', snapNo: 'Video is not loaded yet', snapTaken: 'took a snapshot of your video', pip: 'Picture in picture', pipNo: 'Picture in picture is not available in this browser', capsOn: 'Captions: turn on', capsOff: 'Captions: turn off', capNo: 'Speech recognition is unavailable in this browser or was blocked', capHint: 'Captions on. Your browser recognises your speech (Chrome sends audio to Google).', mutedTalk: 'You are talking but your mic is muted', waitHost: 'Waiting for the host', waitHostText: 'The host got your request and will let you in once confirmed.', approveRoom: 'Approve people who join', approveHint: 'New guests wait until you let them in.', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline', deniedRejected: 'The host did not let you in', spatial: 'Spatial audio', spatialHint: 'Voices come from the left or right where their tile is on screen. Best with headphones.', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
+    sharp: 'Maximum sharpness', sharpHint: 'For face-to-face talk: picture sharpness over frame rate.', diag: 'Diagnosis', diagOk: 'All good: the picture runs without limits.', dCam: 'Camera delivers', dCpu: 'CPU cannot keep up with encoding: close heavy tabs/apps or pick Balanced.', dBw: 'Not enough bandwidth: use Ethernet or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.', dCamLow: 'Camera delivers less than 1080p: pick another camera (on Mac an iPhone via Continuity Camera).', dFps: 'Camera lowers frame rate in dim light: add light in front of you.', dRelay: 'Connection goes through a relay: adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check Wi-Fi, maybe interference.', dPeerLow: 'sends low resolution (their link, CPU or camera).', dPeerCpu: 'their CPU cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.', dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending', dRes: 'Resolution was reduced under load.', netWeak: 'Weak connection: shrinking the picture to keep video fluid', dNet: 'Weak connection: the picture is temporarily smaller so video does not freeze. It comes back by itself when the link recovers.', dPeerNet: 'their connection is weak, the picture is temporarily smaller.', leaveConfirm: 'Tap again to leave', micOffChip: 'Microphone is off', camOffChip: 'Camera is off', bothOff: 'Microphone and camera are off', uiSec: 'Interface', autoHide: 'Auto-hide panels', autoHideHint: 'Panels fade after 4 seconds so only the video stays. The eye button and the H key hide them at once.', hideUi: 'Hide panels', showUiHint: 'Tap the screen or press any key to bring the panels back', snap: 'Take a snapshot', snapSaved: 'Snapshot saved', snapNo: 'Video is not loaded yet', snapTaken: 'took a snapshot of your video', pip: 'Picture in picture', pipNo: 'Picture in picture is not available in this browser', capsOn: 'Captions: turn on', capsOff: 'Captions: turn off', capNo: 'Speech recognition is unavailable in this browser or was blocked', capHint: 'Captions on. Your browser recognises your speech (Chrome sends audio to Google).', mutedTalk: 'You are talking but your mic is muted', waitHost: 'Waiting for the host', waitHostText: 'The host got your request and will let you in once confirmed.', approveRoom: 'Approve people who join', approveHint: 'New guests wait until you let them in.', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline', deniedRejected: 'The host did not let you in', spatial: 'Spatial audio', spatialHint: 'Voices come from the left or right where their tile is on screen. Best with headphones.', sfuOn: 'Big room: shared server (SFU) enabled', sfuOff: 'Back to direct connections', sfuFail: 'Group server unreachable, switching to direct connections', studio: 'Studio sound', studioHint: 'No noise or echo cancelling, stereo 192 kbps. Headphones only, or you will get echo.',
     denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
@@ -534,6 +534,8 @@ function createPeer(id, name) {
     else if (pc.iceConnectionState === 'disconnected') peer.restartTimer = setTimeout(() => pc.iceConnectionState !== 'connected' && pc.restartIce(), 3500);
     if (['connected', 'completed'].includes(pc.iceConnectionState)) applyQuality();
   };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') applyQuality(); }; // iceConnectionState can stay 'new' on the answering side although media flows
+
   renderPeerState(peer); applyQuality(); layout(); return peer;
 }
 function attachSenders(peer, [at, vt, st]) {
@@ -577,18 +579,94 @@ function bitrateFor(n) {
 }
 function applyQuality() {
   if (S.sfuMode) return applySfuQuality();
-  const n = peers.size; if (!n) return; const bps = bitrateFor(n);
-  const scale = S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) || (IS_MOBILE && n >= 3) ? 1.5 : 1;
-  for (const p of peers.values()) (async () => {
+  for (const p of peers.values()) applyPeerQuality(p);
+}
+const baseScale = (n) => (S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) || (IS_MOBILE && n >= 3) ? 1.5 : 1);
+function applyPeerQuality(p) { // one at a time per peer: overlapping getParameters/setParameters pairs throw and would leave stale settings behind
+  return (p.qChain = (p.qChain || Promise.resolve()).then(async () => {
     try {
-      if (!p.vSender) return; const vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
-      Object.assign(vp.encodings[0], { maxBitrate: Math.round(bps), maxFramerate: 30, scaleResolutionDownBy: S.sharing ? 1 : scale, networkPriority: 'high' });
+      if (!p.vSender || !peers.has(p.id)) return; const n = peers.size, plan = netPlan(p);
+      const vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
+      Object.assign(vp.encodings[0], { maxBitrate: Math.round(bitrateFor(n)), maxFramerate: S.sharing ? 30 : plan.fps, scaleResolutionDownBy: S.sharing ? 1 : Math.max(1, plan.scale), networkPriority: 'high' });
+      // The picture size is OURS to choose (the ladder below). The browser's own 'balanced' mode fights it: it caps small pictures at 7-15 fps and stays 'limited' long after the link recovered (seen in test/badnet.mjs).
       vp.degradationPreference = 'maintain-resolution'; await p.vSender.setParameters(vp);
       const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
-      Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
-      const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; sp.encodings[0].maxBitrate = 128000; await p.sSender.setParameters(sp);
+      Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : plan.audio, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
+      // An idle sender still RESERVES its maxBitrate in the browser's bitrate split: an unused 128 kbit/s screen-sound line took most of a weak link away from the camera (target fell to ~30 kbit/s). Switch it off until there is sound to send.
+      const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; Object.assign(sp.encodings[0], { maxBitrate: 128000, active: !!S.shareAudio }); await p.sSender.setParameters(sp);
     } catch { /* not negotiated yet; retried on connect */ }
-  })();
+  }));
+}
+
+// ---------------- Adaptive resolution (weak links, busy CPUs) ----------------
+// Congestion control only moves the BITRATE. At a fixed resolution a weak uplink turns into 1080p at 3 fps with freezes (reproduced in test/badnet.mjs).
+// Once a second we look at what the encoder is allowed to spend and pick the picture size that stays fluid and clean on that budget,
+// then climb back as soon as the link can carry more. Going down is quick, going up is careful.
+const RUNGS = [2160, 1440, 1080, 720, 540, 360, 270, 180]; // short side of the picture, px
+// kbit/s an encoder needs for a clean picture at that size (libwebrtc/LiveKit tables; bits per pixel rise as the picture shrinks)
+const NEED = { h264: [8000, 4000, 2200, 1100, 600, 350, 220, 0], hevc: [5000, 2500, 1300, 700, 400, 240, 150, 0], av1: [4000, 2000, 1000, 580, 380, 250, 170, 0] };
+const needFor = (h, codec) => { // interpolated, so a 1200 px or an effects-canvas source gets a sensible number too
+  const tb = /AV1/i.test(codec) ? NEED.av1 : /H265|VP9/i.test(codec) ? NEED.hevc : NEED.h264, k = S.sharp ? 0.7 : 1; // "sharpness first" holds on to pixels longer (and pays with frame rate, see rungFps)
+  if (h >= RUNGS[0]) return tb[0] * k * (h / RUNGS[0]); const i = RUNGS.findIndex((r) => r <= h); if (i < 0) return 0;
+  return k * (RUNGS[i] === h ? tb[i] : tb[i] + ((tb[i - 1] - tb[i]) * (h - RUNGS[i])) / (RUNGS[i - 1] - RUNGS[i]));
+};
+const rungFps = (h, top) => (h >= top ? 30 : S.sharp ? (h >= 500 ? 20 : 15) : h >= 500 ? 30 : h >= 340 ? 24 : h >= 250 ? 20 : 15); // small pictures: fewer frames, more bits each
+const trackShort = (p) => { const s = p.vSender?.track?.getSettings?.() || {}; return Math.min(s.width || 0, s.height || 0) || 0; }; // the track really on the wire (camera or effects canvas)
+const pcUp = (pc) => pc.connectionState === 'connected' || ['connected', 'completed'].includes(pc.iceConnectionState); // iceConnectionState alone can stay 'new' on the answering side
+// The ladder of one peer: the full picture this preset sends (source / preset scale), then the standard sizes clearly below it.
+function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = src / baseScale(peers.size); return { src, top, hs: [top, ...RUNGS.filter((h) => h <= top * 0.8)] }; }
+function netPlan(p) {
+  const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, top) : top, low = h < top;
+  return { h, top, low, scale: low ? src / h : baseScale(peers.size), fps: rungFps(h, top), audio: !low ? 96000 : h <= 200 ? 32000 : h <= 380 ? 48000 : 96000, hs }; // on a weak link the voice gives a little room to the picture (Opus is still clean there)
+}
+async function adaptTick() {
+  if (S.netBusy || S.sfuMode || $('#call').hidden) return; S.netBusy = true;
+  try {
+    for (const p of [...peers.values()]) {
+      if (!p.pc || !p.vSender?.track || S.sharing || !pcUp(p.pc)) { if (p.net) p.net.bad = p.net.good = p.net.soft = 0; continue; }
+      let rep; try { rep = await p.pc.getStats(); } catch { continue; }
+      let out, pair, msrc; const codecs = {};
+      rep.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'video') out = r; else if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; else if (r.type === 'codec') codecs[r.id] = r.mimeType; else if (r.type === 'media-source' && r.kind === 'video') msrc = r; });
+      if (!out || !peers.has(p.id)) continue; const now = performance.now();
+      const n = (p.net ||= { h: Infinity, cpuH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now });
+      n.src = Math.min(msrc?.width || 0, msrc?.height || 0) || trackShort(p) || n.src || 1080;
+      const kbps = n.bytes != null && now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : null; n.bytes = out.bytesSent; n.t = now;
+      const plan = netPlan(p), hs = plan.hs, last = hs.length - 1, idx = (h) => { const i = hs.findIndex((x) => x <= h); return i < 0 ? last : i; };
+      const floor = idx(n.cpuH), cur = Math.max(idx(n.h), floor), codec = codecs[out.codecId] || '', capK = bitrateFor(peers.size) / 1000; let next = cur;
+      const why = out.qualityLimitationReason || 'none', fps = out.framesPerSecond ?? null, refFps = Math.min(msrc?.framesPerSecond || p.vSender.track.getSettings?.().frameRate || 30, plan.fps); // what the camera (or effects canvas) really delivers, not what was asked for
+      // What the encoder may spend on video. Shrinking trusts the encoder target; climbing also trusts the transport estimate (hardware encoders cap their target by the CURRENT size, so the target alone could never show room for the next one).
+      const avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, pair.availableOutgoingBitrate / 1000 - plan.audio / 800) * 0.9 : null; // minus the voice with its packet overhead
+      const est = out.targetBitrate > 0 ? out.targetBitrate / 1000 : avail != null ? avail : why === 'bandwidth' && kbps != null ? kbps : null;
+      const estUp = est == null ? null : Math.min(capK, Math.max(est, avail ?? 0));
+      // a size fits when the budget covers its need, or (for presets whose own ceiling is below that) when the budget has reached the ceiling
+      const fit = (budget, margin) => { for (let i = floor; i < last; i++) if (Math.min(needFor(hs[i], codec) * margin, capK * 0.9) <= budget) return i; return last; };
+      const starving = why === 'bandwidth' || (fps != null && fps < refFps * 0.6), warm = now - n.t0 < 8000; // the first seconds of a call the estimate is still ramping up: no verdicts yet
+      if (warm) { n.est = est; n.bad = n.good = n.soft = 0; }
+      else if (est != null) {
+        const budget = Math.max(est, n.est ?? est); n.est = est; // two samples in a row must agree before we shrink the picture
+        const down = fit(budget, 1), up = fit(estUp, 1.15);
+        // The transport estimate cannot grow past ~1.5x of what is really sent. So when the encoder is satisfied (uses clearly less than it may) the numbers say nothing about the link:
+        // the picture is as good as this size gets, and the only way to learn whether a bigger one fits is to try it (a failed try doubles the wait before the next one).
+        const idle = kbps != null && kbps < est * 0.7;
+        if (down > cur && starving) { n.good = n.soft = 0; if (++n.bad >= 2) next = down; } // frames are being dropped: act now
+        else if (!idle && fit(budget, 0.6) > cur) { n.bad = n.good = 0; if (++n.soft >= 5) next = down; } // still fluid, but the encoder spends all it may and that is far too little for this size (blocky): act after a few seconds
+        else if (up < cur || (idle && !starving && cur > floor)) { n.bad = n.soft = 0; if (++n.good >= n.hold) next = up >= cur ? cur - 1 : estUp >= needFor(hs[up], codec) * 2 ? up : Math.max(up, cur - 2); } // proven headroom: straight back or two steps; a try: one step
+        else { n.bad = n.good = n.soft = 0; }
+      } else if (cur > floor && why === 'none') { n.bad = n.soft = 0; if (++n.good >= n.hold + 4) next = cur - 1; } // no estimate in this browser: probe upwards one step at a time
+      else { n.bad = n.good = n.soft = 0; }
+      // the processor cannot encode this size at full frame rate: one rung smaller, and try again in a couple of minutes
+      let byCpu = false;
+      if (!warm && why === 'cpu' && fps != null && fps < refFps * 0.6) n.cpu++; else n.cpu = Math.max(0, n.cpu - 1);
+      if (n.cpu >= 8 && cur < last - 1) { n.cpuH = hs[cur + 1]; n.cpuAt = now; n.cpu = 0; if (cur + 1 > next) { next = cur + 1; byCpu = true; } }
+      else if (n.cpuH < Infinity && now - n.cpuAt > 120000) { const i = idx(n.cpuH); n.cpuH = i <= 1 ? Infinity : hs[i - 1]; n.cpuAt = now; }
+      if (next !== cur) {
+        if (next > cur) { if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 96); n.downAt = now; } else n.upAt = now; // came straight back down after climbing: wait longer before the next climb
+        n.h = next === 0 ? Infinity : hs[next]; n.bad = n.good = n.soft = 0; n.est = null;
+        if (next > cur && !byCpu && now - (S.weakAt || -1e9) > 120000) { S.weakAt = now; toast(t('netWeak'), 4500); }
+      } else if (n.hold > 6 && (cur === floor || (n.upAt > n.downAt && now - n.upAt > 30000))) n.hold = 6; // a climb that held (or the full picture): back to the normal pace
+      const pl = netPlan(p), key = Math.round(pl.h) + '@' + pl.fps + '/' + pl.audio; if (key !== n.key) { n.key = key; applyPeerQuality(p); } // also follows a changed source (camera switch, effects, someone joining)
+    }
+  } finally { S.netBusy = false; }
 }
 
 // ---------------- Call lifecycle ----------------
@@ -604,7 +682,7 @@ async function joinCall() {
   try { const j = await (S.icePromise || fetch('/api/ice').then((r) => r.json())); S.icePromise = null; S.ice = j.iceServers; S.maxPeers = j.maxPeers; } catch { S.ice = [{ urls: 'stun:stun.l.google.com:19302' }]; }
   connectWS(); requestWakeLock();
   S.timer = setInterval(() => { const s = Math.floor((Date.now() - S.startedAt) / 1000); const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); $('#timer').textContent = s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`; }, 1000);
-  S.statsTimer = setInterval(pollStats, 2000);
+  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(adaptTick, 1000);
 }
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
@@ -613,7 +691,7 @@ document.addEventListener('visibilitychange', () => {
   const tr = document.visibilityState === 'hidden' ? S.rawVideo : S.videoTrack; sendVideo(tr);
 });
 function leave() {
-  S.leaving = true; clearInterval(S.timer); clearInterval(S.statsTimer); if (S.rec) stopRec(); closePops();
+  S.leaving = true; clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closePops();
   stopCaps(); $('#knocks').innerHTML = ''; $('#waitWrap').hidden = true;
   try { wsSend({ type: 'bye' }); S.ws?.close(); } catch {} clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false;
@@ -864,17 +942,17 @@ async function pollStats() {
     const level = rtt == null ? '' : rtt > 300 || (st.recentLoss || 0) > 30 ? 'poor' : rtt > 150 || (st.recentLoss || 0) > 8 ? 'fair' : 'good';
     const tl = tiles.get(p.id); if (tl) { tl.el.querySelector('.qdot').className = 'qdot ' + level; tl.el.querySelector('.qbadge').textContent = o.in?.frameHeight && o.in.frameHeight < 720 && p.state.cam !== false ? `${o.in.frameHeight}p` : ''; }
     const esc = (s) => String(s).replace(/</g, '&lt;');
-    if (o.out && o.out.frameHeight) { const cur = [o.out.frameWidth, o.out.frameHeight, o.out.qualityLimitationReason || 'none']; const prev = S.myOut; if (!prev || prev[1] !== cur[1] || prev[2] !== cur[2]) { S.myOut = cur; if (!S.outAt || now - S.outAt > 4000) { S.outAt = now; broadcastState(); } } }
+    if (o.out && o.out.frameHeight) { const cur = [o.out.frameWidth, o.out.frameHeight, netPlan(p).low ? 'net' : o.out.qualityLimitationReason || 'none']; const prev = S.myOut; if (!prev || prev[1] !== cur[1] || prev[2] !== cur[2]) { S.myOut = cur; if (!S.outAt || now - S.outAt > 4000) { S.outAt = now; broadcastState(); } } }
     const dg = [];
     const cs = S.rawVideo && !S.sharing ? S.rawVideo.getSettings() : null;
     if (o.out) {
-      const why = o.out.qualityLimitationReason; if (why === 'cpu') dg.push(t('dCpu')); else if (why === 'bandwidth') dg.push(t('dBw'));
+      const why = o.out.qualityLimitationReason; if (netPlan(p).low) dg.push(t('dNet')); else if (why === 'cpu') dg.push(t('dCpu')); else if (why === 'bandwidth') dg.push(t('dBw'));
       if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
-      if ((!why || why === 'none') && o.out.frameHeight && cs?.height && o.out.frameHeight < cs.height * 0.7 && !dg.length) dg.push(t('dRes'));
+      if ((!why || why === 'none') && o.out.frameHeight && cs?.height && Math.min(o.out.frameWidth, o.out.frameHeight) < Math.min(cs.width, cs.height) * 0.7 && !dg.length) dg.push(t('dRes')); // short sides: phones report the camera rotated
     }
     if (o.in?.frameHeight && o.in.frameHeight < 1000 && inMbps > 0 && p.state.cam !== false && p.state.sharing !== true) { // why is THEIR picture soft?
       const po = p.state.out, pc = p.state.camRes, nm = esc(p.name); const n2 = (v) => Math.round(Number(v) || 0);
-      if (po?.[2] === 'cpu') dg.push(`${nm}: ${t('dPeerCpu')}`); else if (po?.[2] === 'bandwidth') dg.push(`${nm}: ${t('dPeerBw')}`);
+      if (po?.[2] === 'net') dg.push(`${nm}: ${t('dPeerNet')}`); else if (po?.[2] === 'cpu') dg.push(`${nm}: ${t('dPeerCpu')}`); else if (po?.[2] === 'bandwidth') dg.push(`${nm}: ${t('dPeerBw')}`);
       else if (pc && pc[1] < 1000) dg.push(`${nm}: ${t('dPeerCam')} ${n2(pc[0])}×${n2(pc[1])}`); else if (!pc) dg.push(`${nm}: ${t('dPeerLow')}`);
       else dg.push(`${nm}: ${t('dPeerSends')} ${o.in.frameWidth}×${o.in.frameHeight}`);
     }
@@ -893,5 +971,5 @@ function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)/i); if (
 addEventListener('popstate', () => { if (!$('#call').hidden) return; boot(); });
 addEventListener('pagehide', () => { try { wsSend({ type: 'bye' }); S.ws?.close(); } catch {} });
 addEventListener('online', () => { for (const p of peers.values()) p.pc?.restartIce?.(); }); // network came back (Wi-Fi <-> cellular): re-route media at once
-window.__glass = { S, Fx, peers, tiles, onMuteLevel }; // debugging / tests
+window.__glass = { S, Fx, peers, tiles, onMuteLevel, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold }; } }; // debugging / tests
 boot();

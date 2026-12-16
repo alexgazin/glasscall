@@ -142,7 +142,7 @@ function cleanState(s) { // peers relay each other's state: only booleans and sm
   const o = {}; if (!isObj(s)) return o;
   for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec']) if (typeof s[k] === 'boolean') o[k] = s[k];
   const cr = nums(s.camRes, 3); if (cr) o.camRes = cr;
-  if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
+  if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other', 'net'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
   return o;
 }
 
