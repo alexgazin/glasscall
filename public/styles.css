@@ -649,7 +649,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .rx-pick{display:flex;gap:2px;padding:3px;border-radius:22px;background:var(--onyx-3);box-shadow:var(--edge)}
 .rx-more{display:grid;grid-template-columns:repeat(6,40px);gap:2px;padding:3px;border-radius:var(--r-20);background:var(--onyx-3);box-shadow:var(--edge)}
 .rx-pick button,.rx-more button{width:40px;height:40px;border-radius:20px;font-size:21px;line-height:1;display:grid;place-items:center}
-.rx-pick [data-rxmore]{font-size:18px;color:var(--ivory-2)}
+.rx-pick [data-rxmore]{font-size:22px;font-weight:600;letter-spacing:-.04em;color:var(--ivory-2)}
 .rx-pick button:active,.rx-more button:active{background:var(--onyx-4)}
 @media (hover:hover){.rx-pick button:hover,.rx-more button:hover{background:var(--onyx-4)}}
 .acts{display:flex;flex-wrap:wrap;gap:6px}

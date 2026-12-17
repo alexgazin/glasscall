@@ -2291,14 +2291,14 @@ emoGrid.addEventListener('keydown', (ev) => { // arrows move over the grid
 });
 // @mentions: the list of people in the call appears after an @ in the composer
 const mList = $('#mentionList');
-function mentionClose() { chat.mention = null; mList.hidden = true; mList.textContent = ''; chatIn.setAttribute('aria-expanded', 'false'); chatIn.removeAttribute('aria-activedescendant'); }
+function mentionClose() { chat.mention = null; mList.hidden = true; mList.textContent = ''; chatIn.removeAttribute('aria-activedescendant'); }
 function mentionScan() {
   const pos = chatIn.selectionStart, mm = /(?:^|\s)@([^\n@]{0,30})$/u.exec(chatIn.value.slice(0, pos)); if (!mm) return mentionClose();
   const q = mm[1].toLowerCase(), names = [...new Set([...peers.values()].map((p) => p.name).filter((n) => n && n !== S.name))].filter((n) => n.toLowerCase().startsWith(q)).slice(0, 6);
   if (!names.length) return mentionClose();
   const at = pos - mm[1].length - 1, i = chat.mention && chat.mention.names.join() === names.join() ? chat.mention.i : 0; chat.mention = { names, i, at };
   mList.innerHTML = names.map((n, k) => `<button type="button" role="option" id="mo${k}" tabindex="-1" aria-selected="${k === i}" data-name="${esc(n)}"><b style="--who:var(--p-${hueOf([...peers].find(([, p]) => p.name === n)?.[0] || n)})">${esc(n)}</b></button>`).join(''); mList.hidden = false;
-  emoClose(); chatIn.setAttribute('aria-expanded', 'true'); chatIn.setAttribute('aria-activedescendant', 'mo' + i);
+  emoClose(); chatIn.setAttribute('aria-activedescendant', 'mo' + i);
 }
 function mentionPick(name) {
   const mn = chat.mention; if (!mn) return; const pos = chatIn.selectionStart, ins = '@' + name + ' ';
@@ -2307,7 +2307,7 @@ function mentionPick(name) {
 mList.addEventListener('mousedown', (e) => e.preventDefault()); mList.addEventListener('click', (e) => { const b = e.target.closest('[data-name]'); if (b) mentionPick(b.dataset.name); });
 chatIn.addEventListener('input', () => {
   syncComposer(); mentionScan();
-  if (chatIn.value.trim() && !chat.edit && Date.now() - chat.typedAt > 3000) { chat.typedAt = Date.now(); wsSend({ type: 'typing' }); }
+  if (chatIn.value.trim() && !chat.edit && Date.now() - chat.typedAt > 2500) { chat.typedAt = Date.now(); wsSend({ type: 'typing' }); }
 });
 chatIn.addEventListener('click', mentionScan); chatIn.addEventListener('keyup', (e) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) mentionScan(); });
 chatIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== chatIn && !mList.contains(document.activeElement)) mentionClose(); }, 150));
@@ -2323,7 +2323,7 @@ $('#chatForm').onsubmit = (e) => {
   if (chat.edit) { const m = chatMsgs.get(chat.edit); if (m && v !== m.text) wsSend({ type: 'chat-edit', id: chat.edit, text: v }); setCtx(''); chatIn.focus({ preventScroll: true }); return; }
   const re = chat.reply; mentionClose(); emoClose();
   if (!wsSend({ type: 'chat', text: v, ...(re ? { re } : {}) })) { showLog(); chat.last = null; chatLog.appendChild(msgEl({ text: v, re }, true, true)); chatLog.scrollTop = chatLog.scrollHeight; } // cannot go out now: said on the message itself, with a way to try again
-  setCtx(''); chatIn.value = ''; syncComposer(); chat.typedAt = 0; if (!isTouch()) chatIn.focus({ preventScroll: true });
+  setCtx(''); chatIn.value = ''; syncComposer(); if (!isTouch()) chatIn.focus({ preventScroll: true });
 };
 if (window.visualViewport) { // the on-screen keyboard must never cover the composer: Safari ignores interactive-widget, so follow visualViewport
   const vv = window.visualViewport, onVV = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', (k > 80 ? Math.round(k) : 0) + 'px'); };
