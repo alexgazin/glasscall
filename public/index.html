@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
-<link rel="stylesheet" href="/styles.css?v=28">
+<link rel="stylesheet" href="/styles.css?v=29">
 </head>
 <body data-view="home">
 
@@ -55,6 +55,14 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6.5z"/><path d="M14 2v5h5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9.5v5l4-2.5z"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v10a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V8M10 12h4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.9-3.9"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.97a4 4 0 0 0 3.3-1.7l5.46-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.97a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.04a4 4 0 0 1-3.3-1.8l-.36-.45"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
@@ -338,7 +346,14 @@
   <!-- CHAT -->
   <aside class="panel" id="chat" aria-labelledby="chatH" hidden>
     <div class="grab only-sheet" aria-hidden="true"><i></i></div>
-    <header class="panel-head"><h2 class="panel-title" id="chatH" data-i18n="chat">Чат</h2><button class="ib ib-quiet" type="button" id="chatClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <header class="panel-head"><h2 class="panel-title" id="chatH" data-i18n="chat">Чат</h2><span class="head-tools"><button class="ib ib-quiet" type="button" id="chatSearchBtn" aria-expanded="false" aria-controls="chatSearch" data-i18n-attr="aria-label:searchOpen"><svg class="ic"><use href="#i-search"/></svg></button><button class="ib ib-quiet" type="button" id="chatClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></span></header>
+    <div class="chat-search" id="chatSearch" role="search" hidden>
+      <label class="sr" for="chatSearchIn" data-i18n="searchOpen">Поиск по чату</label>
+      <input class="input input-pill" type="search" id="chatSearchIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-i18n-attr="placeholder:searchPh" maxlength="100">
+      <span class="s-n tnum" id="chatSearchN" role="status" aria-live="polite"></span>
+      <button class="ib ib-quiet" type="button" id="chatSearchPrev" data-i18n-attr="aria-label:searchPrev"><svg class="ic"><use href="#i-up"/></svg></button>
+      <button class="ib ib-quiet" type="button" id="chatSearchNext" data-i18n-attr="aria-label:searchNext"><svg class="ic"><use href="#i-down"/></svg></button>
+    </div>
     <div class="chat-log" id="chatLog" role="log" aria-live="polite" tabindex="0" hidden></div>
     <div class="chat-empty" id="chatEmpty">
       <p class="title-serif" data-i18n="chatEmptyT"></p>
@@ -353,13 +368,32 @@
         <span class="ctx-txt"><b id="chatCtxWho"></b><span id="chatCtxText"></span></span>
         <button class="ib ib-quiet" type="button" id="chatCtxX" data-i18n-attr="aria-label:ctxCancel"><svg class="ic"><use href="#i-x"/></svg></button>
       </div>
+      <div class="tray ctx" id="chatTray" hidden>
+        <span class="tray-th" id="trayTh" aria-hidden="true"></span>
+        <span class="ctx-txt"><b id="trayName"></b><span id="traySub"></span></span>
+        <button class="chip chip-btn chip-sm" type="button" id="trayAs" aria-pressed="false" data-i18n-attr="title:attAsFileLong" data-i18n="attAsFile">Как файл</button>
+        <button class="ib ib-quiet" type="button" id="trayX" data-i18n-attr="aria-label:attRemove"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="att-menu" id="attMenu" role="group" hidden data-i18n-attr="aria-label:attach">
+        <button type="button" id="attPhoto"><svg class="ic ic-s"><use href="#i-image"/></svg><span data-i18n="attPhoto">Фото</span></button>
+        <button type="button" id="attAny"><svg class="ic ic-s"><use href="#i-file"/></svg><span data-i18n="attFile">Файл</span></button>
+      </div>
+      <input class="sr" type="file" id="fPhoto" accept="image/*" tabindex="-1" aria-hidden="true">
+      <input class="sr" type="file" id="fAny" tabindex="-1" aria-hidden="true">
+      <button class="ib ib-quiet" type="button" id="chatAttach" aria-expanded="false" aria-controls="attMenu" data-i18n-attr="aria-label:attach"><svg class="ic"><use href="#i-clip"/></svg></button>
       <button class="ib ib-quiet" type="button" id="chatEmo" aria-expanded="false" aria-controls="emoGrid" data-i18n-attr="aria-label:emoji"><svg class="ic"><use href="#i-smile"/></svg></button>
       <label class="sr" for="chatInput" data-i18n="typeMsg">Сообщение</label>
       <textarea class="input input-pill" id="chatInput" rows="1" maxlength="1000" data-i18n-attr="placeholder:typeMsg" enterkeyhint="send" autocapitalize="sentences" aria-autocomplete="list"></textarea>
       <button class="ib ib-send" type="submit" id="chatSend" data-i18n-attr="aria-label:send" aria-disabled="true"><svg class="ic"><use href="#i-send"/></svg></button>
       <span class="count tnum" id="chatCount" hidden></span>
     </form>
+    <div class="drop-hint" id="chatDrop" aria-hidden="true" hidden><span data-i18n="attDrop">Отпустите, чтобы прикрепить</span></div>
   </aside>
+  <div class="viewer" id="imgView" role="dialog" aria-modal="true" aria-labelledby="imgViewCap" hidden>
+    <button class="ib viewer-x" type="button" id="imgViewX" data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button>
+    <img id="imgViewImg" alt="" draggable="false">
+    <p class="viewer-cap" id="imgViewCap"></p>
+  </div>
 
   <!-- SETTINGS -->
   <aside class="panel" id="sheet" aria-labelledby="sheetTitle" hidden>
@@ -467,6 +501,6 @@
 <div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="sr" id="live" aria-live="polite"></div>
-<script type="module" src="/app.js?v=31"></script>
+<script type="module" src="/app.js?v=32"></script>
 </body>
 </html>

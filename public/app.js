@@ -91,6 +91,15 @@ const I18N = {
     rxMore: 'Другие реакции', quoteGo: 'К~исходному сообщению', replyTo: 'Ответ: {name}', editing: 'Редактирование', ctxCancel: 'Отменить', emoji: 'Эмодзи',
     typing1: '{a} печатает…', typingN: '{a} печатают…', typingMany: 'Несколько человек печатают…', mentionPick: 'Упомянуть', mentionToast: '{name} упоминает вас',
     unreadDiv: 'Непрочитанные сообщения', chatJoined: '{name} вошёл', chatLeft: '{name} вышел', charsLeft: 'Осталось символов: {n}',
+    attach: 'Прикрепить', attPhoto: 'Фото', attFile: 'Файл', attAsFile: 'Как файл', attAsFileLong: 'Отправить как файл, без сжатия', attRemove: 'Убрать вложение', attImg: 'Изображение', attPrep: 'Готовлю фото…', attDrop: 'Отпустите, чтобы прикрепить',
+    attBig: 'Файл больше 200~МБ: его нельзя отправить.', attEmpty: 'Файл пустой.', attGif: 'GIF уходит файлом, чтобы не потерять анимацию.', attImgFail: 'Фото не удалось сжать: оно уйдёт файлом.', attNoConn: 'Нет связи: вложение не отправлено.', attFlood: 'Слишком много вложений подряд.',
+    imgFrom: 'Изображение от {name}', imgGone: 'изображение больше недоступно', imgOpen: 'Открыть изображение', imgView: 'Просмотр изображения', actSave: 'Сохранить',
+    fileAvail: 'Файл доступен, пока {name} в~звонке', fileAvailMe: 'Файл доступен, пока вы в~звонке и не закрыли вкладку', fileGone: 'Файл недоступен: {name} не~в~звонке', fileGoneMe: 'Файл больше недоступен', fileGet: 'Скачать', fileAgain: 'Скачать ещё раз', fileCancel: 'Отмена', fileRetry: 'Повторить',
+    fileConnecting: 'Подключение…', fileProg: '{done} из {total} · {pct}%', fileDone: 'Сохранено', fileFail: 'Не~удалось скачать', fileBusy: 'Отправитель занят, попробуйте через минуту.', fileCut: 'Файл пришёл не~полностью. Попробуйте ещё раз.',
+    fileSavedNo: 'Сохранение отменено.', fileBig: 'На~этом устройстве можно скачать файл до~{max}. Откройте звонок на~компьютере.', fileWithdraw: 'Отозвать', fileWithdrawSure: 'Отозвать у~всех?', fileCard: 'Файл',
+    dl_one: '{n} скачивает', dl_few: '{n} скачивают', dl_many: '{n} скачивают', dl_other: '{n} скачивают',
+    szB: 'Б', szK: 'КБ', szM: 'МБ',
+    searchOpen: 'Поиск по чату', searchClose: 'Закрыть поиск', searchPh: 'Найти в~чате', searchOf: '{i} из {n}', searchNone: 'Ничего нет', searchPrev: 'Предыдущее совпадение', searchNext: 'Следующее совпадение',
     settings: 'Настройки', devicesSec: 'Устройства', quality: 'Качество видео', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintUltra: '4K, если камера умеет, до~14~Мбит/с. Для одного‑двух собеседников и~быстрого интернета.',
     qHintMax: 'Лучшая картинка и~звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и~мобильного интернета.',
@@ -204,6 +213,15 @@ const I18N = {
     rxMore: 'More reactions', quoteGo: 'Go to the original message', replyTo: 'Replying to {name}', editing: 'Editing', ctxCancel: 'Cancel', emoji: 'Emoji',
     typing1: '{a} is typing…', typingN: '{a} are typing…', typingMany: 'Several people are typing…', mentionPick: 'Mention someone', mentionToast: '{name} mentioned you',
     unreadDiv: 'Unread messages', chatJoined: '{name} joined', chatLeft: '{name} left', charsLeft: '{n} characters left',
+    attach: 'Attach', attPhoto: 'Photo', attFile: 'File', attAsFile: 'As a file', attAsFileLong: 'Send as a file, uncompressed', attRemove: 'Remove attachment', attImg: 'Image', attPrep: 'Preparing the photo…', attDrop: 'Drop to attach',
+    attBig: 'The file is over 200~MB: it cannot be sent.', attEmpty: 'The file is empty.', attGif: 'A GIF goes as a file so the animation is kept.', attImgFail: 'Could not compress the photo: it will go as a file.', attNoConn: 'No connection: the attachment was not sent.', attFlood: 'Too many attachments in a row.',
+    imgFrom: 'Image from {name}', imgGone: 'the image is no longer available', imgOpen: 'Open image', imgView: 'Image viewer', actSave: 'Save',
+    fileAvail: 'Available while {name} is in the call', fileAvailMe: 'Available while you are in the call and keep this tab open', fileGone: 'Unavailable: {name} is not in the call', fileGoneMe: 'The file is no longer available', fileGet: 'Download', fileAgain: 'Download again', fileCancel: 'Cancel', fileRetry: 'Try again',
+    fileConnecting: 'Connecting…', fileProg: '{done} of {total} · {pct}%', fileDone: 'Saved', fileFail: 'Download failed', fileBusy: 'The sender is busy, try again in a minute.', fileCut: 'The file arrived incomplete. Try again.',
+    fileSavedNo: 'Saving cancelled.', fileBig: 'This device can download files up to {max}. Open the call on a computer.', fileWithdraw: 'Withdraw', fileWithdrawSure: 'Withdraw for everyone?', fileCard: 'File',
+    dl_one: '{n} downloading', dl_other: '{n} downloading',
+    szB: 'B', szK: 'KB', szM: 'MB',
+    searchOpen: 'Search the chat', searchClose: 'Close search', searchPh: 'Search the chat', searchOf: '{i} of {n}', searchNone: 'Nothing found', searchPrev: 'Previous match', searchNext: 'Next match',
     settings: 'Settings', devicesSec: 'Devices', quality: 'Video quality', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintUltra: '4K if the camera can, up to 14 Mbps. For one or two people on fast internet.',
     qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'A good picture with half the data.', qHintSave: 'For weak or mobile connections.',
@@ -1100,13 +1118,13 @@ function onWS(m) {
     broadcastState(); enterCall();
   } else if (m.type === 'peer-joined') {
     const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
-    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); p.n = m.n; p.v = m.v || 0; live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) sysLine(t('chatJoined', { name: m.name })); broadcastState();
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); p.n = m.n; p.v = m.v || 0; live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) sysLine(t('chatJoined', { name: m.name })); xfPeerBack(m.id); broadcastState();
   }
-  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); }
+  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); xfPeerGone(m.id); }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
-  else if (m.type === 'signal') onSignal(m.from, m.data);
+  else if (m.type === 'signal') { if (m.data && typeof m.data === 'object' && m.data.xf) onXf(String(m.from), m.data.xf); else onSignal(m.from, m.data); }
   else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); p.busy = new Set(); p.wait?.clear(); p.tries = 0; } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
   else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
   else if (m.type === 'meta') {
@@ -1918,7 +1936,7 @@ function leave(toHome, note) {
   S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
-  resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; dropShareEl(); presentCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
@@ -2098,6 +2116,7 @@ const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
 const chatTyping = new Map(); // peer id -> { name, until }
 const chat = { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, typedAt: 0, mention: null, typT: 0 };
 const firstLine = (s, n = 80) => String(s).split('\n')[0].slice(0, n);
+const plainOf = (m) => (m.img ? '📷 ' + t('attImg') : m.file ? '📎 ' + m.file.name : m.text); // what a message says when it is not shown as text (quotes, reply chip, labels, toasts)
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const mentionsMe = (text) => !!S.name && new RegExp('(^|[^\\p{L}\\p{N}_])@' + reEsc(S.name) + '(?![\\p{L}\\p{N}_])', 'iu').test(text);
 const URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
@@ -2124,7 +2143,7 @@ function quoteEl(m) { // the quoted message above a reply; a tap jumps to the or
   const b = document.createElement('button'); b.type = 'button'; b.className = 'quote'; b.dataset.re = m.re; b.append(document.createElement('b'), document.createElement('span')); b.setAttribute('aria-label', t('quoteGo')); paintQuote(b, m); return b;
 }
 function paintQuote(b, m) {
-  const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.textContent = o ? (o.del ? t('msgDeleted') : firstLine(o.text)) : rq.t || '';
+  const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.textContent = o ? (o.del ? t('msgDeleted') : firstLine(plainOf(o))) : rq.t || '';
   b.firstChild.style.setProperty('--who', o && o.from !== S.id ? `var(--p-${hueOf(o.from)})` : ''); b.classList.toggle('gone', !!o?.del);
 }
 function msgEl(m, mine, failed) {
@@ -2132,14 +2151,14 @@ function msgEl(m, mine, failed) {
   el.innerHTML = `<span class="who"><b${mine ? '' : ` style="--who:var(--p-${hueOf(m.from)})"`}>${esc((mine ? t('you') : m.name) || '')}</b>${failed ? '' : `<time>${hhmm(m.ts)}</time><i class="ed" hidden>${esc(t('edited'))}</i>`}</span>` + (failed ? '<span class="line"><span class="txt"></span></span>' : '<span class="line"><span class="txt"></span><button type="button" class="mk" aria-expanded="false"></button></span><span class="rxs"></span>');
   el.querySelector('.txt').textContent = m.text;
   if (failed) { el.dataset.text = m.text; if (m.re) el.dataset.re = m.re; el.insertAdjacentHTML('beforeend', `<span class="fail" role="alert">${esc(t('msgFailed'))}<button type="button" data-retry="1">${esc(t('msgRetry'))}</button></span>`); return el; }
-  el.dataset.mid = m.id; el.querySelector('.mk').innerHTML = svg('dots-v', 'ic-s'); if (m.re) el.querySelector('.who').after(quoteEl(m));
+  el.dataset.mid = m.id; el.querySelector('.mk').innerHTML = svg('dots-v', 'ic-s'); if (m.img || m.file) el.classList.add('media'); if (m.re) el.querySelector('.who').after(quoteEl(m));
   paintMsg(el); return el;
 }
 function paintMsg(el) { // text, edited flag, deleted state: everything that can change after the message arrived
   if (typeof el === 'number') el = chatLog.querySelector(`.msg[data-mid="${el}"]`); const m = el && chatMsgs.get(+el.dataset.mid); if (!m) return;
-  const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'); el.classList.toggle('deleted', m.del); el.classList.toggle('mentioned', m.from !== S.id && !m.del && mentionsMe(m.text));
-  if (m.del) { tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
-  else { richText(tx, m.text); mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(m.text, 50)); }
+  const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'), media = !m.del && !!(m.img || m.file); el.classList.toggle('deleted', m.del); el.classList.toggle('media', media); el.classList.toggle('mentioned', m.from !== S.id && !m.del && !media && mentionsMe(m.text));
+  if (m.del) { tx.className = 'txt'; delete tx.dataset.built; tx.removeAttribute('style'); tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
+  else { if (m.img) paintImg(tx, m); else if (m.file) paintFile(tx, m); else richText(tx, m.text); mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
   el.querySelector('.ed').hidden = !m.ed || m.del;
 }
 function paintQuotes(id) { for (const b of $$(`.quote[data-re="${id}"]`, chatLog)) paintQuote(b, chatMsgs.get(+b.closest('.msg').dataset.mid) || {}); }
@@ -2157,7 +2176,7 @@ function buildMenu(msg) {
   const m = chatMsgs.get(+msg.dataset.mid), own = m.from === S.id, mn = document.createElement('span'); mn.className = 'msg-menu'; mn.setAttribute('role', 'group'); mn.setAttribute('aria-label', t('msgMenu'));
   const btn = (e) => `<button type="button" data-rxp="${e}" aria-label="${e}">${e}</button>`;
   mn.innerHTML = `<span class="rx-pick">${CHAT_REACTS.map(btn).join('')}<button type="button" data-rxmore aria-expanded="false" aria-label="${esc(t('rxMore'))}">…</button></span><span class="rx-more" hidden>${CHAT_EMOJI.map(btn).join('')}</span>`
-    + `<span class="acts"><button type="button" data-act="reply">${svg('reply', 'ic-s')}${esc(t('actReply'))}</button><button type="button" data-act="copy">${svg('copy', 'ic-s')}${esc(t('actCopy'))}</button>` + (own ? `<button type="button" data-act="edit">${esc(t('actEdit'))}</button><button type="button" data-act="del" class="danger">${esc(t('actDel'))}</button>` : '') + '</span>';
+    + `<span class="acts"><button type="button" data-act="reply">${svg('reply', 'ic-s')}${esc(t('actReply'))}</button>` + (m.img || m.file ? (m.img?.url ? `<button type="button" data-act="save">${svg('download', 'ic-s')}${esc(t('actSave'))}</button>` : '') : `<button type="button" data-act="copy">${svg('copy', 'ic-s')}${esc(t('actCopy'))}</button>`) + (own ? (m.img || m.file ? '' : `<button type="button" data-act="edit">${esc(t('actEdit'))}</button>`) + `<button type="button" data-act="del" class="danger">${esc(t('actDel'))}</button>` : '') + '</span>';
   msg.append(mn);
 }
 function closeMenus(focusBack) {
@@ -2181,8 +2200,9 @@ async function copyText(s) {
 function chatAct(act, msg, b) {
   const id = +msg.dataset.mid, m = chatMsgs.get(id); if (!m) return;
   if (act === 'reply') { closeMenus(); setCtx('reply', id); }
-  else if (act === 'copy') { closeMenus(true); copyText(m.text); }
-  else if (act === 'edit' && m.from === S.id) { closeMenus(); setCtx('edit', id); }
+  else if (act === 'copy' && !m.img && !m.file) { closeMenus(true); copyText(m.text); }
+  else if (act === 'save' && m.img?.url) { closeMenus(true); saveUrl(m.img.url, 'glass-' + m.id + (IMG_EXT[m.img.mime] || '.jpg')); }
+  else if (act === 'edit' && m.from === S.id && !m.img && !m.file) { closeMenus(); setCtx('edit', id); }
   else if (act === 'del' && m.from === S.id) {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t('actDelSure'); clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.sure; b.textContent = t('actDel'); }, 3500); return; } // a second tap confirms
     wsSend({ type: 'chat-del', id }); closeMenus(true);
@@ -2193,6 +2213,8 @@ chatLog.addEventListener('click', (ev) => {
   const q = ev.target.closest('.quote'), rx = ev.target.closest('[data-rx],[data-rxp]'), act = ev.target.closest('[data-act]');
   if (q) return jumpTo(+q.dataset.re);
   if (msg.dataset.mid == null) return;
+  const ib = ev.target.closest('.img-btn'); if (ib) return openViewer(+msg.dataset.mid, ib);
+  const xb = ev.target.closest('[data-xf]'); if (xb) return xfClick(xb.dataset.xf, +msg.dataset.mid, xb);
   if (ev.target.closest('[data-rxmore]')) { const more = msg.querySelector('.rx-more'), on = more.hidden; more.hidden = !on; ev.target.closest('[data-rxmore]').setAttribute('aria-expanded', String(on)); if (on) more.querySelector('button').focus({ preventScroll: true }); return; }
   if (rx) { wsSend({ type: 'chat-react', id: msg.dataset.mid, emoji: rx.dataset.rx || rx.dataset.rxp }); if (rx.dataset.rxp) closeMenus(true); return; }
   if (act) return chatAct(act.dataset.act, msg, act);
@@ -2222,14 +2244,15 @@ function appendLog(el, m) { // day line when the day changes; consecutive messag
 function showLog() { chatLog.hidden = false; $('#chatEmpty').hidden = true; }
 function addChat(m, quiet) {
   const id = +m.id; if (!(id > 0) || chatMsgs.has(id)) return;
-  m = { id, from: String(m.from || ''), name: String(m.name || ''), text: String(m.text || ''), ts: +m.ts || Date.now(), re: +m.re > 0 ? +m.re : 0, rq: m.rq && typeof m.rq === 'object' ? { n: String(m.rq.n || ''), t: String(m.rq.t || '') } : null, ed: !!m.ed, del: !!m.del }; chatMsgs.set(id, m);
+  m = { id, from: String(m.from || ''), name: String(m.name || ''), text: String(m.text || ''), ts: +m.ts || Date.now(), re: +m.re > 0 ? +m.re : 0, rq: m.rq && typeof m.rq === 'object' ? { n: String(m.rq.n || ''), t: String(m.rq.t || '') } : null, ed: !!m.ed, del: !!m.del, img: m.del ? null : parseImg(m.img), file: m.del ? null : parseFile(m.file) }; if (m.img) m.file = null; chatMsgs.set(id, m); if (m.img?.url) imgBudget(id);
   const mine = m.from === S.id, isOpen = open?.name === 'chat', atEnd = chatLog.hidden || chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 60;
   if (chatTyping.delete(m.from)) paintTyping();
   showLog(); const el = msgEl(m, mine); appendLog(el, m); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
-  const ment = !mine && mentionsMe(m.text), preview = firstLine(m.text.replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
+  const ment = !mine && !m.img && !m.file && mentionsMe(m.text), preview = firstLine(plainOf(m).replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
   const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: [openIt] });
   if (isOpen) { if (atEnd || mine) chatLog.scrollTop = chatLog.scrollHeight; else { $('#chatNew').hidden = false; if (ment) { setUnread(S.unread + 1); note(); } } }
   else { chatLog.scrollTop = chatLog.scrollHeight; if (!mine) { chat.firstUnread ||= el; setUnread(S.unread + 1); note(); } }
+  searchSoon();
 }
 function onChatHistory(m) { // what was said before we came (or before a seat was taken again); no badge, no toast
   if (!Array.isArray(m.msgs)) return;
@@ -2240,17 +2263,17 @@ function onChatHistory(m) { // what was said before we came (or before a seat wa
     if (Array.isArray(h.rx) && !h.del) { const r = new Map(); for (const [e, who] of h.rx) if (typeof e === 'string' && Array.isArray(who)) r.set(e, new Set(who.map(String))); chatRx.set(id, r); renderRx(id); }
   }
 }
-function onChatEdit(m) { const h = chatMsgs.get(+m.id); if (!h || h.del || typeof m.text !== 'string') return; h.text = m.text; h.ed = true; paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id) setCtx(''); }
-function onChatDel(m) { const h = chatMsgs.get(+m.id); if (!h || h.del) return; h.del = true; h.text = ''; chatRx.delete(h.id); paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id || chat.reply === h.id) setCtx(''); }
+function onChatEdit(m) { const h = chatMsgs.get(+m.id); if (!h || h.del || typeof m.text !== 'string') return; h.text = m.text; h.ed = true; paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id) setCtx(''); searchSoon(); }
+function onChatDel(m) { const h = chatMsgs.get(+m.id); if (!h || h.del) return; h.del = true; h.text = ''; imgFree(h); if (h.file) xfWithdraw(h.file.id); h.img = h.file = null; if (viewer.id === h.id) closeViewer(); chatRx.delete(h.id); paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id || chat.reply === h.id) setCtx(''); searchSoon(); }
 function sysLine(text) { chatLog.appendChild(sysEl(text)); chat.last = null; if (!chatLog.hidden && chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80) chatLog.scrollTop = chatLog.scrollHeight; } // someone came or went (not for a socket that blinks: that is 'peer-away')
-function chatReset() { chatLog.innerHTML = ''; chatMsgs.clear(); chatRx.clear(); chatTyping.clear(); Object.assign(chat, { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, mention: null }); chatIn.value = ''; $('#chatCtx').hidden = true; mentionClose(); emoClose(); paintTyping(); syncComposer(); chatLog.hidden = true; $('#chatEmpty').hidden = false; }
+function chatReset() { closeViewer(true); searchClose(true); attClear(); xfReset(); for (const h of chatMsgs.values()) imgFree(h); chatLog.innerHTML = ''; chatMsgs.clear(); chatRx.clear(); chatTyping.clear(); Object.assign(chat, { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, mention: null }); chatIn.value = ''; $('#chatCtx').hidden = true; mentionClose(); emoClose(); paintTyping(); syncComposer(); chatLog.hidden = true; $('#chatEmpty').hidden = false; }
 function chatOpened() { // unread line at the first message that arrived while the chat was closed
   setUnread(0); $$('.sys.unread', chatLog).forEach((x) => x.remove()); const fu = chat.firstUnread; chat.firstUnread = null;
   if (fu?.isConnected) { fu.classList.remove('grp'); const d = sysEl(t('unreadDiv'), 'unread'); d.setAttribute('role', 'separator'); fu.before(d); chatLog.scrollTop += d.getBoundingClientRect().top - chatLog.getBoundingClientRect().top - 12; }
   else chatLog.scrollTop = chatLog.scrollHeight;
   $('#chatNew').hidden = true;
 }
-function chatClosed() { $$('.sys.unread', chatLog).forEach((x) => x.remove()); closeMenus(); mentionClose(); emoClose(); }
+function chatClosed() { $$('.sys.unread', chatLog).forEach((x) => x.remove()); closeMenus(); mentionClose(); emoClose(); attMenuClose(); if (!$('#chatSearch').hidden) searchClose(true); }
 chatLog.addEventListener('scroll', () => { if (chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 40) { $('#chatNew').hidden = true; if (open?.name === 'chat' && S.unread) setUnread(0); } });
 $('#chatNew').onclick = () => { chatLog.scrollTop = chatLog.scrollHeight; $('#chatNew').hidden = true; };
 // ---- typing
@@ -2263,7 +2286,7 @@ function onTyping(m) { if (!m.from || m.from === S.id) return; chatTyping.set(m.
 // ---- composer
 const countEl = $('#chatCount');
 function syncComposer() {
-  const v = chatIn.value; $('#chatSend').setAttribute('aria-disabled', v.trim() ? 'false' : 'true');
+  const v = chatIn.value; $('#chatSend').setAttribute('aria-disabled', v.trim() || (att.f && att.ready) ? 'false' : 'true');
   chatIn.style.height = 'auto'; chatIn.style.height = Math.min(chatIn.scrollHeight, 124) + 'px'; chatIn.style.overflowY = chatIn.scrollHeight > 124 ? 'auto' : 'hidden';
   const left = 1000 - v.length; countEl.hidden = left > 150; countEl.textContent = left; countEl.setAttribute('aria-label', t('charsLeft', { n: left })); countEl.classList.toggle('full', left <= 20);
 }
@@ -2272,12 +2295,13 @@ function setCtx(kind, id) { // the chip above the composer: replying to a messag
   if (kind === 'edit') { if (!wasEdit) chat.stash = chatIn.value; chat.edit = id; chatIn.value = m.text; } else if (wasEdit) { chatIn.value = chat.stash; chat.stash = ''; }
   if (kind === 'reply') chat.reply = id;
   const c = $('#chatCtx'); c.hidden = !kind; c.dataset.kind = kind;
-  if (kind) { $('#chatCtxWho').textContent = kind === 'edit' ? t('editing') : t('replyTo', { name: m.from === S.id ? t('you') : m.name }); $('#chatCtxText').textContent = firstLine(m.text); }
+  if (kind) { $('#chatCtxWho').textContent = kind === 'edit' ? t('editing') : t('replyTo', { name: m.from === S.id ? t('you') : m.name }); $('#chatCtxText').textContent = firstLine(plainOf(m)); }
   syncComposer(); if (kind) { chatIn.focus({ preventScroll: true }); chatIn.setSelectionRange(chatIn.value.length, chatIn.value.length); }
 }
 $('#chatCtxX').onclick = () => { setCtx(''); chatIn.focus({ preventScroll: true }); };
 function chatEsc() { // Esc closes the smallest thing first; true = it was used here
   if (open?.name !== 'chat') return false;
+  if (!$('#chatSearch').hidden) { searchClose(); return true; } if (!$('#attMenu').hidden) { attMenuClose(true); return true; }
   if (chat.mention) { mentionClose(); return true; } if (!$('#emoGrid').hidden) { emoClose(true); return true; }
   if (closeMenus(true)) return true; if (chat.reply || chat.edit) { setCtx(''); chatIn.focus({ preventScroll: true }); return true; } return false;
 }
@@ -2319,12 +2343,392 @@ chatIn.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !isTouch()) { e.preventDefault(); $('#chatForm').requestSubmit(); } // on a phone Enter is a new line and the arrow sends
 });
 $('#chatForm').onsubmit = (e) => {
-  e.preventDefault(); const v = chatIn.value.trim().slice(0, 1000); if (!v) { chatIn.focus(); return; }
+  e.preventDefault(); const v = chatIn.value.trim().slice(0, 1000); if (att.f && !chat.edit) { attSend(v); return; } if (!v) { chatIn.focus(); return; }
   if (chat.edit) { const m = chatMsgs.get(chat.edit); if (m && v !== m.text) wsSend({ type: 'chat-edit', id: chat.edit, text: v }); setCtx(''); chatIn.focus({ preventScroll: true }); return; }
   const re = chat.reply; mentionClose(); emoClose();
   if (!wsSend({ type: 'chat', text: v, ...(re ? { re } : {}) })) { showLog(); chat.last = null; chatLog.appendChild(msgEl({ text: v, re }, true, true)); chatLog.scrollTop = chatLog.scrollHeight; } // cannot go out now: said on the message itself, with a way to try again
   setCtx(''); chatIn.value = ''; syncComposer(); if (!isTouch()) chatIn.focus({ preventScroll: true });
 };
+// ---- attachments: images (compressed here, sent through the socket), files (peer to peer), the tray, the viewer, search
+const FILE_MAX = 200 * 1024 * 1024, IMG_MAX = 400 * 1024, IMG_TARGET = 300 * 1024, IMG_SIDE = 1600, IMG_KEEP = 12 * 1024 * 1024; // IMG_KEEP: what this page keeps of received images (the server keeps 3 MB per room)
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const MEM_MAX = IOS ? 100 * 1024 * 1024 : FILE_MAX; // without a "save as" dialog the whole file waits in memory (as pieces of a Blob): be conservative on a phone
+const IMG_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
+const nfmt = (x, d) => { try { return new Intl.NumberFormat(lang, { maximumFractionDigits: d }).format(x); } catch { return String(x); } };
+const fmtSize = (n) => (n < 1024 ? n + '\u00a0' + t('szB') : n < 1048576 ? nfmt(n / 1024, n < 10240 ? 1 : 0) + '\u00a0' + t('szK') : nfmt(n / 1048576, n < 10485760 ? 1 : 0) + '\u00a0' + t('szM'));
+const cleanFileName = (v) => { // the same rules as the server: no path, no control or bidi characters, no leading dots, no trailing dots or spaces, <= 120 characters keeping the extension
+  let s = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc/\\:*?"<>|]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '');
+  if (s.length > 120) { const m = /\.[\p{L}\p{N}]{1,10}$/u.exec(s), ext = m ? m[0] : ''; s = s.slice(0, 119 - ext.length) + '…' + ext; }
+  return s || 'file';
+};
+const extOf = (name) => { const m = /\.([\p{L}\p{N}]{1,6})$/u.exec(name); return m ? m[1].toUpperCase() : ''; };
+function fileIcon(name, mime) { // only picks an icon: the type is never used to decide how a file is shown or opened
+  const e = extOf(name).toLowerCase(), mm = String(mime || '');
+  if (/^image\//.test(mm) || /^(jpe?g|png|gif|webp|heic|avif|bmp|svg|tiff?)$/.test(e)) return 'image'; if (/^video\//.test(mm) || /^(mp4|mov|m4v|webm|mkv|avi)$/.test(e)) return 'film';
+  if (/^audio\//.test(mm) || /^(mp3|m4a|wav|ogg|flac|aac|opus)$/.test(e)) return 'music'; if (/^(zip|rar|7z|tar|gz|tgz|bz2|xz)$/.test(e)) return 'archive'; return 'file';
+}
+const mkEl = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+function saveUrl(url, name) { const a = mkEl('a'); a.href = url; a.download = name; a.rel = 'noopener'; a.hidden = true; document.body.append(a); a.click(); a.remove(); }
+function saveBlob(blob, name) { const u = URL.createObjectURL(blob); saveUrl(u, name); setTimeout(() => URL.revokeObjectURL(u), 60000); } // always as "octet-stream": whatever the sender claims the file is, it is never shown by this page
+// -- images that arrive
+function parseImg(f) {
+  if (!f || typeof f !== 'object') return null; const dim = (x) => Math.max(16, Math.min(4096, Math.round(+x) || 0)), w = dim(f.w), h = dim(f.h);
+  if (f.gone) return { gone: true, w, h };
+  if (typeof f.d !== 'string' || f.d.length > 560000 || !IMG_EXT[f.m]) return null;
+  try { const bin = atob(f.d), u = new Uint8Array(bin.length); if (u.length > IMG_MAX + 16) return null; for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i); return { url: URL.createObjectURL(new Blob([u], { type: f.m })), n: u.length, mime: f.m, w, h }; } catch { return null; }
+}
+function imgFree(h) { if (h?.img?.url) { try { URL.revokeObjectURL(h.img.url); } catch {} h.img.url = ''; } }
+function imgBudget(keepId) { // this page keeps at most IMG_KEEP bytes of images: the oldest turn into the placeholder
+  let total = 0; for (const h of chatMsgs.values()) total += h.img?.n && h.img.url ? h.img.n : 0;
+  for (const h of chatMsgs.values()) { if (total <= IMG_KEEP) break; if (!h.img?.url || h.id === keepId || h.id === viewer.id) continue; total -= h.img.n; imgFree(h); h.img = { gone: true, w: h.img.w, h: h.img.h }; paintMsg(h.id); }
+}
+function paintImg(tx, m) {
+  const im = m.img, sig = im.url ? 'iu' : 'ig'; if (tx.dataset.built === sig) return; tx.dataset.built = sig; tx.textContent = '';
+  const who = (m.from === S.id ? S.name : m.name) || '';
+  if (!im.url) { tx.className = 'txt imgbox gone'; tx.removeAttribute('style'); tx.insertAdjacentHTML('afterbegin', svg('image', 'ic-s')); tx.append(t('imgGone')); return; }
+  tx.className = 'txt imgbox'; const sc = Math.min(1, 260 / im.w, 320 / im.h); tx.style.setProperty('--w', Math.max(96, Math.round(im.w * sc)) + 'px'); tx.style.setProperty('--ar', im.w + ' / ' + im.h); // the box has its final size before the picture is decoded: nothing jumps
+  const b = mkEl('button', 'img-btn'); b.type = 'button'; b.setAttribute('aria-label', t('imgOpen') + ': ' + t('imgFrom', { name: who }));
+  const i = new Image(); i.alt = t('imgFrom', { name: who }); i.decoding = 'async'; i.draggable = false; i.src = im.url; b.append(i); tx.append(b);
+}
+// -- the full-screen viewer: Esc, a tap, or a swipe down closes it; focus stays inside and comes back to the picture
+const viewer = { id: 0, from: null, app: false, chat: false };
+function openViewer(id, from) {
+  const m = chatMsgs.get(id); if (!m?.img?.url) return; const v = $('#imgView'), im = $('#imgViewImg'), who = (m.from === S.id ? S.name : m.name) || '';
+  viewer.id = id; viewer.from = from; im.src = m.img.url; im.alt = t('imgFrom', { name: who }); im.style.removeProperty('--dy'); $('#imgViewCap').textContent = who + ' · ' + hhmm(m.ts);
+  viewer.app = $('#app').inert; viewer.chat = $('#chat').inert; $('#app').inert = true; $('#chat').inert = true; v.hidden = false; $('#imgViewX').focus({ preventScroll: true });
+}
+function closeViewer(quiet) {
+  const v = $('#imgView'); if (v.hidden) return; v.hidden = true; $('#imgViewImg').removeAttribute('src'); $('#app').inert = viewer.app; $('#chat').inert = viewer.chat; viewer.id = 0;
+  const f = viewer.from; viewer.from = null; if (!quiet && f?.isConnected) f.focus({ preventScroll: true });
+}
+window.addEventListener('keydown', (e) => {
+  if ($('#imgView').hidden) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeViewer(); } else if (e.key === 'Tab') { e.preventDefault(); $('#imgViewX').focus({ preventScroll: true }); } else e.stopImmediatePropagation();
+}, true);
+(() => {
+  const v = $('#imgView'), im = $('#imgViewImg'); let g = null, moved = false;
+  v.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; g = { id: e.pointerId, y: e.clientY, dy: 0 }; moved = false; });
+  v.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; g.dy = Math.max(0, e.clientY - g.y); if (g.dy > 8) { moved = true; im.style.setProperty('--dy', g.dy + 'px'); } });
+  const up = () => { if (!g) return; const dy = g.dy; g = null; if (dy > 90) closeViewer(); else im.style.removeProperty('--dy'); };
+  v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+  v.addEventListener('click', (e) => { if (moved) { moved = false; return; } closeViewer(); });
+})();
+// -- compressing a photo before it is sent
+async function loadPicture(file) { // the <img> element first: Safari and Chrome orient by EXIF there; createImageBitmap for what it cannot show
+  const url = URL.createObjectURL(file);
+  try { const im = new Image(); im.decoding = 'async'; im.src = url; await im.decode(); if (im.naturalWidth > 0) return { src: im, w: im.naturalWidth, h: im.naturalHeight, done: () => URL.revokeObjectURL(url) }; } catch { /* e.g. HEIC where the browser cannot read it */ }
+  URL.revokeObjectURL(url);
+  if (!window.createImageBitmap) throw new Error('decode');
+  let bm; try { bm = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { bm = await createImageBitmap(file); }
+  return { src: bm, w: bm.width, h: bm.height, done: () => bm.close?.() };
+}
+const toBlob = (cv, type, q) => new Promise((res) => { try { cv.toBlob((b) => res(b), type, q); } catch { res(null); } });
+async function prepImage(file) { // -> { blob, w, h } : <= 1600 px, JPEG (WebP when it is smaller and the browser can write it, PNG only for a tiny picture with transparency), <= IMG_TARGET if it can be, EXIF gone (a canvas knows nothing of it)
+  const pic = await loadPicture(file);
+  try {
+    const { w, h } = pic; if (!(w > 0 && h > 0) || w * h > 150e6) throw new Error('size');
+    const mayAlpha = /png|webp|gif|avif/.test(file.type); let side = IMG_SIDE, best = null;
+    for (let round = 0; round < 4; round++, side = Math.round(side * 0.8)) {
+      const sc = Math.min(1, side / Math.max(w, h)), cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc)), cv = mkEl('canvas'); cv.width = cw; cv.height = ch;
+      const g = cv.getContext('2d'); g.drawImage(pic.src, 0, 0, cw, ch);
+      let alpha = false; if (mayAlpha) { const d = g.getImageData(0, 0, cw, ch).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { alpha = true; break; } }
+      if (alpha && Math.max(cw, ch) <= 512) { const p = await toBlob(cv, 'image/png'); if (p && p.type === 'image/png' && p.size <= IMG_TARGET / 2) return { blob: p, w: cw, h: ch }; }
+      if (alpha) { const wb = await toBlob(cv, 'image/webp', 0.8); if (wb && wb.type === 'image/webp' && wb.size <= IMG_TARGET) return { blob: wb, w: cw, h: ch }; g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); } // JPEG has no transparency: onto white
+      for (const q of [0.82, 0.74, 0.66, 0.58, 0.5]) {
+        let b = await toBlob(cv, 'image/jpeg', q); if (!b || b.type !== 'image/jpeg') throw new Error('encode');
+        if (!alpha) { const wb = await toBlob(cv, 'image/webp', q); if (wb && wb.type === 'image/webp' && wb.size < b.size) b = wb; }
+        if (!best || b.size < best.blob.size) best = { blob: b, w: cw, h: ch };
+        if (b.size <= IMG_TARGET) return { blob: b, w: cw, h: ch };
+      }
+      if (best && best.blob.size <= IMG_MAX && round >= 1) return best; // a little over the target is fine, a smaller picture is not
+      if (Math.max(w, h) * sc < 700) break;
+    }
+    if (best && best.blob.size <= IMG_MAX) return best; throw new Error('too big');
+  } finally { pic.done(); }
+}
+const b64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).slice(String(r.result).indexOf(',') + 1)); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+// -- what is waiting in the composer
+const att = { f: null, name: '', kind: '', blob: null, w: 0, h: 0, asFile: false, ready: false, thumb: '', seq: 0, busy: false };
+let attTimes = [];
+function attClear() {
+  att.seq++; if (att.thumb) URL.revokeObjectURL(att.thumb); Object.assign(att, { f: null, name: '', kind: '', blob: null, w: 0, h: 0, asFile: false, ready: false, thumb: '', busy: false });
+  $('#chatTray').hidden = true; if (typeof syncComposer === 'function') syncComposer();
+}
+function paintTray() {
+  const tr = $('#chatTray'); tr.hidden = !att.f; if (!att.f) return;
+  $('#trayName').textContent = att.name; const th = $('#trayTh'); th.textContent = '';
+  if (att.kind === 'img' && att.thumb) { const i = new Image(); i.alt = ''; i.src = att.thumb; th.append(i); } else th.innerHTML = svg(att.kind === 'img' ? 'image' : fileIcon(att.name, att.f.type), 'ic-m');
+  $('#traySub').textContent = !att.ready ? t('attPrep') : att.kind === 'img' && !att.asFile ? `${att.w}×${att.h} · ${fmtSize(att.blob.size)}` : fmtSize(att.f.size);
+  const as = $('#trayAs'); as.hidden = att.kind !== 'img' || !att.ready; as.setAttribute('aria-pressed', String(att.asFile));
+}
+async function attSet(file) {
+  if (!file || typeof file.size !== 'number' || !S.live || att.busy) return;
+  if (!file.size) return toast({ icon: 'chat', text: t('attEmpty'), kind: 'err' });
+  if (file.size > FILE_MAX) return toast({ icon: 'chat', text: t('attBig'), kind: 'err' });
+  attClear(); const seq = att.seq, nm = String(file.name || ''), gif = file.type === 'image/gif' || /\.gif$/i.test(nm), isImg = (/^image\//.test(file.type) || /\.(jpe?g|png|webp|heic|heif|avif|bmp)$/i.test(nm)) && file.type !== 'image/svg+xml';
+  att.f = file; att.name = cleanFileName(nm || (isImg ? 'photo.jpg' : 'file')); att.kind = isImg && !gif && file.size <= 80 * 1024 * 1024 ? 'img' : 'file'; att.ready = att.kind === 'file';
+  if (gif) toast({ icon: 'chat', text: t('attGif'), dwell: 5000 });
+  paintTray(); syncComposer(); if (open?.name === 'chat' && !isTouch()) chatIn.focus({ preventScroll: true });
+  if (att.kind !== 'img') return;
+  try { const r = await prepImage(file); if (att.seq !== seq) return; Object.assign(att, r, { ready: true }); att.thumb = URL.createObjectURL(r.blob); }
+  catch { if (att.seq !== seq) return; att.kind = 'file'; att.ready = true; toast({ icon: 'chat', text: t('attImgFail'), dwell: 5000 }); }
+  paintTray(); syncComposer();
+}
+async function attSend(text) {
+  if (!att.ready || att.busy) return; const now = Date.now(); attTimes = attTimes.filter((x) => now - x < 60000);
+  if (attTimes.length >= 6) return toast({ icon: 'chat', text: t('attFlood'), kind: 'err' });
+  const re = chat.reply, a = { ...att }, seq0 = att.seq; att.busy = true; let ok = false; // (a copy: while the picture is being encoded the composer may already be showing something else)
+  try { ok = a.kind === 'img' && !a.asFile ? wsSend({ type: 'chat', img: { d: await b64(a.blob), n: a.blob.size, w: a.w, h: a.h }, ...(re ? { re } : {}) }) : xfShare(a.f, a.name, re); } catch { ok = false; }
+  if (!ok) { att.busy = false; return toast({ icon: 'chat', text: t('attNoConn'), kind: 'err' }); }
+  attTimes.push(now); if (att.seq === seq0) attClear(); setCtx('');
+  if (text) { wsSend({ type: 'chat', text }); chatIn.value = ''; } syncComposer(); if (!isTouch()) chatIn.focus({ preventScroll: true });
+}
+$('#trayX').onclick = () => { attClear(); chatIn.focus({ preventScroll: true }); };
+$('#trayAs').onclick = () => { att.asFile = !att.asFile; paintTray(); };
+function attMenuClose(focus) { $('#attMenu').hidden = true; $('#chatAttach').setAttribute('aria-expanded', 'false'); if (focus) $('#chatAttach').focus({ preventScroll: true }); }
+$('#chatAttach').onclick = () => { if ($('#attMenu').hidden) { mentionClose(); emoClose(); $('#attMenu').hidden = false; $('#chatAttach').setAttribute('aria-expanded', 'true'); if (!isTouch()) $('#attPhoto').focus({ preventScroll: true }); } else attMenuClose(); };
+$('#attPhoto').onclick = () => { attMenuClose(); $('#fPhoto').click(); };
+$('#attAny').onclick = () => { attMenuClose(); $('#fAny').click(); };
+for (const sel of ['#fPhoto', '#fAny']) $(sel).addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) attSet(f); });
+document.addEventListener('pointerdown', (e) => { if (!$('#attMenu').hidden && !$('#attMenu').contains(e.target) && !$('#chatAttach').contains(e.target)) attMenuClose(); });
+$('#chatEmo').addEventListener('click', () => attMenuClose());
+// paste (desktop: a screenshot, a copied file) and drag and drop
+document.addEventListener('paste', (e) => { if (open?.name !== 'chat' || !S.live) return; const f = e.clipboardData?.files?.[0]; if (f) { e.preventDefault(); attSet(f); } });
+(() => {
+  let n = 0; const drop = $('#chatDrop'), has = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+  document.addEventListener('dragenter', (e) => { if (!S.live || !has(e)) return; e.preventDefault(); n++; if (open?.name === 'chat') drop.hidden = false; });
+  document.addEventListener('dragover', (e) => { if (!S.live || !has(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  document.addEventListener('dragleave', (e) => { if (!has(e)) return; n = Math.max(0, n - 1); if (!n) drop.hidden = true; });
+  document.addEventListener('drop', (e) => { if (!S.live || !has(e)) return; e.preventDefault(); n = 0; drop.hidden = true; const f = e.dataTransfer.files[0]; if (!f) return; if (open?.name !== 'chat') openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')); attSet(f); });
+})();
+
+// -- files: the server relays a card (id, name, size, type) and nothing else. The bytes go from the sender to each receiver over a data-only connection of its own,
+//    negotiated through the same 'signal' relay as the call (so the server-set `from` says who is who), one connection per transfer, in mesh and SFU rooms alike.
+const XID = /^[a-z0-9]{8,24}$/, FID = /^[\w-]{8,32}$/, CH = 16384, HI = 1 << 20, LO = 1 << 18, XF_CONNECT = 25000, XF_STALL = 30000;
+const xfOut = new Map(); // file id -> { file, name, size, dead } : what this page offers
+const xfTx = new Map(); // transfer id -> one transfer, either side
+const xfRes = new Map(); // file id -> how our last download ended ({ state: 'done' | 'fail', why })
+const randId = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => (b % 36).toString(36)).join('');
+const xfSig = (to, x) => wsSend({ type: 'signal', to, data: { xf: x } });
+const CRC_T = (() => { const a = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; a[n] = c >>> 0; } return a; })();
+const crcUp = (c, u) => { for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return c >>> 0; }; // CRC-32, incremental: the integrity check besides the byte count
+function parseFile(f) {
+  if (!f || typeof f !== 'object') return null; const id = String(f.id || ''), size = f.size; if (!FID.test(id) || !Number.isInteger(size) || size < 1 || size > FILE_MAX) return null;
+  return { id, name: cleanFileName(f.name), size, mime: typeof f.mime === 'string' ? f.mime.slice(0, 100) : '' };
+}
+function xfShare(file, name, re) {
+  const id = randId(16), mime = /^[a-z0-9][a-z0-9.+-]{0,40}\/[a-z0-9][a-z0-9.+-]{0,60}$/i.test(file.type) ? file.type : '';
+  xfOut.set(id, { file, name, size: file.size, dead: false });
+  if (!wsSend({ type: 'chat', file: { id, name, size: file.size, mime }, ...(re ? { re } : {}) })) { xfOut.delete(id); return false; } return true;
+}
+const xfPaint = (fid) => { for (const m of chatMsgs.values()) if (m.file?.id === fid) paintMsg(m.id); };
+const xfPaintSoon = (tx) => { if (!tx.raf) tx.raf = setTimeout(() => { tx.raf = 0; xfPaint(tx.fid); }, 120); };
+const xfRecvOf = (fid) => { for (const x of xfTx.values()) if (x.role === 'recv' && x.fid === fid) return x; return null; };
+const xfActive = (fid) => { let n = 0; for (const x of xfTx.values()) if (x.role === 'send' && x.fid === fid) n++; return n; };
+function xfNew(role, tid, fid, peer, size) {
+  const tx = { role, tid, fid, peer, size, state: 'connecting', got: 0, sent: 0, crc: 0xffffffff, last: performance.now(), t0: Infinity, pend: [], wq: Promise.resolve(), ended: false };
+  tx.timer = setInterval(() => { if (tx.ended) return; const now = performance.now(); if ((tx.state === 'connecting' && now - tx.t0 > XF_CONNECT) || (tx.state !== 'connecting' && now - tx.last > XF_STALL)) xfEnd(tx, 'timeout'); }, 2000);
+  xfTx.set(tid, tx); xfPaint(fid); return tx;
+}
+function xfEnd(tx, why) { // why: done | cancel (this side) | remote (the other side stopped) | gone (it left) | timeout | fail | cut (wrong length or checksum) | busy | withdrawn
+  if (!tx || tx.ended) return; tx.ended = true; clearInterval(tx.timer); clearTimeout(tx.raf); xfTx.delete(tx.tid);
+  if (['cancel', 'fail', 'cut', 'withdrawn', 'timeout'].includes(why) && (tx.role === 'send' || tx.reqd)) { try { if (tx.dc?.readyState === 'open') tx.dc.send(JSON.stringify({ k: 'x', why })); } catch {} xfSig(tx.peer, { t: 'cancel', tid: tx.tid, why }); }
+  if (tx.role === 'recv') {
+    if (why !== 'done') Promise.resolve(tx.sink?.abort?.()).catch(() => {});
+    if (why === 'cancel') xfRes.delete(tx.fid); else xfRes.set(tx.fid, { state: why === 'done' ? 'done' : 'fail', why });
+    if (why === 'done') live(t('fileDone') + ': ' + tx.name); else if (why !== 'cancel') live(xfFailText(why, tx.peer));
+  }
+  setTimeout(() => { try { tx.dc?.close(); } catch {} try { tx.pc?.close(); } catch {} }, why === 'done' ? 1500 : 250); // the last message (the receipt, the cancel notice) leaves first
+  xfPaint(tx.fid);
+}
+function xfFailText(why, peer) { const nm = peers.get(peer)?.name || ''; return why === 'busy' ? t('fileBusy') : why === 'cut' ? t('fileCut') : why === 'gone' || why === 'unavail' ? t('fileGone', { name: nm }) : t('fileFail'); }
+function xfWire(tx) { // connection state of the data-only connection
+  tx.pc.onconnectionstatechange = () => { if (tx.pc.connectionState === 'failed') xfEnd(tx, 'fail'); };
+}
+async function xfAddIce(tx, c) {
+  if (!c || typeof c !== 'object' || typeof c.candidate !== 'string' || c.candidate.length > 600) return;
+  if (!tx.pc?.remoteDescription) { if (tx.pend.length < 60) tx.pend.push({ candidate: c.candidate, sdpMid: typeof c.sdpMid === 'string' ? c.sdpMid.slice(0, 20) : null, sdpMLineIndex: Number.isInteger(c.sdpMLineIndex) ? c.sdpMLineIndex : null }); return; }
+  try { await tx.pc.addIceCandidate({ candidate: c.candidate, sdpMid: typeof c.sdpMid === 'string' ? c.sdpMid.slice(0, 20) : null, sdpMLineIndex: Number.isInteger(c.sdpMLineIndex) ? c.sdpMLineIndex : null }); } catch {}
+}
+function onXf(from, x) { // `from` is what the SERVER says (it sets it from the socket); a transfer only listens to the person it was made with
+  if (!x || typeof x !== 'object' || typeof x.t !== 'string') return;
+  if (x.t === 'req') return void xfServe(from, x);
+  const tx = XID.test(String(x.tid)) ? xfTx.get(x.tid) : null; if (!tx || tx.peer !== from) return;
+  if (x.t === 'offer' && tx.role === 'recv') xfAnswer(tx, x.sdp);
+  else if (x.t === 'answer' && tx.role === 'send') xfGotAnswer(tx, x.sdp);
+  else if (x.t === 'ice') xfAddIce(tx, x.c);
+  else if (x.t === 'cancel') xfEnd(tx, 'remote');
+  else if (x.t === 'no' && tx.role === 'recv') xfEnd(tx, x.why === 'busy' ? 'busy' : 'unavail');
+}
+// sender
+async function xfServe(from, x) {
+  const tid = String(x.tid || ''), fid = String(x.fid || ''); if (!XID.test(tid) || !FID.test(fid) || xfTx.has(tid)) return;
+  const f = xfOut.get(fid); if (!f || f.dead || !peers.has(from) || from === S.id) return void xfSig(from, { t: 'no', tid, why: 'gone' });
+  for (const v of [...xfTx.values()]) if (v.role === 'send' && v.peer === from && v.fid === fid) xfEnd(v, 'withdrawn'); // a second request from the same person replaces the first
+  if ([...xfTx.values()].filter((v) => v.role === 'send').length >= 4) return void xfSig(from, { t: 'no', tid, why: 'busy' });
+  const tx = xfNew('send', tid, fid, from, f.size); tx.t0 = performance.now();
+  try {
+    await freshIce(); if (tx.ended) return;
+    const pc = (tx.pc = newPc()), dc = (tx.dc = pc.createDataChannel('xf', { ordered: true })); dc.binaryType = 'arraybuffer'; dc.bufferedAmountLowThreshold = LO; xfWire(tx);
+    dc.onopen = () => { if (tx.ended) return; tx.state = 'sending'; tx.last = performance.now(); xfPaint(fid); xfPump(tx); };
+    dc.onclose = () => { if (!tx.ended) xfEnd(tx, 'fail'); };
+    dc.onmessage = (ev) => { if (typeof ev.data !== 'string') return; let c; try { c = JSON.parse(ev.data); } catch { return; } tx.last = performance.now(); if (c.k === 'ok') xfEnd(tx, 'done'); else if (c.k === 'x') xfEnd(tx, 'remote'); };
+    pc.onicecandidate = (e) => { if (e.candidate) xfSig(from, { t: 'ice', tid, c: e.candidate.toJSON() }); };
+    await pc.setLocalDescription(await pc.createOffer()); if (tx.ended) return;
+    xfSig(from, { t: 'offer', tid, sdp: pc.localDescription.sdp });
+  } catch { xfEnd(tx, 'fail'); }
+}
+async function xfGotAnswer(tx, sdp) {
+  if (!tx.pc || tx.pc.remoteDescription || typeof sdp !== 'string' || sdp.length > 30000) return;
+  try { await tx.pc.setRemoteDescription({ type: 'answer', sdp }); for (const c of tx.pend.splice(0)) await tx.pc.addIceCandidate(c).catch(() => {}); } catch { xfEnd(tx, 'fail'); }
+}
+const xfDrain = (tx) => new Promise((res) => { const dc = tx.dc; let tm = 0; const done = () => { clearTimeout(tm); dc.onbufferedamountlow = null; res(); }; if (dc.bufferedAmount <= LO) return done(); dc.onbufferedamountlow = done; tm = setTimeout(done, 1500); });
+async function xfPump(tx) { // ~16 KB messages; never more than ~1 MB queued in the connection (bufferedAmount); the file is read a block at a time, never whole
+  const f = xfOut.get(tx.fid), dc = tx.dc; if (!f || f.dead) return xfEnd(tx, 'withdrawn');
+  try {
+    dc.send(JSON.stringify({ k: 'hdr', size: f.size, v: 1 })); let off = 0, crc = 0xffffffff;
+    while (off < f.size) {
+      const end = Math.min(f.size, off + 262144), buf = new Uint8Array(await f.file.slice(off, end).arrayBuffer()); if (tx.ended) return;
+      if (buf.length !== end - off) throw new Error('the file changed');
+      for (let i = 0; i < buf.length; i += CH) {
+        while (dc.bufferedAmount > HI && !tx.ended) await xfDrain(tx); if (tx.ended) return;
+        const part = buf.subarray(i, i + CH); crc = crcUp(crc, part); dc.send(part); tx.sent += part.length; tx.last = performance.now();
+      }
+      off = end;
+    }
+    dc.send(JSON.stringify({ k: 'end', size: f.size, crc: (crc ^ 0xffffffff) >>> 0 }));
+  } catch { xfEnd(tx, 'fail'); }
+}
+// receiver
+const fsaSink = async (h) => { const w = await h.createWritable(); return { write: (u) => w.write(u), end: () => w.close(), abort: () => w.abort() }; };
+function memSink(name) { // pieces of a Blob (the browser may keep them off the JS heap); saved as a download when the last byte is in
+  const parts = []; let pend = [], pn = 0; const flush = () => { if (pend.length) { parts.push(new Blob(pend)); pend = []; pn = 0; } };
+  return { write(u) { pend.push(u); pn += u.length; if (pn >= 4 << 20) flush(); }, async end() { flush(); saveBlob(new Blob(parts, { type: 'application/octet-stream' }), name); parts.length = 0; }, abort() { pend = []; parts.length = 0; } };
+}
+async function xfStart(m) { // runs inside the tap: the "save as" dialog needs that
+  const f = m.file; if (!peers.has(m.from) || m.from === S.id || xfRecvOf(f.id)) return;
+  if ([...xfTx.values()].filter((v) => v.role === 'recv').length >= 3) return toast({ icon: 'chat', text: t('fileBusy'), kind: 'err' });
+  const fsa = typeof window.showSaveFilePicker === 'function' && window.isSecureContext;
+  if (!fsa && f.size > MEM_MAX) return toast({ icon: 'chat', text: t('fileBig', { max: fmtSize(MEM_MAX) }), kind: 'err', dwell: 7000 });
+  const pick = fsa ? window.showSaveFilePicker({ suggestedName: f.name }).catch((e) => e || new Error('picker')) : null;
+  xfRes.delete(f.id); const tx = xfNew('recv', randId(14), f.id, m.from, f.size); tx.name = f.name;
+  let handle = null; if (pick) { const r = await pick; if (tx.ended) return; if (r && typeof r.createWritable === 'function') handle = r; else if (r?.name === 'AbortError') { toast({ icon: 'chat', text: t('fileSavedNo'), dwell: 2500 }); return xfEnd(tx, 'cancel'); } }
+  if (!handle && f.size > MEM_MAX) { xfEnd(tx, 'cancel'); return toast({ icon: 'chat', text: t('fileBig', { max: fmtSize(MEM_MAX) }), kind: 'err', dwell: 7000 }); }
+  try { tx.sink = handle ? await fsaSink(handle) : memSink(f.name); } catch { return xfEnd(tx, 'fail'); }
+  if (tx.ended) { Promise.resolve(tx.sink.abort?.()).catch(() => {}); return; }
+  await freshIce(); if (tx.ended) return; if (!peers.has(m.from)) return xfEnd(tx, 'gone');
+  tx.t0 = performance.now(); tx.reqd = true; if (!xfSig(m.from, { t: 'req', fid: f.id, tid: tx.tid })) xfEnd(tx, 'fail');
+}
+async function xfAnswer(tx, sdp) {
+  if (tx.pc || typeof sdp !== 'string' || sdp.length > 30000) return xfEnd(tx, 'fail');
+  try {
+    const pc = (tx.pc = newPc()); xfWire(tx);
+    pc.onicecandidate = (e) => { if (e.candidate) xfSig(tx.peer, { t: 'ice', tid: tx.tid, c: e.candidate.toJSON() }); };
+    pc.ondatachannel = (e) => { if (tx.dc || e.channel.label !== 'xf') return; tx.dc = e.channel; tx.dc.binaryType = 'arraybuffer'; xfRecvWire(tx); };
+    await pc.setRemoteDescription({ type: 'offer', sdp }); for (const c of tx.pend.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+    await pc.setLocalDescription(await pc.createAnswer()); xfSig(tx.peer, { t: 'answer', tid: tx.tid, sdp: pc.localDescription.sdp });
+  } catch { xfEnd(tx, 'fail'); }
+}
+function xfRecvWire(tx) {
+  const dc = tx.dc;
+  dc.onmessage = (ev) => {
+    if (tx.ended) return; tx.last = performance.now();
+    if (typeof ev.data === 'string') {
+      let c; try { c = JSON.parse(ev.data); } catch { return; }
+      if (c.k === 'hdr') { if (c.size !== tx.size) return xfEnd(tx, 'cut'); tx.state = 'receiving'; xfPaint(tx.fid); } else if (c.k === 'end') xfFinish(tx, c); else if (c.k === 'x') xfEnd(tx, 'remote');
+      return;
+    }
+    if (tx.state !== 'receiving' || !(ev.data instanceof ArrayBuffer)) return;
+    const u = new Uint8Array(ev.data); tx.got += u.length; if (tx.got > tx.size) return xfEnd(tx, 'cut'); // more than the card said
+    tx.crc = crcUp(tx.crc, u); tx.wq = tx.wq.then(() => tx.sink.write(u)).catch(() => { tx.werr = true; }); xfPaintSoon(tx);
+  };
+  dc.onclose = () => { if (!tx.ended && !tx.finishing) xfEnd(tx, 'fail'); };
+}
+async function xfFinish(tx, c) {
+  tx.finishing = true;
+  if (tx.got !== tx.size || c.size !== tx.size || ((tx.crc ^ 0xffffffff) >>> 0) !== c.crc) return xfEnd(tx, 'cut');
+  try { await tx.wq; if (tx.werr) throw new Error('write'); await tx.sink.end(); } catch { return xfEnd(tx, 'fail'); }
+  try { tx.dc.send(JSON.stringify({ k: 'ok' })); } catch {}
+  xfEnd(tx, 'done');
+}
+function xfClick(act, mid, btn) {
+  const m = chatMsgs.get(mid); if (!m?.file) return; const fid = m.file.id;
+  if (act === 'get' || act === 'retry') return void xfStart(m);
+  if (act === 'cancel') return xfEnd(xfRecvOf(m.file.id), 'cancel');
+  if (act === 'withdraw') {
+    if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.querySelector('.fl').textContent = t('fileWithdrawSure'); clearTimeout(btn._t); btn._t = setTimeout(() => { delete btn.dataset.sure; xfPaint(fid); }, 3500); return; }
+    wsSend({ type: 'chat-del', id: mid });
+  }
+}
+function xfWithdraw(fid) { // the card was deleted: nothing is served any more, nothing is received any more
+  const f = xfOut.get(fid); if (f) { f.dead = true; xfOut.delete(fid); }
+  for (const tx of [...xfTx.values()]) if (tx.fid === fid) xfEnd(tx, tx.role === 'send' ? 'withdrawn' : 'gone'); xfRes.delete(fid);
+}
+function xfPeerGone(id) { for (const tx of [...xfTx.values()]) if (tx.peer === id) xfEnd(tx, 'gone'); for (const m of chatMsgs.values()) if (m.file && m.from === id) paintMsg(m.id); }
+const xfPeerBack = (id) => { for (const m of chatMsgs.values()) if (m.file && m.from === id) paintMsg(m.id); };
+function xfReset() { for (const tx of [...xfTx.values()]) xfEnd(tx, 'cancel'); for (const f of xfOut.values()) f.dead = true; xfOut.clear(); xfRes.clear(); }
+function paintFile(tx, m) {
+  const f = m.file; let btn = tx.querySelector('.fbtn');
+  if (tx.dataset.built !== 'f') {
+    tx.dataset.built = 'f'; tx.className = 'txt fcard'; tx.textContent = ''; tx.removeAttribute('style');
+    const ic = mkEl('span', 'fic'); ic.innerHTML = svg(fileIcon(f.name, f.mime), 'ic-m'); ic.setAttribute('aria-hidden', 'true');
+    const nm = mkEl('b', 'fname'); nm.textContent = f.name; nm.title = f.name; const sub = mkEl('span', 'fsub'); sub.textContent = [fmtSize(f.size), extOf(f.name)].filter(Boolean).join(' · ');
+    const bar = mkEl('span', 'fbar'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.append(mkEl('i')); bar.hidden = true;
+    const fact = mkEl('span', 'fact'); btn = mkEl('button', 'fbtn'); btn.type = 'button'; fact.append(btn); tx.append(ic, nm, sub, mkEl('span', 'fnote'), bar, fact);
+  }
+  const note = tx.querySelector('.fnote'), bar = tx.querySelector('.fbar'); let text = '', err = false, frac = -1, act = '', label = '';
+  if (m.from === S.id) {
+    const o = xfOut.get(f.id), n = xfActive(f.id);
+    if (!o) text = t('fileGoneMe'); else { text = n ? plural('dl', n) : t('fileAvailMe'); act = 'withdraw'; label = t('fileWithdraw'); }
+  } else {
+    const rx = xfRecvOf(f.id), res = xfRes.get(f.id), here = peers.has(m.from);
+    if (rx) { act = 'cancel'; label = t('fileCancel'); if (rx.state === 'receiving') { frac = rx.got / rx.size; text = t('fileProg', { done: fmtSize(rx.got), total: fmtSize(rx.size), pct: Math.floor(frac * 100) }); } else { text = t('fileConnecting'); frac = 0; } }
+    else if (res?.state === 'done') { text = t('fileDone'); if (here) { act = 'get'; label = t('fileAgain'); } }
+    else if (res?.state === 'fail') { text = xfFailText(res.why, m.from); err = true; if (here) { act = 'retry'; label = t('fileRetry'); } }
+    else if (!here) text = t('fileGone', { name: m.name });
+    else { text = t('fileAvail', { name: m.name }); act = 'get'; label = t('fileGet'); }
+  }
+  note.textContent = text; note.classList.toggle('err', err); bar.hidden = frac < 0; if (frac >= 0) { bar.style.setProperty('--p', frac.toFixed(3)); bar.setAttribute('aria-valuenow', String(Math.floor(frac * 100))); bar.setAttribute('aria-label', text); }
+  btn.hidden = !act; btn.classList.toggle('danger', act === 'withdraw');
+  if (btn.dataset.xf !== act) { btn.dataset.xf = act; btn.innerHTML = svg(act === 'get' ? 'download' : act === 'retry' ? 'reset' : 'x', 'ic-s') + '<span class="fl"></span>'; delete btn.dataset.sure; }
+  if (!(act === 'withdraw' && btn.dataset.sure)) btn.querySelector('.fl').textContent = label;
+}
+
+// -- search: this page only, nothing is sent anywhere. Case-insensitive, Ё = Е, matches are wrapped in <mark> built from text nodes (never from HTML)
+const srch = { on: false, hits: [], i: -1, T: 0, scroll: 0, pending: false };
+const foldCh = (c) => { let l = c.toLocaleLowerCase(lang); if (l.length !== c.length) l = c.toLowerCase(); if (l.length !== c.length) l = c; return l === 'ё' ? 'е' : l; }; // one UTF-16 unit in, one out: offsets in the folded text are offsets in the real text
+const foldStr = (s) => { let o = ''; for (let i = 0; i < s.length; i++) o += foldCh(s[i]); return o; };
+function searchClear() { for (const mk of $$('mark', chatLog)) { const p = mk.parentNode; mk.replaceWith(document.createTextNode(mk.textContent)); p.normalize(); } srch.hits = []; srch.i = -1; }
+function searchRun(keep) {
+  srch.pending = false; const prev = srch.i; searchClear(); const q = foldStr($('#chatSearchIn').value.normalize('NFC').trim()); const n = $('#chatSearchN');
+  if (!q) { n.textContent = ''; return; }
+  for (const el of $$('.msg:not(.deleted) .who b, .msg:not(.deleted) .txt:not(.imgbox):not(.fcard), .msg:not(.deleted) .fname', chatLog)) {
+    if (el.matches('.who b') && el.closest('.msg.grp')) continue; // (its name is not shown)
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; for (let x = w.nextNode(); x; x = w.nextNode()) nodes.push(x);
+    for (const node of nodes) {
+      const hay = foldStr(node.data), at = []; for (let i = hay.indexOf(q); i >= 0; i = hay.indexOf(q, i + q.length)) at.push([i, i + q.length]); if (!at.length) continue;
+      let cur = node, used = 0; for (const [s, e] of at) { const mid = cur.splitText(s - used), rest = mid.splitText(e - s), mk = document.createElement('mark'); mid.replaceWith(mk); mk.append(mid); srch.hits.push(mk); cur = rest; used = e; }
+    }
+  }
+  if (!srch.hits.length) { n.textContent = t('searchNone'); return; }
+  searchGo(keep && prev >= 0 ? Math.min(prev, srch.hits.length - 1) : srch.hits.length - 1, !keep); // the newest match first
+}
+function searchGo(i, scroll = true) {
+  const h = srch.hits; if (!h.length) return; srch.hits[srch.i]?.classList.remove('cur'); srch.i = (i + h.length) % h.length; const mk = h[srch.i]; mk.classList.add('cur');
+  $('#chatSearchN').textContent = t('searchOf', { i: srch.i + 1, n: h.length }); if (scroll) mk.scrollIntoView({ block: 'center', behavior: RM.matches ? 'auto' : 'smooth' });
+}
+const searchSoon = () => { if (!srch.on || srch.pending) return; clearTimeout(srch.T); srch.T = setTimeout(() => searchRun(true), 150); };
+function searchOpen() {
+  if (srch.on) return $('#chatSearchIn').focus(); srch.on = true; srch.scroll = chatLog.scrollTop; $('#chatSearch').hidden = false; const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-label', t('searchClose')); $('#chatSearchIn').focus({ preventScroll: true });
+}
+function searchClose(quiet) {
+  if (!srch.on) return; srch.on = false; clearTimeout(srch.T); searchClear(); $('#chatSearchIn').value = ''; $('#chatSearchN').textContent = ''; $('#chatSearch').hidden = true;
+  const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', t('searchOpen')); if (!quiet) { chatLog.scrollTop = srch.scroll; b.focus({ preventScroll: true }); }
+}
+$('#chatSearchBtn').onclick = () => (srch.on ? searchClose() : searchOpen());
+$('#chatSearchIn').addEventListener('input', () => { clearTimeout(srch.T); srch.pending = true; srch.T = setTimeout(() => searchRun(false), 150); });
+$('#chatSearchIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (srch.pending) { clearTimeout(srch.T); searchRun(false); } else searchGo(srch.i + (e.shiftKey ? -1 : 1)); } });
+$('#chatSearchNext').onclick = () => searchGo(srch.i + 1); $('#chatSearchPrev').onclick = () => searchGo(srch.i - 1);
 if (window.visualViewport) { // the on-screen keyboard must never cover the composer: Safari ignores interactive-widget, so follow visualViewport
   const vv = window.visualViewport, onVV = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', (k > 80 ? Math.round(k) : 0) + 'px'); };
   vv.addEventListener('resize', onVV); vv.addEventListener('scroll', onVV);
