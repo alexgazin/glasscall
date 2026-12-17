@@ -622,7 +622,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 @media (hover:hover){.rx-pick button:hover{background:var(--onyx-4)}}
 /* only you here: the card already has copy and share, so no second invite key on top and no link line on a phone */
 #call:has(#waiting:not([hidden])) #copyLink{display:none}
-@media (pointer:coarse){#roomUrl{display:none}}
+#roomUrl{display:none}
 .msg.failed .txt{opacity:.62}
 .msg .fail{font-size:var(--t-13);color:var(--rouge-text);display:flex;gap:8px;align-items:center}
 .msg .fail button{position:relative;text-decoration:underline;text-underline-offset:3px;color:var(--ivory)}
