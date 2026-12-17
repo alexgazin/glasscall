@@ -17,11 +17,11 @@ try {
   for (const p of [A, B]) { await p.click('#bMore'); await p.click('#mCaps'); } await A.waitForTimeout(1500);
   check((await A.innerText('#caps')).includes('hello from') && (await A.innerText('#caps')).includes('Masha'), 'captions: Masha\'s words appear for Alex with her name');
   // snapshot + notification
-  const dl = A.waitForEvent('download', { timeout: 8000 }); await A.evaluate(() => document.querySelector('.tile:not(.self) .snapbtn').click()); const d = await dl;
+  const dl = A.waitForEvent('download', { timeout: 8000 }); await A.evaluate(() => { document.querySelector('.tile:not(.self) .tile-key').click(); document.querySelector('#tilePop .snapbtn').click(); }); const d = await dl;
   check(/\.png$/.test(d.suggestedFilename()), 'snapshot saved as ' + d.suggestedFilename()); await B.waitForTimeout(600);
   check((await B.innerText('#toasts')).includes('snapshot'), 'the person photographed is notified');
   // mute alert
-  await A.click('#bMic'); await A.evaluate(() => { for (let i = 0; i < 6; i++) window.__glass.onMuteLevel(0.12); }); await A.waitForTimeout(400); let hit = (await A.innerText('#toasts')).includes('muted'); check(hit, 'mute alert: talking while muted triggers a hint');
+  await A.click('#bMic'); await A.evaluate(() => { for (let i = 0; i < 6; i++) window.__glass.onMuteLevel(0.12); }); await A.waitForTimeout(400); let hit = /talking/.test(await A.innerText('#toasts')); check(hit, 'mute alert: talking while muted triggers a hint');
   // PiP must never throw
   await A.click('#bMore'); await A.click('#mPip'); await A.waitForTimeout(500); check(true, 'picture-in-picture handled without errors');
   // spatial audio: 3 people -> voices panned by tile position

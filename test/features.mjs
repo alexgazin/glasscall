@@ -15,15 +15,15 @@ try {
   for (const p of [A, B, C]) await join(p); await A.waitForTimeout(5000);
   check((await A.$$('.tile:not(.self)')).length === 2, 'group of 3 connected');
   // chat
-  await A.click('#bMore'); await A.click('#mChat'); await B.click('#bMore'); await B.click('#mChat'); await A.fill('#chatInput', 'привет <b>всем</b>'); await A.press('#chatInput', 'Enter'); await B.waitForTimeout(600);
+  await A.click('#bChat'); await B.click('#bChat'); await A.fill('#chatInput', 'привет <b>всем</b>'); await A.press('#chatInput', 'Enter'); await B.waitForTimeout(600);
   check((await B.innerText('#chatLog')).includes('привет <b>всем</b>'), 'chat delivered, HTML escaped');
-  check((await C.innerText('#chatBadge')) === '1' && await C.isVisible('#moreBadge'), 'unread badge on closed chat');
+  check((await C.innerText('#chatBadge')) === '1' && await C.isVisible('#chatBadge'), 'unread badge on closed chat');
   // reactions & hand
-  await A.click('#bMore'); await A.click('#mReact'); await A.click('#reactPop [data-e="🔥"]'); await B.waitForTimeout(500);
+  await A.click('#bReact'); await A.click('#reactPop [data-e="🔥"]'); await B.waitForTimeout(500);
   check((await B.$$('.float-emoji')).length >= 1, 'reaction floats on other screen');
-  await A.click('#bMore'); await A.click('#mReact'); await A.click('#handBtn'); await B.waitForTimeout(500);
+  if (!(await A.isVisible('#reactPop'))) await A.click('#bReact'); await A.click('#handBtn'); await B.waitForTimeout(500);
   check((await B.$$('.tile.hand')).length === 1, 'raised hand highlighted for others');
-  await B.click('#chatClose'); await A.click('#chatClose');
+  await B.click('#chatClose'); if (await A.isVisible('#chat')) await A.click('#chatClose'); /* opening the reactions closed A's chat panel */
   await A.click('#bMore'); await A.click('#mFx'); check(await A.isVisible('#fxWrap'), 'effects button works inside the call'); await A.click('#fxTabs [data-tab="mask"]'); await A.click('#fxGrid [data-id="cat"]'); let mk2 = false; for (let i = 0; i < 40 && !mk2; i++) { await A.waitForTimeout(500); mk2 = await A.evaluate(() => window.__glass.Fx.cfg.mask === 'cat' && window.__glass.Fx.running()); } check(mk2, 'mask can be picked in the call'); await A.click('#fxClose');
   // pin + speaker view
   await B.click('.tile:not(.self)'); await B.waitForTimeout(300);
@@ -33,7 +33,7 @@ try {
   await B.screenshot({ path: 'shots/call-speaker.png' });
   // recording
   await A.click('#bMore'); await A.click('#mRec'); await A.waitForTimeout(500);
-  check((await B.$$('.tile .badges')).some(Boolean) && (await B.evaluate(() => [...document.querySelectorAll('.badges')].some((e) => e.textContent.includes('⏺')))), 'others see recording badge');
+  check((await B.$$('.tile .badges')).some(Boolean) && (await B.evaluate(() => !!document.querySelector('.badges .state[data-s="rec"]'))), 'others see recording badge');
   const dl = A.waitForEvent('download', { timeout: 15000 }); await A.waitForTimeout(2500); await A.click('#bMore'); await A.click('#mRec'); const d = await dl; const sz = (await (await import('node:fs/promises')).stat(await d.path())).size;
   check(sz > 20000, `recording file saved (${d.suggestedFilename()}, ${Math.round(sz / 1024)} KB)`);
   // screen share (+ audio sender plumbing)

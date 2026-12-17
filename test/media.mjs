@@ -51,7 +51,7 @@ const look = (p, who) => p.evaluate(async (who) => {
 const kbps = async (p, key, ms = 3000, who) => { const a = await look(p, who); await p.waitForTimeout(ms); const b = await look(p, who); return Math.round(((b[key] - a[key]) * 8) / (b.t - a.t)); };
 const audible = async (p, who, ms = 2500) => { const a = await look(p, who); await p.waitForTimeout(ms); const b = await look(p, who); return b.inAudioPkts - a.inAudioPkts > ms / 40 && b.inAudioEnergy > a.inAudioEnergy; }; // packets arrive AND they decode to something that is not silence
 const stereo = (fmtp) => (/(?:^|;)stereo=(\d)/.exec(fmtp || '') || [])[1]; // ('sprop-stereo' is another parameter)
-const tile = (p) => p.evaluate(() => { const t = document.querySelector('.tile:not(.self)'); return t ? { cls: t.className, chip: getComputedStyle(t.querySelector('.pausechip')).display !== 'none' ? t.querySelector('.pausechip').textContent : '', badge: t.querySelector('.qbadge').textContent } : null; });
+const tile = (p) => p.evaluate(() => { const t = document.querySelector('.tile:not(.self)'); return t ? { cls: t.className, chip: getComputedStyle(t.querySelector('.pausechip')).display !== 'none' ? t.querySelector('.pausechip').textContent : '', badge: t.querySelector('.state[data-s="weak"]')?.textContent || '' } : null; });
 
 // ---------- who sets up whose encoder ----------
 async function sdpPart() {
@@ -156,7 +156,7 @@ async function hintPart() {
   check(a.hint && Math.abs(a.hint.h - px) <= 4 && px < 360 && a.hint.cap === 360 && Math.round(a.net.top) === 360 && a.outH === 360 && !a.net.low, `a small window on the other side (it shows ${px} px): we send ${a.outW}x${a.outH}, not 1080p, and that is not a "weak link"`);
   check(a.enc.maxBitrate === 750000 && b.outH === 1080, `the ceiling follows the smaller picture (${a.enc.maxBitrate / 1e3} kbit/s); the big window still gets ${b.outH}p`);
   await B.click('#bMore'); await B.click('#mStats'); await B.waitForTimeout(2500);
-  check((await tile(B)).badge === '' && !/360/.test((await B.innerText('#stats')).split('\n').filter((l) => l.startsWith('•')).join()), 'the small window shows no "360p" warning for a picture it asked for itself');
+  check((await tile(B)).badge === '' && !/360/.test(await B.evaluate(() => [...document.querySelectorAll('#statsBody .verdict, #statsBody .dg')].map((e) => e.textContent).join())), 'the small window shows no "360p" warning for a picture it asked for itself');
   await B.setViewportSize({ width: 1920, height: 1080 }); const tu = await until(async () => (await look(A)).net.top === 1080, 12000, 250);
   check(tu >= 0 && tu < 7000, `the window grows: the full picture is back on the ladder after ${tu} ms`);
   const tf = await until(async () => { const x = await look(A); return x.net.top === 1080 && x.outH === 1080 && !x.net.low; }, 40000, 500); check(tf >= 0, `... and on the wire (1080p after ${tf} ms)`);

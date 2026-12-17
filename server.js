@@ -47,6 +47,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.mjs': 'text/javascript; charset=utf-8', '.task': 'application/octet-stream', '.tflite': 'application/octet-stream',
+  '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8',
 };
 
 // ---- ICE servers. STUN always; TURN if configured (needed for ~10% of strict networks) ----
@@ -135,7 +136,7 @@ const server = http.createServer(async (req, res) => {
     fs.stat(file, (e1, st) => {
       if (e1 || !st.isFile()) { res.writeHead(404, headers); return res.end('Not found'); }
       const ext = path.extname(file); const tag = `W/"${st.size}-${Math.round(st.mtimeMs)}"`; // revalidate cheaply instead of re-downloading
-      const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : 'public, max-age=86400' };
+      const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name)
       if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404, headers); return res.end('Not found'); }

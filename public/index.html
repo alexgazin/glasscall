@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Glass — видеозвонки для своих</title>
-<meta name="description" content="Приватные видеозвонки с максимальным качеством картинки и звука.">
-<meta name="theme-color" content="#0e1016">
+<title>Glass — звонки для своих</title>
+<meta name="description" content="Приватные видеозвонки для своих: ссылка, имя — и вы в разговоре.">
+<meta name="theme-color" content="#0c0906">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,228 +14,449 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=19">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
+<link rel="stylesheet" href="/styles.css?v=20">
 </head>
-<body>
-<!-- SVG refraction filter used for the "lens" edge of glass on Chromium -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="lens" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
+<body data-view="home">
+
+<!-- One icon family: 24 px grid, round caps and joins, stroke set by the size class -->
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
   <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
   <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M19 10v2a7 7 0 0 1-.11 1.23"/><path d="M5 10v2a7 7 0 0 0 11.7 5.2"/><path d="M12 19v3"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.94a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="3"/></symbol>
   <symbol id="i-cam-off" viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M10.66 6H13a3 3 0 0 1 3 3v2.34"/><path d="M16 13l5.22 3.48a.5.5 0 0 0 .78-.42V7.94a.5.5 0 0 0-.75-.43L16 10.5"/><path d="M5 6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h8a3 3 0 0 0 2.5-1.35"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8M12 17v4"/><path d="m9 11 3-3 3 3M12 8v6"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/><path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/><circle cx="12" cy="12" r="3"/><path d="m18 22-3-3 3-3"/><path d="m6 2 3 3-3 3"/></symbol>
-  <symbol id="i-hangup" viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.8 12.8 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-3.33-2.6m-2.5-3.5A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.8 12.8 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><path d="M22 2 2 22"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="3"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8M12 17v4"/><path d="m9 11 3-3 3 3M12 8v6"/></symbol>
+  <!-- Leave: the classic hang-up handset, filled, so it reads at a glance on the only red key -->
+  <symbol id="i-hangup" viewBox="0 0 24 24"><path d="M4.6 12.5C6.7 10.6 9.3 9.7 12 9.7s5.3.9 7.4 2.8" stroke-width="3.1" fill="none"/><rect x="1.4" y="10.9" width="6.6" height="5.9" rx="2" transform="rotate(-16 4.7 13.85)" fill="currentColor" stroke="none"/><rect x="16" y="10.9" width="6.6" height="5.9" rx="2" transform="rotate(16 19.3 13.85)" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-invite" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="3"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
   <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-  <symbol id="i-fx" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-blend" viewBox="0 0 24 24"><circle cx="9" cy="9" r="7"/><circle cx="15" cy="15" r="7"/></symbol>
   <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></symbol>
-  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
-  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></symbol>
+  <symbol id="i-dots-v" viewBox="0 0 24 24"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
-  <symbol id="i-focus" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="12" rx="3"/><rect x="3" y="18" width="5" height="3" rx="1"/><rect x="10" y="18" width="5" height="3" rx="1"/><rect x="17" y="18" width="4" height="3" rx="1"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
   <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7a11 11 0 0 1-2.9 4.2M6.6 6.7A11.6 11.6 0 0 0 2.5 12c1 2.8 4.5 7 9.5 7a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
   <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10a2 2 0 1 0 0 4M17 10a2 2 0 1 0 0 4"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="11" width="6" height="5" rx="1"/></symbol>
-  <symbol id="i-snap" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-snap" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.9-3.9"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.97a4 4 0 0 0 3.3-1.7l5.46-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.97a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.04a4 4 0 0 1-3.3-1.8l-.36-.45"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-signal-low" viewBox="0 0 24 24"><path d="M3 20h.01M8 20v-4"/><path d="M13 20v-8M18 20V8" opacity=".3"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/><rect x="8" y="9" width="8" height="6" rx="1"/></symbol>
+  <symbol id="i-fill" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.41 7.59A1.4 1.4 0 0 1 5.42 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.42a1.4 1.4 0 0 1 .99.41l3.39 3.39a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.36 18.36a9 9 0 0 0 0-12.72"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20"/></symbol>
 </svg>
 
-<div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="grain"></i></div>
+<!-- The light. Lives only where there is no live remote video; hidden and its GL context freed during a call. -->
+<div class="ambient" id="ambient" aria-hidden="true"></div>
 
 <main id="app">
-  <!-- HOME -->
-  <section id="home" class="view" hidden>
-    <div class="hero">
-      <div class="brand"><span class="glyph"></span>Glass</div>
-      <div class="titles"><h1 data-i18n="title">Звонки для своих</h1><p class="sub" data-i18n="subtitle">Лучшее качество видео и звука. Без аккаунтов, напрямую между вами.</p></div>
-      <div class="panel">
-        <label class="field"><span data-i18n="yourName">Ваше имя</span><input id="homeName" type="text" maxlength="40" autocomplete="nickname" enterkeyhint="go"></label>
-        <button id="newCall" class="btn primary big"><span data-i18n="newCall">Новый звонок</span></button>
-        <div class="or"><span data-i18n="or">или войти по коду</span></div>
-        <form id="joinForm" class="row">
-          <label class="field grow"><span class="sr" data-i18n="roomCode">Код комнаты</span><input id="joinCode" type="text" placeholder="amber-fox-42" aria-label="Код комнаты" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go"></label>
-          <button class="btn" type="submit" data-i18n="join">Войти</button>
-        </form>
-      </div>
-    </div>
-  </section>
 
-  <!-- LOBBY -->
-  <section id="lobby" class="view" hidden>
-    <div class="lobby">
-      <div class="preview">
-        <video id="previewVideo" playsinline muted autoplay></video>
-        <div id="previewOff" class="avatar-off" hidden><div class="avatar" id="previewAvatar">?</div></div>
-        <div class="meter"><i id="pvMeter"></i></div>
-        <div class="preview-controls">
-          <button id="pvMic" class="round glass" aria-label="Микрофон" aria-pressed="true"><svg class="ic"><use href="#i-mic"/></svg></button>
-          <button id="pvCam" class="round glass" aria-label="Камера" aria-pressed="true"><svg class="ic"><use href="#i-cam"/></svg></button>
-          <button id="pvFlip" class="round glass" hidden aria-label="Перевернуть камеру"><svg class="ic"><use href="#i-flip"/></svg></button>
-          <button id="pvFx" class="round glass" hidden aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
+  <!-- ───────── HOME ───────── -->
+  <section class="view home" id="home" hidden>
+    <header class="masthead">
+      <a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a>
+      <button class="textbtn" id="lang" type="button" lang="en">English</button>
+    </header>
+
+    <div class="home-body">
+      <h1 class="display" id="homeTitle"><span class="ln"><span data-i18n="title1">Звонки</span></span><span class="ln"><span data-i18n="title2">для своих.</span></span></h1>
+      <p class="lede rise r2" id="homeLede" data-i18n="homeLede"></p>
+      <p class="notice rise r2" id="homeNote" role="alert" hidden><svg class="ic ic-m"><use href="#i-alert"/></svg><span></span></p>
+
+      <div class="home-form rise r3" id="homeForm">
+        <div class="field field-line">
+          <label for="homeName" data-i18n="yourName">Ваше имя</label>
+          <input id="homeName" class="input-line input-display" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" data-i18n-attr="placeholder:namePh" aria-describedby="homeHelp">
+          <p class="help" id="homeHelp" role="status"></p>
+        </div>
+
+        <div class="faces" id="homeFaces" data-face="new">
+          <div class="face face-new">
+            <button class="btn primary lg" type="button" id="newCall" data-i18n="newCall">Создать звонок</button>
+            <button class="btn ghost lg" type="button" id="haveCode" data-i18n="haveCode">Войти по коду</button>
+          </div>
+          <form class="face face-code" id="joinForm" inert novalidate>
+            <div class="field field-line field-inline">
+              <label for="joinCode" data-i18n="roomCode">Код комнаты</label>
+              <input id="joinCode" class="input-line" type="text" placeholder="amber-fox-42" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" enterkeyhint="go">
+            </div>
+            <button class="btn primary lg" type="submit" id="joinByCode" data-i18n="joinCode">Войти</button>
+            <button class="textbtn" type="button" id="codeBack" data-i18n="back">Назад</button>
+          </form>
         </div>
       </div>
-      <div class="side">
-        <div><p class="eyebrow" data-i18n="room">Комната</p><h2 id="lobbyRoom" class="room-name"></h2></div>
-        <label class="field"><span data-i18n="yourName">Ваше имя</span><input id="lobbyName" type="text" maxlength="40" autocomplete="nickname"></label>
-        <div id="lobbyDevices" class="devices"></div>
-        <details class="adv"><summary data-i18n="more">Дополнительно</summary><div class="adv-body">
-          <label class="field"><span data-i18n="roomPass">Пароль комнаты (необязательно)</span><input id="lobbyPass" type="password" autocomplete="off" maxlength="64"></label>
-          <button id="fxOpen" class="btn big"><svg class="ic sm"><use href="#i-fx"/></svg><span data-i18n="fxMasks">Эффекты и маски</span></button>
-        </div></details>
-        <p id="lobbyHint" class="hint" role="status" hidden></p>
-        <button id="joinBtn" class="btn primary big"><span data-i18n="joinCall">Присоединиться</span></button>
+    </div>
+
+    <p class="colophon rise r4" data-i18n="colophon"></p>
+    <button class="ib ib-ghost amb-toggle" id="ambToggle" type="button" aria-pressed="true" data-i18n-attr="aria-label:ambMotion" data-tip-on="ambStop" data-tip-off="ambPlay">
+      <span class="swap-ico"><svg class="ic"><use href="#i-pause"/></svg><svg class="ic"><use href="#i-play"/></svg></span>
+    </button>
+  </section>
+
+  <!-- ───────── LOBBY ───────── -->
+  <section class="view lobby" id="lobby" hidden>
+    <header class="masthead">
+      <a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a>
+      <a class="textbtn" href="/" id="lobbyLeave" data-i18n="leaveRoom">Выйти из комнаты</a>
+    </header>
+
+    <div class="lobby-grid" id="lobbyGrid">
+      <div class="lobby-stage">
+        <!-- the preview is the same tile as in the call; its keys are the dock's own keys in the dock's order -->
+        <figure class="ptile preview" id="preview">
+          <div class="tile-media"><video class="media mirror" id="previewVideo" playsinline muted autoplay></video></div>
+          <div class="tile-off" id="previewOff" data-hue="amber"><span class="monogram"><span id="previewAvatar">·</span></span></div>
+          <div class="tile-note" id="previewDenied">
+            <h2 class="title-serif" data-i18n="deniedTitle"></h2>
+            <p id="deniedHow"></p>
+            <div class="note-actions">
+              <button class="btn ghost" type="button" id="retryMedia" data-i18n="retry">Проверить снова</button>
+            </div>
+          </div>
+          <i class="crop c-tl"></i><i class="crop c-tr"></i><i class="crop c-bl"></i><i class="crop c-br"></i>
+          <figcaption class="chip chip-sm name"><span class="slot"><svg class="ic ic-s"><use href="#i-mic-off"/></svg></span><span class="nm" data-i18n="you">Вы</span></figcaption>
+          <div class="dock dock-mini" role="group" data-i18n-attr="aria-label:micAndCam">
+            <button class="key" id="pvMic" type="button" aria-pressed="true" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span></button>
+            <button class="key" id="pvCam" type="button" aria-pressed="true" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span></button>
+            <button class="key" id="pvFlip" type="button" hidden data-i18n-attr="aria-label:flip"><svg class="ic flip-ico"><use href="#i-flip"/></svg></button>
+          </div>
+        </figure>
+        <div class="meter-row">
+          <div class="meter" id="pvMeter" role="meter" data-i18n-attr="aria-label:micLevel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <span class="meter-cap" id="meterCap"></span>
+        </div>
+      </div>
+
+      <div class="lobby-side" id="lobbySide" data-face="form">
+        <div class="lobby-head">
+          <h1 class="title-room" id="lobbyRoom" translate="no"></h1>
+          <p class="lede sm" id="lobbyWho" hidden></p>
+        </div>
+
+        <!-- face 1: the form -->
+        <div class="lobby-face lf-form" id="formWrap">
+          <div class="field field-line">
+            <label for="lobbyName" data-i18n="yourName">Ваше имя</label>
+            <input id="lobbyName" class="input-line input-display sm" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
+          </div>
+          <div class="rows" id="lobbyRows">
+            <div class="only-wide" id="lobbyDevices"></div>
+            <button class="row row-nav only-narrow" type="button" id="openDevices"><span class="row-k" data-i18n="devices">Звук и камера</span><span class="row-v" data-i18n="devDefault">По умолчанию</span><svg class="ic ic-m"><use href="#i-chev-right"/></svg></button>
+            <button class="row row-nav" type="button" id="pvFx"><span class="row-k" data-i18n="effects">Эффекты</span><span class="row-v" id="pvFxV" data-i18n="fxNone">Нет</span><svg class="ic ic-m"><use href="#i-chev-right"/></svg></button>
+            <details class="adv" id="adv">
+              <summary class="row row-nav"><span class="row-k" data-i18n="roomPass">Пароль комнаты</span><span class="row-v" id="advV" data-i18n="fxNone">Нет</span><svg class="ic ic-m"><use href="#i-chev-down"/></svg></summary>
+              <div class="adv-body field">
+                <label class="sr" for="lobbyPass" data-i18n="roomPass">Пароль комнаты</label>
+                <input class="input" id="lobbyPass" type="password" autocomplete="off" maxlength="64" data-i18n-attr="placeholder:passOptPh">
+                <p class="help" data-i18n="passOptHelp"></p>
+              </div>
+            </details>
+          </div>
+          <p class="help" id="lobbyHint" role="status" hidden></p>
+          <div class="join-bar">
+            <button class="btn primary lg wide" type="button" id="joinBtn"><span class="btn-spin" aria-hidden="true"><svg class="ic ic-m"><use href="#i-spin"/></svg></span><span class="btn-label" data-i18n="join">Войти в звонок</span></button>
+          </div>
+        </div>
+
+        <!-- face 2: the room asks for its password -->
+        <form class="lobby-face lf-pass" id="passWrap" novalidate hidden>
+          <p class="face-lede" data-i18n="roomLocked"></p>
+          <div class="field" id="passField">
+            <label for="passInput" data-i18n="roomPass">Пароль комнаты</label>
+            <input class="input" id="passInput" type="password" autocomplete="off" maxlength="64" aria-describedby="passErr">
+            <p class="help" id="passErr" role="alert" hidden></p>
+          </div>
+          <div class="join-bar">
+            <button class="btn primary lg wide" type="submit" id="passGo" data-i18n="join">Войти в звонок</button>
+            <button class="textbtn" type="button" id="passCancel" data-i18n="cancel">Отменить</button>
+          </div>
+        </form>
+
+        <!-- face 3: the host admits by hand -->
+        <div class="lobby-face lf-wait" id="waitWrap" hidden>
+          <p class="face-lede" data-i18n="waitNote"></p>
+          <div class="join-bar">
+            <button class="btn primary lg wide busy" type="button" id="waitBtn" aria-disabled="true"><span class="btn-spin" aria-hidden="true"><svg class="ic ic-m"><use href="#i-spin"/></svg></span><span class="btn-label" data-i18n="waitingHost">Ждём, когда вас впустят…</span></button>
+            <button class="textbtn" type="button" id="waitCancel" data-i18n="cancel">Отменить</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- CALL -->
-  <section id="call" class="view" hidden>
-    <div id="grid" class="grid"></div>
+  <!-- ───────── CALL ───────── -->
+  <section class="view call" id="call" hidden>
+    <div class="call-main" id="callMain">
 
-    <div class="topbar">
-      <div class="chip glass"><span class="dot live"></span><span id="roomChip"></span><span class="sep"></span><span id="timer">00:00</span></div>
-      <div id="muteChip" class="chip glass off-chip" role="status" hidden></div>
-      <div class="top-actions"><button id="hideUi" class="chip glass btn-chip icon-chip" aria-keyshortcuts="H" title="H"><svg class="ic sm"><use href="#i-eyeoff"/></svg></button><button id="copyLink" class="chip glass btn-chip"><svg class="ic sm"><use href="#i-link"/></svg><span data-i18n="invite">Пригласить</span></button></div>
+      <!-- top bar: one chip of facts left, two actions right -->
+      <header class="topbar chrome" id="topbar">
+        <div class="chip chip-room" id="roomWrap">
+          <svg class="ic ic-s lock" id="lockIco" hidden><use href="#i-lock"/></svg>
+          <span class="room" id="roomChip" translate="no"></span>
+          <span class="count" id="count" hidden></span>
+          <span class="net" id="netFlag" hidden><svg class="ic ic-s"><use href="#i-signal-low"/></svg><span data-i18n="weak">Слабая связь</span></span>
+          <time class="timer tnum" id="timer" data-i18n-attr="aria-label:timerAria">00:00</time>
+          <span class="rec" id="recFlag" hidden><svg class="ic ic-s"><use href="#i-rec"/></svg><span data-i18n="recOn">Запись</span></span>
+        </div>
+        <div class="top-actions">
+          <button class="chip chip-btn" type="button" id="copyLink" data-tip="inviteTip" data-i18n-attr="aria-label:invite"><svg class="ic ic-m"><use href="#i-invite"/></svg><span class="swap only-fine"><span data-i18n="invite">Пригласить</span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
+          <button class="chip chip-btn chip-icon only-fine" type="button" id="hideUi" aria-keyshortcuts="H" data-i18n-attr="aria-label:hideUi" data-tip="hideUi" data-key="H"><svg class="ic ic-m"><use href="#i-eyeoff"/></svg></button>
+        </div>
+      </header>
+
+      <!-- the dock: Mic · Camera · (Flip) | Share · Reactions · Chat | More ··· Leave -->
+      <nav class="dock chrome" id="dock" data-i18n-attr="aria-label:dockAria">
+        <i class="dock-glide" aria-hidden="true"></i>
+        <div class="dock-group">
+          <button class="key" id="bMic" type="button" aria-pressed="true" aria-keyshortcuts="M" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span></button>
+          <button class="key" id="bCam" type="button" aria-pressed="true" aria-keyshortcuts="V" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span></button>
+          <button class="key only-touch" id="bFlip" type="button" hidden data-i18n-attr="aria-label:flip"><svg class="ic flip-ico"><use href="#i-flip"/></svg></button>
+        </div>
+        <i class="dock-sep only-fine" aria-hidden="true"></i>
+        <div class="dock-group only-fine">
+          <button class="key" id="bShare" type="button" aria-pressed="false" aria-keyshortcuts="S" data-i18n-attr="aria-label:share" data-tip-on="shareStop" data-tip-off="share" data-key="S"><svg class="ic"><use href="#i-share"/></svg></button>
+          <button class="key" id="bReact" type="button" aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="R" data-i18n-attr="aria-label:reactions" data-tip="reactions" data-key="R"><svg class="ic"><use href="#i-smile"/></svg></button>
+          <button class="key" id="bChat" type="button" aria-expanded="false" aria-keyshortcuts="C" data-i18n-attr="aria-label:chat" data-tip="chat" data-key="C"><svg class="ic"><use href="#i-chat"/></svg><span class="badge tnum" id="chatBadge" hidden></span></button>
+        </div>
+        <i class="dock-sep only-fine" aria-hidden="true"></i>
+        <div class="dock-group">
+          <button class="key" id="bMore" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:moreBtn" data-tip="moreBtn"><svg class="ic"><use href="#i-more"/></svg><span class="badge tnum only-touch" id="moreBadge" hidden></span></button>
+        </div>
+        <button class="key key-leave" id="bLeave" type="button" aria-keyshortcuts="Shift+L" data-i18n-attr="aria-label:leave" data-tip="leave" data-key="⇧ L"><svg class="ic"><use href="#i-hangup"/></svg></button>
+      </nav>
+
+      <div class="grid" id="grid" data-layout="alone"></div>
+
+      <!-- waiting alone -->
+      <div class="alone" id="waiting" hidden>
+        <h2 class="statement" data-i18n="aloneTitle"></h2>
+        <p class="lede" data-i18n="aloneLede"></p>
+        <div class="linkrow">
+          <span class="url" id="roomUrl" translate="no"></span>
+          <button class="btn primary" type="button" id="waitCopy"><span class="swap"><span data-i18n="copyLink">Скопировать ссылку</span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
+          <button class="btn ghost only-touch" type="button" id="waitShare" data-i18n="shareLink">Поделиться…</button>
+        </div>
+      </div>
+
+      <div class="react-layer" id="reactLayer" aria-hidden="true"></div>
+      <div class="caps" id="caps" role="log" aria-live="polite" hidden></div>
     </div>
+  </section>
 
-    <div id="waiting" class="waiting card glass" hidden>
-      <h3 data-i18n="waitTitle">Пока вы одни</h3>
-      <p data-i18n="waitText">Отправьте ссылку друзьям — они появятся здесь.</p>
-      <button id="waitCopy" class="btn primary"><svg class="ic sm"><use href="#i-link"/></svg><span data-i18n="copyLink">Скопировать ссылку</span></button>
+  <!-- ───────── ENDED ───────── -->
+  <section class="view ended" id="ended" hidden>
+    <header class="masthead"><a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a></header>
+    <div class="ended-body">
+      <p class="figure" aria-hidden="true" id="endedFigure">00:00</p>
+      <h1 class="statement" data-i18n="endedTitle"></h1>
+      <p class="lede" id="endedLede"></p>
+      <div class="ended-actions" id="endedActions">
+        <button class="btn primary lg" type="button" id="rejoin" data-i18n="rejoin">Вернуться в звонок</button>
+        <button class="btn ghost lg" type="button" id="endedHome" data-i18n="toHome">На главную</button>
+      </div>
     </div>
-
-    <nav class="controls glass" aria-label="Управление звонком">
-      <button id="bMic" class="ctl" aria-pressed="false" aria-keyshortcuts="M" title="M"><svg class="ic"><use href="#i-mic"/></svg><span class="lbl" data-i18n="mic">Микрофон</span></button>
-      <button id="bCam" class="ctl" aria-pressed="false" aria-keyshortcuts="V" title="V"><svg class="ic"><use href="#i-cam"/></svg><span class="lbl" data-i18n="cam">Камера</span></button>
-      <button id="bShare" class="ctl" aria-pressed="false" hidden><svg class="ic"><use href="#i-share"/></svg><span class="lbl" data-i18n="screen">Экран</span></button>
-      <button id="bFx" class="ctl" hidden aria-label="Эффекты"><svg class="ic"><use href="#i-fx"/></svg></button>
-      <button id="bReact" class="ctl" hidden aria-label="Реакции"><svg class="ic"><use href="#i-smile"/></svg></button>
-      <button id="bChat" class="ctl" hidden aria-label="Чат"><svg class="ic"><use href="#i-chat"/></svg><i id="chatBadge" class="badge" hidden></i></button>
-      <button id="bMore" class="ctl" aria-haspopup="menu" aria-expanded="false"><svg class="ic"><use href="#i-more"/></svg><span class="lbl" data-i18n="moreBtn">Ещё</span><i id="moreBadge" class="badge" hidden></i></button>
-      <button id="bLeave" class="ctl danger"><svg class="ic"><use href="#i-hangup"/></svg><span class="lbl" data-i18n="leaveBtn">Выйти</span></button>
-    </nav>
-
-    <div id="reactPop" class="pop glass" hidden>
-      <div class="emoji-row"></div>
-      <button id="handBtn" class="pop-item"><span class="pe">✋</span><span data-i18n="hand">Поднять руку</span></button>
-    </div>
-    <div id="morePop" class="pop glass" role="menu" hidden>
-      <button id="mChat" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-chat"/></svg><span data-i18n="chat">Чат</span></button>
-      <button id="mReact" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-smile"/></svg><span data-i18n="reactions">Реакции и рука</span></button>
-      <div class="pop-sep"></div>
-      <button id="mCaps" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-cc"/></svg><span id="mCapsT"></span></button>
-      <button id="mPip" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-pip"/></svg><span data-i18n="pip">Картинка в картинке</span></button>
-      <button id="mFx" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-fx"/></svg><span data-i18n="effects">Эффекты</span></button>
-      <button id="mFlip" class="pop-item" role="menuitem" hidden><svg class="ic sm"><use href="#i-flip"/></svg><span data-i18n="flip">Перевернуть камеру</span></button>
-      <button id="mView" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-focus"/></svg><span id="mViewT"></span></button>
-      <button id="mRec" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-rec"/></svg><span id="mRecT"></span></button>
-      <div class="pop-sep"></div>
-      <button id="mStats" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-pulse"/></svg><span data-i18n="stats">Связь и качество</span></button>
-      <button id="mProtect" class="pop-item" role="menuitem" hidden><svg class="ic sm"><use href="#i-lock"/></svg><span data-i18n="protect">Защита комнаты</span></button>
-      <button id="mSettings" class="pop-item" role="menuitem"><svg class="ic sm"><use href="#i-gear"/></svg><span data-i18n="settings">Настройки</span></button>
-    </div>
-
-    <aside id="chat" class="chat glass" hidden>
-      <div class="sheet-head"><h3 data-i18n="chat">Чат</h3><button id="chatClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
-      <div id="chatLog" class="chat-log" role="log" aria-live="polite"></div>
-      <form id="chatForm" class="row"><label class="field grow"><input id="chatInput" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-label="Сообщение"></label>
-        <button class="round glass send" aria-label="Отправить"><svg class="ic"><use href="#i-send"/></svg></button></form>
-    </aside>
-    <div id="reactLayer" class="react-layer" aria-hidden="true"></div>
-    <div id="caps" class="caps" role="log" aria-live="polite"></div>
-    <div id="knocks" class="knocks" role="alert"></div>
-
-    <aside id="stats" class="stats glass" hidden></aside>
   </section>
 </main>
 
-<!-- SETTINGS SHEET -->
-<div id="sheet" class="sheet-wrap" hidden>
-  <div class="sheet-back"></div>
-  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-head"><h3 id="sheetTitle" data-i18n="settings">Настройки</h3>
-      <button id="sheetClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="sheetDevices" class="devices"></div>
-    <div class="section">
-      <p class="eyebrow" data-i18n="quality">Качество видео</p>
-      <div id="qualitySeg" class="seg" role="radiogroup">
-        <button data-q="ultra" role="radio" data-i18n="qUltra">4K</button>
-        <button data-q="max" role="radio" data-i18n="qMax">Максимум</button>
-        <button data-q="balanced" role="radio" data-i18n="qBal">Баланс</button>
-        <button data-q="saver" role="radio" data-i18n="qSave">Экономия</button>
+<!-- overlays live outside every clipping container -->
+<div class="layer" id="layer">
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- reactions: a one-row bar over its key (mouse) -->
+  <div class="pop pop-react" id="reactPop" role="group" data-i18n-attr="aria-label:reactions" hidden>
+    <div class="emoji-row"></div>
+    <i class="vr" aria-hidden="true"></i>
+    <button class="row row-hand" type="button" id="handBtn" aria-keyshortcuts="Y" aria-pressed="false"><svg class="ic ic-m"><use href="#i-hand"/></svg><span class="swap"><span data-i18n="hand">Поднять руку</span><span aria-hidden="true" data-i18n="handDown">Опустить руку</span></span><kbd class="kbd">Y</kbd></button>
+  </div>
+
+  <!-- More: a popover that grows from its key (mouse), a sheet (narrow). Rare things on top, frequent ones next to the hand. -->
+  <div class="pop sheetable" id="morePop" role="menu" data-i18n-attr="aria-label:moreBtn" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <div class="menu-scroll">
+      <div class="menu-group">
+        <button class="row" role="menuitem" type="button" id="mProtect" hidden><svg class="ic ic-m"><use href="#i-lock"/></svg><span class="row-l" data-i18n="protectDots">Защита комнаты…</span></button>
+        <button class="row" role="menuitem" type="button" id="mSettings"><svg class="ic ic-m"><use href="#i-sliders"/></svg><span class="row-l" data-i18n="settingsDots">Настройки…</span></button>
+        <button class="row" role="menuitem" type="button" id="mStats"><svg class="ic ic-m"><use href="#i-pulse"/></svg><span class="row-l" data-i18n="stats">Связь и качество</span><span class="row-v" id="mStatsV" data-i18n="statsGood">Хорошая</span></button>
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mRec"><svg class="ic ic-m"><use href="#i-rec"/></svg><span class="row-l" data-i18n="rec">Запись звонка</span><span class="switch" aria-hidden="true"></span></button>
       </div>
-      <p id="qualityHint" class="hint"></p>
-      <button id="sharpBtn" class="switch" role="switch"><span><b data-i18n="sharp">Максимальная чёткость</b><small data-i18n="sharpHint"></small></span><i></i></button>
+      <div class="menu-group">
+        <button class="row" role="menuitem" type="button" id="mView" hidden><svg class="ic ic-m"><use href="#i-grid"/></svg><span class="row-l" data-i18n="view">Вид</span><span class="row-v" id="mViewT"></span></button>
+        <button class="row" role="menuitem" type="button" id="mPip"><svg class="ic ic-m"><use href="#i-pip"/></svg><span class="row-l" data-i18n="pip">Картинка в картинке</span></button>
+        <button class="row" role="menuitem" type="button" id="mSnap"><svg class="ic ic-m"><use href="#i-snap"/></svg><span class="row-l" data-i18n="snap">Сделать снимок</span></button>
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mCaps"><svg class="ic ic-m"><use href="#i-cc"/></svg><span class="row-l" data-i18n="caps">Субтитры</span><span class="switch" aria-hidden="true"></span></button>
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mFit" aria-keyshortcuts="F" hidden><svg class="ic ic-m"><use href="#i-fit"/></svg><span class="row-l" data-i18n="fit">Кадр целиком</span><kbd class="kbd only-fine">F</kbd><span class="switch" aria-hidden="true"></span></button>
+        <button class="row" role="menuitem" type="button" id="mFx"><svg class="ic ic-m"><use href="#i-blend"/></svg><span class="row-l" data-i18n="effectsDots">Эффекты…</span><span class="row-v" id="mFxV" data-i18n="fxNone">Нет</span></button>
+      </div>
     </div>
-    <div class="section">
-      <p class="eyebrow" data-i18n="uiSec">Интерфейс</p>
-      <button id="autoHideBtn" class="switch" role="switch"><span><b data-i18n="autoHide">Автоскрытие панелей</b><small data-i18n="autoHideHint"></small></span><i></i></button>
-    </div>
-    <div class="section">
-      <p class="eyebrow" data-i18n="audioSec">Звук</p>
-      <button id="denoiseBtn" class="switch" role="switch"><span><b data-i18n="denoise">Умное шумоподавление</b><small data-i18n="denoiseHint"></small></span><i></i></button>
-      <button id="spatialBtn" class="switch" role="switch"><span><b data-i18n="spatial">Пространственный звук</b><small data-i18n="spatialHint"></small></span><i></i></button>
-      <button id="studioBtn" class="switch" role="switch"><span><b data-i18n="studio">Студийный звук</b><small data-i18n="studioHint"></small></span><i></i></button>
+    <div class="sheet-quick only-touch">
+      <div class="emoji-row"></div>
+      <div class="pair">
+        <button class="btn tonal" type="button" id="mChat" role="menuitem"><svg class="ic ic-m"><use href="#i-chat"/></svg><span data-i18n="chat">Чат</span><span class="badge tnum inline" id="mChatBadge" hidden></span></button>
+        <button class="btn tonal" type="button" id="mHand" role="menuitem" aria-pressed="false"><svg class="ic ic-m"><use href="#i-hand"/></svg><span class="swap"><span data-i18n="hand">Поднять руку</span><span aria-hidden="true" data-i18n="handDown">Опустить руку</span></span></button>
+      </div>
     </div>
   </div>
+
+  <!-- one tile's own actions: behind a key on the tile (mouse), a long press (touch) -->
+  <div class="pop sheetable pop-tile" id="tilePop" role="menu" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <p class="pop-title only-sheet" id="tilePopName"></p>
+    <div class="menu-group">
+      <button class="row" role="menuitem" type="button" data-tile="pin"><svg class="ic ic-m"><use href="#i-pin"/></svg><span class="row-l" id="tPinL"></span></button>
+      <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" data-tile="fit"><svg class="ic ic-m"><use href="#i-fit"/></svg><span class="row-l" data-i18n="fit">Кадр целиком</span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row snapbtn" role="menuitem" type="button" data-tile="snap"><svg class="ic ic-m"><use href="#i-snap"/></svg><span class="row-l" data-i18n="snap">Сделать снимок</span></button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <aside class="panel" id="chat" aria-labelledby="chatH" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <header class="panel-head"><h2 class="panel-title" id="chatH" data-i18n="chat">Чат</h2><button class="ib ib-quiet" type="button" id="chatClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="chat-log" id="chatLog" role="log" aria-live="polite" tabindex="0" hidden></div>
+    <div class="chat-empty" id="chatEmpty">
+      <p class="title-serif" data-i18n="chatEmptyT"></p>
+      <p data-i18n="chatEmptyP"></p>
+    </div>
+    <button class="chip chip-btn new-pill" type="button" id="chatNew" hidden><svg class="ic ic-s"><use href="#i-down"/></svg><span data-i18n="newMsgs">Новые сообщения</span></button>
+    <form class="composer" id="chatForm" autocomplete="off">
+      <label class="sr" for="chatInput" data-i18n="typeMsg">Сообщение</label>
+      <input class="input input-pill" id="chatInput" type="text" maxlength="1000" data-i18n-attr="placeholder:typeMsg" enterkeyhint="send">
+      <button class="ib ib-send" type="submit" id="chatSend" data-i18n-attr="aria-label:send" aria-disabled="true"><svg class="ic"><use href="#i-send"/></svg></button>
+    </form>
+  </aside>
+
+  <!-- SETTINGS -->
+  <aside class="panel" id="sheet" aria-labelledby="sheetTitle" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <header class="panel-head"><h2 class="panel-title" id="sheetTitle" data-i18n="settings">Настройки</h2><button class="ib ib-quiet" type="button" id="sheetClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="panel-body">
+      <section class="sec" id="devSec">
+        <h3 class="sec-h" data-i18n="devicesSec">Устройства</h3>
+        <div class="rows" id="sheetDevices"></div>
+      </section>
+      <section class="sec">
+        <h3 class="sec-h" data-i18n="quality">Качество видео</h3>
+        <div class="seg" id="qualitySeg" role="radiogroup" data-i18n-attr="aria-label:quality">
+          <i class="seg-thumb" aria-hidden="true"></i>
+          <button type="button" role="radio" aria-checked="false" data-q="ultra" data-hint="qHintUltra">4K</button>
+          <button type="button" role="radio" aria-checked="true" data-q="max" data-hint="qHintMax" data-i18n="qMax">Максимум</button>
+          <button type="button" role="radio" aria-checked="false" data-q="balanced" data-hint="qHintBal" data-i18n="qBal">Баланс</button>
+          <button type="button" role="radio" aria-checked="false" data-q="saver" data-hint="qHintSave" data-i18n="qSave">Экономия</button>
+        </div>
+        <p class="hint" id="qualityHint"></p>
+        <div class="rows">
+          <button class="row row-switch" type="button" role="switch" aria-checked="false" id="sharpBtn"><span class="row-l"><b data-i18n="sharp"></b><small data-i18n="sharpHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+          <button class="row row-switch" type="button" role="switch" aria-checked="true" id="glowBtn"><span class="row-l"><b data-i18n="glow"></b><small data-i18n="glowHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+        </div>
+      </section>
+      <section class="sec">
+        <h3 class="sec-h" data-i18n="audioSec">Звук</h3>
+        <div class="rows">
+          <button class="row row-switch" type="button" role="switch" aria-checked="false" id="denoiseBtn"><span class="row-l"><b data-i18n="denoise"></b><small data-i18n="denoiseHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+          <button class="row row-switch" type="button" role="switch" aria-checked="false" id="spatialBtn"><span class="row-l"><b data-i18n="spatial"></b><small data-i18n="spatialHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+          <button class="row row-switch" type="button" role="switch" aria-checked="false" id="studioBtn"><span class="row-l"><b data-i18n="studio"></b><small data-i18n="studioHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+        </div>
+      </section>
+      <section class="sec">
+        <h3 class="sec-h" data-i18n="uiSec">Интерфейс</h3>
+        <div class="rows">
+          <button class="row row-switch" type="button" role="switch" aria-checked="true" id="autoHideBtn"><span class="row-l"><b data-i18n="autoHide"></b><small><span class="only-fine" data-i18n="autoHideHintFine"></span><span class="only-touch" data-i18n="autoHideHintTouch"></span></small></span><span class="switch" aria-hidden="true"></span></button>
+          <button class="row row-switch" type="button" role="switch" aria-checked="true" id="ambBtn"><span class="row-l"><b data-i18n="ambMotion"></b><small data-i18n="ambHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- EFFECTS -->
+  <aside class="panel panel-fx" id="fxWrap" aria-labelledby="fxTitle" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <header class="panel-head"><h2 class="panel-title" id="fxTitle" data-i18n="effects">Эффекты</h2>
+      <div class="head-tools">
+        <button class="ib ib-quiet" type="button" id="fxRandom" data-i18n-attr="aria-label:fxRandomAria" data-tip="fxRandom"><svg class="ic"><use href="#i-shuffle"/></svg></button>
+        <button class="ib ib-quiet" type="button" id="fxReset" data-i18n-attr="aria-label:fxResetAria" data-tip="fxReset"><svg class="ic"><use href="#i-reset"/></svg></button>
+        <button class="ib ib-quiet" type="button" id="fxClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </header>
+    <!-- a live picture of yourself with the chosen effect, so nothing is picked blind -->
+    <figure class="fx-live" id="fxLive"><video class="media mirror" playsinline muted autoplay></video><figcaption class="chip chip-sm" data-i18n="fxSeen">Так вас видят</figcaption></figure>
+    <div class="tabs" id="fxTabs" role="tablist" data-i18n-attr="aria-label:fxKinds">
+      <button type="button" role="tab" aria-selected="true" data-tab="enh" data-i18n="tabEnh">Улучшения</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="bg" data-i18n="tabBg">Фон</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="face" data-i18n="tabFace">Лицо</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="mask" data-i18n="tabMask">Маски</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="filter" data-i18n="tabFilter">Фильтры</button>
+      <i class="tab-ink" aria-hidden="true"><b></b></i>
+    </div>
+    <div class="fx-search" id="fxSearchWrap">
+      <label class="sr" for="fxSearch" data-i18n="fxSearchL">Поиск эффектов</label>
+      <span class="input-wrap"><svg class="ic ic-m"><use href="#i-search"/></svg><input class="input input-pill" id="fxSearch" type="search" autocomplete="off"></span>
+    </div>
+    <div class="pills" id="fxGroups" role="group" data-i18n-attr="aria-label:fxCats"></div>
+    <div class="fx-grid" id="fxGrid" role="listbox" data-i18n-attr="aria-label:effects"></div>
+    <p class="hint fx-hint" id="fxHint"></p>
+    <input id="bgFile" type="file" accept="image/*" hidden>
+  </aside>
+
+  <!-- CONNECTION -->
+  <aside class="panel" id="stats" aria-labelledby="statsH" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <header class="panel-head"><h2 class="panel-title" id="statsH" data-i18n="stats">Связь и качество</h2><button class="ib ib-quiet" type="button" id="statsClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="panel-body" id="statsBody"></div>
+  </aside>
+
+  <!-- ROOM PROTECTION, host only -->
+  <aside class="panel" id="protectWrap" aria-labelledby="protTitle" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <header class="panel-head"><h2 class="panel-title" id="protTitle" data-i18n="protect">Защита комнаты</h2><button class="ib ib-quiet" type="button" id="protectClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="panel-body">
+      <div class="field"><label for="protPass" data-i18n="roomPass">Пароль комнаты</label><input class="input" id="protPass" type="text" autocomplete="off" maxlength="64" data-i18n-attr="placeholder:protPassPh"><p class="help" data-i18n="protPassHelp"></p></div>
+      <div class="field"><label for="protNames" data-i18n="protNames">Кого впускать</label><input class="input" id="protNames" type="text" autocomplete="off" data-i18n-attr="placeholder:protNamesPh"><p class="help" data-i18n="protNamesHelp"></p></div>
+      <div class="rows">
+        <button class="row row-switch" type="button" role="switch" aria-checked="false" id="protApprove"><span class="row-l"><b data-i18n="approveRoom"></b><small data-i18n="approveHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+        <button class="row row-switch" type="button" role="switch" aria-checked="false" id="protLock"><span class="row-l"><b data-i18n="lockRoom"></b><small data-i18n="lockHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+      </div>
+      <button class="btn primary wide" type="button" id="protSave" data-i18n="protSave">Сохранить защиту</button>
+    </div>
+  </aside>
+
+  <!-- DEVICES (lobby, narrow screens) -->
+  <aside class="panel" id="devices" aria-labelledby="devH" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <header class="panel-head"><h2 class="panel-title" id="devH" data-i18n="devices">Звук и камера</h2><button class="ib ib-quiet" type="button" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="panel-body"><div class="rows" id="devicesRows"></div></div>
+  </aside>
 </div>
 
-<!-- EFFECTS SHEET -->
-<div id="fxWrap" class="sheet-wrap" hidden>
-  <div class="sheet-back"></div>
-  <div class="sheet glass fx-sheet" role="dialog" aria-modal="true" aria-labelledby="fxTitle">
-    <div class="sheet-head"><h3 id="fxTitle" data-i18n="effects">Эффекты</h3><button id="fxClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div id="fxTabs" class="seg fx-tabs" role="tablist"></div>
-    <div class="fx-tools"><label class="field grow"><input id="fxSearch" type="search" autocomplete="off" aria-label="Поиск"></label>
-      <button id="fxRandom" class="round glass" aria-label="Случайный эффект" title="Случайный">🎲</button><button id="fxReset" class="round glass" aria-label="Сбросить всё" title="Сбросить всё">⟲</button></div>
-    <div id="fxGroups" class="fx-groups"></div>
-    <div id="fxGrid" class="fx-grid"></div>
-    <p id="fxHint" class="hint"></p>
-    <input id="bgFile" type="file" accept="image/*" hidden>
-  </div>
-</div>
-<!-- PROTECT SHEET (host) -->
-<div id="protectWrap" class="sheet-wrap" hidden>
-  <div class="sheet-back"></div>
-  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="protTitle">
-    <div class="sheet-head"><h3 id="protTitle" data-i18n="protect">Защита комнаты</h3><button id="protectClose" class="round sm glass" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <label class="field"><span data-i18n="newPass">Новый пароль (пусто — не менять, «-» — убрать)</span><input id="protPass" type="text" autocomplete="off" maxlength="64"></label>
-    <label class="field"><span data-i18n="allowedNames">Разрешённые имена через запятую (пусто — все)</span><input id="protNames" type="text" autocomplete="off" placeholder="Маша, Дима, Алекс"></label>
-    <button id="protApprove" class="switch" role="switch"><span><b data-i18n="approveRoom">Подтверждать входящих</b><small data-i18n="approveHint">Новые гости ждут, пока вы их впустите.</small></span><i></i></button>
-    <button id="protLock" class="switch" role="switch"><span><b data-i18n="lockRoom">Закрыть комнату</b><small data-i18n="lockHint">Никто новый не сможет войти, пока вы не откроете её.</small></span><i></i></button>
-    <button id="protSave" class="btn primary big" data-i18n="save">Сохранить</button>
-  </div>
-</div>
-<!-- PASSWORD PROMPT -->
-<div id="passWrap" class="sheet-wrap" hidden>
-  <div class="sheet-back"></div>
-  <form id="passForm" class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="passTitle">
-    <h3 id="passTitle" data-i18n="roomLocked">Комната под паролем</h3>
-    <label class="field"><span data-i18n="password">Пароль</span><input id="passInput" type="password" autocomplete="off" maxlength="64"></label>
-    <p id="passErr" class="hint" style="color:var(--danger)" hidden></p>
-    <button class="btn primary big" data-i18n="enter">Войти</button>
-    <button type="button" id="passCancel" class="btn big" data-i18n="cancel">Отмена</button>
-  </form>
-</div>
-<div id="waitWrap" class="sheet-wrap" hidden>
-  <div class="sheet-back"></div>
-  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="waitTitle">
-    <h3 id="waitTitle" data-i18n="waitHost">Ждём хозяина комнаты</h3>
-    <p class="hint" data-i18n="waitHostText">Хозяин получил запрос и впустит вас, как только подтвердит.</p>
-    <button type="button" id="waitCancel" class="btn big" data-i18n="cancel">Отмена</button>
-  </div>
-</div>
-<div id="toasts" class="toasts" aria-live="polite"></div>
-<script type="module" src="/app.js?v=24"></script>
+<!-- one pile for everything that arrives: toasts and requests to enter -->
+<div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="sr" id="live" aria-live="polite"></div>
+<script type="module" src="/app.js?v=25"></script>
 </body>
 </html>

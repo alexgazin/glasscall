@@ -179,11 +179,11 @@ async function ghostPart() {
   await A.evaluate(() => { document.querySelector('#bLeave').click(); document.querySelector('#bLeave').click(); window.__net.down = false; });
   const gone = await until(async () => (await B.$$('.tile:not(.self)')).length === 0, 4000, 200); check(gone >= 0, `the others see the leaver go at once (${gone} ms), not a 30 s ghost`);
   await A.waitForTimeout(7000);
-  const st = await A.evaluate(() => ({ home: !document.querySelector('#home').hidden, peers: window.__glass.peers.size, ws: window.__glass.S.ws, live: window.__sock.filter((s) => !s.closed).length, tiles: document.querySelectorAll('.tile').length }));
+  const st = await A.evaluate(() => ({ home: !document.querySelector('#home').hidden || !document.querySelector('#ended').hidden, peers: window.__glass.peers.size, ws: window.__glass.S.ws, live: window.__sock.filter((s) => !s.closed).length, tiles: document.querySelectorAll('.tile').length }));
   check(st.home && st.peers === 0 && st.ws === null && st.live === 0 && st.tiles === 0, 'no silent rejoin: home screen, no socket, no hidden tiles playing the room (' + JSON.stringify(st) + ')');
   check((await B.$$('.tile:not(.self)')).length === 0, 'the room does not see the leaver come back');
   // going back into the same room afterwards: one socket, no eviction loop
-  const n0 = (await socks(A)).length; await A.fill('#joinCode', 'ghost1'); await A.evaluate(() => document.querySelector('#joinForm').requestSubmit()); await A.waitForTimeout(1500); await A.click('#joinBtn'); await A.waitForTimeout(9000);
+  const n0 = (await socks(A)).length; await A.evaluate(() => { if (!document.querySelector('#ended').hidden) document.querySelector('#endedHome').click(); }); await A.click('#haveCode'); await A.waitForTimeout(300); await A.fill('#joinCode', 'ghost1'); await A.evaluate(() => document.querySelector('#joinForm').requestSubmit()); await A.waitForTimeout(1500); await A.click('#joinBtn'); await A.waitForTimeout(9000);
   const after = (await socks(A)).slice(n0); check(after.length === 1 && !after[0].closed && after[0].recv.filter((x) => x.startsWith('joined')).length === 1, `re-entering the room uses exactly one socket (${after.length})`);
   check((await flowing(A)) && (await flowing(B)), 'and the call is up again');
   await close(A, B);
