@@ -576,7 +576,7 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar{top:max(16px,ca
 #call.idle .dock{opacity:0;translate:0 8px;pointer-events:none}
 #call.idle .tile.main > .tile-foot{opacity:0}
 .tile.main > .tile-foot{transition:opacity var(--d-chrome) var(--ease-out)}
-#call.idle{cursor:none}
+/* the pointer stays visible when the panels hide: a vanishing cursor reads as a bug */
 
 /* ───────── Panels beside the stage (wide screens): a parallel surface, so no scrim ───────── */
 .call.has-panel .call-main{right:calc(var(--panel-w) + 12px)}
