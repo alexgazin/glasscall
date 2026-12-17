@@ -182,6 +182,8 @@ function fixHost(room) { // the host role never stays with someone who has been 
   const nh = [...room.peers].find(([, p]) => !p.gone) || (h ? null : [...room.peers][0]); if (!nh || nh[0] === room.host) return;
   room.host = nh[0]; broadcast(room, { type: 'host', id: room.host }); if (!nh[1].gone) knocks(room, nh[1].ws);
 }
+const HIST_MAX = 100; // chat messages kept per room, in memory
+const cleanText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000); // newlines stay (multi-line messages), other control and bidi-override characters go
 const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
@@ -280,7 +282,9 @@ wss.on('connection', (ws, req) => {
       room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v }); rooms.set(id, room); roomId = id; peerId = pid; peerIndex.set(newToken, id);
       if (!room.peers.has(room.host)) room.host = pid;
       const flip = sfuFlip(room);
+      if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken }); send(ws, info(room));
+      if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}) })) }); // only to a seated member
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
       fixHost(room);
@@ -299,12 +303,24 @@ wss.on('connection', (ws, req) => {
     else if (m.type === 'meta') {
       if (typeof m.name === 'string' && m.name.trim()) me.name = m.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || me.name;
       me.state = cleanState(m.state); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId);
-    } else if (m.type === 'chat') {
-      const text = String(m.text || '').trim().slice(0, 1000); if (!text) return;
+    } else if (m.type === 'chat') { // kept in memory only (last HIST_MAX per room, gone with the room) so that someone who joins later sees the conversation; never written anywhere, never logged
+      const text = cleanText(m.text); if (!text) return;
       room.cid = ((room.cid || 0) % 999999999) + 1; // message numbers, so reactions can say which message they belong to
-      broadcast(room, { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid });
-    } else if (m.type === 'chat-react') { // a reaction under a chat message; whoever receives the same one again takes it back (toggle), the clients keep the tally
-      const id = String(m.id || ''), e = String(m.emoji || ''); if (/^\d{1,9}$/.test(id) && EMOJI_RE.test(e)) broadcast(room, { type: 'chat-react', from: peerId, name: me.name, id: +id, emoji: e });
+      const hist = (room.hist ||= []), reId = /^\d{1,9}$/.test(String(m.re ?? '')) ? +m.re : 0, orig = reId ? hist.find((h) => h.id === reId && !h.del) : null; // a reply must point at a message that exists
+      const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
+      hist.push({ id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map() }); if (hist.length > HIST_MAX) hist.shift();
+      broadcast(room, out);
+    } else if (m.type === 'chat-edit' || m.type === 'chat-del') { // only the author, and the author is the seat that sent it (never a field of the message)
+      const h = room.hist?.find((x) => x.id === +m.id); if (!/^\d{1,9}$/.test(String(m.id ?? '')) || !h || h.del || h.from !== peerId) return;
+      if (m.type === 'chat-del') { h.del = true; h.text = ''; h.rx.clear(); for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = ''; return broadcast(room, { type: 'chat-del', id: h.id, from: peerId }); }
+      const text = cleanText(m.text); if (!text || text === h.text) return; h.text = text; h.ed = true; for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = text.split('\n')[0].slice(0, 80); broadcast(room, { type: 'chat-edit', id: h.id, text, from: peerId });
+    } else if (m.type === 'typing') { // "is typing…": relayed to the others only, from its own cheap bucket (see the message handler), nothing is kept
+      broadcast(room, { type: 'typing', from: peerId, name: me.name }, peerId);
+    } else if (m.type === 'chat-react') { // a reaction under a chat message; whoever receives the same one again takes it back (toggle), the clients keep the tally (so does the room history)
+      const id = String(m.id || ''), e = String(m.emoji || ''); if (!/^\d{1,9}$/.test(id) || !EMOJI_RE.test(e)) return;
+      const h = room.hist?.find((x) => x.id === +id); if (h?.del) return;
+      if (h) { let who = h.rx.get(e); if (!who) { if (h.rx.size >= 12) return; h.rx.set(e, (who = new Set())); } who.has(peerId) ? who.delete(peerId) : who.add(peerId); if (!who.size) h.rx.delete(e); }
+      broadcast(room, { type: 'chat-react', from: peerId, name: me.name, id: +id, emoji: e });
     } else if (m.type === 'react') {
       const e = String(m.emoji || ''); if (EMOJI_RE.test(e)) broadcast(room, { type: 'react', from: peerId, emoji: e });
     } else if (m.type === 'sfu-publish' && room.sfu) { // this peer's SFU session + track names, for everyone to pull
@@ -342,7 +358,8 @@ wss.on('connection', (ws, req) => {
       // Past that, candidates are dropped (ICE has spares and restarts); a description still goes through on credit (down to -100 units), so only a deliberate flood loses one.
       const cost = 1 + raw.length / 2048;
       if (ws.sig < (isObj(m.data) && m.data.description ? -100 : cost)) return drop('a signal'); ws.sig -= cost;
-    } else { if (ws.tokens < 1) return drop(m.type.slice(0, 16)); ws.tokens -= 1; } // everything else: 20 at once, 10 a second
+    } else if (m.type === 'typing') { if (nowT - (ws.typeAt || 0) < 1500) return; ws.typeAt = nowT; } // typing hints: one per 1.5 s per socket, and never from the chat bucket below
+    else { if (ws.tokens < 1) return drop(m.type.slice(0, 16)); ws.tokens -= 1; } // everything else: 20 at once, 10 a second
     try { handle(m); } catch (e) { console.warn('ws message', m.type, e.message); } // a malformed message must never take the server down
   });
   ws.on('close', leave);

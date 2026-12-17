@@ -84,9 +84,13 @@ const I18N = {
     protectDots: 'Защита комнаты…', settingsDots: 'Настройки…', effectsDots: 'Эффекты…', stats: 'Связь и~качество', statsGood: 'Хорошая', statsWeak: 'Слабая',
     rec: 'Запись звонка', view: 'Вид', viewGrid: 'Сетка', viewSpeaker: 'Докладчик', pip: 'Картинка в~картинке', caps: 'Субтитры',
     hand: 'Поднять руку', handDown: 'Опустить руку',
-    chatEmptyT: 'Здесь пока тихо.', chatEmptyP: 'Сообщения видят все, кто в~звонке. Когда звонок закончится, чат исчезнет.',
+    chatEmptyT: 'Здесь пока тихо.', chatEmptyP: 'Сообщения видят все, кто в~звонке. Они исчезают, когда звонок заканчивается.',
     typeMsg: 'Сообщение', send: 'Отправить', close: 'Закрыть', newMsgs: 'Новые сообщения',
     msgFailed: 'Не~отправлено: нет связи.', msgRetry: 'Повторить', openChat: 'Открыть чат',
+    edited: 'изменено', msgDeleted: 'Сообщение удалено', msgMenu: 'Действия с~сообщением', actReply: 'Ответить', actCopy: 'Копировать', actEdit: 'Изменить', actDel: 'Удалить', actDelSure: 'Удалить у~всех?',
+    rxMore: 'Другие реакции', quoteGo: 'К~исходному сообщению', replyTo: 'Ответ: {name}', editing: 'Редактирование', ctxCancel: 'Отменить', emoji: 'Эмодзи',
+    typing1: '{a} печатает…', typingN: '{a} печатают…', typingMany: 'Несколько человек печатают…', mentionPick: 'Упомянуть', mentionToast: '{name} упоминает вас',
+    unreadDiv: 'Непрочитанные сообщения', chatJoined: '{name} вошёл', chatLeft: '{name} вышел', charsLeft: 'Осталось символов: {n}',
     settings: 'Настройки', devicesSec: 'Устройства', quality: 'Качество видео', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
     qHintUltra: '4K, если камера умеет, до~14~Мбит/с. Для одного‑двух собеседников и~быстрого интернета.',
     qHintMax: 'Лучшая картинка и~звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и~мобильного интернета.',
@@ -193,9 +197,13 @@ const I18N = {
     protectDots: 'Room protection…', settingsDots: 'Settings…', effectsDots: 'Effects…', stats: 'Connection and quality', statsGood: 'Good', statsWeak: 'Weak',
     rec: 'Record the call', view: 'View', viewGrid: 'Grid', viewSpeaker: 'Speaker', pip: 'Picture in picture', caps: 'Captions',
     hand: 'Raise hand', handDown: 'Lower hand',
-    chatEmptyT: 'Quiet here, so far.', chatEmptyP: 'Everyone in the call sees the messages. When the call ends, the chat is gone.',
+    chatEmptyT: 'Quiet here, so far.', chatEmptyP: 'Everyone in the call sees the messages. They disappear when the call ends.',
     typeMsg: 'Message', send: 'Send', close: 'Close', newMsgs: 'New messages',
     msgFailed: 'Not sent: no connection.', msgRetry: 'Try again', openChat: 'Open chat',
+    edited: 'edited', msgDeleted: 'Message deleted', msgMenu: 'Message actions', actReply: 'Reply', actCopy: 'Copy', actEdit: 'Edit', actDel: 'Delete', actDelSure: 'Delete for everyone?',
+    rxMore: 'More reactions', quoteGo: 'Go to the original message', replyTo: 'Replying to {name}', editing: 'Editing', ctxCancel: 'Cancel', emoji: 'Emoji',
+    typing1: '{a} is typing…', typingN: '{a} are typing…', typingMany: 'Several people are typing…', mentionPick: 'Mention someone', mentionToast: '{name} mentioned you',
+    unreadDiv: 'Unread messages', chatJoined: '{name} joined', chatLeft: '{name} left', charsLeft: '{n} characters left',
     settings: 'Settings', devicesSec: 'Devices', quality: 'Video quality', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
     qHintUltra: '4K if the camera can, up to 14 Mbps. For one or two people on fast internet.',
     qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'A good picture with half the data.', qHintSave: 'For weak or mobile connections.',
@@ -885,7 +893,7 @@ function placePop(el, trigger) {
   const above = tr.top - gap - h > 8, y = Math.round(above ? tr.top - gap - h : Math.min(innerHeight - h - 8, tr.bottom + gap));
   el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--ox', tr.left + tr.width / 2 - x + 'px'); el.style.setProperty('--oy', above ? '100%' : '0%');
 }
-const focusables = (el) => $$('button, a[href], input, select, [tabindex="0"]', el).filter((b) => !b.hidden && !b.disabled && b.offsetParent !== null);
+const focusables = (el) => $$('button, a[href], input, textarea, select, [tabindex="0"]', el).filter((b) => !b.hidden && !b.disabled && b.offsetParent !== null);
 const panelFlipSet = () => flowEls().concat([$('#roomWrap'), $('.top-actions')]);
 function openOverlay(name, trigger, byKey) {
   const el = $(OVER[name]); if (!el) return;
@@ -903,7 +911,7 @@ function openOverlay(name, trigger, byKey) {
   open = { el, name, trigger, kind, byKey: !!byKey };
   wakeUI(); hideTip();
   if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = ms.scrollHeight; } // the frequent rows are the ones next to the hand
-  if (name === 'chat') { setUnread(0); const lg = $('#chatLog'); lg.scrollTop = lg.scrollHeight; $('#chatNew').hidden = true; if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
+  if (name === 'chat') { chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
   else if (byKey || kind === 'sheet') { const f = focusables(el)[0]; if (f && (byKey || !isTouch())) f.focus({ preventScroll: true }); } // focus moves into what opened
   if (name === 'fx') { placeInk(true); refreshFxLive(); }
   if (name === 'settings') placeThumbs(true);
@@ -960,7 +968,7 @@ function onOpen(name) {
   else if (name === 'devices') rebuildLobbyDevices();
   else if (name === 'tile') { /* filled by openTileMenu */ }
 }
-function onClose(name) { if (name === 'fx') $('#fxLive video').srcObject = null; if (name === 'tile') tileFor = null; }
+function onClose(name) { if (name === 'chat') chatClosed(); if (name === 'fx') $('#fxLive video').srcObject = null; if (name === 'tile') tileFor = null; }
 
 // ---- one tile's own actions: a key on the tile (mouse, keyboard), a long press (touch)
 let tileFor = null, swallowTileClick = false;
@@ -999,7 +1007,7 @@ document.addEventListener('click', (e) => {
     tileAct(b.dataset.tile, tl); return;
   }
   if (b.dataset.e) { if (!S.live) return; wsSend({ type: 'react', emoji: b.dataset.e }); if (open && open.kind === 'sheet') closeOverlay(); return; }
-  if (b.dataset.retry) { const m = b.closest('.msg'); if (m && wsSend({ type: 'chat', text: m.dataset.text })) m.remove(); return; }
+  if (b.dataset.retry) { const m = b.closest('.msg'); if (m && wsSend({ type: 'chat', text: m.dataset.text, ...(m.dataset.re ? { re: +m.dataset.re } : {}) })) m.remove(); return; }
 });
 
 // ---- tooltips (fine pointers and keyboard only): the first waits, neighbours are instant
@@ -1092,9 +1100,9 @@ function onWS(m) {
     broadcastState(); enterCall();
   } else if (m.type === 'peer-joined') {
     const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
-    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); p.n = m.n; p.v = m.v || 0; live(t('liveJoined', { name: m.name })); broadcastState();
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); p.n = m.n; p.v = m.v || 0; live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) sysLine(t('chatJoined', { name: m.name })); broadcastState();
   }
-  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) live(t('liveLeft', { name: p.name })); S.byeId = m.id; closePeer(m.id); }
+  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
@@ -1106,6 +1114,7 @@ function onWS(m) {
     if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) live(t('liveHandOther', { name: p.name })); if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'chat-react') onChatReact(m);
+  else if (m.type === 'chat-edit') onChatEdit(m); else if (m.type === 'chat-del') onChatDel(m); else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); }
   else if (m.type === 'room-info') { S.roomInfo = m; layout(); }
@@ -1753,7 +1762,7 @@ async function adaptTick() {
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
   ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
-  $('#chatLog').innerHTML = ''; chatRx.clear(); $('#chatLog').hidden = true; $('#chatEmpty').hidden = false; S.startedAt = Date.now(); armMuteWatch();
+  chatReset(); S.startedAt = Date.now(); armMuteWatch();
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn));
@@ -2058,7 +2067,7 @@ document.addEventListener('pointerdown', (e) => {
   wakeUI(e);
 }, { passive: true });
 addEventListener('keydown', (e) => { // shortcuts are bound to the physical key, so they work on the Russian layout; never animated
-  if (e.key === 'Escape') { if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
+  if (e.key === 'Escape') { if (chatEsc()) { e.preventDefault(); return; } if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
   const view = document.body.dataset.view, inCall = view === 'call', fine = !isTouch(), click = (id) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
   if (view === 'lobby' && !S.live) { if (e.code === 'KeyM') { e.preventDefault(); click('#pvMic'); } else if (e.code === 'KeyV') { e.preventDefault(); click('#pvCam'); } return; }
@@ -2082,48 +2091,239 @@ addEventListener('keydown', (e) => { // shortcuts are bound to the physical key,
 function setUnread(n) { S.unread = n; for (const b of [$('#chatBadge'), $('#moreBadge'), $('#mChatBadge')]) { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; } }
 const hhmm = (ts) => { try { return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ts ? new Date(ts) : new Date()); } catch { return ''; } };
 const CHAT_REACTS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+const CHAT_EMOJI = [...CHAT_REACTS, '🙏', '🎉', '😍', '🤔', '👏', '😊', '😅', '🙌', '💯', '✅', '👀', '😎', '🥳', '🤝', '😭', '😡', '💪', '🤗']; // 24, the same set for reactions and for the composer
+const chatLog = $('#chatLog'), chatIn = $('#chatInput');
+const chatMsgs = new Map(); // message number -> { id, from, name, text, ts, re, rq, ed, del }
+const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
+const chatTyping = new Map(); // peer id -> { name, until }
+const chat = { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, typedAt: 0, mention: null, typT: 0 };
+const firstLine = (s, n = 80) => String(s).split('\n')[0].slice(0, n);
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mentionsMe = (text) => !!S.name && new RegExp('(^|[^\\p{L}\\p{N}_])@' + reEsc(S.name) + '(?![\\p{L}\\p{N}_])', 'iu').test(text);
+const URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
+function richText(box, text) { // plain text, links and @mentions, all built as text nodes: nothing here is ever parsed as HTML
+  box.textContent = '';
+  const names = [...new Set([S.name, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => b.length - a.length);
+  const men = names.length ? new RegExp('@(' + names.map(reEsc).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu') : null;
+  const plain = (s) => {
+    if (!s) return; if (!men) return box.append(s); let i = 0;
+    for (const mm of s.matchAll(men)) { if (mm.index > 0 && /[\p{L}\p{N}_]/u.test(s[mm.index - 1])) continue; const sp = document.createElement('span'); sp.className = 'mention' + (mm[1].toLowerCase() === S.name.toLowerCase() ? ' me' : ''); sp.textContent = mm[0]; box.append(s.slice(i, mm.index), sp); i = mm.index + mm[0].length; }
+    box.append(s.slice(i));
+  };
+  let i = 0;
+  for (const mm of text.matchAll(URL_RE)) {
+    let raw = mm[0]; while (/[.,;:!?'"»”’\]}]$/.test(raw) || (raw.endsWith(')') && raw.split(')').length > raw.split('(').length)) raw = raw.slice(0, -1);
+    let u; try { u = new URL(raw); } catch { continue; } if (u.protocol !== 'http:' && u.protocol !== 'https:' || !u.hostname) continue;
+    const a = document.createElement('a'), shown = u.host + (u.pathname + u.search + u.hash).replace(/^\/$/, '');
+    a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = shown.length > 40 ? shown.slice(0, 39) + '…' : shown; a.title = u.href;
+    plain(text.slice(i, mm.index)); box.append(a); i = mm.index + raw.length;
+  }
+  plain(text.slice(i));
+}
+function quoteEl(m) { // the quoted message above a reply; a tap jumps to the original
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'quote'; b.dataset.re = m.re; b.append(document.createElement('b'), document.createElement('span')); b.setAttribute('aria-label', t('quoteGo')); paintQuote(b, m); return b;
+}
+function paintQuote(b, m) {
+  const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.textContent = o ? (o.del ? t('msgDeleted') : firstLine(o.text)) : rq.t || '';
+  b.firstChild.style.setProperty('--who', o && o.from !== S.id ? `var(--p-${hueOf(o.from)})` : ''); b.classList.toggle('gone', !!o?.del);
+}
 function msgEl(m, mine, failed) {
   const el = document.createElement('div'); el.className = 'msg new' + (mine ? ' own' : '') + (failed ? ' failed' : '');
-  const name = mine ? t('you') : m.name;
-  el.innerHTML = `<span class="who"><b${mine ? '' : ` style="--who:var(--p-${hueOf(m.from)})"`}>${esc(name || '')}</b>${failed ? '' : `<time>${hhmm(m.ts)}</time>`}</span><span class="txt"></span>` + (failed ? `<span class="fail" role="alert">${esc(t('msgFailed'))}<button type="button" data-retry="1">${esc(t('msgRetry'))}</button></span>` : '<span class="rxs"></span><span class="rx-pick" hidden></span>');
-  const tx = el.querySelector('.txt'); tx.textContent = m.text; if (failed) { el.dataset.text = m.text; return el; }
-  if (m.id != null) { // reactions need a message number from the server
-    el.dataset.mid = m.id; tx.tabIndex = 0; tx.setAttribute('role', 'button'); tx.setAttribute('aria-label', t('rxAdd') + ': ' + String(m.text).slice(0, 60));
-    el.querySelector('.rx-pick').innerHTML = CHAT_REACTS.map((e) => `<button type="button" data-rxp="${e}" aria-label="${e}">${e}</button>`).join('');
-  }
-  return el;
+  el.innerHTML = `<span class="who"><b${mine ? '' : ` style="--who:var(--p-${hueOf(m.from)})"`}>${esc((mine ? t('you') : m.name) || '')}</b>${failed ? '' : `<time>${hhmm(m.ts)}</time><i class="ed" hidden>${esc(t('edited'))}</i>`}</span>` + (failed ? '<span class="line"><span class="txt"></span></span>' : '<span class="line"><span class="txt"></span><button type="button" class="mk" aria-expanded="false"></button></span><span class="rxs"></span>');
+  el.querySelector('.txt').textContent = m.text;
+  if (failed) { el.dataset.text = m.text; if (m.re) el.dataset.re = m.re; el.insertAdjacentHTML('beforeend', `<span class="fail" role="alert">${esc(t('msgFailed'))}<button type="button" data-retry="1">${esc(t('msgRetry'))}</button></span>`); return el; }
+  el.dataset.mid = m.id; el.querySelector('.mk').innerHTML = svg('dots-v', 'ic-s'); if (m.re) el.querySelector('.who').after(quoteEl(m));
+  paintMsg(el); return el;
 }
-const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
+function paintMsg(el) { // text, edited flag, deleted state: everything that can change after the message arrived
+  if (typeof el === 'number') el = chatLog.querySelector(`.msg[data-mid="${el}"]`); const m = el && chatMsgs.get(+el.dataset.mid); if (!m) return;
+  const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'); el.classList.toggle('deleted', m.del); el.classList.toggle('mentioned', m.from !== S.id && !m.del && mentionsMe(m.text));
+  if (m.del) { tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
+  else { richText(tx, m.text); mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(m.text, 50)); }
+  el.querySelector('.ed').hidden = !m.ed || m.del;
+}
+function paintQuotes(id) { for (const b of $$(`.quote[data-re="${id}"]`, chatLog)) paintQuote(b, chatMsgs.get(+b.closest('.msg').dataset.mid) || {}); }
 function renderRx(id) {
-  const el = $('#chatLog').querySelector(`.msg[data-mid="${id}"]`); if (!el) return; const box = el.querySelector('.rxs'), r = chatRx.get(id);
+  const el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el) return; const box = el.querySelector('.rxs'), r = chatRx.get(id);
   box.innerHTML = r ? [...r].filter(([, who]) => who.size).map(([e, who]) => `<button type="button" class="rx" data-rx="${e}" aria-pressed="${who.has(S.id)}" aria-label="${e} ${who.size}"><span>${e}</span><span class="tnum">${who.size}</span></button>`).join('') : '';
 }
 function toggleRx(id, e, from) {
   let r = chatRx.get(id); if (!r) chatRx.set(id, (r = new Map())); let who = r.get(e); if (!who) r.set(e, (who = new Set()));
   who.has(from) ? who.delete(from) : who.add(from); renderRx(id);
 }
-function onChatReact(m) { const id = +m.id; if (!(id > 0) || !m.emoji) return; toggleRx(id, m.emoji, m.from); }
-$('#chatLog').addEventListener('click', (ev) => {
-  const rx = ev.target.closest('[data-rx],[data-rxp]'), msg = ev.target.closest('.msg'); if (!msg || msg.dataset.mid == null) { return; }
-  if (rx) { wsSend({ type: 'chat-react', id: msg.dataset.mid, emoji: rx.dataset.rx || rx.dataset.rxp }); if (rx.dataset.rxp) { msg.classList.remove('sel'); msg.querySelector('.rx-pick').hidden = true; } return; }
-  if (ev.target.closest('.txt')) { const on = !msg.classList.contains('sel'); $('#chatLog').querySelectorAll('.msg.sel').forEach((x) => { x.classList.remove('sel'); x.querySelector('.rx-pick').hidden = true; }); if (on) { msg.classList.add('sel'); msg.querySelector('.rx-pick').hidden = false; } }
-});
-$('#chatLog').addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.txt[role="button"]')) { ev.preventDefault(); ev.target.click(); } });
-function addChat(m) {
-  const mine = m.from === S.id, log = $('#chatLog'), isOpen = open?.name === 'chat';
-  const atEnd = log.hidden || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
-  log.hidden = false; $('#chatEmpty').hidden = true; log.appendChild(msgEl(m, mine));
-  if (isOpen) { if (atEnd || mine) log.scrollTop = log.scrollHeight; else $('#chatNew').hidden = false; }
-  else { log.scrollTop = log.scrollHeight; if (!mine) { setUnread(S.unread + 1); toast({ icon: 'chat', html: `<b>${esc(m.name)}:</b> ${esc(String(m.text).slice(0, 80))}`, dwell: 5000, actions: [{ label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) }] }); } }
+function onChatReact(m) { const id = +m.id; if (!(id > 0) || !m.emoji || chatMsgs.get(id)?.del) return; toggleRx(id, m.emoji, m.from); }
+// ---- the menu under a tapped message: reactions (six, and a bigger set behind "…") and actions
+function buildMenu(msg) {
+  const m = chatMsgs.get(+msg.dataset.mid), own = m.from === S.id, mn = document.createElement('span'); mn.className = 'msg-menu'; mn.setAttribute('role', 'group'); mn.setAttribute('aria-label', t('msgMenu'));
+  const btn = (e) => `<button type="button" data-rxp="${e}" aria-label="${e}">${e}</button>`;
+  mn.innerHTML = `<span class="rx-pick">${CHAT_REACTS.map(btn).join('')}<button type="button" data-rxmore aria-expanded="false" aria-label="${esc(t('rxMore'))}">…</button></span><span class="rx-more" hidden>${CHAT_EMOJI.map(btn).join('')}</span>`
+    + `<span class="acts"><button type="button" data-act="reply">${svg('reply', 'ic-s')}${esc(t('actReply'))}</button><button type="button" data-act="copy">${svg('copy', 'ic-s')}${esc(t('actCopy'))}</button>` + (own ? `<button type="button" data-act="edit">${esc(t('actEdit'))}</button><button type="button" data-act="del" class="danger">${esc(t('actDel'))}</button>` : '') + '</span>';
+  msg.append(mn);
 }
-$('#chatLog').addEventListener('scroll', () => { const l = $('#chatLog'); if (l.scrollHeight - l.scrollTop - l.clientHeight < 40) $('#chatNew').hidden = true; });
-$('#chatNew').onclick = () => { const l = $('#chatLog'); l.scrollTop = l.scrollHeight; $('#chatNew').hidden = true; };
-$('#chatInput').addEventListener('input', () => $('#chatSend').setAttribute('aria-disabled', $('#chatInput').value.trim() ? 'false' : 'true'));
-$('#chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.isComposing) e.stopPropagation(); });
+function closeMenus(focusBack) {
+  let was = false; for (const x of $$('.msg.sel', chatLog)) { was = true; x.classList.remove('sel'); const mk = x.querySelector('.mk'); mk?.setAttribute('aria-expanded', 'false'); if (focusBack && x.contains(document.activeElement)) mk?.focus({ preventScroll: true }); x.querySelector('.rx-more')?.setAttribute('hidden', ''); x.querySelector('[data-rxmore]')?.setAttribute('aria-expanded', 'false'); }
+  return was;
+}
+function toggleMenu(msg, byKey) {
+  const on = !msg.classList.contains('sel'); closeMenus(); if (!on || msg.dataset.mid == null || msg.classList.contains('deleted')) return;
+  if (!msg.querySelector('.msg-menu')) buildMenu(msg);
+  msg.classList.add('sel'); msg.querySelector('.mk').setAttribute('aria-expanded', 'true'); if (byKey) msg.querySelector('.msg-menu button').focus({ preventScroll: true });
+  msg.querySelector('.msg-menu').scrollIntoView({ block: 'nearest' });
+}
+function jumpTo(id) {
+  const el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: RM.matches ? 'auto' : 'smooth' });
+  el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); setTimeout(() => el.classList.remove('hl'), 1600);
+}
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); } catch { const ta = document.createElement('textarea'); ta.value = s; ta.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); }
+  toast({ icon: 'copy', text: t('copied'), dwell: 1800 }); live(t('copied'));
+}
+function chatAct(act, msg, b) {
+  const id = +msg.dataset.mid, m = chatMsgs.get(id); if (!m) return;
+  if (act === 'reply') { closeMenus(); setCtx('reply', id); }
+  else if (act === 'copy') { closeMenus(true); copyText(m.text); }
+  else if (act === 'edit' && m.from === S.id) { closeMenus(); setCtx('edit', id); }
+  else if (act === 'del' && m.from === S.id) {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t('actDelSure'); clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.sure; b.textContent = t('actDel'); }, 3500); return; } // a second tap confirms
+    wsSend({ type: 'chat-del', id }); closeMenus(true);
+  }
+}
+chatLog.addEventListener('click', (ev) => {
+  const msg = ev.target.closest('.msg'); if (!msg || ev.target.closest('a, .fail')) return;
+  const q = ev.target.closest('.quote'), rx = ev.target.closest('[data-rx],[data-rxp]'), act = ev.target.closest('[data-act]');
+  if (q) return jumpTo(+q.dataset.re);
+  if (msg.dataset.mid == null) return;
+  if (ev.target.closest('[data-rxmore]')) { const more = msg.querySelector('.rx-more'), on = more.hidden; more.hidden = !on; ev.target.closest('[data-rxmore]').setAttribute('aria-expanded', String(on)); if (on) more.querySelector('button').focus({ preventScroll: true }); return; }
+  if (rx) { wsSend({ type: 'chat-react', id: msg.dataset.mid, emoji: rx.dataset.rx || rx.dataset.rxp }); if (rx.dataset.rxp) closeMenus(true); return; }
+  if (act) return chatAct(act.dataset.act, msg, act);
+  if (ev.target.closest('.mk')) return toggleMenu(msg, ev.detail === 0);
+  if (ev.target.closest('.txt') && !String(getSelection()).length) toggleMenu(msg, false); // (a tap on text that is being selected does not pop the menu)
+});
+// swipe a message to the right (touch): reply
+(() => {
+  let g = null;
+  const end = (reply) => { if (!g) return; const { el, dx } = g; g = null; el.classList.remove('swiping'); el.style.removeProperty('--sw'); el.querySelector('.swipe-ic')?.remove(); if (reply && dx > 56) { closeMenus(); setCtx('reply', +el.dataset.mid); } };
+  chatLog.addEventListener('pointerdown', (e) => { const el = e.pointerType === 'touch' && e.target.closest('.msg[data-mid]'); if (!el || el.classList.contains('deleted') || e.target.closest('a, button')) return; g = { el, x: e.clientX, y: e.clientY, dx: 0, on: null }; });
+  chatLog.addEventListener('pointermove', (e) => {
+    if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (g.on === null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.on = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.4; if (!g.on) return end(false); g.el.classList.add('swiping'); g.el.insertAdjacentHTML('afterbegin', svg('reply', 'ic-s swipe-ic')); }
+    g.dx = Math.max(0, dx); g.el.style.setProperty('--sw', Math.min(72, g.dx * .6) + 'px'); g.el.classList.toggle('armed', g.dx > 56);
+  });
+  chatLog.addEventListener('pointerup', () => end(true)); chatLog.addEventListener('pointercancel', () => end(false));
+})();
+// ---- the log
+const sysEl = (text, cls) => { const d = document.createElement('div'); d.className = 'sys' + (cls ? ' ' + cls : ''); d.textContent = text; return d; };
+function appendLog(el, m) { // day line when the day changes; consecutive messages of one author within two minutes share one header
+  const d = new Date(m.ts), key = d.toDateString();
+  if (chat.day && chat.day !== key) { let lab = ''; try { lab = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(d); } catch {} chatLog.appendChild(sysEl(lab, 'dayline')); chat.last = null; } chat.day = key;
+  if (chat.last && m.from && chat.last.from === m.from && m.ts - chat.last.ts < 120000 && m.ts >= chat.last.ts) el.classList.add('grp'); chat.last = { from: m.from, ts: m.ts };
+  chatLog.appendChild(el);
+}
+function showLog() { chatLog.hidden = false; $('#chatEmpty').hidden = true; }
+function addChat(m, quiet) {
+  const id = +m.id; if (!(id > 0) || chatMsgs.has(id)) return;
+  m = { id, from: String(m.from || ''), name: String(m.name || ''), text: String(m.text || ''), ts: +m.ts || Date.now(), re: +m.re > 0 ? +m.re : 0, rq: m.rq && typeof m.rq === 'object' ? { n: String(m.rq.n || ''), t: String(m.rq.t || '') } : null, ed: !!m.ed, del: !!m.del }; chatMsgs.set(id, m);
+  const mine = m.from === S.id, isOpen = open?.name === 'chat', atEnd = chatLog.hidden || chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 60;
+  if (chatTyping.delete(m.from)) paintTyping();
+  showLog(); const el = msgEl(m, mine); appendLog(el, m); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
+  const ment = !mine && mentionsMe(m.text), preview = firstLine(m.text.replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
+  const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: [openIt] });
+  if (isOpen) { if (atEnd || mine) chatLog.scrollTop = chatLog.scrollHeight; else { $('#chatNew').hidden = false; if (ment) { setUnread(S.unread + 1); note(); } } }
+  else { chatLog.scrollTop = chatLog.scrollHeight; if (!mine) { chat.firstUnread ||= el; setUnread(S.unread + 1); note(); } }
+}
+function onChatHistory(m) { // what was said before we came (or before a seat was taken again); no badge, no toast
+  if (!Array.isArray(m.msgs)) return;
+  for (const h of m.msgs.slice(-100)) {
+    if (!h || typeof h !== 'object') continue; const id = +h.id, cur = chatMsgs.get(id);
+    if (cur) { if (h.del && !cur.del) onChatDel({ id }); else if (h.ed && !cur.del && typeof h.text === 'string' && h.text !== cur.text) onChatEdit({ id, text: h.text }); continue; }
+    addChat(h, true); if (h.del) { const c = chatMsgs.get(id); if (c) { c.del = true; paintMsg(id); } }
+    if (Array.isArray(h.rx) && !h.del) { const r = new Map(); for (const [e, who] of h.rx) if (typeof e === 'string' && Array.isArray(who)) r.set(e, new Set(who.map(String))); chatRx.set(id, r); renderRx(id); }
+  }
+}
+function onChatEdit(m) { const h = chatMsgs.get(+m.id); if (!h || h.del || typeof m.text !== 'string') return; h.text = m.text; h.ed = true; paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id) setCtx(''); }
+function onChatDel(m) { const h = chatMsgs.get(+m.id); if (!h || h.del) return; h.del = true; h.text = ''; chatRx.delete(h.id); paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id || chat.reply === h.id) setCtx(''); }
+function sysLine(text) { chatLog.appendChild(sysEl(text)); chat.last = null; if (!chatLog.hidden && chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80) chatLog.scrollTop = chatLog.scrollHeight; } // someone came or went (not for a socket that blinks: that is 'peer-away')
+function chatReset() { chatLog.innerHTML = ''; chatMsgs.clear(); chatRx.clear(); chatTyping.clear(); Object.assign(chat, { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, mention: null }); chatIn.value = ''; $('#chatCtx').hidden = true; mentionClose(); emoClose(); paintTyping(); syncComposer(); chatLog.hidden = true; $('#chatEmpty').hidden = false; }
+function chatOpened() { // unread line at the first message that arrived while the chat was closed
+  setUnread(0); $$('.sys.unread', chatLog).forEach((x) => x.remove()); const fu = chat.firstUnread; chat.firstUnread = null;
+  if (fu?.isConnected) { fu.classList.remove('grp'); const d = sysEl(t('unreadDiv'), 'unread'); d.setAttribute('role', 'separator'); fu.before(d); chatLog.scrollTop += d.getBoundingClientRect().top - chatLog.getBoundingClientRect().top - 12; }
+  else chatLog.scrollTop = chatLog.scrollHeight;
+  $('#chatNew').hidden = true;
+}
+function chatClosed() { $$('.sys.unread', chatLog).forEach((x) => x.remove()); closeMenus(); mentionClose(); emoClose(); }
+chatLog.addEventListener('scroll', () => { if (chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 40) { $('#chatNew').hidden = true; if (open?.name === 'chat' && S.unread) setUnread(0); } });
+$('#chatNew').onclick = () => { chatLog.scrollTop = chatLog.scrollHeight; $('#chatNew').hidden = true; };
+// ---- typing
+function paintTyping() {
+  clearTimeout(chat.typT); const now = Date.now(); for (const [k, v] of chatTyping) if (v.until <= now) chatTyping.delete(k);
+  const names = [...chatTyping].map(([k, v]) => peers.get(k)?.name || v.name), a = names.join(', ');
+  $('#chatTyping').textContent = !names.length ? '' : names.length === 1 ? t('typing1', { a }) : names.length <= 3 ? t('typingN', { a }) : t('typingMany'); if (chatTyping.size) chat.typT = setTimeout(paintTyping, 600);
+}
+function onTyping(m) { if (!m.from || m.from === S.id) return; chatTyping.set(m.from, { name: String(m.name || ''), until: Date.now() + 4000 }); paintTyping(); }
+// ---- composer
+const countEl = $('#chatCount');
+function syncComposer() {
+  const v = chatIn.value; $('#chatSend').setAttribute('aria-disabled', v.trim() ? 'false' : 'true');
+  chatIn.style.height = 'auto'; chatIn.style.height = Math.min(chatIn.scrollHeight, 124) + 'px'; chatIn.style.overflowY = chatIn.scrollHeight > 124 ? 'auto' : 'hidden';
+  const left = 1000 - v.length; countEl.hidden = left > 150; countEl.textContent = left; countEl.setAttribute('aria-label', t('charsLeft', { n: left })); countEl.classList.toggle('full', left <= 20);
+}
+function setCtx(kind, id) { // the chip above the composer: replying to a message, or editing your own
+  const wasEdit = !!chat.edit, m = id && chatMsgs.get(id); if (!m) kind = ''; chat.reply = chat.edit = 0;
+  if (kind === 'edit') { if (!wasEdit) chat.stash = chatIn.value; chat.edit = id; chatIn.value = m.text; } else if (wasEdit) { chatIn.value = chat.stash; chat.stash = ''; }
+  if (kind === 'reply') chat.reply = id;
+  const c = $('#chatCtx'); c.hidden = !kind; c.dataset.kind = kind;
+  if (kind) { $('#chatCtxWho').textContent = kind === 'edit' ? t('editing') : t('replyTo', { name: m.from === S.id ? t('you') : m.name }); $('#chatCtxText').textContent = firstLine(m.text); }
+  syncComposer(); if (kind) { chatIn.focus({ preventScroll: true }); chatIn.setSelectionRange(chatIn.value.length, chatIn.value.length); }
+}
+$('#chatCtxX').onclick = () => { setCtx(''); chatIn.focus({ preventScroll: true }); };
+function chatEsc() { // Esc closes the smallest thing first; true = it was used here
+  if (open?.name !== 'chat') return false;
+  if (chat.mention) { mentionClose(); return true; } if (!$('#emoGrid').hidden) { emoClose(true); return true; }
+  if (closeMenus(true)) return true; if (chat.reply || chat.edit) { setCtx(''); chatIn.focus({ preventScroll: true }); return true; } return false;
+}
+// emoji for the composer
+const emoGrid = $('#emoGrid'); emoGrid.innerHTML = CHAT_EMOJI.map((e) => `<button type="button" data-emo="${e}" aria-label="${e}">${e}</button>`).join('');
+function emoClose(focus) { emoGrid.hidden = true; $('#chatEmo').setAttribute('aria-expanded', 'false'); if (focus) $('#chatEmo').focus({ preventScroll: true }); }
+$('#chatEmo').onclick = () => { if (emoGrid.hidden) { mentionClose(); emoGrid.hidden = false; $('#chatEmo').setAttribute('aria-expanded', 'true'); if (!isTouch()) emoGrid.querySelector('button').focus({ preventScroll: true }); } else emoClose(); };
+emoGrid.addEventListener('click', (ev) => { const b = ev.target.closest('[data-emo]'); if (!b) return; const s = chatIn.selectionStart ?? chatIn.value.length, e = chatIn.selectionEnd ?? s; if (chatIn.value.length + b.dataset.emo.length > 1000) return; chatIn.setRangeText(b.dataset.emo, s, e, 'end'); emoClose(); chatIn.focus({ preventScroll: true }); chatIn.dispatchEvent(new Event('input')); });
+emoGrid.addEventListener('keydown', (ev) => { // arrows move over the grid
+  const bs = [...emoGrid.children], i = bs.indexOf(document.activeElement), step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 8, ArrowUp: -8 }[ev.key]; if (!step || i < 0) return; ev.preventDefault(); bs[Math.max(0, Math.min(bs.length - 1, i + step))].focus({ preventScroll: true });
+});
+// @mentions: the list of people in the call appears after an @ in the composer
+const mList = $('#mentionList');
+function mentionClose() { chat.mention = null; mList.hidden = true; mList.textContent = ''; chatIn.setAttribute('aria-expanded', 'false'); chatIn.removeAttribute('aria-activedescendant'); }
+function mentionScan() {
+  const pos = chatIn.selectionStart, mm = /(?:^|\s)@([^\n@]{0,30})$/u.exec(chatIn.value.slice(0, pos)); if (!mm) return mentionClose();
+  const q = mm[1].toLowerCase(), names = [...new Set([...peers.values()].map((p) => p.name).filter((n) => n && n !== S.name))].filter((n) => n.toLowerCase().startsWith(q)).slice(0, 6);
+  if (!names.length) return mentionClose();
+  const at = pos - mm[1].length - 1, i = chat.mention && chat.mention.names.join() === names.join() ? chat.mention.i : 0; chat.mention = { names, i, at };
+  mList.innerHTML = names.map((n, k) => `<button type="button" role="option" id="mo${k}" tabindex="-1" aria-selected="${k === i}" data-name="${esc(n)}"><b style="--who:var(--p-${hueOf([...peers].find(([, p]) => p.name === n)?.[0] || n)})">${esc(n)}</b></button>`).join(''); mList.hidden = false;
+  emoClose(); chatIn.setAttribute('aria-expanded', 'true'); chatIn.setAttribute('aria-activedescendant', 'mo' + i);
+}
+function mentionPick(name) {
+  const mn = chat.mention; if (!mn) return; const pos = chatIn.selectionStart, ins = '@' + name + ' ';
+  chatIn.setRangeText(ins, mn.at, pos, 'end'); mentionClose(); chatIn.focus({ preventScroll: true }); chatIn.dispatchEvent(new Event('input'));
+}
+mList.addEventListener('mousedown', (e) => e.preventDefault()); mList.addEventListener('click', (e) => { const b = e.target.closest('[data-name]'); if (b) mentionPick(b.dataset.name); });
+chatIn.addEventListener('input', () => {
+  syncComposer(); mentionScan();
+  if (chatIn.value.trim() && !chat.edit && Date.now() - chat.typedAt > 3000) { chat.typedAt = Date.now(); wsSend({ type: 'typing' }); }
+});
+chatIn.addEventListener('click', mentionScan); chatIn.addEventListener('keyup', (e) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) mentionScan(); });
+chatIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== chatIn && !mList.contains(document.activeElement)) mentionClose(); }, 150));
+chatIn.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) { if (e.key === 'Enter') e.stopPropagation(); return; } // IME: Enter confirms a candidate, it is not "send"
+  const mn = chat.mention;
+  if (mn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); mn.i = (mn.i + (e.key === 'ArrowDown' ? 1 : mn.names.length - 1)) % mn.names.length; [...mList.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === mn.i))); chatIn.setAttribute('aria-activedescendant', 'mo' + mn.i); return; }
+  if (mn && (e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) { e.preventDefault(); mentionPick(mn.names[mn.i]); return; }
+  if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !isTouch()) { e.preventDefault(); $('#chatForm').requestSubmit(); } // on a phone Enter is a new line and the arrow sends
+});
 $('#chatForm').onsubmit = (e) => {
-  e.preventDefault(); const v = $('#chatInput').value.trim(); if (!v) { $('#chatInput').focus(); return; }
-  if (!wsSend({ type: 'chat', text: v })) { const log = $('#chatLog'); log.hidden = false; $('#chatEmpty').hidden = true; log.appendChild(msgEl({ text: v }, true, true)); log.scrollTop = log.scrollHeight; } // cannot go out now: said on the message itself, with a way to try again
-  $('#chatInput').value = ''; $('#chatSend').setAttribute('aria-disabled', 'true');
+  e.preventDefault(); const v = chatIn.value.trim().slice(0, 1000); if (!v) { chatIn.focus(); return; }
+  if (chat.edit) { const m = chatMsgs.get(chat.edit); if (m && v !== m.text) wsSend({ type: 'chat-edit', id: chat.edit, text: v }); setCtx(''); chatIn.focus({ preventScroll: true }); return; }
+  const re = chat.reply; mentionClose(); emoClose();
+  if (!wsSend({ type: 'chat', text: v, ...(re ? { re } : {}) })) { showLog(); chat.last = null; chatLog.appendChild(msgEl({ text: v, re }, true, true)); chatLog.scrollTop = chatLog.scrollHeight; } // cannot go out now: said on the message itself, with a way to try again
+  setCtx(''); chatIn.value = ''; syncComposer(); chat.typedAt = 0; if (!isTouch()) chatIn.focus({ preventScroll: true });
 };
 if (window.visualViewport) { // the on-screen keyboard must never cover the composer: Safari ignores interactive-widget, so follow visualViewport
   const vv = window.visualViewport, onVV = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', (k > 80 ? Math.round(k) : 0) + 'px'); };
