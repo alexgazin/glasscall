@@ -504,7 +504,8 @@ body.no-glow .glow{display:none!important}
 .present-time b{font-weight:400}
 
 /* waiting alone: an off-call screen in the middle of a call — the light returns */
-.alone{position:absolute;left:max(var(--gutter),var(--safe-l));top:50%;translate:0 -54%;width:min(100% - 2 * var(--gutter),560px);display:grid;gap:var(--s-16);justify-items:start;z-index:3}
+.alone{position:absolute;left:max(var(--gutter),var(--safe-l));top:50%;translate:0 -54%;width:min(100% - 2 * var(--gutter),560px);display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-16);justify-items:start;z-index:3}
+.alone>*{min-width:0;max-width:100%}
 .alone .lede{color:var(--ivory-2)}
 .linkrow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-12) var(--s-16);margin-top:var(--s-16);width:100%}
 .url{font-size:var(--t-16);color:var(--ivory);padding:11px 0;border-bottom:1px solid var(--line-field);flex:1 1 240px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
