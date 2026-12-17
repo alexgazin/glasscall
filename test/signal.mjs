@@ -287,10 +287,14 @@ async function oldClientPart() {
 
 async function sdpPart() {
   console.log('--- a browser that refuses the tuned SDP');
-  const init = () => { window.__refused = 0; const o = RTCPeerConnection.prototype.setLocalDescription; RTCPeerConnection.prototype.setLocalDescription = function (d) { if (d && /maxaveragebitrate|x-google-start-bitrate/.test(d.sdp || '')) { window.__refused++; return Promise.reject(new DOMException('munging refused', 'InvalidModificationError')); } return o.apply(this, arguments); }; };
+  // (since the media-tuning change the client edits both descriptions: its own only says "I can play stereo", the received one carries the encoder settings. Either may be refused.)
+  const init = () => { window.__refused = { local: 0, remote: 0 }; const P = RTCPeerConnection.prototype, ol = P.setLocalDescription, or = P.setRemoteDescription, no = () => Promise.reject(new DOMException('munging refused', 'InvalidModificationError'));
+    P.setLocalDescription = function (d) { if (d && /sprop-stereo|x-google-start-bitrate/.test(d.sdp || '')) { window.__refused.local++; return no(); } return ol.apply(this, arguments); };
+    P.setRemoteDescription = function (d) { if (d && /maxaveragebitrate|x-google-start-bitrate/.test(d.sdp || '')) { window.__refused.remote++; return no(); } return or.apply(this, arguments); }; };
   const A = await mk('A', 'sdp1', { init }), B = await mk('B', 'sdp1', { init }); await A.waitForTimeout(6000);
-  check((await A.evaluate(() => window.__refused)) > 0 && (await B.evaluate(() => window.__refused)) > 0, 'the tuned description was refused on both sides');
-  check((await flowing(A)) && (await flowing(B)), 'the pair still connects with the untouched description');
+  const ra = await A.evaluate(() => window.__refused), rb = await B.evaluate(() => window.__refused);
+  check(ra.local > 0 && rb.local > 0 && ra.remote > 0 && rb.remote > 0, 'the tuned descriptions were refused on both sides, the one we send and the one we receive');
+  check((await flowing(A)) && (await flowing(B)), 'the pair still connects with the untouched descriptions');
   await close(A, B);
 }
 

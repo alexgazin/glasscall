@@ -6,7 +6,6 @@ import { Sfu } from '/sfu.js';
 const $ = (s, r = document) => r.querySelector(s);
 const UA = navigator.userAgent;
 const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const IS_CHROMIUM = /Chrome\/|Chromium\/|Edg\//.test(UA) && !/OPR\//.test(UA);
 const IS_SAFARI = /Safari\//.test(UA) && !/Chrome\/|Chromium\/|Android/.test(UA);
 
 // ---------------- i18n ----------------
@@ -20,7 +19,7 @@ const I18N = {
     denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и шум улицы, голос остаётся.',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', default: 'По умолчанию', copied: 'Ссылка скопирована', joined: 'присоединился', left: 'вышел',
     you: 'Вы', full: 'Комната заполнена', noCam: 'Камера недоступна — вы в звонке только со звуком', noMedia: 'Нет доступа к камере и микрофону. Разрешите доступ в настройках браузера — пока вы сможете только смотреть и слушать.',
-    reconnecting: 'Связь потеряна, переподключаемся…', back: 'Связь восстановлена', peerAway: 'переподключается…', shareOn: 'Вы показываете экран', direct: 'напрямую', relay: 'через relay',
+    reconnecting: 'Связь потеряна, переподключаемся…', back: 'Связь восстановлена', peerAway: 'переподключается…', vPaused: 'Слабая связь — видео на паузе', vStalled: 'Видео остановилось', netPause: 'Очень слабая связь: видео на паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не принял наш порядок кодеков: работает его собственный выбор.', shareOn: 'Вы показываете экран', direct: 'напрямую', relay: 'через relay',
     httpsOnly: 'Для камеры нужно HTTPS-соединение.', roomPass: 'Пароль комнаты (необязательно)',
     hand: 'Поднять руку', handDown: 'Опустить руку', handUp: 'поднял руку', flip: 'Перевернуть камеру', stats: 'Связь и качество', chat: 'Чат', effects: 'Эффекты', reactions: 'Реакции и рука', more: 'Дополнительно',
     viewSpeaker: 'Вид: докладчик', viewGrid: 'Вид: сетка', rec: 'Записать звонок', recStop: 'Остановить запись', recStarted: 'записывает звонок', recSaved: 'Запись сохранена',
@@ -38,7 +37,7 @@ const I18N = {
     denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise; your voice stays.',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', default: 'Default', copied: 'Link copied', joined: 'joined', left: 'left',
     you: 'You', full: 'This room is full', noCam: 'Camera unavailable — joining with audio only', noMedia: 'No camera/microphone access. Allow it in browser settings — for now you can only watch and listen.',
-    reconnecting: 'Connection lost, reconnecting…', back: 'Back online', peerAway: 'reconnecting…', shareOn: 'You are sharing your screen', direct: 'direct', relay: 'relay',
+    reconnecting: 'Connection lost, reconnecting…', back: 'Back online', peerAway: 'reconnecting…', vPaused: 'Weak connection — video paused', vStalled: 'Video stopped', netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.', shareOn: 'You are sharing your screen', direct: 'direct', relay: 'relay',
     httpsOnly: 'Camera access requires HTTPS.', roomPass: 'Room password (optional)',
     hand: 'Raise hand', handDown: 'Lower hand', handUp: 'raised a hand', flip: 'Flip camera', stats: 'Connection & quality', chat: 'Chat', effects: 'Effects', reactions: 'Reactions & hand', more: 'More',
     viewSpeaker: 'View: speaker', viewGrid: 'View: grid', rec: 'Record call', recStop: 'Stop recording', recStarted: 'is recording the call', recSaved: 'Recording saved',
@@ -232,7 +231,7 @@ function makeTile(id, name, isSelf) {
   el.innerHTML = `<video playsinline autoplay ${isSelf ? 'muted' : ''}></video>
     <div class="avatar-off"><div class="avatar"></div></div>
     <button class="snapbtn" type="button" aria-label="${t('snap')}" title="${t('snap')}"><svg class="ic sm"><use href="#i-snap"/></svg></button>
-    <div class="qbadge glass"></div><div class="awaychip">${t('peerAway')}</div>
+    <div class="qbadge glass"></div><div class="awaychip">${t('peerAway')}</div><div class="pausechip"></div>
     <div class="nameplate glass"><i class="qdot"></i><span class="nm"></span><span class="badges"></span><svg class="ic mi" hidden><use href="#i-mic-off"/></svg></div>`;
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
   el.querySelector('.snapbtn').addEventListener('click', (e) => { e.stopPropagation(); takeSnapshot(id); });
@@ -289,7 +288,8 @@ setInterval(() => { // active speaker (speaker view)
 })();
 
 // ---------------- Signaling ----------------
-const PROTO = 2; // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
+const PROTO = 3; // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
+// 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, v: PROTO, resume: S.seat }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
 function dropWS() { const ws = S.ws; S.ws = null; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch {} }
 function connectWS() {
@@ -405,7 +405,7 @@ function adaptLayers() {
 setInterval(adaptLayers, 1000);
 function startSfu() {
   if (S.sfu) return; S.sfuUp = false;
-  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: tuneSdp, onTrack: onSfuTrack, onState: (st) => {
+  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, START_K, false), onTrack: onSfuTrack, onState: (st) => {
     if (S.sfu !== sfu) return;
     if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
     else if (st === 'failed') { if (S.sfuUp) restartSfu(); else sfuFail(); }
@@ -509,6 +509,9 @@ function renderPeerState(p) {
   const tl = tiles.get(p.id); if (!tl) return;
   tl.el.querySelector('.mi').toggleAttribute('hidden', p.state.mic !== false); tl.el.classList.toggle('cam-off', p.state.cam === false); tl.el.classList.toggle('contain', !!p.state.sharing); renderBadges(tl, p.state);
   tl.el.classList.toggle('away', p.pc ? !pcUp(p.pc) && (!!p.away || pcLost(p.pc)) : !!p.away); // "reconnecting…": the server lost that person's socket, or our media connection to them broke. The tile stays.
+  // Their camera is on but no picture comes: they paused it for lack of bandwidth and told us so (vp), or frames simply stopped while the sound goes on. Say so instead of showing a frozen frame.
+  const rh = p.rxh, paused = p.state.cam !== false && !p.state.sharing && ((!!p.vp && !rh?.flow) || !!rh?.stalled); p.vpShown = paused;
+  tl.el.classList.toggle('vpaused', paused); if (paused) tl.el.querySelector('.pausechip').textContent = t(p.vp ? 'vPaused' : 'vStalled');
 }
 function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(me, { hand: S.hand, rec: !!S.rec }); }
 
@@ -517,28 +520,52 @@ function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(
 const IS_LINUX_DESKTOP = /Linux/.test(UA) && !/Android/.test(UA);
 // HEVC (H.265) is what FaceTime uses: ~30-40% better quality per bit. Browsers expose it only when the hardware encoder exists; otherwise negotiation falls back to H.264.
 const codecOrder = () => (IS_LINUX_DESKTOP ? ['video/VP9', 'video/H264', 'video/VP8', 'video/AV1'] : ['video/H265', 'video/H264', 'video/VP9', 'video/VP8', 'video/AV1']);
-function setCodecPrefs(tr) {
-  try {
-    const caps = RTCRtpSender.getCapabilities('video'); if (!caps || !tr.setCodecPreferences) return;
-    const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); if (i < 0) return 999; if (c.mimeType !== 'video/H264') return i * 10; const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || '', pm = /packetization-mode=1/.test(f) ? 0 : 5, lvl = parseInt(prof.slice(4), 16) || 0; return i * 10 + pm + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 1 : 2) + (1 - Math.min(lvl, 255) / 256) * 0.9; }; // High > Main > Baseline, then HIGHER LEVEL first (3.1 = 720p cap, 4.x/5.x = 1080p+) // High > Main > Baseline
-    tr.setCodecPreferences([...caps.codecs].sort((a, b) => rank(a) - rank(b)));
-  } catch (e) { console.warn('codec prefs', e); }
+function setCodecPrefs(tr) { // the order is what we want to RECEIVE, so the list has to come from the receiver's capabilities (an entry outside them makes Chrome throw and every preference is lost)
+  let list; try { list = (RTCRtpReceiver.getCapabilities?.('video') || RTCRtpSender.getCapabilities('video'))?.codecs; } catch {} if (!list?.length || !tr.setCodecPreferences) return;
+  const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); if (i < 0) return 999; if (c.mimeType !== 'video/H264') return i * 10; const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || '', pm = /packetization-mode=1/.test(f) ? 0 : 5, lvl = parseInt(prof.slice(4), 16) || 0; return i * 10 + pm + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 1 : 2) + (1 - Math.min(lvl, 255) / 256) * 0.9; }; // High > Main > Baseline, then HIGHER LEVEL first (3.1 = 720p cap, 4.x/5.x = 1080p+)
+  try { tr.setCodecPreferences([...list].sort((a, b) => rank(a) - rank(b))); }
+  catch (e) { console.warn('codec prefs', e); S.codecErr = true; try { tr.setCodecPreferences(list); } catch {} } // refused: the browser's own order (all codecs stay) and a line in the stats panel
 }
-function tuneSdp(sdp) {
-  const m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/);
-  if (m) {
-    // Voice is MONO (a mono headset mic often has signal only in the left channel; forcing stereo then plays the voice from the left speaker only). Stereo is for Studio sound.
-    const st = S.studio ? 1 : 0; const pt = m[1]; const want = { minptime: 10, useinbandfec: 1, usedtx: 0, stereo: st, 'sprop-stereo': st, maxaveragebitrate: S.studio ? 192000 : 96000, maxplaybackrate: 48000, cbr: 0 };
-    const re = new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`);
-    sdp = re.test(sdp)
-      ? sdp.replace(re, (_, params) => { const o = Object.fromEntries(params.split(';').filter(Boolean).map((p) => p.split('='))); Object.assign(o, want); return `a=fmtp:${pt} ${Object.entries(o).map(([k, v]) => `${k}=${v}`).join(';')}`; })
-      : sdp.replace(new RegExp(`(a=rtpmap:${pt} opus/48000/2\\r?\\n)`), `$1a=fmtp:${pt} ${Object.entries(want).map(([k, v]) => `${k}=${v}`).join(';')}\r\n`);
-  }
-  if (IS_CHROMIUM) {
-    const start = Math.min(3000, Math.round(bitrateFor(Math.max(1, peers.size)) / 1000 * 0.4)); // ramps to the ceiling in seconds; an aggressive burst makes weak uplinks collapse to 720p
-    sdp = sdp.split(/(?=\r?\nm=)/).map((sec) => (/^\r?\n?m=video/.test(sec) ? sec.replace(/^(a=fmtp:\d+ (?!apt=)[^\r\n]*)/gm, `$1;x-google-start-bitrate=${start}`) : sec)).join('');
-  }
-  return sdp;
+// Redundant audio (RED): every packet also carries the previous frame, so a single lost packet is not heard. We ask for it by putting it first in what we want to receive.
+// Not from an older client: it would not lower its voice bitrate for it, and its voice would simply double in size. There Opus is put first outright:
+// an answer without preferences repeats the order of the offer, and the offer we answer has RED moved to the front (for OUR encoder, see tuneRemote).
+function micPrefs(peer) {
+  if (peer.redAsked) return;
+  try {
+    const tr = peer.aTr, caps = RTCRtpReceiver.getCapabilities?.('audio')?.codecs; if (!tr?.setCodecPreferences || !caps) return; peer.redAsked = true;
+    const is = (c, n) => String(c.mimeType).toLowerCase() === 'audio/' + n, red = caps.filter((c) => is(c, 'red')), opus = caps.filter((c) => is(c, 'opus'));
+    if (red.length && opus.length) tr.setCodecPreferences([...(peer.v >= 3 ? [...red, ...opus] : [...opus, ...red]), ...caps.filter((c) => !is(c, 'red') && !is(c, 'opus'))]);
+  } catch (e) { console.warn('audio prefs', e); }
+}
+// ---- SDP tuning. libwebrtc sets up OUR encoders from the description we RECEIVE (Opus mono/stereo and bitrate, redundant audio, where the video estimate starts) and our DECODER from the one
+// we send (stereo=1 there means "I can play stereo"). So what we send is decided in the remote description, from our own settings; our own description only says that we can play stereo.
+const START_K = 1000; // kbit/s the video estimate starts from (the browser's own default is 300). ONE value for the whole life of a connection: a different one in a later description (ICE restart) starts bandwidth estimation over
+function sdpEdit(sdp, mic, video) { // mic(section, opusPayloadType) for the first audio line (the microphone; the second one is screen sound), video(section) for the video lines
+  let seen = false;
+  return sdp.split(/(?=^m=)/m).map((sec) => {
+    if (/^m=audio/.test(sec) && !seen) { seen = true; const pt = (/^a=rtpmap:(\d+) opus\/48000/im.exec(sec) || [])[1]; return pt && mic ? mic(sec, pt) : sec; } // (the RED payload type is "red/48000": never matched here)
+    return video && /^m=video/.test(sec) ? video(sec) : sec;
+  }).join('');
+}
+function fmtpSet(sec, pt, set) { // set parameters of one payload type; a codec without an fmtp line (VP8) gets one
+  const re = new RegExp(`^a=fmtp:${pt} ([^\\r\\n]*)`, 'm'), m = re.exec(sec), o = {};
+  if (m) for (const kv of m[1].split(';')) { const i = kv.indexOf('='), k = (i < 0 ? kv : kv.slice(0, i)).trim(); if (k) o[k] = i < 0 ? null : kv.slice(i + 1).trim(); }
+  Object.assign(o, set); const line = `a=fmtp:${pt} ${Object.entries(o).map(([k, v]) => (v == null ? k : `${k}=${v}`)).join(';')}`;
+  return m ? sec.replace(re, () => line) : sec.replace(new RegExp(`^a=rtpmap:${pt} [^\\r\\n]*(\\r?\\n)`, 'm'), (x, nl) => x + line + nl);
+}
+function startBitrate(sec, k) { const pts = []; sec.replace(/^a=rtpmap:(\d+) ([^\/\r\n]+)/gm, (x, pt, name) => { if (!/^(rtx|red|ulpfec|flexfec)/i.test(name)) pts.push(pt); return x; }); for (const pt of pts) sec = fmtpSet(sec, pt, { 'x-google-start-bitrate': k }); return sec; }
+function tuneRemote(sdp, startK, red) { // what OUR encoders do. Voice is MONO (a mono headset mic often has signal only in the left channel; sent as stereo the voice plays from the left speaker only): stereo is for Studio sound.
+  const st = S.studio ? 1 : 0;
+  return sdpEdit(sdp, (sec, pt) => {
+    sec = fmtpSet(sec, pt, { stereo: st, useinbandfec: 1, maxaveragebitrate: st ? 192000 : 96000 });
+    const rp = (/^a=rtpmap:(\d+) red\/48000/im.exec(sec) || [])[1]; if (!rp) return sec; // RED is used when it stands before Opus in the list we receive: that order is ours to choose here
+    return sec.replace(/^(m=audio \S+ \S+) ([^\r\n]*)/, (x, head, pts) => `${head} ${[...(red ? [rp, pt] : [pt, rp]), ...pts.split(' ').filter((y) => y && y !== pt && y !== rp)].join(' ')}`);
+  }, startK ? (sec) => startBitrate(sec, startK) : null);
+}
+function tuneLocal(sdp, peer) { // peer = null: the publish offer to the SFU
+  const st = S.studio ? 1 : 0; if (peer && peer.v >= 3) return sdpEdit(sdp, (sec, pt) => fmtpSet(sec, pt, { stereo: 1, 'sprop-stereo': st }));
+  // An older client (and the SFU) reads its encoder settings from this text. We never ask an older client for stereo: it would turn THEIR mono microphone into a stereo stream.
+  return sdpEdit(sdp, (sec, pt) => fmtpSet(sec, pt, { minptime: 10, useinbandfec: 1, usedtx: 0, stereo: peer ? 0 : st, 'sprop-stereo': peer ? 0 : st, maxaveragebitrate: !peer && st ? 192000 : 96000, maxplaybackrate: 48000, cbr: 0 }), peer ? (sec) => startBitrate(sec, peer.startK) : null);
 }
 // ---- ICE servers (STUN / TURN). TURN credentials expire, and one failed request must not cost the relay for a whole call:
 // fetched with a timeout and retries, renewed every 30 min, and handed to live connections before every ICE restart.
@@ -568,9 +595,28 @@ function newPc() { // some WebKit builds throw SyntaxError on any TURN URL with 
   const mk = () => new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }); // one bundled transport: one pre-gathered set of candidates is enough
   try { return mk(); } catch (e) { console.warn('ice servers refused', e); S.noQuery = true; S.ice = plainUrls(S.ice); try { return mk(); } catch { S.ice = STUN_ONLY; return mk(); } }
 }
-async function setLocal(pc, desc) { // SDP tuning is a nicety: if the browser refuses our edited text, use the description exactly as the browser wrote it rather than lose the pair
-  const raw = desc.sdp; let sdp = raw; try { sdp = tuneSdp(raw); } catch (e) { console.warn('tune', e); }
+async function setLocal(peer, desc) { // SDP tuning is a nicety: if the browser refuses our edited text, use the description exactly as the browser wrote it rather than lose the pair
+  const pc = peer.pc, raw = desc.sdp; let sdp = raw; try { sdp = tuneLocal(raw, peer); } catch (e) { console.warn('tune', e); }
   try { await pc.setLocalDescription({ type: desc.type, sdp }); } catch (e) { if (sdp === raw) throw e; console.warn('tuned SDP refused, using the plain one', e); await pc.setLocalDescription({ type: desc.type, sdp: raw }); }
+}
+async function setRemote(peer, desc) { // the same care for the description we receive: tuned first, exactly as it came if the browser refuses our edit
+  const pc = peer.pc, raw = desc.sdp; let sdp = raw; try { sdp = tuneRemote(raw, peer.startK, !S.studio); } catch (e) { console.warn('tune', e); }
+  try { await pc.setRemoteDescription({ type: desc.type, sdp }); } catch (e) { if (sdp === raw) throw e; console.warn('tuned remote SDP refused, using it as it came', e); sdp = raw; await pc.setRemoteDescription({ type: desc.type, sdp }); }
+  const mic = sdp.split(/(?=^m=)/m).find((x) => /^m=audio/.test(x)) || '', rp = (/^a=rtpmap:(\d+) red\/48000/im.exec(mic) || [])[1], was = !!peer.redSdp; peer.redSdp = !!rp && new RegExp(`^m=audio \\S+ \\S+ ${rp}\\b`).test(mic); // redundant audio comes first in what we applied: our voice goes out twice (see netPlan)
+  if (was !== peer.redSdp) applyPeerQuality(peer); // ... so its bitrate follows at once (Studio on or off), also while no camera is on and the ladder is not looking
+}
+async function makeOffer(peer) { // the one place offers are made, one at a time (a second wish while one is under way is remembered in 'again')
+  const pc = peer.pc; if (peer.makingOffer) { peer.again = true; return; }
+  try { peer.makingOffer = true; micPrefs(peer); const offer = await pc.createOffer(); if (pc.signalingState !== 'stable') return; await setLocal(peer, offer); peer.offerAt = performance.now(); sendSignal(peer.id, { description: pc.localDescription }); }
+  catch (e) { console.warn('negotiation', e); } finally { peer.makingOffer = false; }
+}
+const offerAgain = (p) => { if (p.again && !p.makingOffer && p.pc?.signalingState === 'stable') { p.again = false; makeOffer(p); } };
+// One more offer/answer round without an ICE restart, so that both sides read the descriptions again (Studio sound: the Opus mode of our encoder lives in the description we receive).
+function renegotiate(p) {
+  const pc = p.pc; if (!pc || pc.signalingState === 'closed') return;
+  if (!(p.v >= 3)) return iceRestart(p); // an older client: an ICE restart is the only renegotiation it can be asked for
+  if (p.polite) { p.needRenego = !sendSignal(p.id, { renego: 1 }); return; } // only the impolite side makes offers (see iceRestart); heal() asks again if the socket was down
+  p.again = true; offerAgain(p);
 }
 const pcLost = (pc) => ['disconnected', 'failed'].includes(pc.iceConnectionState) || ['disconnected', 'failed'].includes(pc.connectionState);
 function createPeer(id, name, gen = 0) {
@@ -578,7 +624,7 @@ function createPeer(id, name, gen = 0) {
   const pc = newPc();
   // gen: which incarnation of this pair's connection this is (see resetPeer). downAt: since when we have been waiting for it to connect (0 = it is up).
   const peer = { id, name, pc, gen, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], outbox: [], state: { mic: true, cam: true }, stream: new MediaStream(), restartTimer: null, stats: {}, audioCount: 0, v: 0, downAt: performance.now(), offerAt: 0, iceAt: S.iceAt };
-  peers.set(id, peer);
+  peers.set(id, peer); peer.startK = Math.round(Math.min(START_K, (capFor(peer) / 1000) * 0.75)); // never above what this preset may send at all (whatever codec gets negotiated)
   const tile = tiles.get(id) || makeTile(id, name, false); tile.video.srcObject = peer.stream;
   // Only one side (the impolite one) creates the m-lines and offers; the other attaches its senders to the transceivers the offer created.
   if (!peer.polite) attachSenders(peer, [pc.addTransceiver('audio', { direction: 'sendrecv' }), pc.addTransceiver('video', { direction: 'sendrecv' }), pc.addTransceiver('audio', { direction: 'sendrecv' })]);
@@ -586,15 +632,12 @@ function createPeer(id, name, gen = 0) {
     if (e.track.kind === 'audio' && pc.getTransceivers().indexOf(e.transceiver) === 2) { // 2nd audio m-line = screen-share sound
       const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([e.track]); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(e.track); return;
     }
-    peer.stream.addTrack(e.track);
+    peer.stream.addTrack(e.track); if (e.track.kind === 'video') peer.vRecv = e.receiver;
     if (e.track.kind === 'audio') { routeSpatial(tile); S.rec?.addAudio(e.track); if (!tile.stopLevel) tile.stopLevel = makeLevel(new MediaStream([e.track]), (l) => { const loud = l > 0.03; tile.el.classList.toggle('speaking', loud); if (l > 0.04) tile.lastLoud = performance.now(); }); }
     playTile(tile);
   };
   pc.onicecandidate = (e) => e.candidate && sendSignal(id, { candidate: e.candidate });
-  pc.onnegotiationneeded = async () => {
-    try { peer.makingOffer = true; const offer = await pc.createOffer(); if (pc.signalingState !== 'stable') return; await setLocal(pc, offer); peer.offerAt = performance.now(); sendSignal(id, { description: pc.localDescription }); }
-    catch (e) { console.warn('negotiation', e); } finally { peer.makingOffer = false; }
-  };
+  pc.onnegotiationneeded = () => makeOffer(peer);
   const link = () => { if (pcUp(pc)) { peer.downAt = 0; applyQuality(); } else if (!peer.downAt) peer.downAt = performance.now(); renderPeerState(peer); }; // iceConnectionState can stay 'new' on the answering side although media flows: both events count
   pc.oniceconnectionstatechange = () => {
     clearTimeout(peer.restartTimer); const st = pc.iceConnectionState;
@@ -609,7 +652,7 @@ function createPeer(id, name, gen = 0) {
 }
 function attachSenders(peer, [at, vt, st]) {
   if (peer.attached) return; peer.attached = true; for (const tr of [at, vt, st]) tr.direction = 'sendrecv';
-  peer.aSender = at.sender; peer.vSender = vt.sender; peer.sSender = st.sender; setCodecPrefs(vt);
+  peer.aTr = at; peer.aSender = at.sender; peer.vSender = vt.sender; peer.sSender = st.sender; setCodecPrefs(vt);
   if (S.audioTrack) at.sender.replaceTrack(S.audioTrack).catch(() => {});
   const vtr = currentVideoTrack(); if (vtr) vt.sender.replaceTrack(vtr).catch(() => {});
   if (S.shareAudio) st.sender.replaceTrack(S.shareAudio).catch(() => {});
@@ -622,8 +665,8 @@ function playTile(tile) {
   });
 }
 function sendSignal(to, data) { // every signal names the generation of the connection it belongs to. While the socket is down only ICE candidates are kept (descriptions are re-sent from the connection itself, see heal)
-  const p = peers.get(to); if (p?.pc) data.g = p.gen; if (wsSend({ type: 'signal', to, data })) return;
-  if (data.candidate && p?.outbox && p.outbox.push(data.candidate) > 40) p.outbox.shift();
+  const p = peers.get(to); if (p?.pc) data.g = p.gen; if (wsSend({ type: 'signal', to, data })) return true;
+  if (data.candidate && p?.outbox && p.outbox.push(data.candidate) > 40) p.outbox.shift(); return false;
 }
 function flushOutbox(p) { const q = p.outbox.splice(0); (function go() { if (peers.get(p.id) !== p) return; for (const c of q.splice(0, 20)) sendSignal(p.id, { candidate: c }); if (q.length) setTimeout(go, 200); })(); } // paced, the server meters signals
 const sdpId = (sdp) => (/^o=.*$/m.exec(sdp || '') || [''])[0] + (/^a=ice-ufrag:.*$/m.exec(sdp || '') || [''])[0]; // names one createOffer(): a re-sent offer has the same session version and ICE credentials (its full text differs: candidates get added)
@@ -635,6 +678,8 @@ async function onSignal(from, data) {
   }
   const { description, candidate } = data, pc = peer.pc;
   if (data.restart) { if (!peer.polite && performance.now() - (peer.rsAt || -1e9) > 3000) iceRestart(peer); return; } // the polite side asks us to restart ICE (unless we just did, for the same incident)
+  if (data.renego) { if (!peer.polite) renegotiate(peer); return; } // ... or for a plain offer
+  if (data.hint) return onHint(peer, data.hint);
   try {
     if (description) {
       if (description.type === 'answer' && (pc.signalingState !== 'have-local-offer' || (data.re && data.re !== sdpId(pc.localDescription?.sdp)))) return; // a second answer to an offer we sent twice ('re' names the offer it answers): it must never be taken for the answer to our next offer
@@ -646,11 +691,12 @@ async function onSignal(from, data) {
       if (sid) peer.offerBusy = sid;
       try {
         if (sid && peer.iceAt !== S.iceAt) { peer.iceAt = S.iceAt; applyIce(pc); } // an ICE restart makes us gather again as well: with the TURN credentials of today
-        await pc.setRemoteDescription(description);
+        await setRemote(peer, description);
         if (!peer.attached && description.type === 'offer') { const trs = pc.getTransceivers(); if (trs.length >= 3) attachSenders(peer, trs); }
         for (const c of peer.pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
-        if (description.type === 'offer') { await setLocal(pc, await pc.createAnswer()); sendSignal(from, { description: pc.localDescription, re: sid }); peer.answered = sid; }
+        if (description.type === 'offer') { micPrefs(peer); await setLocal(peer, await pc.createAnswer()); sendSignal(from, { description: pc.localDescription, re: sid }); peer.answered = sid; }
       } finally { if (sid) peer.offerBusy = ''; }
+      offerAgain(peer);
     } else if (candidate) {
       if (!pc.remoteDescription) peer.pending.push(candidate);
       else try { await pc.addIceCandidate(candidate); } catch (e) { if (!peer.ignoreOffer) console.warn('ice', e); }
@@ -690,6 +736,7 @@ function heal(force, only) {
     // An unanswered offer: lost in a socket gap, written into a dead socket, or sent while the other side was away. Say it again (the receiver answers a repeat without redoing anything).
     if (pending && (force || now - p.offerAt > 3500)) { if (force && now - p.offerAt > 3000) p.needRestart = true; p.offerAt = now; sendSignal(p.id, { description: pc.localDescription }); } // an offer from before the gap may hold candidates of a network that is gone: gather again afterwards
     if (p.outbox.length) flushOutbox(p);
+    if (p.needRenego) renegotiate(p); offerAgain(p);
     if (p.away) continue; // their socket is gone: restarts and resets must wait for 'peer-back' (which brings us here again)
     if (net || p.needRestart || (!up && !pending && (force || (pcLost(pc) && now - p.downAt > 7000)))) iceRestart(p); // (a first connection that is still being tried is left alone: restarting would throw its progress away)
     if (!up && now - p.downAt > 15000) resetPeer(p);
@@ -703,35 +750,92 @@ async function rxTick() {
   try {
     for (const p of [...peers.values()]) {
       const pc = p.pc; if (!pc || !(pcUp(pc) || pc.iceConnectionState === 'disconnected')) { p.rxRun = 0; continue; }
-      let rx = 0; try { (await pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; else if (r.type === 'inbound-rtp') rx += r.packetsReceived || 0; }); } catch { continue; }
-      const now = performance.now();
-      if (rx !== p.rx) { p.rx = rx; p.rxAt = now; p.rxRun = (p.rxRun || 0) + 1; }
+      let rx = 0, iv = null, pair = null; try { (await pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { rx += r.bytesReceived || 0; if (r.nominated && r.state === 'succeeded') pair = r; } else if (r.type === 'inbound-rtp') { rx += r.packetsReceived || 0; if (r.kind === 'video') iv = r; } }); } catch { continue; }
+      const now = performance.now(), alive = rx !== p.rx;
+      if (alive) { p.rx = rx; p.rxAt = now; p.rxRun = (p.rxRun || 0) + 1; }
       else if (now - p.rxAt > 1700) { const busy = p.rxRun >= 5; p.rxRun = 0; if (busy) { iceRestart(p); wsProbe(); } } // an idle pair (nobody sends) only trickles: no verdict there
+      if (peers.get(p.id) === p) { rxHealth(p, iv, pair, now, alive); sendHint(p, now); }
     }
   } finally { S.rxBusy = false; }
 }
 
+// ---------------- What only the receiving side knows ----------------
+// Freezes, the real frame rate, and how big the picture is on this screen. Once a second (same tick, same stats) that is summed up per person, and a small 'hint' tells the sender through signalling:
+// the picture size this screen can show (so nobody encodes 1080p for a 300 px tile) and whether the video stutters here. On a lossy link with a long round trip the video also waits longer for repairs.
+const JBT = (() => { try { return 'jitterBufferTarget' in RTCRtpReceiver.prototype; } catch { return false; } })(); // Chrome 124+, Firefox 115+, Safari 27+
+function rxHealth(p, iv, pair, now, alive) {
+  const h = (p.rxh ||= { loss: 0, frz: [], lv: 0, q: 0, fps: 0, still: 0, lossy: 0, clean: 0, jb: null });
+  if (!iv || document.visibilityState === 'hidden') { h.prev = null; h.lv = h.q = h.still = 0; h.frz.length = 0; return; } // a page in the background decodes when it pleases: its numbers say nothing, and neither does the first sample after it
+  const pv = h.prev, c = (h.prev = { t: now, recv: iv.packetsReceived || 0, rtx: iv.retransmittedPacketsReceived || 0, lost: iv.packetsLost || 0, dec: iv.framesDecoded || 0, frz: iv.totalFreezesDuration || 0 });
+  if (!pv || now - pv.t > 3000 || c.recv < pv.recv || c.dec < pv.dec) return;
+  const dR = Math.max(0, c.recv - pv.recv - Math.max(0, c.rtx - pv.rtx)), dL = Math.max(0, c.lost - pv.lost), dF = c.dec - pv.dec, fps = (dF * 1000) / (now - pv.t); // (repair and padding packets are counted as received too: under loss they are half of all packets and would hide it)
+  h.loss = dR + dL >= 5 ? h.loss * 0.7 + (dL / (dR + dL)) * 0.3 : h.loss * 0.85; // loss of this second, smoothed
+  h.frz.push(Math.max(0, c.frz - pv.frz)); if (h.frz.length > 5) h.frz.shift(); const frz = h.frz.reduce((a, b) => a + b, 0); // seconds frozen within the last five
+  const live = p.state.cam !== false && !p.state.sharing && c.dec > 0; // a picture is expected (a shared screen that does not change sends next to nothing, rightly)
+  h.flow = dF > 0; h.still = live && !p.vp && alive && dF === 0 ? h.still + 1 : 0; h.stalled = h.still >= 5; // the connection lives, the sound goes on, the picture does not
+  const fl = !live || p.vp ? 0 : fps < 6 ? 2 : fps < 10 ? 1 : 0, zl = frz >= 1.5 ? 2 : frz >= 0.4 ? 1 : 0, ll = h.loss >= 0.1 ? 1 : 0;
+  h.lv = Math.max(fl, zl, ll); h.q = fl === h.lv && zl < fl && ll < fl ? 1 : 0; h.fps = Math.round(fps); // 0 fine, 1 stutters, 2 bad; q = only the frame rate says so
+  // Lost packets are repaired by retransmission, which takes a round trip. With a long round trip the repair comes after the frame was due and the picture freezes every time (measured at 10 % loss, 300 ms:
+  // 13 s frozen in 30 s; 1 s with a smaller picture AND a buffer of two round trips). So: only then, only for video (the voice has nothing to wait for), and back to the browser's own choice once the link is clean.
+  const rtt = p.net?.rttNow || (pair?.currentRoundTripTime || 0) * 1000; if (rtt > 0) h.rtt = h.rtt ? h.rtt * 0.7 + rtt * 0.3 : rtt; // (measured on our own video's reports once a second where we send one; the connection check is only repeated every few seconds)
+  if (JBT && p.vRecv && !h.jbOff && !window.__noLoss) {
+    const set = (v) => { try { p.vRecv.jitterBufferTarget = v; h.jb = v; } catch (e) { h.jbOff = true; console.warn('jitterBufferTarget', e); } };
+    if (h.loss >= 0.04 && (h.rtt || 0) >= 120) { h.clean = h.near = 0; h.lossy = Math.min(h.lossy + 1, 12); const tgt = Math.min(800, Math.round((2 * h.rtt + 100) / 50) * 50); if (h.lossy >= 10 && (h.jb == null || Math.abs(tgt - h.jb) >= 100)) set(tgt); } // about ten bad seconds: the burst of loss and delay when a link suddenly narrows is not this case (the ladder deals with that one)
+    else { h.lossy = Math.max(0, h.lossy - 2); if (h.jb != null) { h.clean = h.loss < 0.015 ? h.clean + 1 : 0; h.near = (h.rtt || 0) < 80 ? (h.near || 0) + 1 : 0; if (h.clean >= 30 || h.near >= 10) set(null); } } // clean for half a minute, or the round trip is short again (then retransmission copes by itself)
+  }
+  if (p.vpShown !== (p.state.cam !== false && !p.state.sharing && ((!!p.vp && !h.flow) || h.stalled))) renderPeerState(p);
+}
+function wantShort(p) { // short side (px) of the picture this screen can really show for that person: tile size x pixel density, cropped or letterboxed as the tile does it
+  const tl = tiles.get(p.id), v = tl?.video, w = tl?.el.clientWidth, h = tl?.el.clientHeight; if (!v?.videoWidth || !v.videoHeight || !w || !h) return 0;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), k = (tl.el.classList.contains('contain') ? Math.min : Math.max)(w / v.videoWidth, h / v.videoHeight);
+  return Math.round(Math.min(v.videoWidth, v.videoHeight) * k * dpr * (dpr >= 1.5 ? 0.85 : 1)); // a dense screen hides a slight upscale
+}
+function sendHint(p, now) { // at most one small message per 2.5 s and peer; repeated while something is wrong (the sender forgets a report after 7 s), otherwise only on change
+  if (!(p.v >= 3) || p.away || !pcUp(p.pc)) return; const h = p.rxh || {}, s = (p.tx ||= { at: -1e9, h: 0, up: 0, dn: 0, sh: 0, slv: 0, svp: 0 });
+  const w = document.visibilityState === 'hidden' ? 0 : wantShort(p);
+  if (w && !s.h) s.h = w; // the wanted size follows the tile at once when it grows (two looks in a row, so not in the middle of a layout animation), slowly and only for a real difference when it shrinks
+  else if (w > s.h * 1.1) { s.dn = 0; if (++s.up >= 2) { s.h = w; s.up = 0; } }
+  else if (w && w < s.h * 0.8) { s.up = 0; if (++s.dn >= 6) { s.h = w; s.dn = 0; } }
+  else s.up = s.dn = 0;
+  const vp = p.net?.paused ? 1 : 0, lv = h.lv || 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv;
+  if (!(s.svp !== vp || (changed && due >= 2500) || ((lv || vp) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp)) return;
+  if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp } })) { s.at = now; s.sh = s.h; s.slv = lv; s.svp = vp; }
+}
+function onHint(p, m) { // from the other side: how big it shows our picture, whether it stutters there, and whether it has paused its own camera for lack of bandwidth
+  if (!m || typeof m !== 'object') return; const num = (x, lo, hi) => (typeof x === 'number' && x >= lo && x <= hi ? x : 0), cap = p.hint?.cap, h = num(m.h, 1, 16384), vp = m.vp === 1 || m.vp === true;
+  p.hint = { h, cap: h ? rungAbove(Math.max(h, 360)) : Infinity, lv: Math.round(num(m.lv, 0, 2)), f: num(m.f, 0, 1000), q: m.q === 1 || m.q === true, at: performance.now() }; // (never below 360p for a small tile: pinning it must not start from a postage stamp)
+  if (vp !== !!p.vp) { p.vp = vp; renderPeerState(p); }
+  if (p.hint.cap !== (cap || Infinity)) applyPeerQuality(p); // the ladder plans with the new top from its next tick on
+}
+
 // ---------------- Bitrate & quality ----------------
-const QMUL = { ultra: 1.8, max: 1, balanced: 0.55, saver: 0.28 };
-function bitrateFor(n) {
-  const table = IS_MOBILE ? [4.0e6, 2.4e6, 1.6e6, 1.1e6] : [10e6, 4.5e6, 3.0e6, 2.0e6]; // H.264 needs a bit more than VP9 for the same sharpness
-  let b = n >= 5 ? table[3] * 0.8 : table[Math.min(n, 4) - 1]; b *= QMUL[S.quality]; if (S.sharing) b *= 1.3; return b;
+// The most a picture of a given size can usefully spend: kbit/s for the sizes in RUNGS (H.264, 30 fps, a computer, a 1:1 call, "Maximum"). More than that buys nothing visible and only makes
+// the congestion controller overshoot on an average uplink. The ceiling follows the picture really sent (preset, group, the size the other side can show) and the codec that was negotiated.
+const CEIL = [12000, 8000, 6000, 3000, 1800, 1000, 600, 350];
+const QMUL = { ultra: 1.15, max: 1, balanced: 0.58, saver: 0.6 }; // Saver and 4K already change the picture size, this comes on top
+const GROUP = [1, 0.75, 0.6, 0.5, 0.45]; // per connection, by number of other people: one uplink carries them all
+const codecK = (c) => (/AV1/i.test(c) ? 0.58 : /H265|VP9/i.test(c) ? 0.75 : 1); // newer codecs need fewer bits for the same picture
+function capFor(p) { // bit/s for one peer: the encoder's maxBitrate AND what its ladder plans with (one source of truth)
+  const h = S.sharing ? trackShort(p) || 1080 : ladderFor(p).top;
+  return interp(CEIL, h) * 1000 * codecK(p.codec || '') * (IS_MOBILE ? 0.65 : 1) * (QMUL[S.quality] || 1) * GROUP[Math.min(Math.max(peers.size, 1), 5) - 1] * (S.sharing ? 1.3 : 1);
 }
 function applyQuality() {
   if (S.sfuMode) return applySfuQuality();
   for (const p of peers.values()) applyPeerQuality(p);
 }
-const baseScale = (n) => (S.quality === 'saver' ? 2 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) || (IS_MOBILE && n >= 3) ? 1.5 : 1);
+const baseScale = (n) => (S.quality === 'saver' ? 2 : IS_MOBILE && n >= 2 ? 1.5 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1); // (a phone in a 3-person call runs two encoders: 720p each)
 function applyPeerQuality(p) { // one at a time per peer: overlapping getParameters/setParameters pairs throw and would leave stale settings behind
   return (p.qChain = (p.qChain || Promise.resolve()).then(async () => {
     try {
-      if (!p.vSender || !peers.has(p.id)) return; const n = peers.size, plan = netPlan(p);
-      const vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
-      Object.assign(vp.encodings[0], { maxBitrate: Math.round(bitrateFor(n)), maxFramerate: S.sharing ? 30 : plan.fps, scaleResolutionDownBy: S.sharing ? 1 : Math.max(1, plan.scale), networkPriority: 'high' });
+      if (!p.vSender || !peers.has(p.id)) return;
+      try { p.red = !!p.redSdp || /red/i.test(p.aSender.getParameters().codecs?.[0]?.mimeType || ''); } catch {} // redundant audio is in use: the voice budget is per frame, and every frame goes out twice
+      const plan = netPlan(p), vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
+      Object.assign(vp.encodings[0], { active: !plan.paused, maxBitrate: Math.round(capFor(p)), maxFramerate: S.sharing ? 30 : plan.fps, scaleResolutionDownBy: S.sharing ? 1 : Math.max(1, plan.scale), networkPriority: 'high' });
       // The picture size is OURS to choose (the ladder below). The browser's own 'balanced' mode fights it: it caps small pictures at 7-15 fps and stays 'limited' long after the link recovered (seen in test/badnet.mjs).
+      // 'maintain-framerate' below the full picture was tried as well: its own down-scaling reports 'bandwidth' to the ladder, a climb then looks failed and recovery got stuck in one run of five (no gain in freezes).
       vp.degradationPreference = 'maintain-resolution'; await p.vSender.setParameters(vp);
       const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
-      Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : S.quality === 'saver' ? 40000 : plan.audio, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
+      Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : plan.audio, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
       // An idle sender still RESERVES its maxBitrate in the browser's bitrate split: an unused 128 kbit/s screen-sound line took most of a weak link away from the camera (target fell to ~30 kbit/s). Switch it off until there is sound to send.
       const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; Object.assign(sp.encodings[0], { maxBitrate: 128000, active: !!S.shareAudio }); await p.sSender.setParameters(sp);
     } catch { /* not negotiated yet; retried on connect */ }
@@ -745,43 +849,64 @@ function applyPeerQuality(p) { // one at a time per peer: overlapping getParamet
 const RUNGS = [2160, 1440, 1080, 720, 540, 360, 270, 180]; // short side of the picture, px
 // kbit/s an encoder needs for a clean picture at that size (libwebrtc/LiveKit tables; bits per pixel rise as the picture shrinks)
 const NEED = { h264: [8000, 4000, 2200, 1100, 600, 350, 220, 0], hevc: [5000, 2500, 1300, 700, 400, 240, 150, 0], av1: [4000, 2000, 1000, 580, 380, 250, 170, 0] };
-const needFor = (h, codec) => { // interpolated, so a 1200 px or an effects-canvas source gets a sensible number too
-  const tb = /AV1/i.test(codec) ? NEED.av1 : /H265|VP9/i.test(codec) ? NEED.hevc : NEED.h264, k = S.sharp ? 0.7 : 1; // "sharpness first" holds on to pixels longer (and pays with frame rate, see rungFps)
-  if (h >= RUNGS[0]) return tb[0] * k * (h / RUNGS[0]); const i = RUNGS.findIndex((r) => r <= h); if (i < 0) return 0;
-  return k * (RUNGS[i] === h ? tb[i] : tb[i] + ((tb[i - 1] - tb[i]) * (h - RUNGS[i])) / (RUNGS[i - 1] - RUNGS[i]));
+const interp = (tb, h) => { // a table over RUNGS, interpolated, so a 1200 px or an effects-canvas source gets a sensible number too
+  if (h >= RUNGS[0]) return tb[0] * (h / RUNGS[0]); const i = RUNGS.findIndex((r) => r <= h); if (i < 0) return tb[tb.length - 1];
+  return RUNGS[i] === h ? tb[i] : tb[i] + ((tb[i - 1] - tb[i]) * (h - RUNGS[i])) / (RUNGS[i - 1] - RUNGS[i]);
 };
+const needFor = (h, codec) => interp(/AV1/i.test(codec) ? NEED.av1 : /H265|VP9/i.test(codec) ? NEED.hevc : NEED.h264, h) * (S.sharp ? 0.7 : 1); // "sharpness first" holds on to pixels longer (and pays with frame rate, see rungFps)
 const rungFps = (h, top) => (h >= top ? 30 : S.sharp ? (h >= 500 ? 20 : 15) : h >= 500 ? 30 : h >= 340 ? 24 : h >= 250 ? 20 : 15); // small pictures: fewer frames, more bits each
+const rungAbove = (h) => { let r = Infinity; for (const x of RUNGS) if (x >= h) r = x; return r; }; // the smallest standard size that is not below h
 const trackShort = (p) => { const s = p.vSender?.track?.getSettings?.() || {}; return Math.min(s.width || 0, s.height || 0) || 0; }; // the track really on the wire (camera or effects canvas)
 const pcUp = (pc) => pc.connectionState === 'connected' || ['connected', 'completed'].includes(pc.iceConnectionState); // iceConnectionState alone can stay 'new' on the answering side
-// The ladder of one peer: the full picture this preset sends (source / preset scale), then the standard sizes clearly below it.
-function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = src / baseScale(peers.size); return { src, top, hs: [top, ...RUNGS.filter((h) => h <= top * 0.8)] }; }
+// The ladder of one peer: the full picture this preset sends (source / preset scale, and never more than the other side can show: hint.cap), then the standard sizes clearly below it.
+function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity); return { src, top, hs: [top, ...RUNGS.filter((h) => h <= top * 0.8)] }; }
+// Voice bitrate by state of the link: fine, weak, very weak, video paused. With redundant audio every frame is sent twice, so the frame itself gets fewer bits (Opus speech is still clean there).
+const VOICE = { plain: [96000, 48000, 32000, 24000], red: [64000, 32000, 24000, 20000] };
 function netPlan(p) {
-  const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, top) : top, low = h < top;
-  return { h, top, low, scale: low ? src / h : baseScale(peers.size), fps: rungFps(h, top), audio: !low ? 96000 : h <= 200 ? 32000 : h <= 380 ? 48000 : 96000, hs }; // on a weak link the voice gives a little room to the picture (Opus is still clean there)
+  const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, n.lossH, top) : top, low = h < top, paused = !!n?.paused;
+  const voice = (p.red ? VOICE.red : VOICE.plain)[paused ? 3 : !low ? 0 : h <= 200 ? 2 : h <= 380 ? 1 : 0]; // on a weak link the voice gives a little room to the picture
+  return { h, top, low, paused, scale: src / h, fps: rungFps(h, top), audio: S.quality === 'saver' ? Math.min(voice, p.red ? 32000 : 40000) : voice, hs };
 }
+const weakToast = (now) => { if (now - (S.weakAt || -1e9) > 120000) { S.weakAt = now; toast(t('netWeak'), 4500); } };
 async function adaptTick() {
   if (S.netBusy || S.sfuMode || $('#call').hidden) return; S.netBusy = true;
   try {
     for (const p of [...peers.values()]) {
-      if (!p.pc || !p.vSender?.track || S.sharing || !pcUp(p.pc)) { if (p.net) p.net.bad = p.net.good = p.net.soft = 0; continue; }
+      if (!p.pc || !p.vSender?.track || S.sharing || !pcUp(p.pc)) { const n = p.net; if (n) { n.bad = n.good = n.soft = n.starve = 0; if (n.paused) { n.paused = false; applyPeerQuality(p); } } continue; } // (a screen share is never paused)
       let rep; try { rep = await p.pc.getStats(); } catch { continue; }
-      let out, pair, msrc; const codecs = {};
-      rep.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'video') out = r; else if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; else if (r.type === 'codec') codecs[r.id] = r.mimeType; else if (r.type === 'media-source' && r.kind === 'video') msrc = r; });
-      if (!out || !peers.has(p.id)) continue; const now = performance.now();
-      const n = (p.net ||= { h: Infinity, cpuH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now });
+      let out, pair, msrc, rin; const codecs = {};
+      rep.forEach((r) => { if (r.type === 'outbound-rtp' && r.kind === 'video') out = r; else if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; else if (r.type === 'codec') codecs[r.id] = r.mimeType; else if (r.type === 'media-source' && r.kind === 'video') msrc = r; else if (r.type === 'remote-inbound-rtp' && r.kind === 'video') rin = r; });
+      const now = performance.now(); if (!out && p.net?.paused && now - p.net.pausedAt > p.net.pauseHold) { p.net.paused = false; p.net.resumedAt = now; applyPeerQuality(p); } // a browser that reports nothing about a switched-off encoding must not leave the camera paused for good
+      if (!out || !peers.has(p.id)) continue;
+      const n = (p.net ||= { h: Infinity, cpuH: Infinity, lossH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now, loss: 0, rtt: 0, lossN: 0, cleanN: 0, starve: 0, rxBad: 0 });
       n.src = Math.min(msrc?.width || 0, msrc?.height || 0) || trackShort(p) || n.src || 1080;
       const kbps = n.bytes != null && now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : null; n.bytes = out.bytesSent; n.t = now;
+      const codec = codecs[out.codecId] || p.codec || '', warm = now - n.t0 < 8000; p.codec = codec; // the first seconds of a call the estimate is still ramping up: no verdicts yet
+      // ---- Loss mode. The bitrate estimate tolerates loss (it still allows ~1.7 Mbit/s at 10 %), and H.264/HEVC have no forward error correction: every lost packet stalls the picture for a round trip.
+      // A smaller picture is fewer packets per frame, so more frames arrive whole. Only where repairs come late (long round trip): on a short one retransmission copes and the picture stays big.
+      const fl = typeof rin?.fractionLost === 'number' ? Math.min(1, Math.max(0, rin.fractionLost)) : null, rtt = (rin?.roundTripTime || pair?.currentRoundTripTime || 0) * 1000;
+      if (fl != null) n.loss = n.loss * 0.7 + fl * 0.3; if (rtt > 0) n.rtt = n.rtt ? n.rtt * 0.7 + rtt * 0.3 : rtt; n.rttNow = rtt;
+      if (!warm && !window.__noLoss && n.loss >= 0.05 && n.rtt >= 120) { n.cleanN = 0; const cap = n.loss >= 0.08 && n.rtt >= 200 ? 360 : 540; if (++n.lossN >= 4 && cap < n.lossH) { if (cap < netPlan(p).h) weakToast(now); n.lossH = cap; } }
+      else if (n.loss < 0.02) { n.lossN = 0; if (n.lossH < Infinity && ++n.cleanN >= 10) { n.h = Math.min(n.h, n.lossH); n.lossH = Infinity; n.good = 0; } } // clean again: the ordinary ladder takes over from this size and climbs as the estimate allows
       const plan = netPlan(p), hs = plan.hs, last = hs.length - 1, idx = (h) => { const i = hs.findIndex((x) => x <= h); return i < 0 ? last : i; };
-      const floor = idx(n.cpuH), cur = Math.max(idx(n.h), floor), codec = codecs[out.codecId] || '', capK = bitrateFor(peers.size) / 1000; let next = cur;
+      const floor = idx(Math.min(n.cpuH, n.lossH)), cur = Math.max(idx(n.h), floor), capK = capFor(p) / 1000; let next = cur;
       const why = out.qualityLimitationReason || 'none', fps = out.framesPerSecond ?? null, refFps = Math.min(msrc?.framesPerSecond || p.vSender.track.getSettings?.().frameRate || 30, plan.fps); // what the camera (or effects canvas) really delivers, not what was asked for
       // What the encoder may spend on video. Shrinking trusts the encoder target; climbing also trusts the transport estimate (hardware encoders cap their target by the CURRENT size, so the target alone could never show room for the next one).
-      const avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, pair.availableOutgoingBitrate / 1000 - plan.audio / 800) * 0.9 : null; // minus the voice with its packet overhead
+      const avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, pair.availableOutgoingBitrate / 1000 - plan.audio * (p.red ? 2 : 1) / 800) * 0.9 : null; // minus the voice with its packet overhead
       const est = out.targetBitrate > 0 ? out.targetBitrate / 1000 : avail != null ? avail : why === 'bandwidth' && kbps != null ? kbps : null;
       const estUp = est == null ? null : Math.min(capK, Math.max(est, avail ?? 0));
+      // What the other side says it sees (see rxHealth). A report older than a few seconds says nothing; few frames over there that are simply all we send (a camera in the dark) are no fault of the link.
+      const hint = p.hint && now - p.hint.at < 7000 ? p.hint : null, rx = !hint || (hint.q && fps != null && hint.f >= fps * 0.7) ? 0 : hint.lv;
+      if (hint && hint.at !== n.rxSeen) { n.rxSeen = hint.at; n.rxBad = rx === 2 ? n.rxBad + 1 : 0; }
+      if (rx) n.good = 0; // no climbing while the viewer sees stutter
       // a size fits when the budget covers its need, or (for presets whose own ceiling is below that) when the budget has reached the ceiling
       const fit = (budget, margin) => { for (let i = floor; i < last; i++) if (Math.min(needFor(hs[i], codec) * margin, capK * 0.9) <= budget) return i; return last; };
-      const starving = why === 'bandwidth' || (fps != null && fps < refFps * 0.6), warm = now - n.t0 < 8000; // the first seconds of a call the estimate is still ramping up: no verdicts yet
-      if (warm) { n.est = est; n.bad = n.good = n.soft = 0; }
+      const starving = why === 'bandwidth' || (fps != null && fps < refFps * 0.6);
+      if (n.paused) { // only the voice is on the wire, so the estimate cannot grow by itself: besides a clearly healthy estimate, simply try again after 20 s (40, then 60 s when a try fails; switching the camera off and on tries at once)
+        n.okN = avail != null && avail >= 250 ? (n.okN || 0) + 1 : 0; n.bad = n.good = n.soft = 0;
+        if (n.okN >= 8 || now - n.pausedAt > n.pauseHold) { n.paused = false; n.resumedAt = now; n.starve = 0; n.est = null; }
+      }
+      else if (warm) { n.est = est; n.bad = n.good = n.soft = 0; }
       else if (est != null) {
         const budget = Math.max(est, n.est ?? est); n.est = est; // two samples in a row must agree before we shrink the picture
         const down = fit(budget, 1), up = fit(estUp, 1.15);
@@ -790,10 +915,16 @@ async function adaptTick() {
         const idle = kbps != null && kbps < est * 0.7;
         if (down > cur && starving) { n.good = n.soft = 0; if (++n.bad >= 2) next = down; } // frames are being dropped: act now
         else if (!idle && fit(budget, 0.6) > cur) { n.bad = n.good = 0; if (++n.soft >= 5) next = down; } // still fluid, but the encoder spends all it may and that is far too little for this size (blocky): act after a few seconds
-        else if (up < cur || (idle && !starving && cur > floor)) { n.bad = n.soft = 0; if (++n.good >= n.hold) next = up >= cur ? cur - 1 : estUp >= needFor(hs[up], codec) * 2 ? up : Math.max(up, cur - 2); } // proven headroom: straight back or two steps; a try: one step
+        else if (up < cur || (idle && !starving && cur > floor)) { n.bad = n.soft = 0; if (++n.good >= (n.loss < 0.01 ? 4 : 6) && now - n.downAt >= n.hold * 1000) next = up >= cur ? cur - 1 : estUp >= needFor(hs[up], codec) * 2 ? up : Math.max(up, cur - 2); } // proven headroom: straight back or two steps; a try: one step.
+        // 'hold' = seconds to wait after a try that failed: a climb that holds is no reason to wait longer for the next one, and on a link without loss the next look comes sooner (back to the full picture in ~20 s instead of a minute)
         else { n.bad = n.good = n.soft = 0; }
-      } else if (cur > floor && why === 'none') { n.bad = n.soft = 0; if (++n.good >= n.hold + 4) next = cur - 1; } // no estimate in this browser: probe upwards one step at a time
+        // Below the smallest picture there is only "no picture". When even that one gets next to nothing, a few broken frames a second help nobody and take bits from the voice:
+        // pause the camera (the other side is told and shows it), keep the sound, come back by ourselves.
+        if (est < 70 && cur === last && next === cur && now - (n.resumedAt || -1e9) > 3000) { if (++n.starve >= 5) { n.paused = true; n.pauseHold = now - (n.resumedAt || -1e9) < 20000 ? Math.min((n.pauseHold || 20000) + 20000, 60000) : 20000; n.pausedAt = now; n.okN = n.starve = 0; if (now - (S.pauseAt || -1e9) > 60000) { S.pauseAt = now; toast(t('netPause'), 5000); } } } else n.starve = 0;
+      } else if (cur > floor && why === 'none') { n.bad = n.soft = 0; if (++n.good >= 10 && now - n.downAt >= n.hold * 1000) next = cur - 1; } // no estimate in this browser: probe upwards one step at a time
       else { n.bad = n.good = n.soft = 0; }
+      // The viewer reports a bad picture twice in a row although our numbers look fine (frames arrive too late, or their device cannot decode this size): one size smaller, then look again. Not below 360p: nothing left to win there.
+      if (!warm && !n.paused && n.rxBad >= 2 && next === cur && cur < last && hs[cur + 1] >= 350 && now - (n.rxAt || -1e9) > 10000) { next = cur + 1; n.rxAt = now; n.rxBad = 0; }
       // the processor cannot encode this size at full frame rate: one rung smaller, and try again in a couple of minutes
       let byCpu = false;
       if (!warm && why === 'cpu' && fps != null && fps < refFps * 0.6) n.cpu++; else n.cpu = Math.max(0, n.cpu - 1);
@@ -802,9 +933,9 @@ async function adaptTick() {
       if (next !== cur) {
         if (next > cur) { if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 96); n.downAt = now; } else n.upAt = now; // came straight back down after climbing: wait longer before the next climb
         n.h = next === 0 ? Infinity : hs[next]; n.bad = n.good = n.soft = 0; n.est = null;
-        if (next > cur && !byCpu && now - (S.weakAt || -1e9) > 120000) { S.weakAt = now; toast(t('netWeak'), 4500); }
+        if (next > cur && !byCpu) weakToast(now);
       } else if (n.hold > 6 && (cur === floor || (n.upAt > n.downAt && now - n.upAt > 30000))) n.hold = 6; // a climb that held (or the full picture): back to the normal pace
-      const pl = netPlan(p), key = Math.round(pl.h) + '@' + pl.fps + '/' + pl.audio; if (key !== n.key) { n.key = key; applyPeerQuality(p); } // also follows a changed source (camera switch, effects, someone joining)
+      const pl = netPlan(p), key = [Math.round(pl.h), pl.fps, pl.audio, pl.paused ? 1 : 0, Math.round(capK)].join('/'); if (key !== n.key) { n.key = key; applyPeerQuality(p); } // also follows a changed source (camera switch, effects, someone joining), codec or tile size over there
     }
   } finally { S.netBusy = false; }
 }
@@ -956,7 +1087,7 @@ function startRec() {
   const W = 1280, H = 720; const cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d');
   const cell = (tl, dx, dy, dw, dh, contain) => {
     x.save(); x.beginPath(); x.roundRect(dx, dy, dw, dh, 18); x.clip(); x.fillStyle = '#10142b'; x.fillRect(dx, dy, dw, dh);
-    const v = tl.video, ok = v.videoWidth && !tl.el.classList.contains('cam-off');
+    const v = tl.video, ok = v.videoWidth && !tl.el.classList.contains('cam-off') && !tl.el.classList.contains('vpaused');
     if (ok) { const s = (contain ? Math.min : Math.max)(dw / v.videoWidth, dh / v.videoHeight); const vw = v.videoWidth * s, vh = v.videoHeight * s; if (tl.isSelf && !S.sharing) { x.translate(dx + dw, 0); x.scale(-1, 1); x.drawImage(v, dw / 2 - vw / 2 + 0, dy + (dh - vh) / 2, vw, vh); } else x.drawImage(v, dx + (dw - vw) / 2, dy + (dh - vh) / 2, vw, vh); }
     else { x.fillStyle = '#4c6ef5'; x.beginPath(); x.arc(dx + dw / 2, dy + dh / 2, Math.min(dw, dh) * .16, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `600 ${Math.min(dw, dh) * .14}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(initials(tl.name), dx + dw / 2, dy + dh / 2); }
     x.restore(); x.fillStyle = 'rgba(0,0,0,.55)'; x.font = '600 18px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const label = tl.name; const tw = x.measureText(label).width + 20; x.beginPath(); x.roundRect(dx + 10, dy + dh - 38, tw, 28, 14); x.fill(); x.fillStyle = '#fff'; x.fillText(label, dx + 20, dy + dh - 18);
@@ -997,8 +1128,8 @@ $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sh
 $('#spatialBtn').onclick = () => { if (!window.StereoPannerNode) return toast(t('capNo')); S.spatial = !S.spatial; localStorage.setItem('gc-spatial', S.spatial ? '1' : '0'); renderSwitches(); applySpatial(); };
 $('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; localStorage.setItem('gc-autohide', S.autoHide ? '1' : '0'); renderSwitches(); wakeUI(); };
 $('#hideUi').onclick = hideUiNow; $('#hideUi').setAttribute('aria-label', t('hideUi'));
-$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of peers.values()) iceRestart(p); /* renegotiate: stereo flag lives in the SDP */ };
-$('#denoiseBtn').onclick = async () => { if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); };
+$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };
+$('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); if (was) for (const p of [...peers.values()]) renegotiate(p); };
 const closeSheets = () => ['sheet', 'fxWrap', 'protectWrap'].forEach((i) => ($('#' + i).hidden = true));
 $('#sheetClose').onclick = closeSheets; $('#fxClose').onclick = closeSheets; $('#protectClose').onclick = closeSheets;
 document.querySelectorAll('.sheet-wrap .sheet-back').forEach((b) => (b.onclick = () => { if (b.parentElement.id !== 'passWrap') closeSheets(); }));
@@ -1085,17 +1216,19 @@ async function pollStats() {
     let loss = 0; if (o.in) { const tot = o.in.packetsReceived + o.in.packetsLost; loss = tot ? (o.in.packetsLost / tot) * 100 : 0; const dl = o.in.packetsLost - (st.lost ?? o.in.packetsLost); st.lost = o.in.packetsLost; st.recentLoss = dl; }
     const type = pair ? locals[pair.localCandidateId]?.candidateType : null;
     const level = rtt == null ? '' : rtt > 300 || (st.recentLoss || 0) > 30 ? 'poor' : rtt > 150 || (st.recentLoss || 0) > 8 ? 'fair' : 'good';
-    const tl = tiles.get(p.id); if (tl) { tl.el.querySelector('.qdot').className = 'qdot ' + level; tl.el.querySelector('.qbadge').textContent = o.in?.frameHeight && o.in.frameHeight < 720 && p.state.cam !== false ? `${o.in.frameHeight}p` : ''; }
+    const small = !!o.in?.frameHeight && Math.min(o.in.frameWidth, o.in.frameHeight) < (p.tx?.sh ? rungAbove(Math.max(p.tx.sh, 360)) : Infinity) * 0.95; // smaller than this screen asked for (a picture sized to its tile is no fault)
+    const tl = tiles.get(p.id); if (tl) { tl.el.querySelector('.qdot').className = 'qdot ' + level; tl.el.querySelector('.qbadge').textContent = small && o.in.frameHeight < 720 && p.state.cam !== false ? `${o.in.frameHeight}p` : ''; }
     const esc = (s) => String(s).replace(/</g, '&lt;');
     if (o.out && o.out.frameHeight) { const cur = [o.out.frameWidth, o.out.frameHeight, netPlan(p).low ? 'net' : o.out.qualityLimitationReason || 'none']; const prev = S.myOut; if (!prev || prev[1] !== cur[1] || prev[2] !== cur[2]) { S.myOut = cur; if (!S.outAt || now - S.outAt > 4000) { S.outAt = now; broadcastState(); } } }
     const dg = [];
     const cs = S.rawVideo && !S.sharing ? S.rawVideo.getSettings() : null;
     if (o.out) {
-      const why = o.out.qualityLimitationReason; if (netPlan(p).low) dg.push(t('dNet')); else if (why === 'cpu') dg.push(t('dCpu')); else if (why === 'bandwidth') dg.push(t('dBw'));
+      const why = o.out.qualityLimitationReason; if (netPlan(p).paused) dg.push(t('netPause')); else if (netPlan(p).low) dg.push(t('dNet')); else if (why === 'cpu') dg.push(t('dCpu')); else if (why === 'bandwidth') dg.push(t('dBw'));
+      if (S.codecErr) dg.push(t('dCodec'));
       if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
-      if ((!why || why === 'none') && o.out.frameHeight && cs?.height && Math.min(o.out.frameWidth, o.out.frameHeight) < Math.min(cs.width, cs.height) * 0.7 && !dg.length) dg.push(t('dRes')); // short sides: phones report the camera rotated
+      if ((!why || why === 'none') && o.out.frameHeight && cs?.height && Math.min(o.out.frameWidth, o.out.frameHeight) < Math.min(cs.width, cs.height) * 0.7 && !dg.length && !(p.hint?.cap <= netPlan(p).top)) dg.push(t('dRes')); // short sides: phones report the camera rotated
     }
-    if (o.in?.frameHeight && o.in.frameHeight < 1000 && inMbps > 0 && p.state.cam !== false && p.state.sharing !== true) { // why is THEIR picture soft?
+    if (small && o.in.frameHeight < 1000 && inMbps > 0 && p.state.cam !== false && p.state.sharing !== true) { // why is THEIR picture soft?
       const po = p.state.out, pc = p.state.camRes, nm = esc(p.name); const n2 = (v) => Math.round(Number(v) || 0);
       if (po?.[2] === 'net') dg.push(`${nm}: ${t('dPeerNet')}`); else if (po?.[2] === 'cpu') dg.push(`${nm}: ${t('dPeerCpu')}`); else if (po?.[2] === 'bandwidth') dg.push(`${nm}: ${t('dPeerBw')}`);
       else if (pc && pc[1] < 1000) dg.push(`${nm}: ${t('dPeerCam')} ${n2(pc[0])}×${n2(pc[1])}`); else if (!pc) dg.push(`${nm}: ${t('dPeerLow')}`);
@@ -1119,5 +1252,5 @@ addEventListener('pagehide', () => { if ($('#call').hidden) return; sayBye(true)
 addEventListener('online', () => { S.netChanged = true; wsProbe(true); });
 addEventListener('pageshow', () => wsProbe());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { S, Fx, peers, tiles, onMuteLevel, heal, wsProbe, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold }; } }; // debugging / tests
+window.__glass = { S, Fx, peers, tiles, onMuteLevel, heal, wsProbe, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 boot();
