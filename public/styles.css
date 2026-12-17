@@ -688,8 +688,11 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .pop:not(.is-sheet) .sheet-quick .btn.tonal{height:40px}
 
 /* reactions: the one sanctioned playful moment — transform and opacity only */
-.float-emoji{position:absolute;left:0;top:0;font-size:34px;line-height:1;pointer-events:none;animation:fly 2200ms var(--ease-out) both}
-@keyframes fly{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(.5)}12%{opacity:1;transform:translate(var(--x),calc(var(--y) - 24px)) scale(1.08)}22%{transform:translate(var(--x),calc(var(--y) - 34px)) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) - 150px)) scale(1)}}
+/* one motion per property: a keyframe list with several stops restarts the easing at every stop, which shows as three jerks. Rise = one curve, fade = linear, pop = its own short curve. */
+.float-emoji{position:absolute;left:0;top:0;translate:var(--x) var(--y);font-size:34px;line-height:1;pointer-events:none;will-change:transform,opacity;animation:fly-up 2200ms cubic-bezier(.3,.55,.35,1) both,fly-fade 2200ms linear both,fly-pop 320ms var(--ease-out) both}
+@keyframes fly-up{from{transform:translate(0,0)}to{transform:translate(var(--dx),-170px)}}
+@keyframes fly-fade{0%{opacity:0}7%{opacity:1}72%{opacity:1}100%{opacity:0}}
+@keyframes fly-pop{from{scale:.5}to{scale:1}}
 
 /* the dim behind a sheet: flat, opacity only. No backdrop-filter exists anywhere in the product. */
 .layer{position:fixed;inset:0;z-index:40;pointer-events:none}
