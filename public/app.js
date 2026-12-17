@@ -271,6 +271,7 @@ function layout() {
       flow.forEach((x, i) => { const row = Math.floor(i / best), inRow = row === rowsN - 1 ? n - row * best : best; x.el.style.gridRow = String(row + 1); x.el.style.gridColumn = `${1 + (best - inRow) + 2 * (i % best)} / span 2`; });
     }
   }
+  const sig = [g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; all.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
   $('#waiting').hidden = remotes.length > 0; requestAnimationFrame(updatePan);
   $('#roomChip').textContent = S.room + (remotes.length ? ` · ${remotes.length + 1}` : '') + (S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted ? ' 🔒' : '');
 }
@@ -330,12 +331,14 @@ function onWS(m) {
     // (n = its seat number). Everything else is closed here and built again below, which is exactly what the other side does at its end.
     const ros = new Map(m.peers.map((r) => [r.id, r])), sfu = !!m.sfu;
     for (const [id, p] of [...peers]) { const r = ros.get(id); if (!r || !!p.pc === sfu || (r.n != null && p.n != null && r.n !== p.n) || !(m.resumed || (sfu && p.sfuMode))) closePeer(id); }
-    if (sfu !== S.sfuMode) { S.sfuMode = sfu; if (!sfu) { clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false; } } // the room changed mode during the gap
+    if (sfu !== S.sfuMode) { S.sfuMode = sfu; if (!sfu) sfuDown(); } // the room changed mode during the gap
     for (const r of m.peers) {
       const p = sfu ? createSfuPeer(r.id, r.name, r.sfu || null) : createPeer(r.id, r.name); Object.assign(p, { n: r.n, v: r.v || 0, away: !!r.away }); if (r.state) p.state = r.state;
       if (r.name && r.name !== p.name) { p.name = r.name; const tl = tiles.get(r.id); tl && setTileName(tl, r.name); } renderPeerState(p);
     }
-    if (sfu) { if (!S.sfu) startSfu(); else { if (S.sfuUp) wsSend({ type: 'sfu-publish', sessionId: S.sfu.sessionId }); for (const p of peers.values()) pullPeer(p); } } // big room: everyone talks through the SFU
+    if (sfu) { // big room: everyone talks through the SFU. Ours is started now if it is not there (also when a retry was waiting for the network), and replaced if it belongs to a seat we no longer hold
+      if (!S.sfu) startSfu(); else if (S.sfu.peerId !== S.token) restartSfu(); else { if (S.sfuUp) wsSend({ type: 'sfu-publish', sessionId: S.sfu.sessionId }); for (const p of peers.values()) pullPeer(p); }
+    }
     else heal(true);
     broadcastState();
   } else if (m.type === 'peer-joined') {
@@ -347,11 +350,11 @@ function onWS(m) {
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
   else if (m.type === 'signal') onSignal(m.from, m.data);
-  else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
+  else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); p.wait?.clear(); p.tries = 0; } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
   else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); }
-    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) pullPeer(p); if (m.state.hand && !prev.hand) toast(`✋ ${p.name} ${t('handUp')}`); if (m.state.rec && !prev.rec) toast(`⏺ ${p.name} ${t('recStarted')}`, 4000); }
+    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) toast(`✋ ${p.name} ${t('handUp')}`); if (m.state.rec && !prev.rec) toast(`⏺ ${p.name} ${t('recStarted')}`, 4000); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); }
@@ -367,63 +370,105 @@ function onWS(m) {
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
 function createSfuPeer(id, name, info = null) {
-  const have = peers.get(id); if (have) { if (info && have.sfuInfo && have.sfuInfo.sessionId !== info.sessionId) { S.sfu?.dropOwner(id); have.got = new Set(); } if (info) have.sfuInfo = info; return have; } // a new session of theirs (learnt after a socket gap): what we pulled from the old one is dead
-  const peer = { id, name, sfuMode: true, sfuInfo: info, got: new Set(), busy: new Set(), state: { mic: true, cam: true }, stream: new MediaStream(), stats: {} };
+  const have = peers.get(id); if (have) { if (info && have.sfuInfo && have.sfuInfo.sessionId !== info.sessionId) { S.sfu?.dropOwner(id); have.got = new Set(); have.wait?.clear(); have.tries = 0; } if (info) have.sfuInfo = info; return have; } // a new session of theirs (learnt after a socket gap): what we pulled from the old one is dead
+  const peer = { id, name, sfuMode: true, sfuInfo: info, got: new Set(), busy: new Set(), wait: new Set(), tries: 0, state: { mic: true, cam: true }, stream: new MediaStream(), stats: {} };
   peers.set(id, peer); const tile = makeTile(id, name, false); tile.video.srcObject = peer.stream; renderPeerState(peer); layout(); return peer;
 }
-function onSfuTrack(e, { owner, name }) {
-  const peer = peers.get(owner), tile = tiles.get(owner); if (!peer || !tile) return;
-  if (name === 'share') { const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([e.track]); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(e.track); return; }
-  peer.stream.addTrack(e.track);
-  if (name === 'mic') { routeSpatial(tile); S.rec?.addAudio(e.track); if (!tile.stopLevel) tile.stopLevel = makeLevel(new MediaStream([e.track]), (l) => { tile.el.classList.toggle('speaking', l > 0.03); if (l > 0.04) tile.lastLoud = performance.now(); }); }
+// A new track takes the place of whatever of its kind the tile still holds. A stream that keeps an ended track next to a live one shows nothing new (Chrome), and the level meter and
+// the spatial route would stay on the dead one: after every rebuilt connection the tile would be a frozen frame without a voice.
+function takeTrack(peer, tile, tr) {
+  for (const o of peer.stream.getTracks()) if (o.kind === tr.kind && o !== tr) peer.stream.removeTrack(o);
+  peer.stream.addTrack(tr); tr.addEventListener('ended', () => { try { peer.stream.removeTrack(tr); } catch {} }, { once: true });
+  if (tr.kind === 'audio') { unrouteSpatial(tile); routeSpatial(tile); S.rec?.addAudio(tr); tile.stopLevel?.(); tile.stopLevel = makeLevel(new MediaStream([tr]), (l) => { tile.el.classList.toggle('speaking', l > 0.03); if (l > 0.04) tile.lastLoud = performance.now(); }); }
   playTile(tile);
 }
+function shareSound(tile, tr) { tile.el.querySelectorAll('audio').forEach((a) => a.remove()); const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([tr]); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(tr); } // screen-share sound plays next to the voice
+function onSfuTrack(e, { owner, name }) {
+  const peer = peers.get(owner), tile = tiles.get(owner); if (!peer || !tile) return;
+  if (name === 'share') shareSound(tile, e.track); else takeTrack(peer, tile, e.track);
+}
 const wantedTracks = (peer) => ['mic', ...(peer.state.cam !== false ? ['cam'] : []), ...(peer.state.sharing ? ['share'] : [])];
-async function pullPeer(peer, attempt = 0) { // pull whatever the peer is currently sending; retries until the SFU has the packets
-  if (!S.sfu || !S.sfuReady || !peer.sfuInfo) return; const sfu = S.sfu;
-  const todo = wantedTracks(peer).filter((n) => !peer.got.has(n) && !peer.busy.has(n)); if (!todo.length) return; todo.forEach((n) => peer.busy.add(n));
-  let res; try { await S.sfuReady; res = await sfu.pull(peer.sfuInfo.sessionId, peer.id, todo, wantedLayer(peer)); } catch (e) { res = { ok: [], failed: todo }; console.warn('pull', e.message); }
+async function pullPeer(peer) { // pull whatever the peer is currently sending
+  if (!S.sfu || !S.sfuReady || !peer.sfuInfo) return; const sfu = S.sfu, wait = (peer.wait ||= new Set());
+  const todo = wantedTracks(peer).filter((n) => !peer.got.has(n) && !peer.busy.has(n) && !wait.has(n)); if (!todo.length) return; todo.forEach((n) => peer.busy.add(n));
+  let res, err; try { await S.sfuReady; res = await sfu.pull(peer.sfuInfo.sessionId, peer.id, todo, wantedLayer(peer)); } catch (e) { err = e; res = { ok: [], failed: todo }; console.warn('pull', e.message); }
+  if (S.sfu !== sfu || peers.get(peer.id) !== peer) return; // that session of ours is gone: what it pulled says nothing about the new one
   todo.forEach((n) => peer.busy.delete(n)); res.ok.forEach((n) => peer.got.add(n));
-  if (S.sfu !== sfu || !peers.has(peer.id)) return;
-  const again = res.failed.filter((n) => wantedTracks(peer).includes(n));
-  if (again.length) { if (attempt < 9) setTimeout(() => pullPeer(peer, attempt + 1), 700 + attempt * 600); else if (!peer.got.size) sfuFail(); } // nothing ever arrived from this peer: the SFU path is broken
+  if (err && !err.lost && err.status !== 429 && ++sfu.errs >= 3) return restartSfu(1); // the SFU keeps refusing this session (it may have dropped it): a new one, for us alone
+  const again = res.failed.filter((n) => wantedTracks(peer).includes(n)); if (!again.length) { if (!wait.size) peer.tries = 0; return; }
+  // Not there (yet): the SFU has a track only once its owner sends packets. Ask again, soon at first, then every 8 s for as long as the track is wanted. Someone who only listens
+  // (no microphone, camera off) never has anything to pull: that says nothing about the SFU and must never take the whole room off it.
+  again.forEach((n) => wait.add(n)); const k = (peer.tries = (peer.tries || 0) + 1); clearTimeout(peer.pullT); peer.pullT = setTimeout(() => { wait.clear(); pullPeer(peer); }, k < 10 ? 400 + k * 600 : 8000);
 }
-// ---- simulcast: each tile asks the SFU for the layer that matches its on-screen size (f = 1080p, h = 540p, q = 270p)
+// ---- simulcast: each tile asks the SFU for the layer that fits it (f = the full picture, h = half, q = a quarter of its size)
+// Which layer a tile of tw x th CSS px needs from a camera whose full picture is sw x sh (the picture covers the tile, so the tighter side decides). cur = the layer it has now:
+// the borders move 10 % away from it, so a size next to a border does not flip back and forth.
+function layerFor(tw, th, sw, sh, dpr, cur) {
+  const s = Math.max((tw * dpr) / sw, (th * dpr) / sh), T = [0.31, 0.62]; let k = 'qhf'.indexOf(cur); if (k < 0) return s > T[1] ? 'f' : s > T[0] ? 'h' : 'q';
+  while (k < 2 && s > T[k] * 1.1) k++; while (k > 0 && s < T[k - 1] * 0.9) k--; return 'qhf'[k];
+}
+const inPip = () => !!document.pictureInPictureElement || [...tiles.values()].some((x) => x.video.webkitPresentationMode === 'picture-in-picture');
 function wantedLayer(peer) {
-  const tl = tiles.get(peer.id); if (!tl) return 'h'; const need = tl.el.clientHeight * (window.devicePixelRatio || 1);
-  return need > 640 ? 'f' : need > 300 ? 'h' : 'q';
+  const tl = tiles.get(peer.id); if (!tl) return 'h'; if (document.hidden && !S.rec && !inPip()) return 'q'; // nobody is looking
+  if (peer.state.sharing) return 'f'; // a screen is read, not watched: never a reduced copy
+  // The tile is measured at its largest since the last real change of the layout: the panels hide and come back all the time and the tiles grow and shrink with them, which must not switch layers.
+  const v = tl.video, tw = (tl.bigW = Math.max(tl.bigW || 0, tl.el.clientWidth)), th = (tl.bigH = Math.max(tl.bigH || 0, tl.el.clientHeight)), cr = peer.state.camRes;
+  const short = cr ? Math.max(180, Math.min(cr[0], cr[1])) : 1080, ar = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : cr && cr[0] && cr[1] ? cr[0] / cr[1] : 16 / 9; // their camera as they report it, its shape as it arrives (a phone held upright sends an upright picture)
+  const sw = ar >= 1 ? short * ar : short, sh = ar >= 1 ? short : short / ar;
+  return layerFor(tw, th, sw, sh, Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2 : 2.5), S.sfu?.layer.get(peer.id)); // a 3x phone screen gains nothing visible from 1080p in a tile, but pays for decoding it
 }
-function adaptLayers() {
-  if (!S.sfu || !S.sfuMode) return; const now = performance.now();
+function adaptLayers(now) { // now === true: without the wait (the page is in front again)
+  if (!S.sfu || !S.sfuMode) return; const at = performance.now();
   for (const p of peers.values()) {
     if (!p.sfuMode || !p.got?.has('cam')) continue; const want = wantedLayer(p), cur = S.sfu.layer.get(p.id) || 'h';
-    if (want === cur) { p.layerSince = 0; continue; }
-    const up = 'fhq'.indexOf(want) < 'fhq'.indexOf(cur); // upgrading quality is immediate, downgrading waits 2.5 s (no flapping)
-    if (up || (p.layerSince && now - p.layerSince > 2500)) { S.sfu.setLayer(p.id, want); p.layerSince = 0; } else if (!p.layerSince) p.layerSince = now;
+    if (want === cur) { p.layerWant = null; continue; }
+    if (p.layerWant !== want) { p.layerWant = want; p.layerSince = at; } // up or down, a switch waits until the tile has wanted the same layer for a second: every switch costs the sender a key frame
+    if (now === true || at - p.layerSince >= (document.hidden ? 5000 : 900)) { S.sfu.setLayer(p.id, want); p.layerWant = null; } // (a glance at another tab is not worth two switches)
   }
 }
 setInterval(adaptLayers, 1000);
 function startSfu() {
-  if (S.sfu) return; S.sfuUp = false;
-  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, START_K, false), onTrack: onSfuTrack, onState: (st) => {
-    if (S.sfu !== sfu) return;
-    if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
-    else if (st === 'failed') { if (S.sfuUp) restartSfu(); else sfuFail(); }
-  } }));
-  S.sfuReady = (async () => { await freshIce(); sfu.ice = S.ice; await sfu.start(); await sfu.publish({ audio: S.audioTrack, video: currentVideoTrack(), shareAudio: S.shareAudio }); applySfuQuality(); })();
-  S.sfuReady.then(() => { for (const p of peers.values()) pullPeer(p); }).catch((e) => { console.warn('sfu start failed', e.message); if (S.sfu === sfu) sfuFail(); });
-  clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(() => { if (S.sfu === sfu && !S.sfuUp) sfuFail(); }, window.__sfuTimeout || 15000); // no media path to the SFU -> fall back
+  if (S.sfu) return; clearTimeout(S.sfuRetryT); S.sfuRetryT = null; S.sfuUp = false; S.sfuAt = performance.now(); S.sfuTry = (S.sfuTry || 0) + 1;
+  const up = (pc) => /^(connected|completed)$/.test(pc.iceConnectionState);
+  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, START_K, false), onTrack: onSfuTrack,
+    onLost: (e) => { console.warn('sfu', e.message); if (S.sfu === sfu) restartSfu(0.5); }, onStale: () => { if (S.sfu === sfu) restartSfu(); }, onState: (st) => {
+      if (S.sfu !== sfu) return; clearTimeout(sfu.dcT);
+      if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; S.sfuTry = 0; sfu.okT = setTimeout(() => { if (S.sfu === sfu) S.sfuBad = 0; }, 20000); applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
+      else if (st === 'failed') restartSfu(S.sfuUp ? 0 : 1.5);
+      // The SFU knows no ICE restart and keeps a session that went silent for 30 s only: not waiting the 15-30 s until 'failed', a new session after 3 s
+      else if (st === 'disconnected' && S.sfuUp) sfu.dcT = setTimeout(() => { if (S.sfu === sfu && !up(sfu.pc)) restartSfu(); }, 3000);
+    } }));
+  S.sfuReady = (async () => { await freshIce(); sfu.ice = S.ice; await sfu.start(); await sfu.publish({ audio: S.audioTrack, video: currentVideoTrack(), shareAudio: S.shareAudio });
+    for (const [k, tr] of [['mic', S.audioTrack], ['cam', currentVideoTrack()], ['share', S.shareAudio]]) if ((sfu.senders[k]?.track || null) !== (tr || null)) sfu.replace(k, tr || null); // camera or microphone switched while the publish was on its way
+    applySfuQuality(); })();
+  S.sfuReady.then(() => { for (const p of peers.values()) pullPeer(p); }).catch((e) => { console.warn('sfu start failed', e.message); if (S.sfu === sfu) restartSfu(e.status ? 1 : 0.5); });
+  clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(() => { if (S.sfu === sfu && !S.sfuUp) restartSfu(1.5); }, window.__sfuTimeout || 15000); // no media path to the SFU
 }
-function restartSfu() { S.sfu?.close(); S.sfu = null; S.sfuReady = null; for (const p of peers.values()) { p.got = new Set(); p.busy = new Set(); } startSfu(); }
-function sfuFail() { if (!S.sfuMode) return; clearTimeout(S.sfuTimer); toast(t('sfuFail'), 4500); wsSend({ type: 'sfu-fail' }); }
+function sfuDown() { clearTimeout(S.sfuTimer); clearTimeout(S.sfuRetryT); S.sfuRetryT = null; clearTimeout(S.sfu?.okT); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false; }
+// Our path to the SFU is broken, or cannot be trusted any more: a new session (the others drop what they pulled from the old one and pull the new one; tiles keep their last frame meanwhile).
+// Local first. Offline or without signalling it just tries again (after 1, 2, 4, then every 8 s). The room is told to give the SFU up ('sfu-fail' moves everybody to direct connections)
+// only when it keeps failing while the network and signalling are fine. w = how much this failure says about the SFU itself: 0 = nothing (it worked until now),
+// 1 = it said no, 1.5 = a session was made but no media path came up in 15 s. Three points without 20 good seconds in between -> give up.
+function restartSfu(w = 0) {
+  if (!S.sfuMode || S.leaving) return; sfuDown(); for (const p of peers.values()) if (p.sfuMode) { p.got = new Set(); p.busy = new Set(); p.wait = new Set(); p.tries = 0; clearTimeout(p.pullT); }
+  if (navigator.onLine !== false && S.ws?.readyState === 1) S.sfuBad = (S.sfuBad || 0) + w;
+  if (S.sfuBad >= 3) { S.sfuBad = 0; toast(t('sfuFail'), 4500); wsSend({ type: 'sfu-fail' }); }
+  const n = S.sfuTry || 0, d = Math.max(n ? Math.min(500 * 2 ** n, 8000) : 0, 2000 - (performance.now() - (S.sfuAt || 0)), 0); // (and never two sessions within 2 s)
+  S.sfuRetryT = setTimeout(() => { S.sfuRetryT = null; startSfu(); }, window.__sfuFast ? Math.min(d, 300) : d);
+}
+async function sfuCheck() { // the network changed or the page is back in front: is the SFU still there? Asked, not assumed: replacing a healthy session would cut this person off and make everyone pull again
+  if (!S.sfuMode || S.leaving || $('#call').hidden) return; const sfu = S.sfu; if (!sfu) { if (S.sfuRetryT) startSfu(); return; } // a retry was waiting: now
+  if (!S.sfuUp || sfu.checking) return; sfu.checking = true; const a = await sfu.rxBytes(); await sleep(1500); const b = await sfu.rxBytes(); sfu.checking = false;
+  if (S.sfu === sfu && (!/^(connected|completed)$/.test(sfu.pc.iceConnectionState) || (a != null && b != null && b <= a))) restartSfu(); // nothing at all came in for 1.5 s (on a live link reports and keep-alives arrive several times a second)
+}
 function enterSfu() {
   if (S.sfuMode) return; S.sfuMode = true; const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) }));
   for (const id of [...peers.keys()]) closePeer(id);
   for (const r of roster) renderPeerState(Object.assign(createSfuPeer(r.id, r.name), r.seat));
-  startSfu(); toast(t('sfuOn'), 3500);
+  S.sfuBad = S.sfuTry = 0; startSfu(); toast(t('sfuOn'), 3500);
 }
 function leaveSfu() {
-  if (!S.sfuMode) return; S.sfuMode = false; clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false;
+  if (!S.sfuMode) return; S.sfuMode = false; sfuDown();
   const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) })); for (const id of [...peers.keys()]) closePeer(id);
   for (const r of roster) renderPeerState(Object.assign(createPeer(r.id, r.name), r.seat));
   broadcastState(); toast(t('sfuOff'), 3500);
@@ -433,7 +478,7 @@ function applySfuQuality() {
   if (!S.sfu) return; const n = peers.size + 1;
   const tb = IS_MOBILE ? [2.4e6, 1.6e6, 1.1e6, 0.8e6] : [4e6, 2.6e6, 1.8e6, 1.2e6]; const base = n <= 3 ? tb[0] : n <= 6 ? tb[1] : n <= 10 ? tb[2] : tb[3];
   const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
-  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000 });
+  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, share: !!S.shareAudio });
 }
 // ---- waiting room (host side) ----
 function addKnock(id, name) {
@@ -630,11 +675,9 @@ function createPeer(id, name, gen = 0) {
   if (!peer.polite) attachSenders(peer, [pc.addTransceiver('audio', { direction: 'sendrecv' }), pc.addTransceiver('video', { direction: 'sendrecv' }), pc.addTransceiver('audio', { direction: 'sendrecv' })]);
   pc.ontrack = (e) => {
     if (e.track.kind === 'audio' && pc.getTransceivers().indexOf(e.transceiver) === 2) { // 2nd audio m-line = screen-share sound
-      const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([e.track]); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(e.track); return;
+      return shareSound(tile, e.track);
     }
-    peer.stream.addTrack(e.track); if (e.track.kind === 'video') peer.vRecv = e.receiver;
-    if (e.track.kind === 'audio') { routeSpatial(tile); S.rec?.addAudio(e.track); if (!tile.stopLevel) tile.stopLevel = makeLevel(new MediaStream([e.track]), (l) => { const loud = l > 0.03; tile.el.classList.toggle('speaking', loud); if (l > 0.04) tile.lastLoud = performance.now(); }); }
-    playTile(tile);
+    if (e.track.kind === 'video') peer.vRecv = e.receiver; takeTrack(peer, tile, e.track);
   };
   pc.onicecandidate = (e) => e.candidate && sendSignal(id, { candidate: e.candidate });
   pc.onnegotiationneeded = () => makeOffer(peer);
@@ -704,7 +747,7 @@ async function onSignal(from, data) {
   } catch (e) { console.warn('signal', e); }
 }
 function closePeer(id, keepTile) {
-  const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id);
+  const p = peers.get(id); if (!p) return; clearTimeout(p.restartTimer); clearTimeout(p.pullT); if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id);
   if (!keepTile) removeTile(id); else { const tl = tiles.get(id); if (tl) { unrouteSpatial(tl); tl.stopLevel?.(); tl.stopLevel = null; tl.el.querySelectorAll('audio').forEach((a) => a.remove()); } }
   applyQuality();
 }
@@ -942,7 +985,7 @@ async function adaptTick() {
 
 // ---------------- Call lifecycle ----------------
 async function joinCall() {
-  ensureAudioCtx(); S.leaving = false; S.beatAt = 0; S.sfuMode = false; S.sfu = null; S.sfuReady = null; S.sfuUp = false; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now(); wakeUI(); armMuteWatch();
+  ensureAudioCtx(); S.leaving = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; S.unread = 0; $('#chatLog').innerHTML = ''; show('call'); S.startedAt = Date.now(); wakeUI(); armMuteWatch();
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => { me.el.classList.toggle('speaking', S.micOn && l > 0.03); if (S.micOn && l > 0.04) me.lastLoud = performance.now(); });
@@ -960,7 +1003,7 @@ async function joinCall() {
 }
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !$('#call').hidden) { requestWakeLock(); wsProbe(); } // back from the background: timers were frozen, the socket may be long dead
+  if (document.visibilityState === 'visible' && !$('#call').hidden) { requestWakeLock(); wsProbe(); sfuCheck(); adaptLayers(true); } // back from the background: timers were frozen, the socket may be long dead
   if ($('#call').hidden || S.sharing || !Fx.running()) return; // canvas pipeline pauses in background tabs: send the raw camera meanwhile
   const tr = document.visibilityState === 'hidden' ? S.rawVideo : S.videoTrack; sendVideo(tr);
 });
@@ -968,7 +1011,7 @@ function leave() {
   S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closePops();
   stopCaps(); $('#knocks').innerHTML = ''; $('#waitWrap').hidden = true;
-  sayBye(); dropWS(); clearTimeout(S.sfuTimer); S.sfu?.close(); S.sfu = null; S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null;
   ['sheet', 'fxWrap', 'protectWrap', 'passWrap'].forEach((i) => ($('#' + i).hidden = true)); $('#chat').hidden = true; $('#stats').hidden = true;
@@ -1249,8 +1292,8 @@ function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)/i); if (
 addEventListener('popstate', () => { if (!$('#call').hidden) return; boot(); });
 addEventListener('pagehide', () => { if ($('#call').hidden) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
-addEventListener('online', () => { S.netChanged = true; wsProbe(true); });
-addEventListener('pageshow', () => wsProbe());
+addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(); });
+addEventListener('pageshow', () => { wsProbe(); sfuCheck(); });
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { S, Fx, peers, tiles, onMuteLevel, heal, wsProbe, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { S, Fx, peers, tiles, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 boot();

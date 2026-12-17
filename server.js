@@ -16,6 +16,9 @@ const { CF_SFU_APP_ID, CF_SFU_APP_SECRET } = process.env;
 const SFU_ON = !!(CF_SFU_APP_ID && CF_SFU_APP_SECRET);
 const SFU_AT = Number(process.env.SFU_AT || 4); // room switches to SFU when this many people are in it
 const MAX_PEERS_SFU = Number(process.env.MAX_PEERS_SFU || 16);
+const SFU_API = String(process.env.CF_SFU_API || 'https://rtc.live.cloudflare.com/v1').replace(/\/+$/, ''); // (tests point this at a local stand-in)
+const SFU_RETRY_MS = Number(process.env.SFU_RETRY_MS) || 5 * 60e3; // how long a room stays off the SFU after someone could not reach it
+const SFU_BACK_MS = Number(process.env.SFU_BACK_MS) || 20000; // a room that has shrunk to two goes back to direct connections after this long
 const peerIndex = new Map(); // secret peer token -> roomId (who may call the SFU proxy)
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim();
 const rl = new Map(); // tiny per-key sliding counters (IP+purpose)
@@ -34,9 +37,10 @@ async function sfuProxy(req, res, url, headers) {
   if (!SFU_ROUTES.some(([m, re]) => m === req.method && re.test(sub))) return out(404, { error: 'not found' });
   let body = ''; for await (const c of req) { body += c; if (body.length > 131072) return out(413, { error: 'too large' }); }
   try {
-    const r = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${CF_SFU_APP_ID}${sub}`, { method: req.method, headers: { Authorization: `Bearer ${CF_SFU_APP_SECRET}`, 'content-type': 'application/json' }, body: body || undefined });
+    // 8 s, then 504: the client gives up after 10 s and must hear from us first. 502 / 504 tell it that nobody knows whether the SFU carried the call out.
+    const r = await fetch(`${SFU_API}/apps/${CF_SFU_APP_ID}${sub}`, { method: req.method, headers: { Authorization: `Bearer ${CF_SFU_APP_SECRET}`, 'content-type': 'application/json' }, body: body || undefined, signal: AbortSignal.timeout(8000) });
     const text = await r.text(); res.writeHead(r.status, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(text);
-  } catch (e) { out(502, { error: 'upstream' }); }
+  } catch (e) { if (!res.headersSent) out(e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 504 : 502, { error: 'upstream' }); else res.end(); }
 }
 
 const MIME = {
@@ -165,7 +169,12 @@ const broadcast = (room, msg, except) => { for (const [id, p] of room.peers) if 
 // n = seat number (a peer id that comes back with another n is a new page: its old connections are gone), v = protocol level of that client, away = its socket is gone for the moment
 const roster = (room, except) => [...room.peers].filter(([k]) => k !== except).map(([k, p]) => ({ id: k, name: p.name, sfu: p.sfu || null, state: p.state || null, n: p.n, v: p.v, away: !!p.away }));
 const liveCount = (room) => { let n = 0; for (const p of room.peers.values()) if (!p.soft) n++; return n; };
-const sfuFlip = (room) => { if (!SFU_ON || room.sfu || room.sfuBroken || liveCount(room) < SFU_AT) return false; room.sfu = true; return true; }; // big room -> SFU
+const sfuFlip = (room) => { if (!SFU_ON || room.sfu || room.sfuBroken > Date.now() || liveCount(room) < SFU_AT) return false; room.sfu = true; return true; }; // big room -> SFU (sfuBroken = until when not to try again)
+const sfuOff = (room) => { room.sfu = false; for (const p of room.peers.values()) p.sfu = null; broadcast(room, { type: 'sfu-mode', on: false }); };
+function sfuShrink(room) { // two people left on the SFU: direct connections give them a better picture. Only after SFU_BACK_MS, so a quick leave-and-rejoin does not rebuild every connection twice. Not "broken": the next big room uses the SFU again.
+  const small = () => room.sfu && room.peers.size && liveCount(room) <= Math.min(2, SFU_AT - 1); if (room.backT || !small()) return;
+  room.backT = setTimeout(() => { room.backT = null; if (small()) sfuOff(room); }, SFU_BACK_MS); room.backT.unref?.();
+}
 const knocks = (room, ws) => { for (const [kid, k] of room.pending) send(ws, { type: 'knock', id: kid, name: k.name }); };
 function fixHost(room) { // the host role never stays with someone who has been gone for a while: nobody could admit guests or unlock the room
   const h = room.peers.get(room.host); if (h && !h.soft) return;
@@ -190,14 +199,14 @@ function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(p.token, { pid, until: Date.now() + RECENT_MS });
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, { type: 'peer-left', id: pid });
-  if (room.peers.size) return fixHost(room);
+  if (room.peers.size) { sfuShrink(room); return fixHost(room); }
   rooms.delete(roomId); if (keepRoom) return;
   for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); if (k.ws.readyState === 1) { k.ws.pendingRoom = null; k.ws.joinNow(k.m); } } // nobody is left to answer the knock: the room starts over with whoever is waiting
 }
 function grace(rid, pid, stage) { // see AWAY_MS / SOFT_MS / GRACE_MS
   const room = rooms.get(rid), p = room?.peers.get(pid); if (!p || !p.gone) return;
   if (stage === 0) { p.away = true; broadcast(room, { type: 'peer-away', id: pid }); p.graceT = setTimeout(grace, SOFT_MS - AWAY_MS, rid, pid, 1); }
-  else if (stage === 1) { p.soft = true; fixHost(room); p.graceT = setTimeout(grace, GRACE_MS - SOFT_MS, rid, pid, 2); }
+  else if (stage === 1) { p.soft = true; fixHost(room); sfuShrink(room); p.graceT = setTimeout(grace, GRACE_MS - SOFT_MS, rid, pid, 2); }
   else removePeer(rid, pid);
 }
 
@@ -224,7 +233,7 @@ wss.on('connection', (ws, req) => {
       if (!(mine && m.resume ? rateOk(ip, 'resume', 120, 60000) : rateOk(ip, 'join', 40, 60000))) return send(ws, { type: 'denied', reason: 'too-many' });
       if (!id || !pid) return;
       if (fresh) {
-        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: false, seq: 0, recent: new Map() };
+        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: 0, seq: 0, recent: new Map() };
         if (pass) room.hash = hashPass(pass, room.salt);
       }
       let trusted = false;
@@ -243,7 +252,7 @@ wss.on('connection', (ws, req) => {
           return;
         }
         try { existing.ws?.terminate(); } catch {} removePeer(id, pid, true); // a reload: drop the old seat, then join normally
-        if (!rooms.has(id)) { room = { ...room, peers: new Map(), host: pid, sfu: false }; } else room = rooms.get(id);
+        if (!rooms.has(id)) { room = { ...room, peers: new Map(), host: pid, sfu: false, backT: null }; } else room = rooms.get(id);
       } else { const r = room.recent.get(token); if (r && r.pid === pid && r.until > Date.now()) { trusted = true; room.recent.delete(token); } } // was here a moment ago (see removePeer)
       if (!fresh && !trusted) {
         if (room.locked) return send(ws, { type: 'denied', reason: 'locked' });
@@ -297,7 +306,7 @@ wss.on('connection', (ws, req) => {
       const sid = String(m.sessionId || '').slice(0, 64); if (!/^[A-Za-z0-9]{16,64}$/.test(sid)) return;
       me.sfu = { sessionId: sid, tracks: { mic: 'mic', cam: 'cam', share: 'share' } }; broadcast(room, { type: 'sfu-peer', id: peerId, ...me.sfu }, peerId);
     } else if (m.type === 'sfu-fail' && room.sfu) { // someone cannot reach the SFU (e.g. UDP blocked): fall back to direct connections for the room
-      room.sfu = false; room.sfuBroken = true; for (const p of room.peers.values()) p.sfu = null; broadcast(room, { type: 'sfu-mode', on: false });
+      room.sfuBroken = Date.now() + SFU_RETRY_MS; sfuOff(room);
     } else if (m.type === 'cap') { // live captions: only the speaker's own words, short and clean
       const text = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 220); if (text) broadcast(room, { type: 'cap', from: peerId, name: me.name, text, final: !!m.final }, peerId);
     } else if (m.type === 'snap') { // someone took a snapshot of target's video: tell the target (FaceTime does too)

@@ -1,12 +1,19 @@
 // Cloudflare Realtime SFU client. One RTCPeerConnection to the SFU: we push 3 tracks (mic, cam, share-audio) and pull everyone else's.
 // The API secret never reaches the browser: calls go through our server (/api/sfu/*).
 export class Sfu {
-  constructor({ peerId, ice, tune, tuneIn, onTrack, onState }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.tuneIn = tuneIn; this.onTrack = onTrack; this.onState = onState; this.midMap = new Map(); this.owners = new Map(); this.camMid = new Map(); this.layer = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
-  async api(path, method, body) {
-    const r = await fetch('/api/sfu' + path, { method, headers: { 'content-type': 'application/json', 'x-peer': this.peerId }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`sfu ${path} ${r.status} ${j.error || j.errorDescription || ''}`); return j;
+  constructor({ peerId, ice, tune, tuneIn, onTrack, onState, onLost, onStale }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.tuneIn = tuneIn; this.onTrack = onTrack; this.onState = onState; this.onLost = onLost; this.onStale = onStale; this.live = {}; this.errs = 0; this.midMap = new Map(); this.owners = new Map(); this.camMid = new Map(); this.layer = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
+  // No call may hang: everything below runs through one queue, and a lost response would block every later pull, layer switch and close.
+  // err.lost = nobody knows whether the SFU carried the call out (no answer in time, no network, or our server got none); err.status = the SFU or our server said no.
+  async api(path, method, body, ms = 10000) {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), ms), fail = (why, o) => Object.assign(new Error(`sfu ${path} ${why}`), o);
+    try {
+      let r, j; try { r = await fetch('/api/sfu' + path, { method, headers: { 'content-type': 'application/json', 'x-peer': this.peerId }, body: body ? JSON.stringify(body) : undefined, signal: ac?.signal }); j = await r.json().catch(() => ({})); }
+      catch { throw fail(ac?.signal.aborted ? 'timeout' : 'network', { lost: true }); }
+      if (!r.ok) throw fail(`${r.status} ${j.error || j.errorDescription || ''}`, { status: r.status, lost: r.status === 502 || r.status === 504 }); return j;
+    } finally { clearTimeout(tm); }
   }
-  queue(fn) { const run = this.chain.then(fn); this.chain = run.catch(() => {}); return run; } // renegotiations must not overlap
+  // Renegotiations must not overlap. After a call with an unknown outcome our m-lines and the SFU's may differ: the session cannot be trusted any more and its owner replaces it (onLost).
+  queue(fn) { const run = this.chain.then(fn); this.chain = run.catch((e) => { if (e?.lost && !this.closed) this.onLost?.(e); }); return run; }
   async start() {
     const s = await this.api('/sessions/new', 'POST'); this.sessionId = s.sessionId;
     const mk = (ice) => new RTCPeerConnection({ iceServers: ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }), ice = this.ice.length ? this.ice : [{ urls: 'stun:stun.cloudflare.com:3478' }]; let pc;
@@ -22,10 +29,15 @@ export class Sfu {
       const pc = this.pc; const defs = [['mic', audio || 'audio'], ['cam', video || 'video'], ['share', shareAudio || 'audio']];
       // camera goes up as 3 simulcast layers (f = full, h = half, q = quarter resolution): every receiver picks the one that fits its tile and link
       const SIM = [{ rid: 'f', scaleResolutionDownBy: 1 }, { rid: 'h', scaleResolutionDownBy: 2 }, { rid: 'q', scaleResolutionDownBy: 4 }];
-      const trs = defs.map(([n, src]) => { if (n === 'cam') { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: SIM }); } catch { /* browser cannot simulcast: single stream */ } } return pc.addTransceiver(src, { direction: 'sendonly' }); });
-      this.senders = { mic: trs[0].sender, cam: trs[1].sender, share: trs[2].sender };
-      try { // CF speaks H.264 and VP8
-        const caps = RTCRtpSender.getCapabilities('video'); const rank = (c) => (c.mimeType === 'video/H264' ? (/packetization-mode=1/.test(c.sdpFmtpLine || '') ? 0 : 1) : c.mimeType === 'video/VP8' ? 2 : /rtx|red|ulpfec/.test(c.mimeType) ? 3 : 9);
+      const trs = defs.map(([n, src]) => {
+        if (n === 'cam') { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: SIM }); } catch { /* browser cannot simulcast: single stream */ } }
+        if (n === 'share' && !shareAudio) { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: [{ active: false }] }); } catch {} } // an idle audio sender still takes its share of the bitrate estimate away from the camera: off until there is share sound (setEncoding)
+        return pc.addTransceiver(src, { direction: 'sendonly' });
+      });
+      this.senders = { mic: trs[0].sender, cam: trs[1].sender, share: trs[2].sender }; this.note('mic', audio); this.note('cam', video); this.note('share', shareAudio);
+      try { // CF speaks H.264 and VP8. H.264: packetization-mode 1 first, then High > Main > Baseline and the higher level first (the same order as in direct calls)
+        const caps = RTCRtpSender.getCapabilities('video'); const h264 = (c) => { const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || ''; return (/packetization-mode=1/.test(f) ? 0 : 0.5) + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 0.1 : 0.2) + (1 - Math.min(parseInt(prof.slice(4), 16) || 0, 255) / 256) * 0.09; };
+        const rank = (c) => (c.mimeType === 'video/H264' ? h264(c) : c.mimeType === 'video/VP8' ? 2 : /rtx|red|ulpfec/.test(c.mimeType) ? 3 : 9);
         trs[1].setCodecPreferences([...caps.codecs].filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b)));
       } catch {}
       // SDP tuning is a nicety (see tuneLocal / tuneRemote in app.js): whenever the browser refuses an edited text, the description goes in exactly as it was written
@@ -45,33 +57,52 @@ export class Sfu {
       const mids = []; res.tracks?.forEach((t, i) => { if (t.errorCode || t.mid === '' || t.mid == null) { failed.push(names[i]); return; } this.midMap.set(String(t.mid), { owner, name: names[i] }); mids.push(String(t.mid)); ok.push(names[i]); if (names[i] === 'cam') { this.camMid.set(owner, String(t.mid)); this.layer.set(owner, rid); } });
       if (mids.length) this.owners.set(owner, [...(this.owners.get(owner) || []), ...mids]);
       if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription);
-      return { ok, failed };
+      this.errs = 0; return { ok, failed };
     });
   }
   // switch which simulcast layer of someone's camera we receive (no renegotiation needed)
   setLayer(owner, rid) {
     const mid = this.camMid.get(owner); if (!mid || this.layer.get(owner) === rid || this.closed) return;
     this.layer.set(owner, rid);
-    return this.queue(async () => { await this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid } }] }); }).catch(() => { this.layer.delete(owner); });
+    const put = () => this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid } }] });
+    return this.queue(async () => { try { await put(); } catch (e) { if (!e.lost || this.closed) throw e; await put(); } }).catch(() => { this.layer.delete(owner); }); // the one call that may simply be repeated: asking twice for the same layer changes nothing
   }
   // Our encoders are set up from the description we RECEIVE, every time one arrives (each pull brings a new one that covers our own three lines too): always tuned the same way, so nothing restarts in between.
   async setRemote(d) { let sdp = d.sdp; try { if (this.tuneIn) sdp = this.tuneIn(d.sdp); } catch {} try { await this.pc.setRemoteDescription({ type: d.type, sdp }); } catch (e) { if (sdp === d.sdp) throw e; await this.pc.setRemoteDescription(d); } }
-  async answer(offer) { const pc = this.pc; await this.setRemote(offer); const a = await pc.createAnswer(); await pc.setLocalDescription(a); await this.api(`/sessions/${this.sessionId}/renegotiate`, 'PUT', { sessionDescription: { type: 'answer', sdp: a.sdp } }); }
+  async answer(offer) { // an offer of the SFU that we could not answer to the end leaves the two sides out of step, whatever the reason
+    try { const pc = this.pc; await this.setRemote(offer); const a = await pc.createAnswer(); await pc.setLocalDescription(a); await this.api(`/sessions/${this.sessionId}/renegotiate`, 'PUT', { sessionDescription: { type: 'answer', sdp: a.sdp } }); }
+    catch (e) { if (e && typeof e === 'object') e.lost = true; throw e; }
+  }
   dropOwner(owner) {
     this.camMid.delete(owner); this.layer.delete(owner); const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
     return this.queue(async () => { const res = await this.api(`/sessions/${this.sessionId}/tracks/close`, 'PUT', { tracks: mids.map((mid) => ({ mid })), force: true }); if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription); }).catch(() => {});
   }
-  replace(kind, track) { return this.senders[kind]?.replaceTrack(track).catch(() => {}); }
-  async setEncoding({ videoBps, fps, scale, audioBps }) {
+  // The SFU forgets a published track that brought no packets for 30 s, and packets that come later lead nowhere. So we remember since when each of our three tracks has been silent
+  // (no track, or muted by the system); when media comes back after more than 25 s the owner is told (onStale) and publishes everything again in a new session.
+  note(kind, tr) {
+    const w = this.live[kind], fn = () => this.mark(kind, !tr.muted); if (w?.tr) { try { w.tr.removeEventListener('mute', w.fn); w.tr.removeEventListener('unmute', w.fn); } catch {} }
+    const live = tr && typeof tr === 'object' ? tr : null; this.live[kind] = { tr: live, fn, since: w ? w.since : 0 }; if (live) { try { live.addEventListener('mute', fn); live.addEventListener('unmute', fn); } catch {} }
+    return this.mark(kind, !!live && !live.muted);
+  }
+  mark(kind, on) { const w = this.live[kind], now = Date.now(); if (!w) return false; if (!on) { w.since = w.since || now; return false; } const stale = !!w.since && now - w.since > (window.__sfuQuiet || 25000); w.since = 0; if (stale && !this.closed) this.onStale?.(kind); return stale; }
+  replace(kind, track) { if (this.senders[kind] && this.note(kind, track)) return; return this.senders[kind]?.replaceTrack(track).catch(() => {}); } // (stale: the new session takes the track itself)
+  async rxBytes() { // everything that has reached us from the SFU so far (null = cannot tell)
+    try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
+  }
+  setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => this.encode(o))); } // one at a time: overlapping getParameters/setParameters pairs throw
+  async encode({ videoBps, fps, scale, audioBps, share }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
     try {
       const v = this.senders.cam; if (v) {
         const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
-        if (p.encodings.length > 1) { const share = { f: 1, h: 0.4, q: 0.15 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(videoBps * (share[k] ?? 0.3)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: sc[k] ?? 1 }); }); }
-        else Object.assign(p.encodings[0], { maxBitrate: Math.round(videoBps), maxFramerate: fps, scaleResolutionDownBy: scale, networkPriority: 'high' });
-        p.degradationPreference = 'maintain-resolution'; await v.setParameters(p);
+        // Three layers: the small ones never get more than such a size can use (540p 1.2 Mbit/s, 270p 450 kbit/s), whatever the preset. No degradationPreference here: with several layers the browser
+        // drops them from the top when the link cannot carry them, and 'maintain-resolution' would only stop it from reacting to an overloaded processor.
+        if (p.encodings.length > 1) { const part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: sc[k] ?? 1 }); }); }
+        else { Object.assign(p.encodings[0], { maxBitrate: Math.round(videoBps), maxFramerate: fps, scaleResolutionDownBy: scale, networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; }
+        await v.setParameters(p);
       }
-      const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); }
     } catch { /* before negotiation completes */ }
+    try { const sh = this.senders.share; if (sh) { const p = sh.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: 128000, active: !!share }); await sh.setParameters(p); } } catch {}
+    try { const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); } } catch {}
   }
-  close() { this.closed = true; try { this.pc?.close(); } catch {} }
+  close() { this.closed = true; clearTimeout(this.dcT); for (const w of Object.values(this.live)) { try { w.tr?.removeEventListener('mute', w.fn); w.tr?.removeEventListener('unmute', w.fn); } catch {} } try { this.pc?.close(); } catch {} }
 }
