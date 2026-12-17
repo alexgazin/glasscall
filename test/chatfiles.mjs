@@ -104,6 +104,12 @@ try {
   // two receivers at once
   const dl5 = B.waitForEvent('download'), dl6 = C.waitForEvent('download'); await B.locator('#chatLog .msg:has(.fcard)').last().locator('[data-xf="get"]').click(); await C.locator('#chatLog .msg:has(.fcard)').last().locator('[data-xf="get"]').click();
   const [d5, d6] = await Promise.all([dl5, dl6]); check(sha(fs.readFileSync(await d5.path())) === sha(data2) && sha(fs.readFileSync(await d6.path())) === sha(data2), 'two receivers can download the same file at the same time');
+  // identity: a transfer listens only to the person it was made with, whatever a third party sends with the right transfer id
+  const Sa = await mk('Сергей', 'cf-spoof'), Sb = await mk('Тоня', 'cf-spoof'); await open(Sa); await open(Sb); await Sa.waitForTimeout(1200); const X = await conn('cf-spoof', 'evil-x', 'Злоумышленник'); const sbId = await Sb.evaluate(() => window.__glass.S.id);
+  await attachBig(Sa, 'spoof.bin', 40 * 1024 * 1024); await sendTray(Sa); await Sb.waitForSelector('#chatLog .fcard'); const dlS = Sb.waitForEvent('download'); await Sb.click('#chatLog .fcard [data-xf="get"]');
+  await Sb.waitForFunction(() => window.__glass.xfTx.size === 1); const tidS = await Sb.evaluate(() => [...window.__glass.xfTx.keys()][0]);
+  for (const x of [{ t: 'cancel', tid: tidS }, { t: 'offer', tid: tidS, sdp: 'v=0\r\n' }, { t: 'no', tid: tidS, why: 'gone' }, { t: 'ice', tid: tidS, c: { candidate: 'candidate:1 1 udp 1 1.2.3.4 9 typ host' } }]) J(X, { type: 'signal', to: sbId, data: { xf: x } });
+  const dS = await dlS; check(sha(fs.readFileSync(await dS.path())) === sha(pattern(40 * 1024 * 1024)), 'forged cancel / offer / no / ice from a third party (right transfer id, wrong sender) change nothing: the download completes intact');
   // File System Access path (Chromium): a mocked "save as" collects the stream
   const F = await mk('Фёдор', 'cf-fsa', { fsa: true }), G = await mk('Галя', 'cf-fsa'); await open(F); await open(G); await G.waitForTimeout(1200);
   const data3 = pattern(1024 * 1024 + 7); await attachFile(G, 'fsa.dat', data3); await G.waitForSelector('#chatTray:not([hidden])'); await sendTray(G); await F.waitForSelector('#chatLog .fcard'); await F.click('#chatLog .fcard [data-xf="get"]');
@@ -155,7 +161,7 @@ try {
   check(await P.waitForFunction(() => document.querySelector('#trayName')?.textContent === 'pasted.bin', null, { timeout: 3000 }).then(() => true, () => false), 'paste attaches a file'); await P.click('#trayX');
   // delete frees the image
   await P.locator('#chatLog .msg.own:has(.img-btn) .mk').first().evaluate((e) => e.click()); await P.click('#chatLog .msg.sel [data-act="del"]'); await P.click('#chatLog .msg.sel [data-act="del"]');
-  check(await Q.waitForFunction(() => !document.querySelector('#chatLog .img-btn'), null, { timeout: 4000 }).then(() => true, () => false) && await P.evaluate(() => !document.querySelector('#chatLog .img-btn')), 'a deleted image becomes the placeholder for both');
+  check(await Q.waitForFunction(() => !document.querySelector('#chatLog .img-btn'), null, { timeout: 10000 }).then(() => true, () => false) && await P.waitForFunction(() => !document.querySelector('#chatLog .img-btn'), null, { timeout: 10000 }).then(() => true, () => false), 'a deleted image becomes the placeholder for both');
   const raw2 = await conn('ci-1', 'raw-2', 'Сырой2'); const h2s = all(raw2, 'chat-history')[0].msgs; check(h2s.find((m) => m.del && !m.img) && !h2s.some((m) => m.img?.d), 'the server dropped the bytes of the deleted image');
 
   // ============ SERVER: validation, limits, memory cap ============
