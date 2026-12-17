@@ -157,8 +157,12 @@ const rooms = new Map();
 // after AWAY_MS the others are told (the tile shows "reconnecting"); after SOFT_MS the seat stops being in anyone's way (the host role moves on,
 // a full room may give the seat to someone who is really there, it no longer counts towards the switch to the SFU); after GRACE_MS it is removed.
 const AWAY_MS = 2500, SOFT_MS = 8000, GRACE_MS = Math.max(SOFT_MS + 1000, Number(process.env.GRACE_MS) || 30000), RECENT_MS = 10 * 60e3;
+// Chat attachments. Images: compressed by the client to <= IMG_MAX bytes, relayed inside one JSON frame (base64), kept in memory ONLY inside the room history under a hard
+// per-room cap (oldest bytes are dropped first and the entry becomes a placeholder); never written to disk, never logged. Files never come here: only a card (id, name, size, mime) is relayed;
+// the bytes go peer to peer over a data-only connection that the two sides negotiate over 'signal' (which this server just relays, with its own metering).
+const SMALL_MAX = 32 * 1024, IMG_MAX = 400 * 1024, FRAME_MAX = Math.ceil(IMG_MAX / 3) * 4 + 4096, IMG_ROOM_MAX = 3 * 1024 * 1024, FILE_MAX = 200 * 1024 * 1024;
 const wss = new WebSocketServer({
-  server, path: '/ws', maxPayload: 32 * 1024,
+  server, path: '/ws', maxPayload: FRAME_MAX, // a frame may be big ONLY for one chat image (see the message handler): everything else is held to SMALL_MAX
   verifyClient: ({ origin, req }) => { if (!origin) return true; try { return new URL(origin).host === req.headers.host; } catch { return false; } }, // no cross-site WebSocket hijacking
 });
 const send = (ws, msg) => ws && ws.readyState === 1 && ws.send(JSON.stringify(msg));
@@ -166,7 +170,10 @@ const cleanRoom = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, ''
 const hashPass = (pass, salt) => crypto.scryptSync(String(pass).slice(0, 128), salt, 32);
 const passOk = (room, pass) => { try { return crypto.timingSafeEqual(hashPass(pass || '', room.salt), room.hash); } catch { return false; } };
 const info = (room) => ({ type: 'room-info', locked: room.locked, hasPass: !!room.hash, restricted: !!room.allowed, approve: !!room.approve });
-const broadcast = (room, msg, except) => { for (const [id, p] of room.peers) if (id !== except && !p.gone) send(p.ws, msg); };
+const broadcast = (room, msg, except) => { // one serialisation for everybody; a socket that is already choking on a backlog is not given another big frame
+  const s = JSON.stringify(msg), big = s.length > SMALL_MAX;
+  for (const [id, p] of room.peers) if (id !== except && !p.gone && p.ws?.readyState === 1 && !(big && p.ws.bufferedAmount > 2 * IMG_MAX)) p.ws.send(s);
+};
 // n = seat number (a peer id that comes back with another n is a new page: its old connections are gone), v = protocol level of that client, away = its socket is gone for the moment
 const roster = (room, except) => [...room.peers].filter(([k]) => k !== except).map(([k, p]) => ({ id: k, name: p.name, sfu: p.sfu || null, state: p.state || null, n: p.n, v: p.v, away: !!p.away }));
 const liveCount = (room) => { let n = 0; for (const p of room.peers.values()) if (!p.soft) n++; return n; };
@@ -184,6 +191,32 @@ function fixHost(room) { // the host role never stays with someone who has been 
 }
 const HIST_MAX = 100; // chat messages kept per room, in memory
 const cleanText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000); // newlines stay (multi-line messages), other control and bidi-override characters go
+const take = (o, key, cap, perMs, cost = 1) => { const now = Date.now(), b = ((o.tb ||= {})[key] ||= { n: cap, t: now }); b.n = Math.min(cap, b.n + ((now - b.t) / perMs) * cap); b.t = now; if (b.n < cost) return false; b.n -= cost; return true; }; // token bucket: cap at once, cap per perMs
+const humanSize = (n) => (n < 1024 ? n + ' Б' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' КБ' : (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' МБ');
+const cleanName = (v) => { // a file name is shown and offered to "save as": no path, no control or bidi characters, no leading dots, no trailing dots or spaces, <= 120 characters keeping the extension
+  let s = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc/\\:*?"<>|]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '');
+  if (s.length > 120) { const m = /\.[\p{L}\p{N}]{1,10}$/u.exec(s); const ext = m ? m[0] : ''; s = s.slice(0, 119 - ext.length) + '…' + ext; }
+  return s || 'file';
+};
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const imgKind = (b) => b.length < 12 ? '' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg' : b.subarray(0, 8).equals(PNG_SIG) ? 'image/png' : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'image/webp' : /^GIF8[79]a$/.test(b.toString('latin1', 0, 6)) ? 'image/gif' : ''; // what the BYTES are, whatever the sender says
+function cleanImg(v) { // -> { buf, mime, w, h } or null. base64 well formed, size as declared and <= IMG_MAX, magic bytes of a real image, dimensions clamped
+  if (!isObj(v) || typeof v.d !== 'string' || v.d.length < 16 || v.d.length > FRAME_MAX || v.d.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(v.d)) return null;
+  const buf = Buffer.from(v.d, 'base64'); if (buf.length > IMG_MAX || v.n !== buf.length) return null; const mime = imgKind(buf); if (!mime) return null;
+  const dim = (x) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(16, Math.min(4096, Math.round(x))) : 0), w = dim(v.w), h = dim(v.h); if (!w || !h) return null;
+  return { buf, mime, w, h };
+}
+function cleanFile(v) { // a card only: the bytes never pass through here
+  if (!isObj(v) || typeof v.id !== 'string' || !/^[A-Za-z0-9_-]{8,32}$/.test(v.id) || !Number.isInteger(v.size) || v.size < 1 || v.size > FILE_MAX) return null;
+  const mime = typeof v.mime === 'string' && /^[a-z0-9][a-z0-9.+-]{0,40}\/[a-z0-9][a-z0-9.+-]{0,60}$/i.test(v.mime) ? v.mime.toLowerCase() : '';
+  return { id: v.id, name: cleanName(v.name), size: v.size, mime };
+}
+function imgTrim(room) { // the images of a room's history may weigh IMG_ROOM_MAX together: the oldest bytes go first, the entry stays as a placeholder
+  let total = 0; for (const h of room.hist) total += h.img?.buf?.length || 0;
+  for (const h of room.hist) { if (total <= IMG_ROOM_MAX) break; if (h.img?.buf) { total -= h.img.buf.length; h.img = { gone: true, w: h.img.w, h: h.img.h }; } }
+}
+const histOut = (h) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}),
+  ...(h.img ? { img: h.img.buf ? { d: h.img.buf.toString('base64'), n: h.img.buf.length, m: h.img.mime, w: h.img.w, h: h.img.h } : { gone: 1, w: h.img.w, h: h.img.h } } : {}), ...(h.file ? { file: h.file } : {}) });
 const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
@@ -284,7 +317,7 @@ wss.on('connection', (ws, req) => {
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken }); send(ws, info(room));
-      if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}) })) }); // only to a seated member
+      if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map(histOut) }); // only to a seated member
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
       fixHost(room);
@@ -304,16 +337,25 @@ wss.on('connection', (ws, req) => {
       if (typeof m.name === 'string' && m.name.trim()) me.name = m.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || me.name;
       me.state = cleanState(m.state); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId);
     } else if (m.type === 'chat') { // kept in memory only (last HIST_MAX per room, gone with the room) so that someone who joins later sees the conversation; never written anywhere, never logged
-      const text = cleanText(m.text); if (!text) return;
+      // text, or one image (bytes, compressed by the client), or one file card (metadata only). The `text` of an image / file message is a readable line made HERE, so that an older client shows something sensible.
+      const isImg = m.img !== undefined, isFile = m.file !== undefined; if (isImg && isFile) return;
+      let img = null, file = null, text;
+      if (isImg) { // 6 a minute per socket, 12 a minute per room (a frame this big was charged to the socket before it was parsed)
+        if (!ws.imgPaid && !take(ws, 'img', 6, 60000)) return; if (!take(room, 'img', 12, 60000)) return;
+        img = cleanImg(m.img); if (!img) return; text = '📷 Изображение';
+      } else if (isFile) { if (!take(ws, 'file', 10, 60000)) return; file = cleanFile(m.file); if (!file) return; text = `📎 ${file.name} (${humanSize(file.size)})`; }
+      else { text = cleanText(m.text); if (!text) return; }
       room.cid = ((room.cid || 0) % 999999999) + 1; // message numbers, so reactions can say which message they belong to
       const hist = (room.hist ||= []), reId = /^\d{1,9}$/.test(String(m.re ?? '')) ? +m.re : 0, orig = reId ? hist.find((h) => h.id === reId && !h.del) : null; // a reply must point at a message that exists
       const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
-      hist.push({ id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map() }); if (hist.length > HIST_MAX) hist.shift();
+      if (img) out.img = { d: m.img.d, n: img.buf.length, m: img.mime, w: img.w, h: img.h }; if (file) out.file = file;
+      hist.push({ id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
+      if (img) imgTrim(room);
       broadcast(room, out);
     } else if (m.type === 'chat-edit' || m.type === 'chat-del') { // only the author, and the author is the seat that sent it (never a field of the message)
       const h = room.hist?.find((x) => x.id === +m.id); if (!/^\d{1,9}$/.test(String(m.id ?? '')) || !h || h.del || h.from !== peerId) return;
-      if (m.type === 'chat-del') { h.del = true; h.text = ''; h.rx.clear(); for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = ''; return broadcast(room, { type: 'chat-del', id: h.id, from: peerId }); }
-      const text = cleanText(m.text); if (!text || text === h.text) return; h.text = text; h.ed = true; for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = text.split('\n')[0].slice(0, 80); broadcast(room, { type: 'chat-edit', id: h.id, text, from: peerId });
+      if (m.type === 'chat-del') { h.del = true; h.text = ''; h.img = null; h.file = null; h.rx.clear(); for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = ''; return broadcast(room, { type: 'chat-del', id: h.id, from: peerId }); }
+      if (h.img || h.file) return; const text = cleanText(m.text); if (!text || text === h.text) return; h.text = text; h.ed = true; for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = text.split('\n')[0].slice(0, 80); broadcast(room, { type: 'chat-edit', id: h.id, text, from: peerId });
     } else if (m.type === 'typing') { // "is typing…": relayed to the others only, from its own cheap bucket (see the message handler), nothing is kept
       broadcast(room, { type: 'typing', from: peerId, name: me.name }, peerId);
     } else if (m.type === 'chat-react') { // a reaction under a chat message; whoever receives the same one again takes it back (toggle), the clients keep the tally (so does the room history)
@@ -346,12 +388,16 @@ wss.on('connection', (ws, req) => {
   };
 
   const drop = (what) => { if (ws.drops++ % 50 === 0) console.warn('flood guard: dropped', what, 'from', peerId || 'a socket not in a room', `(${ws.drops} so far)`); };
-  ws.on('message', (raw) => {
+  ws.on('message', (raw, isBinary) => {
     ws.isAlive = true; const nowT = Date.now(), dt = nowT - ws.lastRefill; ws.lastRefill = nowT;
     ws.raw = Math.min(400, ws.raw + dt / 6.6); ws.tokens = Math.min(20, ws.tokens + dt / 100); ws.sig = Math.min(300, ws.sig + dt / 10);
     if (ws.raw < 1) return drop('everything'); ws.raw -= 1; // hard ceiling before anything is parsed: 150 messages a second
-    let m; try { m = JSON.parse(raw); } catch { return; }
-    if (!isObj(m) || typeof m.type !== 'string') return;
+    if (raw.length > SMALL_MAX) { // only a chat image may be this big, and it is paid for before it is parsed (6 a minute per socket); anything else is what the old limit would have refused
+      if (isBinary || raw.length > FRAME_MAX || raw.subarray(0, 15).toString('latin1') !== '{"type":"chat",') return ws.close(1009, 'too big');
+      if (!take(ws, 'img', 6, 60000)) return drop('an image'); ws.imgPaid = true;
+    }
+    let m; try { m = JSON.parse(raw); } catch { ws.imgPaid = false; return; }
+    if (!isObj(m) || typeof m.type !== 'string') { ws.imgPaid = false; return; }
     if (m.type === 'signal') {
       // Negotiation comes in bursts (a description plus dozens of ICE candidates per connection, for several connections at once) and a lost description stalls a pair,
       // so 'signal' has its own generous bucket: 300 units at once, 100 a second, where a message costs 1 + 1 per 2 KB (what one member can push at another stays near 200 KB/s).
@@ -360,7 +406,7 @@ wss.on('connection', (ws, req) => {
       if (ws.sig < (isObj(m.data) && m.data.description ? -100 : cost)) return drop('a signal'); ws.sig -= cost;
     } else if (m.type === 'typing') { if (nowT - (ws.typeAt || 0) < 1500) return; ws.typeAt = nowT; } // typing hints: one per 1.5 s per socket, and never from the chat bucket below
     else { if (ws.tokens < 1) return drop(m.type.slice(0, 16)); ws.tokens -= 1; } // everything else: 20 at once, 10 a second
-    try { handle(m); } catch (e) { console.warn('ws message', m.type, e.message); } // a malformed message must never take the server down
+    try { handle(m); } catch (e) { console.warn('ws message', m.type, e.message); } finally { ws.imgPaid = false; } // a malformed message must never take the server down
   });
   ws.on('close', leave);
   ws.on('error', leave);
