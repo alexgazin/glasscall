@@ -7,7 +7,9 @@ const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio:
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox'] });
 const VPS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
 const issues = {};
-const audit = async (page, name) => { await page.addScriptTag({ path: AXE }); const r = await page.evaluate(async () => { const x = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }); return x.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, sample: v.nodes.slice(0, 2).map((n) => (n.html || '').slice(0, 90) + ' :: ' + (n.any?.[0]?.message || n.failureSummary || '').slice(0, 110)) })); }); if (r.length) issues[name] = r; };
+const AXE_SRC = fs.readFileSync(AXE, 'utf8'); // injected through the debugger protocol: the page's CSP (script-src 'self') rightly refuses an inline <script>
+const openChat = async (p) => { if (await p.isVisible('#bChat')) await p.click('#bChat'); else { await p.click('#bMore'); await p.click('#mChat'); } }; // mouse: the dock key; touch: More → Chat
+const audit = async (page, name) => { await page.evaluate(AXE_SRC); const r = await page.evaluate(async () => { const x = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }); return x.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, sample: v.nodes.slice(0, 2).map((n) => (n.html || '').slice(0, 90) + ' :: ' + (n.any?.[0]?.message || n.failureSummary || '').slice(0, 110)) })); }); if (r.length) issues[name] = r; };
 const mk = async (kind, name, room) => { const ctx = await b.newContext({ ...VPS[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); const p = await ctx.newPage(); await p.goto(`http://localhost:${PORT}${room}`); if (name) await p.fill('#lobbyName', name); return p; };
 const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
 for (const kind of ['desktop', 'phone']) {
@@ -20,9 +22,9 @@ for (const kind of ['desktop', 'phone']) {
   await A.click('#bMic'); await A.click('#bCam'); await A.waitForTimeout(500); await shot(A, `${kind}-5-muted`); await A.click('#bMic'); await A.click('#bCam'); await A.waitForTimeout(400);
   await A.click('#bMore'); await A.waitForTimeout(300); await shot(A, `${kind}-6-menu`); await audit(A, `${kind}-menu`);
   await A.click('#mSettings'); await A.waitForTimeout(400); await shot(A, `${kind}-7-settings`); await audit(A, `${kind}-settings`); await A.click('#sheetClose');
-  await A.click('#bMore'); await A.click('#mChat'); await B.click('#bMore'); await B.click('#mChat'); await B.fill('#chatInput', 'Привет! Меня видно?'); await B.press('#chatInput', 'Enter'); await A.waitForTimeout(500); await shot(A, `${kind}-8-chat`); await audit(A, `${kind}-chat`); await A.click('#chatClose');
+  await openChat(A); await openChat(B); await B.fill('#chatInput', 'Привет! Меня видно?'); await B.press('#chatInput', 'Enter'); await A.waitForTimeout(500); await shot(A, `${kind}-8-chat`); await audit(A, `${kind}-chat`); await A.click('#chatClose');
   await A.click('#bMore'); await A.click('#mFx'); await A.waitForTimeout(500); await shot(A, `${kind}-9-effects`); await audit(A, `${kind}-effects`); await A.click('#fxClose');
-  await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500); await shot(A, `${kind}-10-stats`); await A.click('#bMore'); await A.click('#mStats');
+  await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500); await shot(A, `${kind}-10-stats`); await A.click('#statsClose');
   await C.dblclick('#bLeave'); await A.waitForTimeout(1500); await shot(A, `${kind}-11-call-1on1`);
   await A.evaluate(() => { window.__noIdle = false; }); await A.mouse.move(5, 5); await A.waitForTimeout(5200); await shot(A, `${kind}-12-idle`);
 }

@@ -945,3 +945,4 @@ video.media{display:block;background:transparent}
 #lobbyDevices:empty{display:none}
 .tile:focus-visible{outline-offset:-3px}
 .tile.leaving .tile-foot{opacity:0}
+.tile.contain:not(.main) .media,.tile.share .media{object-position:50% 50%}

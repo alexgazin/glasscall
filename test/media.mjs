@@ -151,7 +151,7 @@ async function ceilingPart() {
 async function hintPart() {
   console.log('--- the receiver tells the sender how big the picture is on its screen, and whether it stutters');
   const A = await mk('Anna', 'hint1', { id: 'aaaa-1', viewport: { width: 1920, height: 1080 } }), B = await mk('Boris', 'hint1', { id: 'bbbb-2', viewport: { width: 500, height: 400 } }); await A.waitForTimeout(9000);
-  const shown = (p) => p.evaluate(() => { const t = document.querySelector('.tile:not(.self)'), v = t.querySelector('video'); return Math.round(Math.min(v.videoWidth, v.videoHeight) * Math.max(t.clientWidth / v.videoWidth, t.clientHeight / v.videoHeight)); }); // short side of the picture as the tile shows it, px
+  const shown = (p) => p.evaluate(() => { const t = document.querySelector('.tile:not(.self)'), v = t.querySelector('video'); return Math.round(Math.min(v.videoWidth, v.videoHeight) * (t.classList.contains('contain') ? Math.min : Math.max)(t.clientWidth / v.videoWidth, t.clientHeight / v.videoHeight)); }); // short side of the picture as the tile shows it, px (filled, or whole when the tile shows the whole frame)
   let a = await look(A), b = await look(B); const px = await shown(B);
   check(a.hint && Math.abs(a.hint.h - px) <= 4 && px < 360 && a.hint.cap === 360 && Math.round(a.net.top) === 360 && a.outH === 360 && !a.net.low, `a small window on the other side (it shows ${px} px): we send ${a.outW}x${a.outH}, not 1080p, and that is not a "weak link"`);
   check(a.enc.maxBitrate === 750000 && b.outH === 1080, `the ceiling follows the smaller picture (${a.enc.maxBitrate / 1e3} kbit/s); the big window still gets ${b.outH}p`);
@@ -191,8 +191,8 @@ async function hintPart() {
 async function oldPart() {
   for (const [rev, v] of [['0960cbb', 2], ['9c023c0', 0]]) for (const answering of [false, true]) { // both roles: the side with the smaller id makes the offers
     console.log(`--- sound with a stale tab (client ${rev}, protocol ${v}), the new client ${answering ? 'answers' : 'offers'}`);
-    const oldApp = sh(`git show ${rev}:public/app.js`), room = 'old' + v + (answering ? 'a' : 'o');
-    const N = await mk('New', room, { id: answering ? 'cccc-3' : 'aaaa-1' }), O = await mk('Old', room, { id: 'bbbb-2', route: (p) => p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })) }); await N.waitForTimeout(7000);
+    const oldApp = sh(`git show ${rev}:public/app.js`), oldHtml = sh(`git show ${rev}:public/index.html`), oldCss = sh(`git show ${rev}:public/styles.css`), room = 'old' + v + (answering ? 'a' : 'o'); // a stale tab is the whole old page: its own markup, styles and script
+    const N = await mk('New', room, { id: answering ? 'cccc-3' : 'aaaa-1' }), O = await mk('Old', room, { id: 'bbbb-2', route: async (p) => { await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/' + room, (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } }); await N.waitForTimeout(7000);
     const lookOld = () => O.evaluate(async () => { const x = [...window.__glass.peers.values()][0], o = { codecs: {} }; (await x.pc.getStats()).forEach((r) => { if (r.type === 'codec') o.codecs[r.id] = r; else if (r.type === 'outbound-rtp' && r.kind === 'audio' && r.mid === '0') o.out = r; else if (r.type === 'inbound-rtp' && r.kind === 'audio' && r.mid === '0') o.in = r; });
       const ap = x.aSender.getParameters(); return { sendOpus: o.codecs[o.out?.codecId]?.sdpFmtpLine || '', sendAudio: ap.codecs?.[0]?.mimeType, audioMax: ap.encodings?.[0]?.maxBitrate, inAudioPkts: o.in?.packetsReceived || 0, inAudioEnergy: o.in?.totalAudioEnergy || 0, remote: x.pc.currentRemoteDescription.sdp, t: performance.now() }; });
     const heard = async () => { const a = await lookOld(); await O.waitForTimeout(2500); const b = await lookOld(); return b.inAudioPkts - a.inAudioPkts > 60 && b.inAudioEnergy > a.inAudioEnergy; };
@@ -284,7 +284,7 @@ async function lossPart() {
 }
 
 try {
-  browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-features=LocalNetworkAccessChecks'] /* the stale tab's page is served by the test (route.fulfill) */ });
   for (const [n, fn] of [['sdp', sdpPart], ['codec', codecPart], ['ceiling', ceilingPart], ['hint', hintPart], ['old', oldPart], ['pause', pausePart], ['loss', lossPart]]) if (want(n)) await fn();
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + [...new Set(errs)].slice(0, 4).join(' | ') : ''));
 } catch (e) { console.error(e); ok = false; }

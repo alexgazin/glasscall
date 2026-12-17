@@ -271,8 +271,8 @@ async function resetPart() {
 
 async function oldClientPart() {
   console.log('--- a stale tab (previous client version) against the new server and a new client');
-  const oldApp = sh('git show 9c023c0:public/app.js');
-  const N = await mk('New', 'old1', { id: 'aaaa-1' }), O = await mk('Old', 'old1', { id: 'bbbb-2', route: (p) => p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })) }); await N.waitForTimeout(6000);
+  const oldApp = sh('git show 9c023c0:public/app.js'), oldHtml = sh('git show 9c023c0:public/index.html'), oldCss = sh('git show 9c023c0:public/styles.css'); // a stale tab is the whole old page: its own markup, styles and script
+  const N = await mk('New', 'old1', { id: 'aaaa-1' }), O = await mk('Old', 'old1', { id: 'bbbb-2', route: async (p) => { await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/old1', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } }); await N.waitForTimeout(6000);
   check(await O.evaluate(() => !window.__glass.heal) && (await N.evaluate(() => !!window.__glass.heal)), 'one page runs the old client, one the new');
   check((await flowing(N)) && (await flowing(O)), 'they connect and video plays both ways');
   const u0 = await ufrag(N); await N.evaluate(() => { const g = window.__glass; g.S.ws.close(); [...g.peers.values()][0].pc.restartIce(); });
@@ -317,7 +317,7 @@ async function flipPart() {
 try {
   if (want('server')) await serverPart();
   if (want('ice')) await icePart();
-  browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
+  browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--disable-features=LocalNetworkAccessChecks'] /* the stale tab's page is served by the test (route.fulfill): Chrome would treat it as a public page talking to localhost */ });
   for (const [n, fn] of [['restart', restartPart], ['gap', gapPart], ['ghost', ghostPart], ['lock', lockPart], ['stall', stallPart], ['icefetch', iceFetchPart], ['blackout', () => blackoutPart('impolite')], ['blackout', () => blackoutPart('polite')], ['reset', resetPart], ['oldclient', oldClientPart], ['sdp', sdpPart], ['flip', flipPart]]) if (want(n)) await fn();
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + [...new Set(errs)].slice(0, 4).join(' | ') : ''));
 } catch (e) { console.error(e); ok = false; }

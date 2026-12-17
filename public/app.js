@@ -104,7 +104,7 @@ const I18N = {
     fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не~найдено: сядьте ближе к~камере и~включите свет.', fxError: 'Не~удалось загрузить эффекты.', fxNoCam: 'Включите камеру, чтобы увидеть эффект.', fxNoFilter: 'Не~поддерживается этим браузером',
     diagOk: 'Всё в~порядке: картинка идёт без~ограничений.',
     youSend: 'Вы отправляете', dCam: 'Камера отдаёт', picture: 'Картинка', stream: 'Поток', codec: 'Кодек', delay: 'Задержка', loss: 'Потери', path: 'Путь',
-    direct: 'Напрямую', relay: 'Через сервер', viaSfu: 'Через сервер группы', connecting: 'Подключаемся…', fps: 'кадров/с', mbps: 'Мбит/с', ms: 'мс',
+    direct: 'Напрямую', relay: 'Через сервер', viaSfu: 'Через сервер группы', connecting: 'Подключаемся…', fps: 'кадров/с', mbps: 'Мбит/с', ms: 'мс', swEnc: 'программный',
     dCpu: 'Процессор не~успевает кодировать: закройте тяжёлые вкладки и~приложения или выберите «Баланс».', dBw: 'Не~хватает канала: подключитесь по~кабелю или к~Wi‑Fi 5~ГГц, отключите VPN или выберите «Баланс».',
     dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на~Mac можно iPhone через «Камеру Continuity»).', dFps: 'Камера снижает частоту кадров из‑за слабого света: добавьте свет спереди.',
     dRelay: 'Соединение идёт через сервер: это добавляет задержку и~режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi‑Fi, возможны помехи.',
@@ -212,7 +212,7 @@ const I18N = {
     fxLoading: 'Loading the neural networks…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load the effects.', fxNoCam: 'Turn the camera on to see the effect.', fxNoFilter: 'Not supported by this browser',
     diagOk: 'All good: the picture runs without limits.',
     youSend: 'You are sending', dCam: 'Camera delivers', picture: 'Picture', stream: 'Stream', codec: 'Codec', delay: 'Delay', loss: 'Loss', path: 'Route',
-    direct: 'Direct', relay: 'Through a server', viaSfu: 'Through the group server', connecting: 'Connecting…', fps: 'fps', mbps: 'Mbps', ms: 'ms',
+    direct: 'Direct', relay: 'Through a server', viaSfu: 'Through the group server', connecting: 'Connecting…', fps: 'fps', mbps: 'Mbps', ms: 'ms', swEnc: 'software',
     dCpu: 'The processor cannot keep up with encoding: close heavy tabs and apps or pick Balanced.', dBw: 'Not enough bandwidth: use a cable or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.',
     dCamLow: 'The camera delivers less than 1080p: pick another camera (on a Mac an iPhone works through Continuity Camera).', dFps: 'The camera lowers its frame rate in dim light: add light in front of you.',
     dRelay: 'The connection goes through a server: it adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check the Wi-Fi, there may be interference.',
@@ -448,9 +448,12 @@ function speakLevel(tile, l, allow = true) {
 }
 
 // ---------------- the light (screens without live video only) ----------------
+// A GPU draws it for next to nothing; a software rasteriser (no GPU, a blocklisted driver) would burn the processor the call needs: then the baked still, like without WebGL
+const gpuOk = (() => { try { if (localStorage.getItem('gc-amb-sw') === '1') return true; const c = document.createElement('canvas'), g = c.getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!g) return false; const di = g.getExtension('WEBGL_debug_renderer_info'), r = String(g.getParameter(di ? di.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); g.getExtension('WEBGL_lose_context')?.loseContext(); return !/SwiftShader|llvmpipe|softpipe|lavapipe|Software|Basic Render/i.test(r); } catch { return false; } })();
 let amb = null;
-try { amb = createAmbient($('#ambient'), { quality: S.quality === 'saver' ? 'eco' : 'auto' }); if (localStorage.getItem('gc-amb') === '0') amb.pause(); }
+try { if (gpuOk) { amb = createAmbient($('#ambient'), { quality: S.quality === 'saver' ? 'eco' : 'auto' }); if (localStorage.getItem('gc-amb') === '0') amb.pause(); } else $('#ambient').classList.add('no-gl'); }
 catch (e) { console.warn('ambient', e); $('#ambient').classList.add('no-gl'); }
+if (!amb) { $('#ambToggle').hidden = true; $('#ambBtn').hidden = true; }
 function ambScene(name) {
   const wide = !mNarrow.matches, short = mShort.matches;
   const S2 = {
@@ -705,11 +708,12 @@ function layout() {
     el.classList.toggle('pip', pip); el.classList.toggle('lead', x === main && lay === 'lead'); el.style.gridColumn = el.style.gridRow = '';
     if (el.classList.contains('main') !== isMain) mainParts(x, isMain);
     el.tabIndex = pip || lay === 'grid' || (lay === 'lead' && !sharer) ? 0 : -1;
-    setState(x, 'pinned', S.pin === x.id && lay === 'lead');
+    setState(x, 'pinned', S.pin === x.id && lay === 'lead' && !sharer);
     if (!x.isSelf) applyFit(x);
     tileAria(x);
   }
-  g.dataset.layout = lay; g.classList.toggle('has-share', !!sharer);
+  if (lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], { duration: 420, easing: EASE_OUT }); // someone arrives: the picture settles in
+  S.lastLay = lay; g.dataset.layout = lay; g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
   g.classList.toggle('portrait', w < h);
@@ -756,7 +760,7 @@ function mainParts(tl, on) {
   el.insertAdjacentHTML('afterbegin', '<div class="glow" aria-hidden="true"><canvas></canvas><canvas></canvas></div>');
   el.querySelector('.tile-media').insertAdjacentHTML('afterend', `<div class="plate-cap"><span class="who"><span class="slot">${svg('mic-off', 'ic-m')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span>` +
     `<button class="chip chip-btn" type="button" data-tile="fill">${svg('fill', 'ic-s')}<span>${esc(t('fill'))}</span></button><span class="hint">${esc(t('fitHint'))}</span></div>`);
-  setTileName(tl, tl.name); onVideoSize(tl);
+  setTileName(tl, tl.name); if (hintSeen) el.querySelector('.plate-cap .hint').classList.add('gone'); onVideoSize(tl);
 }
 function autoFit(ar) { const r = grid().getBoundingClientRect(); if (!r.width || !r.height || !ar) return false; const sa = r.width / r.height; return Math.min(sa / ar, ar / sa) < 0.75; } // filling would crop more than a quarter → show it whole
 function onVideoSize(tl) {
@@ -765,12 +769,12 @@ function onVideoSize(tl) {
 }
 function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
-  const fit = share || (tl.fit != null ? tl.fit : isMain ? !!tl.auto : false);
+  const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto : false); // a choice made for the 1:1 stage does not follow the picture into a grid
   if (el.classList.contains('contain') === fit) return;
   el.classList.toggle('contain', fit);
   if (isMain) { $('#mFit').setAttribute('aria-checked', String(fit)); glowSync(); if (fit) fitHint(tl); }
 }
-function setFit(tl, fit) { tl.fit = fit; const md = tl.el.querySelector('.tile-media'); applyFit(tl); if (!RM.matches && md) md.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); wakeUI(); }
+function setFit(tl, fit) { tl.fit = fit; tl.fitMain = tl.el.classList.contains('main'); const md = tl.el.querySelector('.tile-media'); applyFit(tl); if (!RM.matches && md) md.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); wakeUI(); }
 let hintSeen = false;
 function fitHint(tl) { const h = tl.el.querySelector('.plate-cap .hint'); if (!h) return; if (hintSeen) { h.classList.add('gone'); return; } if (!mNarrow.matches) return; hintSeen = true; setTimeout(() => h.classList.add('gone'), 4200); } // said once, then it leaves; the control beside it stays
 const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('main'));
@@ -895,7 +899,7 @@ function openOverlay(name, trigger, byKey) {
   if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = ms.scrollHeight; } // the frequent rows are the ones next to the hand
   if (name === 'chat') { setUnread(0); const lg = $('#chatLog'); lg.scrollTop = lg.scrollHeight; $('#chatNew').hidden = true; if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
   else if (byKey || kind === 'sheet') { const f = focusables(el)[0]; if (f && (byKey || !isTouch())) f.focus({ preventScroll: true }); } // focus moves into what opened
-  if (name === 'fx') placeInk(true);
+  if (name === 'fx') { placeInk(true); refreshFxLive(); }
   if (name === 'settings') placeThumbs(true);
 }
 function closeOverlay(instant, keepFocus) {
@@ -1914,7 +1918,7 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 
 // ---- calm UI: the panels leave after 3.5 s of stillness so the picture is all you see; any movement, tap or key brings them back. Hidden chrome is inert.
 let idleTimer = null; const IDLE_MS = 3500;
-const uiPinned = () => window.__noIdle || !S.autoHide || !!open || tiles.size < 2 || S.sharing || knockPending() || !!$('.chrome:hover') || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
+const uiPinned = () => window.__noIdle || !S.autoHide || !!open || tiles.size < 2 || S.sharing || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
 function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); $$('.chrome').forEach((x) => { x.inert = on; }); if (on) { hideTip(); $('#dock').classList.remove('gliding'); } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
@@ -2169,7 +2173,7 @@ async function pollStats() {
     }
     if (type === 'relay') dg.push(t('dRelay')); if (loss > 2) dg.push(t('dLoss'));
     dgAll.push(...dg);
-    if (o.out && !mine) mine = fact('picture', res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond)) + fact('stream', mbpsTxt(outMbps)) + fact('codec', esc((codecs[o.out.codecId] || '—') + (o.out.powerEfficientEncoder === false ? ' · ' + (lang === 'ru' ? 'программный' : 'software') : '')));
+    if (o.out && !mine) mine = fact('picture', res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond)) + fact('stream', mbpsTxt(outMbps)) + fact('codec', esc((codecs[o.out.codecId] || '—') + (o.out.powerEfficientEncoder === false ? ' · ' + t('swEnc') : '')));
     theirs += `<section class="sec"><h3 class="sec-h">${esc(p.name)}</h3><dl class="facts">` + fact('picture', o.in ? res(o.in.frameWidth, o.in.frameHeight, o.in.framesPerSecond) : '—') + fact('stream', mbpsTxt(inMbps)) +
       fact('delay', rtt != null ? `${rtt}\u00a0${t('ms')}` : '—') + fact('loss', `${num(loss)}\u00a0%`) + fact('path', esc(t(type === 'relay' ? 'relay' : 'direct'))) + '</dl></section>';
   }
@@ -2179,7 +2183,7 @@ async function pollStats() {
 }
 
 // ---------------- boot ----------------
-function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)/i); if (m) startLobby(cleanRoom(m[1])); else startHome(); }
+function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i); if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else startHome(); }
 addEventListener('popstate', () => { if (S.live) return; boot(); });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
