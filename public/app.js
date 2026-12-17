@@ -126,7 +126,8 @@ const I18N = {
     capHint: 'Субтитры включены. Речь распознаёт ваш браузер (Chrome отправляет звук в~Google).',
     copyFail: 'Не~удалось скопировать ссылку. Выделите адрес и~скопируйте вручную.', gotIt: 'Понятно',
     mutedTalk: 'Вы говорите, но микрофон выключен.', unmute: 'Включить',
-    wsLost: 'Связь потеряна. Переподключаемся…', wsBack: 'Связь восстановлена.', tapSound: 'Коснитесь экрана, чтобы включить звук.',
+    wsLost: 'Связь потеряна. Переподключаемся…', wsBack: 'Связь восстановлена.',
+    tapRestore: 'Звук или видео остановились. Коснитесь, чтобы вернуть.', restore: 'Вернуть', camBack: 'Камера снова работает.', micBack: 'Микрофон снова работает.', camLost: 'Камера отключилась: её заняло другое приложение или она пропала.', micLost: 'Микрофон отключился: его заняло другое приложение или он пропал.',
     sfuOn: 'Большая комната: подключён общий сервер.', sfuOff: 'Снова напрямую между участниками.', sfuFail: 'Сервер для групп недоступен: переходим на~прямые соединения.',
     endedTitle: 'Звонок окончен.', endedLede: 'Вы говорили {dur} с~{names}. Комната открыта, пока в~ней кто‑то есть.',
     endedLedeWith: 'Вы говорили {dur}. В~звонке: {names}. Комната открыта, пока в~ней кто‑то есть.',
@@ -234,7 +235,8 @@ const I18N = {
     capHint: 'Captions are on. Your browser recognises your speech (Chrome sends the sound to Google).',
     copyFail: 'Could not copy the link. Select the address and copy it by hand.', gotIt: 'Got it',
     mutedTalk: 'You are talking, but your microphone is off.', unmute: 'Turn on',
-    wsLost: 'Connection lost. Reconnecting…', wsBack: 'Connection is back.', tapSound: 'Tap the screen to turn the sound on.',
+    wsLost: 'Connection lost. Reconnecting…', wsBack: 'Connection is back.',
+    tapRestore: 'Sound or video stopped. Tap to bring it back.', restore: 'Restore', camBack: 'The camera is working again.', micBack: 'The microphone is working again.', camLost: 'The camera stopped: another app took it, or it was unplugged.', micLost: 'The microphone stopped: another app took it, or it was unplugged.',
     sfuOn: 'Big room: the group server is on.', sfuOff: 'Back to direct connections.', sfuFail: 'The group server is unreachable: switching to direct connections.',
     endedTitle: 'The call has ended.', endedLede: 'You talked for {dur} with {names}. The room stays open while someone is in it.',
     endedLedeWith: 'You talked for {dur} with {names}. The room stays open while someone is in it.',
@@ -374,7 +376,7 @@ async function getTrack(kind) {
 }
 // audio: raw mic -> (RNNoise) -> outgoing track
 async function startAudio() {
-  stopAudio(); const raw = await getTrack('audio'); S.rawAudio = raw; if (!raw) { S.audioTrack = null; return null; }
+  stopAudio(); const raw = await getTrack('audio'); S.rawAudio = raw; guardTrack(raw, 'mic'); if (!raw) { S.audioTrack = null; return null; }
   S.audioTrack = raw;
   if (S.denoise && !S.studio) { try { S.audioPipe = await Aud.denoise(raw); S.audioTrack = S.audioPipe.track; } catch (e) { console.warn('denoise unavailable', e); } }
   S.audioTrack.enabled = S.micOn; S.rec?.addAudio(S.audioTrack); S.watchTrack?.stop(); S.watchTrack = raw.clone(); if (S.live) armMuteWatch(); return S.audioTrack;
@@ -383,13 +385,16 @@ function stopAudio() { stopMuteWatch?.(); stopMuteWatch = null; S.watchTrack?.st
 const sendAudio = (tr) => (S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => p.aSender?.replaceTrack(tr).catch(() => {}))));
 const sendVideo = (tr) => (S.sfuMode ? S.sfu?.replace('cam', tr) : Promise.all([...peers.values()].map((p) => p.vSender?.replaceTrack(tr).catch(() => {}))));
 const sendShare = (tr) => (S.sfuMode ? S.sfu?.replace('share', tr) : Promise.all([...peers.values()].map((p) => p.sSender?.replaceTrack(tr).catch(() => {}))));
-async function swapAudio() { await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls(); }
+async function swapAudio() {
+  await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls();
+  const me = tiles.get('self'); if (me) { me.stopLevel?.(); me.stopLevel = S.audioTrack ? makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn)) : null; } // your own ring follows the new microphone
+}
 // video: raw camera -> (effects) -> outgoing track
 const maxProcW = () => (IS_MOBILE ? 1280 : 1920);
 async function startVideo() {
-  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
+  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; guardTrack(raw, 'cam'); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
 }
-function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; }
+function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); }
 async function refreshPipeline() { // returns true when the outgoing track changed
   if (!S.rawVideo) return false; const before = S.videoTrack;
   if (Fx.isActive()) { S.videoTrack = Fx.running() ? Fx.track() : await Fx.start(S.rawVideo, { maxW: maxProcW() }); }
@@ -425,8 +430,8 @@ async function buildDeviceSelects(container, onChange, icons) {
 // ---------------- audio level (speaking detection + lobby meter) ----------------
 // ---------------- audio level (speaking detection + lobby meter) ----------------
 function ensureAudioCtx() {
-  if (!S.audioCtx) S.audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-  if (S.audioCtx.state === 'suspended') S.audioCtx.resume().catch(() => {});
+  if (!S.audioCtx) { S.audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); S.audioCtx.addEventListener?.('statechange', onCtxState); }
+  if (S.audioCtx.state !== 'running' && S.audioCtx.state !== 'closed') S.audioCtx.resume?.()?.catch?.(() => {}); // 'suspended', or Safari's 'interrupted' (a phone call, Siri, the screen locked)
   return S.audioCtx;
 }
 function makeLevel(stream, cb) {
@@ -1296,7 +1301,7 @@ $('#passWrap').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').
 $('#passCancel').onclick = () => leave(true);
 $('#waitCancel').onclick = () => leave(true);
 const camInfo = () => { const c = S.rawVideo && !S.sharing ? S.rawVideo.getSettings() : null; return c?.height ? [c.width, c.height, Math.round(c.frameRate || 0)] : null; };
-const myState = () => ({ mic: S.micOn && !!S.audioTrack, cam: !!currentVideoTrack(), sharing: S.sharing, hand: S.hand, rec: !!S.rec, camRes: camInfo(), out: S.myOut || null });
+const myState = () => ({ mic: S.micOn && !!S.audioTrack, cam: !!currentVideoTrack() && (S.sharing || !camHeld()), sharing: S.sharing, hand: S.hand, rec: !!S.rec, camRes: camInfo(), out: S.myOut || null });
 function broadcastState() { wsSend({ type: 'meta', name: S.name, state: myState() }); renderSelfState(); }
 const currentVideoTrack = () => (S.sharing ? S.screenTrack : S.videoTrack);
 function renderBadges(tl, st) { setState(tl, 'hand', !!st.hand); setState(tl, 'rec', !!st.rec); }
@@ -1464,11 +1469,8 @@ function attachSenders(peer, [at, vt, st]) {
   if (S.shareAudio) st.sender.replaceTrack(S.shareAudio).catch(() => {});
   applyQuality();
 }
-function playTile(tile) {
-  tile.video.play().catch(() => {
-    if (tile._wait) return; tile._wait = true; toast(t('tapSound'), 5000);
-    document.addEventListener('pointerdown', () => { tile._wait = false; tile.video.play().catch(() => {}); }, { once: true });
-  });
+function playTile(tile) { // refused without a tap (autoplay rules, or iOS after the app was in the background): one prompt; interrupted by a newer source: once more a moment later
+  const v = tile.video; v.play().catch((e) => { if (e?.name === 'NotAllowedError') return needTap(); setTimeout(() => { if (v.srcObject && v.paused) v.play().catch((e2) => e2?.name === 'NotAllowedError' && needTap()); }, 300); });
 }
 function sendSignal(to, data) { // every signal names the generation of the connection it belongs to. While the socket is down only ICE candidates are kept (descriptions are re-sent from the connection itself, see heal)
   const p = peers.get(to); if (p?.pc) data.g = p.gen; if (wsSend({ type: 'signal', to, data })) return true;
@@ -1780,9 +1782,125 @@ function enterCall() {
 }
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.live) { requestWakeLock(); wsProbe(); sfuCheck(); adaptLayers(true); } // back from the background: timers were frozen, the socket may be long dead
-  if (!S.live || S.sharing || !Fx.running()) return; // canvas pipeline pauses in background tabs: send the raw camera meanwhile
-  const tr = document.visibilityState === 'hidden' ? S.rawVideo : S.videoTrack; sendVideo(tr);
+  const vis = document.visibilityState !== 'hidden';
+  if (vis && S.live) { requestWakeLock(); wsProbe(); sfuCheck(); adaptLayers(true); } // back from the background: timers were frozen, the socket may be long dead
+  if (S.live) fxHidden(!vis);
+  if (vis) onReturn(); else S.hiddenAt = performance.now();
+});
+
+// ---------------- Device lifecycle: the phone locked, another app, a phone call or Siri, headphones, a camera taken away ----------------
+// Signalling and the media routes heal elsewhere (wsProbe, heal, sfuCheck). This is what is ours on this device: the sound graphs, the elements that play, the camera and the microphone.
+// iOS is the reason: on the way back an AudioContext can stay 'suspended'/'interrupted', elements stay paused, capture comes back muted or ended. Nothing here may throw, all of it is feature-detected,
+// and when the browser wants a tap for sound, one quiet prompt asks for it (a touch anywhere does the same).
+const fxPrivate = () => Fx.cfg.bg !== 'none' || Fx.cfg.face !== 'none' || Fx.cfg.mask !== 'none'; // effects that hide the room or the face
+const camHeld = () => !!(S.fxHeld || S.camSys); // the camera is on but no picture goes out right now: the others see your initial, not a frozen frame
+// The canvas pipeline pauses in a hidden tab. A colour filter may fall back to the camera meanwhile; a background or face effect never does (the room would show): the last processed frame stays and the others are told the camera is paused.
+function fxHidden(hidden) {
+  if (!hidden) { if (!S.sharing && Fx.running() && S.videoTrack) sendVideo(S.videoTrack); if (S.fxHeld) { S.fxHeld = false; broadcastState(); } return; }
+  if (S.sharing || !Fx.running() || !S.rawVideo) return;
+  if (fxPrivate()) { if (!S.fxHeld) { S.fxHeld = true; broadcastState(); } } else sendVideo(S.rawVideo);
+}
+function camSysSync() { // the system muted our camera (iOS in the background, another app took it): after a moment say so, at once when it is back
+  const m = !!S.rawVideo?.muted && !S.sharing; clearTimeout(S.camSysT);
+  if (m && !S.camSys) S.camSysT = setTimeout(() => { if (S.rawVideo?.muted && !S.camSys) { S.camSys = true; if (S.live) broadcastState(); } }, 700);
+  else if (!m && S.camSys) { S.camSys = false; if (S.live) broadcastState(); }
+}
+const LR = { cam: { n: 0, t: 0 }, mic: { n: 0, t: 0 } }; // re-acquiring: want (something to fix), ended (the track ended rather than muted), force (its device is gone), n (attempts this time in front), told
+function guardTrack(tr, kind) {
+  if (!tr?.addEventListener) return; const mine = () => (kind === 'cam' ? S.rawVideo : S.rawAudio) === tr;
+  tr.addEventListener('ended', () => { if (!mine() || !S.live) return; Object.assign(LR[kind], { want: true, ended: true }); reacquire(kind); }); // (stop() of our own never fires 'ended')
+  tr.addEventListener('mute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); if (S.live && document.visibilityState !== 'hidden') { clearTimeout(S.muteChkT); S.muteChkT = setTimeout(checkLocal, 3500); } });
+  tr.addEventListener('unmute', () => { if (mine() && kind === 'cam') camSysSync(); });
+}
+// Only while the page is in front (getUserMedia fails or hands back another muted track in the background), with a capped backoff: 0, 1, 2, 4, 8 s, then a toast with a button.
+function reacquire(kind) {
+  const r = LR[kind]; if (!S.live || !r.want || r.busy || r.t || document.visibilityState === 'hidden') return; // hidden: the return to the page tries again (onReturn)
+  if (r.n >= (r.ended ? 5 : 2)) { if (!r.told) { r.told = true; toast({ kind: 'err', icon: 'alert', text: t(kind === 'cam' ? 'camLost' : 'micLost'), dwell: 8000, actions: [{ label: t('camRetry'), run: () => { r.n = 0; r.told = false; r.want = true; reacquire(kind); } }] }); } return; }
+  r.t = setTimeout(async () => {
+    r.t = 0; if (!S.live || !r.want || document.visibilityState === 'hidden') return;
+    r.busy = true; let ok = false; try { ok = await (kind === 'cam' ? redoCam(r) : redoMic(r)); } catch (e) { console.warn('reacquire', kind, e); } r.busy = false;
+    if (!S.live || !r.want) return;
+    if (ok) { const said = r.ended || r.force; Object.assign(r, { want: false, ended: false, force: false, n: 0, told: false }); if (said) toast({ icon: kind, text: t(kind === 'cam' ? 'camBack' : 'micBack'), dwell: 3000 }); }
+    else { r.n++; reacquire(kind); }
+  }, r.n ? Math.min(8000, 1000 * 2 ** (r.n - 1)) : 0);
+}
+function cancelReacquire(kind) { const r = LR[kind]; clearTimeout(r.t); Object.assign(r, { t: 0, want: false, ended: false, force: false, n: 0, told: false }); }
+const healthy = (tr) => tr && tr.readyState === 'live' && !tr.muted;
+async function redoCam(r) { // the same steps as turning the camera round (startVideo stops the old track first: iOS mutes one capture when another starts)
+  if (!r.force && healthy(S.rawVideo)) return true; // it came back by itself, or you fixed it meanwhile
+  const ok = !!(await startVideo()); if (!S.live) return ok;
+  if (S.sharing) { renderSelf(); broadcastState(); updateControls(); } else await setOutgoingVideo(ok ? S.videoTrack : null);
+  return ok;
+}
+async function redoMic(r) {
+  if (!r.force && healthy(S.rawAudio)) return true;
+  await swapAudio(); if (S.live) broadcastState(); return !!S.audioTrack;
+}
+function checkLocal(gesture) { // ended, or still muted a few seconds after the page came back (with a tap: at once)
+  if (!S.live || document.visibilityState === 'hidden') return; const visFor = performance.now() - (S.visAt || 0);
+  for (const [kind, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) {
+    const r = LR[kind];
+    if (!tr) { if (r.want) reacquire(kind); continue; } // an attempt that failed left nothing: the camera was meant to be on
+    if (tr.readyState === 'ended' || (tr.muted && (gesture || visFor > 3000))) { if (tr.readyState === 'ended') r.ended = true; r.want = true; reacquire(kind); }
+  }
+  camSysSync();
+}
+// AudioContext: resume what is not running; one that says 'running' but whose clock stands still (seen on iOS after an interruption) is suspended and resumed
+function wake(ctx) {
+  try {
+    if (!ctx || ctx.state === 'closed') return;
+    if (ctx.state !== 'running') { ctx.resume?.()?.catch?.(() => {}); return; }
+    const t0 = ctx.currentTime; setTimeout(() => { if (ctx.state === 'running' && ctx.currentTime === t0 && document.visibilityState !== 'hidden') { S.ctxBounce = true; ctx.suspend().then(() => ctx.resume()).catch(() => {}).finally(() => { S.ctxBounce = false; }); } }, 300);
+  } catch {}
+}
+function onCtxState() {
+  const ctx = S.audioCtx; if (!ctx || !S.live || S.ctxBounce) return;
+  if (ctx.state === 'running') { if (S.spatHeld) { S.spatHeld = false; applySpatial(); } } // spatial sound goes back through the graph
+  else if (ctx.state !== 'closed' && document.visibilityState !== 'hidden') { armTap(); setTimeout(() => recover(), 50); }
+}
+// One routine for every way back. The calls that need a tap (resume, play) happen before the first await, so a tap that runs this lends them its permission.
+async function recover(gesture) {
+  if (!S.live || document.visibilityState === 'hidden') return true;
+  const now = performance.now(); if (!gesture && now - (S.recAt || 0) < 1000) return true; S.recAt = now;
+  wake(S.audioCtx); try { wake(Aud.context?.()); Fx.resume?.(); } catch {}
+  const plays = [];
+  for (const tl of tiles.values()) for (const el of [tl.video, ...tl.el.querySelectorAll('audio')]) {
+    if (el.srcObject && el.paused) plays.push(Promise.resolve().then(() => el.play()).then(() => true, (e) => tl.isSelf || e?.name !== 'NotAllowedError'));
+  }
+  checkLocal(gesture);
+  const played = (await Promise.all(plays)).every(Boolean); await sleep(gesture ? 250 : 600);
+  if (!S.live) return true;
+  const ctx = S.audioCtx;
+  if (ctx && ctx.state !== 'running') { // voices with spatial sound play only through the graph: while it is stopped they play from their own elements
+    for (const tl of tiles.values()) if (tl.spat) { unrouteSpatial(tl); S.spatHeld = true; tl.video.play?.().catch(() => {}); }
+  }
+  const actx = Aud.context?.(), pipeOk = !S.audioPipe || !actx || actx.state === 'running'; // noise reduction runs in its own context: stopped, the others hear nothing from us
+  const ok = played && pipeOk;
+  if (ok) tapDone(); else needTap();
+  return ok;
+}
+function onReturn() { // visible again (or the page was restored from the back-forward cache)
+  if (!S.live || document.visibilityState === 'hidden') return;
+  S.visAt = performance.now(); for (const k of ['cam', 'mic']) if (!LR[k].busy) { LR[k].n = 0; LR[k].told = false; } // a new return is a new chance
+  recover(); armTap(); clearTimeout(S.muteChkT); S.muteChkT = setTimeout(checkLocal, 3500);
+}
+// The first touch, click or key after coming back runs the routine again, with the permission a tap gives (on iPhone that is pointerup/touchend, not pointerdown)
+const TAP_EV = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
+function onTap() { if (!S.live) return disarmTap(); recover(true).then((ok) => { if (ok) disarmTap(); }); }
+function armTap() { if (S.tapArmed) return; S.tapArmed = true; for (const e of TAP_EV) addEventListener(e, onTap, { capture: true, passive: true }); }
+function disarmTap() { if (!S.tapArmed) return; S.tapArmed = false; for (const e of TAP_EV) removeEventListener(e, onTap, { capture: true }); }
+function needTap() { armTap(); if (S.tapToast && pile.includes(S.tapToast)) return; S.tapToast = toast({ icon: 'speaker', text: t('tapRestore'), sticky: true, actions: [{ label: t('restore'), primary: true, run: () => recover(true) }] }); }
+function tapDone() { disarmTap(); if (S.tapToast) { dismiss(S.tapToast); S.tapToast = null; } }
+function resetLifecycle() { cancelReacquire('cam'); cancelReacquire('mic'); clearTimeout(S.muteChkT); clearTimeout(S.camSysT); tapDone(); S.fxHeld = S.camSys = S.spatHeld = false; }
+// A microphone or camera that disappears mid-call (AirPods out of battery, a USB camera unplugged): the default device takes over
+navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
+  if (!S.live) return; const devs = await enumerate(); if (!devs.length || !S.live) return;
+  for (const [kind, kd] of [['mic', 'audioinput'], ['cam', 'videoinput']]) {
+    const ids = devs.filter((d) => d.kind === kd).map((d) => d.deviceId).filter(Boolean); if (!ids.length) continue; // labels and ids hidden: nothing to compare
+    if (S.devices[kind] && !ids.includes(S.devices[kind])) S.devices[kind] = ''; // (the saved choice stays for next time)
+    const tr = kind === 'cam' ? S.rawVideo : S.rawAudio, id = tr?.getSettings?.().deviceId;
+    if (tr && (tr.readyState === 'ended' || (id && !ids.includes(id)))) { Object.assign(LR[kind], { want: true, ended: true, force: true, n: 0 }); reacquire(kind); }
+  }
 });
 function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
@@ -1790,7 +1908,7 @@ function leave(toHome, note) {
   S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
-  sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; dropShareEl(); presentCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
@@ -1836,13 +1954,13 @@ async function setOutgoingVideo(track) {
   renderSelf(); broadcastState(); updateControls(); applyQuality();
 }
 $('#bMic').onclick = async (e) => {
-  kbdFlag(e, $('#bMic'));
+  kbdFlag(e, $('#bMic')); cancelReacquire('mic');
   if (!S.audioTrack) { await swapAudio(); S.micOn = true; if (S.audioTrack) S.audioTrack.enabled = true; } else { S.micOn = !S.micOn; S.audioTrack.enabled = S.micOn; }
   broadcastState(); updateControls(); live(t(S.micOn && S.audioTrack ? 'liveMicOn' : 'liveMicOff')); refreshTip();
 };
 const camFail = () => toast({ kind: 'err', icon: 'alert', text: t('noCam'), dwell: 5000, actions: [{ label: t('camRetry'), run: () => $('#bCam').click() }] });
 $('#bCam').onclick = async (e) => {
-  kbdFlag(e, $('#bCam'));
+  kbdFlag(e, $('#bCam')); cancelReacquire('cam');
   if (S.sharing) { // while you present the camera is yours to switch: the share goes on
     if (S.videoTrack) stopVideo(); else if (!(await startVideo())) return camFail();
     renderSelf(); broadcastState(); updateControls();
@@ -2189,9 +2307,10 @@ addEventListener('popstate', () => { if (S.live) return; boot(); });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
 addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(); });
-addEventListener('pageshow', () => { wsProbe(); sfuCheck(); });
+addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
+addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { S, Fx, peers, tiles, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { S, Fx, peers, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches();
 boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby') setAmbient('lobby', true); });

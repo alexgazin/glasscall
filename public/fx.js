@@ -358,6 +358,7 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
   run();
   return tr;
 }
+export function resume() { if (st?.video?.paused) st.video.play().catch(() => {}); } // iOS can pause the camera element of the pipeline while the app is in the background
 export function stop() {
   if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; prevLm = null;
 }
