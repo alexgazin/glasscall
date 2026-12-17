@@ -301,7 +301,10 @@ wss.on('connection', (ws, req) => {
       me.state = cleanState(m.state); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId);
     } else if (m.type === 'chat') {
       const text = String(m.text || '').trim().slice(0, 1000); if (!text) return;
-      broadcast(room, { type: 'chat', from: peerId, name: me.name, text, ts: Date.now() });
+      room.cid = ((room.cid || 0) % 999999999) + 1; // message numbers, so reactions can say which message they belong to
+      broadcast(room, { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid });
+    } else if (m.type === 'chat-react') { // a reaction under a chat message; whoever receives the same one again takes it back (toggle), the clients keep the tally
+      const id = String(m.id || ''), e = String(m.emoji || ''); if (/^\d{1,9}$/.test(id) && EMOJI_RE.test(e)) broadcast(room, { type: 'chat-react', from: peerId, name: me.name, id: +id, emoji: e });
     } else if (m.type === 'react') {
       const e = String(m.emoji || ''); if (EMOJI_RE.test(e)) broadcast(room, { type: 'react', from: peerId, emoji: e });
     } else if (m.type === 'sfu-publish' && room.sfu) { // this peer's SFU session + track names, for everyone to pull

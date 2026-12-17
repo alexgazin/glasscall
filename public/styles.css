@@ -608,6 +608,21 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .msg.own .txt{background:var(--onyx-4)}
 .msg .txt a{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .msg.new{animation:rise 320ms var(--ease-out) both;--rise:8px}
+.msg .txt[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.msg.sel .txt{box-shadow:var(--edge),0 0 0 1px var(--line-field)}
+.rxs{display:flex;flex-wrap:wrap;gap:6px}.rxs:empty{display:none}
+.msg.own .rxs{justify-content:flex-end}
+.rx{position:relative;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:14px;background:var(--onyx-2);box-shadow:var(--edge);font-size:var(--t-13);color:var(--ivory-2)}
+.rx::before{content:"";position:absolute;inset:-8px -2px}
+.rx[aria-pressed="true"]{background:var(--onyx-4);color:var(--ivory);box-shadow:inset 0 0 0 1px var(--line-field)}
+.rx-pick{display:flex;gap:2px;padding:3px;border-radius:22px;background:var(--onyx-3);box-shadow:var(--edge)}
+.rx-pick[hidden]{display:none}
+.rx-pick button{width:40px;height:40px;border-radius:20px;font-size:21px;line-height:1;display:grid;place-items:center}
+.rx-pick button:active{background:var(--onyx-4)}
+@media (hover:hover){.rx-pick button:hover{background:var(--onyx-4)}}
+/* only you here: the card already has copy and share, so no second invite key on top and no link line on a phone */
+#call:has(#waiting:not([hidden])) #copyLink{display:none}
+@media (pointer:coarse){#roomUrl{display:none}}
 .msg.failed .txt{opacity:.62}
 .msg .fail{font-size:var(--t-13);color:var(--rouge-text);display:flex;gap:8px;align-items:center}
 .msg .fail button{position:relative;text-decoration:underline;text-underline-offset:3px;color:var(--ivory)}

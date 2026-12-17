@@ -46,7 +46,7 @@ const I18N = {
     devices: 'Звук и~камера', devDefault: 'По~умолчанию', effects: 'Эффекты', fxNone: 'Нет',
     roomPass: 'Пароль комнаты', passOptPh: 'Необязательно', passOptHelp: 'Если задать пароль, войти смогут только те, кто его знает.', passSet: 'Задан',
     join: 'Войти в~звонок', joinNoCam: 'Войти без~камеры',
-    heard: 'Вас слышно', micOffCap: 'Микрофон выключен', you: 'Вы',
+    heard: 'Вас слышно', rxAdd: 'Реакция на сообщение', micOffCap: 'Микрофон выключен', you: 'Вы',
     deniedTitle: 'Камера и~микрофон закрыты.',
     deniedHowChrome: 'Нажмите на~значок слева от~адреса сайта, разрешите камеру и~микрофон и~проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
     deniedHowSafariMac: 'Safari~→ «Настройки для этого веб‑сайта»~→ разрешите камеру и~микрофон, затем проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
@@ -155,7 +155,7 @@ const I18N = {
     devices: 'Sound and camera', devDefault: 'Default', effects: 'Effects', fxNone: 'None',
     roomPass: 'Room password', passOptPh: 'Optional', passOptHelp: 'With a password, only people who know it can join.', passSet: 'Set',
     join: 'Join the call', joinNoCam: 'Join without a camera',
-    heard: 'You can be heard', micOffCap: 'Microphone is off', you: 'You',
+    heard: 'You can be heard', rxAdd: 'React to message', micOffCap: 'Microphone is off', you: 'You',
     deniedTitle: 'Camera and microphone are blocked.',
     deniedHowChrome: 'Click the icon to the left of the site address, allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
     deniedHowSafariMac: 'Safari → “Settings for This Website” → allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
@@ -1105,6 +1105,7 @@ function onWS(m) {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); }
     if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) live(t('liveHandOther', { name: p.name })); if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
+  else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); }
   else if (m.type === 'room-info') { S.roomInfo = m; layout(); }
@@ -1752,7 +1753,7 @@ async function adaptTick() {
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
   ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
-  $('#chatLog').innerHTML = ''; $('#chatLog').hidden = true; $('#chatEmpty').hidden = false; S.startedAt = Date.now(); armMuteWatch();
+  $('#chatLog').innerHTML = ''; chatRx.clear(); $('#chatLog').hidden = true; $('#chatEmpty').hidden = false; S.startedAt = Date.now(); armMuteWatch();
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn));
@@ -2080,12 +2081,34 @@ addEventListener('keydown', (e) => { // shortcuts are bound to the physical key,
 // ---------------- chat ----------------
 function setUnread(n) { S.unread = n; for (const b of [$('#chatBadge'), $('#moreBadge'), $('#mChatBadge')]) { b.hidden = !n; b.textContent = n > 99 ? '99+' : n; } }
 const hhmm = (ts) => { try { return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hour12: false }).format(ts ? new Date(ts) : new Date()); } catch { return ''; } };
+const CHAT_REACTS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 function msgEl(m, mine, failed) {
   const el = document.createElement('div'); el.className = 'msg new' + (mine ? ' own' : '') + (failed ? ' failed' : '');
-  const who = mine ? '' : `<span class="who"><b style="--who:var(--p-${hueOf(m.from)})">${esc(m.name)}</b><time>${hhmm(m.ts)}</time></span>`;
-  el.innerHTML = who + '<span class="txt"></span>' + (mine && !failed ? `<span class="who"><time>${hhmm(m.ts)}</time></span>` : '') + (failed ? `<span class="fail" role="alert">${esc(t('msgFailed'))}<button type="button" data-retry="1">${esc(t('msgRetry'))}</button></span>` : '');
-  el.querySelector('.txt').textContent = m.text; if (failed) el.dataset.text = m.text; return el;
+  const name = mine ? t('you') : m.name;
+  el.innerHTML = `<span class="who"><b${mine ? '' : ` style="--who:var(--p-${hueOf(m.from)})"`}>${esc(name || '')}</b>${failed ? '' : `<time>${hhmm(m.ts)}</time>`}</span><span class="txt"></span>` + (failed ? `<span class="fail" role="alert">${esc(t('msgFailed'))}<button type="button" data-retry="1">${esc(t('msgRetry'))}</button></span>` : '<span class="rxs"></span><span class="rx-pick" hidden></span>');
+  const tx = el.querySelector('.txt'); tx.textContent = m.text; if (failed) { el.dataset.text = m.text; return el; }
+  if (m.id != null) { // reactions need a message number from the server
+    el.dataset.mid = m.id; tx.tabIndex = 0; tx.setAttribute('role', 'button'); tx.setAttribute('aria-label', t('rxAdd') + ': ' + String(m.text).slice(0, 60));
+    el.querySelector('.rx-pick').innerHTML = CHAT_REACTS.map((e) => `<button type="button" data-rxp="${e}" aria-label="${e}">${e}</button>`).join('');
+  }
+  return el;
 }
+const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
+function renderRx(id) {
+  const el = $('#chatLog').querySelector(`.msg[data-mid="${id}"]`); if (!el) return; const box = el.querySelector('.rxs'), r = chatRx.get(id);
+  box.innerHTML = r ? [...r].filter(([, who]) => who.size).map(([e, who]) => `<button type="button" class="rx" data-rx="${e}" aria-pressed="${who.has(S.id)}" aria-label="${e} ${who.size}"><span>${e}</span><span class="tnum">${who.size}</span></button>`).join('') : '';
+}
+function toggleRx(id, e, from) {
+  let r = chatRx.get(id); if (!r) chatRx.set(id, (r = new Map())); let who = r.get(e); if (!who) r.set(e, (who = new Set()));
+  who.has(from) ? who.delete(from) : who.add(from); renderRx(id);
+}
+function onChatReact(m) { const id = +m.id; if (!(id > 0) || !m.emoji) return; toggleRx(id, m.emoji, m.from); }
+$('#chatLog').addEventListener('click', (ev) => {
+  const rx = ev.target.closest('[data-rx],[data-rxp]'), msg = ev.target.closest('.msg'); if (!msg || msg.dataset.mid == null) { return; }
+  if (rx) { wsSend({ type: 'chat-react', id: msg.dataset.mid, emoji: rx.dataset.rx || rx.dataset.rxp }); if (rx.dataset.rxp) { msg.classList.remove('sel'); msg.querySelector('.rx-pick').hidden = true; } return; }
+  if (ev.target.closest('.txt')) { const on = !msg.classList.contains('sel'); $('#chatLog').querySelectorAll('.msg.sel').forEach((x) => { x.classList.remove('sel'); x.querySelector('.rx-pick').hidden = true; }); if (on) { msg.classList.add('sel'); msg.querySelector('.rx-pick').hidden = false; } }
+});
+$('#chatLog').addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.txt[role="button"]')) { ev.preventDefault(); ev.target.click(); } });
 function addChat(m) {
   const mine = m.from === S.id, log = $('#chatLog'), isOpen = open?.name === 'chat';
   const atEnd = log.hidden || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
