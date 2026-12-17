@@ -201,7 +201,8 @@ function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a
   broadcast(room, { type: 'peer-left', id: pid });
   if (room.peers.size) { sfuShrink(room); return fixHost(room); }
   rooms.delete(roomId); if (keepRoom) return;
-  for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); if (k.ws.readyState === 1) { k.ws.pendingRoom = null; k.ws.joinNow(k.m); } } // nobody is left to answer the knock: the room starts over with whoever is waiting
+  const guarded = room.approve || room.locked || room.hash || room.allowed; // a protected room never lets a waiting stranger in just because everyone stepped away
+  for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); if (k.ws.readyState !== 1) continue; k.ws.pendingRoom = null; if (guarded) send(k.ws, { type: 'denied', reason: 'locked' }); else k.ws.joinNow(k.m); } // nobody is left to answer the knock
 }
 function grace(rid, pid, stage) { // see AWAY_MS / SOFT_MS / GRACE_MS
   const room = rooms.get(rid), p = room?.peers.get(pid); if (!p || !p.gone) return;
