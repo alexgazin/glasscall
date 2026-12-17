@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
-<link rel="stylesheet" href="/styles.css?v=21">
+<link rel="stylesheet" href="/styles.css?v=22">
 </head>
 <body data-view="home">
 
@@ -285,7 +285,7 @@
 </main>
 
 <!-- overlays live outside every clipping container -->
-<div class="layer" id="layer">
+<div class="layer" id="layer" role="region" data-i18n-attr="aria-label:panelsAria">
   <div class="scrim" id="scrim" hidden></div>
 
   <!-- reactions: a one-row bar over its key (mouse) -->
@@ -318,7 +318,7 @@
       <div class="emoji-row"></div>
       <div class="pair">
         <button class="btn tonal" type="button" id="mChat" role="menuitem"><svg class="ic ic-m"><use href="#i-chat"/></svg><span data-i18n="chat">Чат</span><span class="badge tnum inline" id="mChatBadge" hidden></span></button>
-        <button class="btn tonal" type="button" id="mHand" role="menuitem" aria-pressed="false"><svg class="ic ic-m"><use href="#i-hand"/></svg><span class="swap"><span data-i18n="hand">Поднять руку</span><span aria-hidden="true" data-i18n="handDown">Опустить руку</span></span></button>
+        <button class="btn tonal" type="button" id="mHand" role="menuitemcheckbox" aria-checked="false"><svg class="ic ic-m"><use href="#i-hand"/></svg><span class="swap"><span data-i18n="hand">Поднять руку</span><span aria-hidden="true" data-i18n="handDown">Опустить руку</span></span></button>
       </div>
     </div>
   </div>
@@ -418,7 +418,7 @@
       <span class="input-wrap"><svg class="ic ic-m"><use href="#i-search"/></svg><input class="input input-pill" id="fxSearch" type="search" autocomplete="off"></span>
     </div>
     <div class="pills" id="fxGroups" role="group" data-i18n-attr="aria-label:fxCats"></div>
-    <div class="fx-grid" id="fxGrid" role="listbox" data-i18n-attr="aria-label:effects"></div>
+    <div class="fx-grid" id="fxGrid" role="group" data-i18n-attr="aria-label:effects"></div>
     <p class="hint fx-hint" id="fxHint"></p>
     <input id="bgFile" type="file" accept="image/*" hidden>
   </aside>
@@ -457,6 +457,6 @@
 <div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="sr" id="live" aria-live="polite"></div>
-<script type="module" src="/app.js?v=26"></script>
+<script type="module" src="/app.js?v=28"></script>
 </body>
 </html>

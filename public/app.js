@@ -118,7 +118,7 @@ const I18N = {
     approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.',
     lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не~войдёт, пока вы её не~откроете.',
     protSave: 'Сохранить защиту', protSaved: 'Защита сохранена',
-    notifications: 'Уведомления', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
+    notifications: 'Уведомления', panelsAria: 'Меню и панели', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
     noCam: 'Камера недоступна: вас слышно, вместо картинки~— ваша буква.', camRetry: 'Повторить',
     snapSaved: 'Снимок сохранён.', snapTold: '{name} об~этом узнает.', snapTaken: '{name} делает снимок вашего видео.', snapNo: 'Видео ещё не~загрузилось.',
     recSaved: 'Запись сохранена в~«Загрузки».', recStarted: '{name} записывает звонок.',
@@ -226,7 +226,7 @@ const I18N = {
     approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.',
     lockRoom: 'Close the room', lockHint: 'Nobody new comes in until you open it.',
     protSave: 'Save protection', protSaved: 'Protection saved',
-    notifications: 'Notifications', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
+    notifications: 'Notifications', panelsAria: 'Menus and panels', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
     noCam: 'The camera is unavailable: you can be heard, your initial stands in for the picture.', camRetry: 'Try again',
     snapSaved: 'Snapshot saved.', snapTold: '{name} will be told.', snapTaken: '{name} is taking a snapshot of your video.', snapNo: 'The video has not loaded yet.',
     recSaved: 'Recording saved to Downloads.', recStarted: '{name} is recording the call.',
@@ -651,7 +651,8 @@ function removeTile(id) {
   const tl = tiles.get(id); if (!tl) return; unrouteSpatial(tl); tl.stopLevel?.(); clearTimeout(tl.linkT); try { tl.video.srcObject = null; } catch {}
   tiles.delete(id); if (S.pin === id) S.pin = null; if (S.activeId === id) S.activeId = null;
   const el = tl.el, g = grid();
-  if (S.entered && !S.leaving && !RM.matches && g.dataset.layout === 'grid' && el.isConnected && !el.classList.contains('pip')) {
+  const bye = S.byeId === id; S.byeId = null; // only someone who really leaves fades out where they stood; a connection being rebuilt swaps its tile at once
+  if (bye && S.entered && !S.leaving && !RM.matches && g.dataset.layout === 'grid' && el.isConnected && !el.classList.contains('pip')) {
     // the tile steps out of the flow at once and fades where it stood; the rest close the gap
     const r = el.getBoundingClientRect(), gr = g.getBoundingClientRect(), others = flowEls().filter((x) => x !== el);
     flip(others, () => { el.classList.add('leaving'); el.style.gridColumn = el.style.gridRow = ''; Object.assign(el.style, { left: r.left - gr.left + 'px', top: r.top - gr.top + 'px', width: r.width + 'px', height: r.height + 'px' }); layout(); }, 300);
@@ -1088,7 +1089,7 @@ function onWS(m) {
     const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
     const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name); p.n = m.n; p.v = m.v || 0; live(t('liveJoined', { name: m.name })); broadcastState();
   }
-  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) live(t('liveLeft', { name: p.name })); closePeer(m.id); }
+  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) live(t('liveLeft', { name: p.name })); S.byeId = m.id; closePeer(m.id); }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
@@ -1812,7 +1813,7 @@ function updateControls() {
   const micOn = S.micOn && !!S.audioTrack, camOn = !!S.videoTrack;
   setKey($('#bMic'), micOn); setKey($('#bCam'), camOn); setKey($('#bShare'), S.sharing);
   $('#bReact').classList.toggle('live', S.hand); $('#reactPop').classList.toggle('is-up', S.hand);
-  for (const b of [$('#handBtn'), $('#mHand')]) { b.classList.toggle('is-swapped', S.hand); b.classList.toggle('is-up', S.hand); b.setAttribute('aria-pressed', String(S.hand)); }
+  for (const b of [$('#handBtn'), $('#mHand')]) { b.classList.toggle('is-swapped', S.hand); b.classList.toggle('is-up', S.hand); b.setAttribute(b.id === 'mHand' ? 'aria-checked' : 'aria-pressed', String(S.hand)); }
   $('#mCaps').setAttribute('aria-checked', String(!!S.caps)); $('#mRec').setAttribute('aria-checked', String(!!S.rec));
   $('#recFlag').hidden = !(S.rec || [...peers.values()].some((p) => p.state?.rec));
   const me = tiles.get('self'); if (me) { me.el.classList.toggle('mic-off', !micOn); tileAria(me); }
@@ -1889,7 +1890,7 @@ $('#hideUi').onclick = () => hideUiNow();
 
 // ---------------- reactions, hand, More ----------------
 const REACTIONS = ['❤️', '😂', '👏', '🔥', '🎉', '👍', '😮'];
-$$('.emoji-row').forEach((row) => { row.innerHTML = REACTIONS.map((e) => `<button type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join(''); });
+$$('.emoji-row').forEach((row) => { const mi = row.closest('[role="menu"]') ? ' role="menuitem"' : ''; row.innerHTML = REACTIONS.map((e) => `<button type="button" data-e="${e}" aria-label="${e}"${mi}>${e}</button>`).join(''); });
 function setHand(up) { S.hand = up; broadcastState(); updateControls(); live(t(up ? 'liveHandUp' : 'liveHandDown')); }
 $('#handBtn').onclick = () => setHand(!S.hand);
 $('#mHand').onclick = () => { setHand(!S.hand); closeOverlay(); };
@@ -2070,7 +2071,7 @@ function renderFx() {
   $$('#fxGroups button').forEach((b) => (b.onclick = () => { fxGroup[fxTab] = b.dataset.g; renderFx(); }));
   const q = fxQuery.trim().toLowerCase();
   const items = all.filter((i) => (i.id === 'none' || fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab]) && (!q || i.ru.toLowerCase().includes(q) || i.en.toLowerCase().includes(q)));
-  $('#fxGrid').innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id); return `<button class="fx-chip" type="button" role="option" data-id="${esc(i.id)}" aria-pressed="${isEnh ? !!Fx.cfg[i.id] : Fx.cfg[fxTab] === i.id}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${i.id === 'none' ? svg('none') : `<i class="e" aria-hidden="true">${i.e}</i>`}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i[lang])}</span></button>`; }).join('');
+  $('#fxGrid').innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id); return `<button class="fx-chip" type="button" data-id="${esc(i.id)}" aria-pressed="${isEnh ? !!Fx.cfg[i.id] : Fx.cfg[fxTab] === i.id}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${i.id === 'none' ? svg('none') : `<i class="e" aria-hidden="true">${i.e}</i>`}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i[lang])}</span></button>`; }).join('');
   $$('#fxGrid .fx-chip').forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
   fxHint(); placeInk(true);
 }
