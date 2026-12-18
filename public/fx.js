@@ -2,8 +2,8 @@
 // Pipeline: raw camera track -> <video> -> 2D canvas (+MediaPipe face/segmentation) -> canvas.captureStream().
 // Everything runs locally in the browser; models are served from this server.
 
-import { build as buildMaskLib } from './fxlib/mask.js';
-import { build as buildFaceLib } from './fxlib/face.js';
+import { FACE_ITEMS, MASK_ITEMS, FACE_GROUPS, MASK_GROUPS, ITEMS } from './fxlib/funcat.js';
+import { makeTracker } from './fxlib/track.js';
 import { build as buildBgLib } from './fxlib/bg.js';
 import { build as buildFilterLib } from './fxlib/filter.js';
 
@@ -20,29 +20,8 @@ export const CATALOG = {
     { id: 'city', e: '🌃', ru: 'Город', en: 'City night' },
     { id: 'image', e: '🖼️', ru: 'Своё фото', en: 'Your photo' },
   ],
-  face: [
-    { id: 'none', e: '🚫', ru: 'Нет', en: 'None' },
-    { id: 'youth', e: '✨', ru: 'Молодость', en: 'Youth' },
-    { id: 'old', e: '👴', ru: 'Старость', en: 'Old age' },
-    { id: 'baby', e: '👶', ru: 'Малыш', en: 'Baby' },
-    { id: 'bigeyes', e: '👀', ru: 'Глазищи', en: 'Big eyes' },
-    { id: 'bighead', e: '🎈', ru: 'Большая голова', en: 'Big head' },
-    { id: 'bigmouth', e: '👄', ru: 'Огромный рот', en: 'Huge mouth' },
-    { id: 'alien', e: '👽', ru: 'Инопланетянин', en: 'Alien' },
-  ],
-  mask: [
-    { id: 'none', e: '🚫', ru: 'Нет', en: 'None' },
-    { id: 'shades', e: '😎', ru: 'Очки', en: 'Shades' },
-    { id: 'clown', e: '🤡', ru: 'Клоун', en: 'Clown' },
-    { id: 'cat', e: '🐱', ru: 'Кот', en: 'Cat' },
-    { id: 'dog', e: '🐶', ru: 'Пёс', en: 'Dog' },
-    { id: 'crown', e: '👑', ru: 'Корона', en: 'Crown' },
-    { id: 'tophat', e: '🎩', ru: 'Цилиндр', en: 'Top hat' },
-    { id: 'mustache', e: '🥸', ru: 'Усы', en: 'Mustache' },
-    { id: 'pirate', e: '🏴‍☠️', ru: 'Пират', en: 'Pirate' },
-    { id: 'unicorn', e: '🦄', ru: 'Единорог', en: 'Unicorn' },
-    { id: 'love', e: '😍', ru: 'Влюблённый', en: 'In love' },
-  ],
+  face: FACE_ITEMS.map((i) => ({ ...i })),
+  mask: MASK_ITEMS.map((i) => ({ ...i })),
   filter: [
     { id: 'none', e: '🚫', ru: 'Нет', en: 'None' },
     { id: 'retro', e: '📼', ru: 'Ретро', en: 'Retro' },
@@ -58,7 +37,10 @@ export const CATALOG = {
 
 export const cfg = { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('gc-fx') || '{}')); if (cfg.bg === 'image') cfg.bg = 'none'; } catch {}
+for (const k of ['face', 'mask']) if (!CATALOG[k].some((i) => i.id === cfg[k])) cfg[k] = 'none'; // saved ids of retired effects -> none
+export const debug = { bs: null, open: 0 }; // tests: force expression channels
 export const save = () => { try { localStorage.setItem('gc-fx', JSON.stringify(cfg)); } catch {} };
+export const needsFace = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || !!cfg.frame || !!cfg.light;
 export const isActive = () => cfg.bg !== 'none' || cfg.face !== 'none' || cfg.mask !== 'none' || cfg.filter !== 'none' || !!cfg.frame || !!cfg.light;
 export let status = 'idle'; // idle | loading | ready | error
 export const onStatus = { cb: null };
@@ -76,7 +58,7 @@ const FILTER_CSS = {
   cyber: 'hue-rotate(-35deg) saturate(1.9) contrast(1.15)', comic: 'saturate(2.3) contrast(1.6) brightness(1.05)',
   warm: 'sepia(.28) saturate(1.25) brightness(1.06)',
 };
-export const filterAvailable = (id) => !FILTER_CSS[id] || supportsFilter;
+export const filterAvailable = (id) => (ITEMS[id] ? !ITEMS[id].gl || funSupported() : !FILTER_CSS[id] || supportsFilter);
 
 // ---------- ML models (lazy) ----------
 const ML = { mod: null, fileset: null, face: null, seg: null, faceP: null, segP: null };
@@ -88,12 +70,13 @@ async function createTask(cls, asset, extra) {
   return null;
 }
 export async function ensureModels() {
-  const needFace = cfg.face !== 'none' || cfg.mask !== 'none' || cfg.frame || cfg.light, needSeg = cfg.bg !== 'none' && cfg.bg !== 'none';
+  const needFace = needsFace(), needSeg = cfg.bg !== 'none';
+  if (wantsFun()) loadFun();
   if (!needFace && !needSeg) return;
   if ((needFace && !ML.face) || (needSeg && !ML.seg)) setStatus('loading');
   try {
     if (!ML.fileset) { ML.mod = await import('/vendor/mediapipe/vision_bundle.mjs'); ML.fileset = await ML.mod.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm'); }
-    if (needFace && !ML.faceP) ML.faceP = createTask(ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1 }).then((m) => (ML.face = m));
+    if (needFace && !ML.faceP) ML.faceP = createTask(ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true }).then((m) => (ML.face = m));
     if (needSeg && !ML.segP) ML.segP = createTask(ML.mod.ImageSegmenter, '/models/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }).then((m) => (ML.seg = m));
     await Promise.all([needFace && ML.faceP, needSeg && ML.segP]);
     setStatus('ready');
@@ -129,12 +112,7 @@ const EYE_R = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160
 const EYE_L = [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466];
 const LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
 const BROW_R = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46]; const BROW_L = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276];
-let prevLm = null;
-function smoothLm(raw) { // EMA to kill jitter
-  if (!prevLm || prevLm.length !== raw.length) { prevLm = raw.map((p) => ({ x: p.x, y: p.y })); return prevLm; }
-  for (let i = 0; i < raw.length; i++) { prevLm[i].x += (raw[i].x - prevLm[i].x) * 0.6; prevLm[i].y += (raw[i].y - prevLm[i].y) * 0.6; }
-  return prevLm;
-}
+const tracker = makeTracker(); const FUN = { mod: null, eng: null, loading: null };
 function faceGeom(lm, w, h) {
   const P = (i) => [lm[i].x * w, lm[i].y * h];
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -215,97 +193,6 @@ function tintSkin(ctx, g, w, h, op, color, alpha) {
   const t = cv('tint', w, h); t.x.drawImage(skinMasks(g, w, h, false), 0, 0); t.x.globalCompositeOperation = 'source-in'; t.x.fillStyle = color; t.x.fillRect(0, 0, w, h);
   ctx.save(); ctx.globalCompositeOperation = op; ctx.globalAlpha = alpha; ctx.drawImage(t.c, 0, 0); ctx.restore();
 }
-function applyFace(ctx, snap, g, w, h, now) {
-  const fd = LIB.face.defs[cfg.face]; if (fd) { LIB.face.apply(ctx, snap, g, w, h, fd, now); return; }
-  applyFaceLegacy(ctx, snap, g, w, h);
-}
-function legacyFace(id, ctx, snap, g, w, h) { const old = cfg.face; cfg.face = id; try { applyFaceLegacy(ctx, snap, g, w, h); } finally { cfg.face = old; } }
-function applyFaceLegacy(ctx, snap, g, w, h) {
-  const f = cfg.face, eyes = [g.eR, g.eL], eyeR = g.fw * 0.2;
-  if (f === 'youth') {
-    smoothSkin(ctx, snap, g, w, h, 0.85); tintSkin(ctx, g, w, h, 'soft-light', '#fff', 0.45); tintSkin(ctx, g, w, h, 'screen', 'rgb(40,28,22)', 0.35);
-    for (const e of eyes) bulge(ctx, snap, e[0], e[1], eyeR, 1.12);
-  } else if (f === 'old') {
-    tintSkin(ctx, g, w, h, 'saturation', 'rgb(128,128,128)', 0.5); tintSkin(ctx, g, w, h, 'multiply', 'rgb(215,190,165)', 0.55);
-    inFace(ctx, g, (L) => {
-      ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(60,28,18,.62)'; ctx.shadowColor = 'rgba(60,28,18,.6)'; ctx.shadowBlur = 3;
-      const top = L(10)[1], nose = L(1)[1], mo = L(g.mouth)[1];
-      for (let k = 0; k < 4; k++) { ctx.lineWidth = 0.015 - k * 0.002; ctx.beginPath(); const y = top + 0.13 + k * 0.06; ctx.moveTo(-0.3, y); ctx.quadraticCurveTo(0, y - 0.04, 0.3, y); ctx.stroke(); }
-      for (const s of [-1, 1]) {
-        for (let k = 0; k < 2; k++) { ctx.lineWidth = 0.009; ctx.beginPath(); ctx.moveTo(s * 0.12, 0.085 + k * 0.035); ctx.quadraticCurveTo(s * 0.2, 0.13 + k * 0.035, s * 0.29, 0.085 + k * 0.035); ctx.stroke(); }
-        ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(s * 0.13, nose + 0.02); ctx.quadraticCurveTo(s * 0.24, (nose + mo) / 2, s * 0.2, mo + 0.03); ctx.stroke();
-        for (let k = -1; k <= 1; k++) { ctx.lineWidth = 0.007; ctx.beginPath(); ctx.moveTo(s * 0.34, k * 0.03 - 0.01); ctx.lineTo(s * 0.43, k * 0.06 - 0.02); ctx.stroke(); }
-      }
-    });
-    // white eyebrows
-    ctx.save(); ctx.strokeStyle = 'rgba(245,245,245,.92)'; ctx.lineCap = 'round'; ctx.lineWidth = g.fw * 0.035; for (const br of [BROW_R, BROW_L]) { ctx.beginPath(); g.poly(br.slice(0, 5)).forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); } ctx.restore();
-    // white beard + moustache
-    const oval = g.poly(OVAL).filter((p) => p[1] > g.mouth[1] - g.fw * 0.02); const beard = cv('beard', w, h);
-    featherPoly(beard.x, oval, g.fw * 0.05, 'source-over', 'rgba(238,238,238,1)'); featherPoly(beard.x, g.poly(LIPS), g.fw * 0.025, 'destination-out');
-    ctx.save(); ctx.globalAlpha = 0.92; ctx.drawImage(beard.c, 0, 0); ctx.restore();
-    inFace(ctx, g, (L) => { const [mx, my] = L(0); ctx.fillStyle = '#f2f2f2'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(mx, my + 0.01); ctx.bezierCurveTo(mx + s * 0.1, my - 0.06, mx + s * 0.24, my - 0.03, mx + s * 0.3, my + 0.05); ctx.bezierCurveTo(mx + s * 0.2, my + 0.02, mx + s * 0.1, my + 0.06, mx, my + 0.05); ctx.fill(); } });
-  } else if (f === 'baby') {
-    smoothSkin(ctx, snap, g, w, h, 0.9); bulge(ctx, snap, g.P(168)[0], g.P(168)[1] + g.fw * 0.1, g.fw * 0.85, 1.22);
-    for (const e of eyes) bulge(ctx, snap, e[0], e[1], eyeR * 1.1, 1.45);
-    for (const i of [50, 280]) { const [x, y] = g.P(i); const gr = ctx.createRadialGradient(x, y, 0, x, y, g.fw * 0.16); gr.addColorStop(0, 'rgba(255,90,120,.5)'); gr.addColorStop(1, 'rgba(255,90,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - g.fw * 0.2, y - g.fw * 0.2, g.fw * 0.4, g.fw * 0.4); }
-  } else if (f === 'bigeyes') { for (const e of eyes) bulge(ctx, snap, e[0], e[1], eyeR * 1.15, 2.1); }
-  else if (f === 'bighead') { const c = g.P(168); bulge(ctx, snap, c[0], c[1] + g.fw * 0.2, g.fw * 1.05, 1.7); }
-  else if (f === 'bigmouth') { bulge(ctx, snap, g.mouth[0], g.mouth[1], g.fw * 0.34, 2.1); }
-  else if (f === 'alien') {
-    tintSkin(ctx, g, w, h, 'color', 'rgb(80,235,110)', 0.75); for (const e of eyes) bulge(ctx, snap, e[0], e[1], eyeR * 1.2, 2.6);
-    inFace(ctx, g, (L) => { const top = L(10); ctx.strokeStyle = '#4ee06d'; ctx.lineWidth = 0.018; ctx.lineCap = 'round'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 0.12, top[1] + 0.05); ctx.quadraticCurveTo(s * 0.2, top[1] - 0.22, s * 0.3, top[1] - 0.3); ctx.stroke(); ctx.fillStyle = '#ff5fd0'; ctx.beginPath(); ctx.arc(s * 0.3, top[1] - 0.3, 0.045, 0, 7); ctx.fill(); } });
-  }
-}
-
-// ---------- masks / accessories ----------
-function applyMask(ctx, g, now) {
-  const md = LIB.mask.defs[cfg.mask]; if (md) { LIB.mask.draw(ctx, g, now, md); return; }
-  const m = cfg.mask;
-  inFace(ctx, g, (L) => {
-    const top = L(10), nose = L(1), mouth = L(g.mouth), lip = L(0), chin = L(152), eR = L(g.eR), eL = L(g.eL);
-    const [lx, rx] = eR[0] < eL[0] ? [eR, eL] : [eL, eR];
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const lens = (c, rad) => { ctx.beginPath(); ctx.ellipse(c[0], c[1], rad * 1.15, rad * 0.9, 0, 0, 7); };
-    if (m === 'shades') {
-      for (const c of [lx, rx]) { lens(c, 0.15); const gr = ctx.createLinearGradient(c[0], c[1] - 0.12, c[0], c[1] + 0.12); gr.addColorStop(0, '#2a2a3e'); gr.addColorStop(1, '#050508'); ctx.fillStyle = gr; ctx.fill(); ctx.lineWidth = 0.022; ctx.strokeStyle = '#0a0a0a'; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(c[0] - 0.1, c[1] - 0.05); ctx.lineTo(c[0] - 0.02, c[1] - 0.09); ctx.stroke(); }
-      ctx.strokeStyle = '#0a0a0a'; ctx.lineWidth = 0.022; ctx.beginPath(); ctx.moveTo(lx[0] + 0.17, lx[1] - 0.02); ctx.quadraticCurveTo((lx[0] + rx[0]) / 2, lx[1] - 0.07, rx[0] - 0.17, rx[1] - 0.02); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(lx[0] - 0.17, lx[1] - 0.01); ctx.lineTo(-0.52, lx[1] - 0.02); ctx.moveTo(rx[0] + 0.17, rx[1] - 0.01); ctx.lineTo(0.52, rx[1] - 0.02); ctx.stroke();
-    } else if (m === 'clown') {
-      const cols = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#0a84ff', '#bf5af2', '#ff375f']; const n = 9;
-      for (let i = 0; i < n; i++) { const a = Math.PI * (1.05 + (i / (n - 1)) * 0.9); ctx.fillStyle = cols[i % cols.length]; ctx.beginPath(); ctx.arc(Math.cos(a) * 0.52, top[1] + 0.2 + Math.sin(a) * 0.4, 0.15, 0, 7); ctx.fill(); }
-      ctx.fillStyle = '#ff2d2d'; ctx.beginPath(); ctx.arc(nose[0], nose[1], 0.085, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(nose[0] - 0.025, nose[1] - 0.03, 0.025, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,45,45,.9)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(L(61)[0] - 0.04, L(61)[1]); ctx.quadraticCurveTo(0, mouth[1] + 0.12, L(291)[0] + 0.04, L(291)[1]); ctx.stroke();
-    } else if (m === 'cat') {
-      for (const s of [-1, 1]) { ctx.fillStyle = '#7d7d8c'; ctx.beginPath(); ctx.moveTo(s * 0.12, top[1] + 0.08); ctx.lineTo(s * 0.46, top[1] - 0.3); ctx.lineTo(s * 0.5, top[1] + 0.18); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffa6c1'; ctx.beginPath(); ctx.moveTo(s * 0.2, top[1] + 0.06); ctx.lineTo(s * 0.43, top[1] - 0.2); ctx.lineTo(s * 0.45, top[1] + 0.12); ctx.closePath(); ctx.fill(); }
-      ctx.fillStyle = '#ff8fb1'; ctx.beginPath(); ctx.moveTo(nose[0] - 0.05, nose[1] - 0.025); ctx.lineTo(nose[0] + 0.05, nose[1] - 0.025); ctx.lineTo(nose[0], nose[1] + 0.03); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 2; ctx.lineWidth = 0.008;
-      for (const s of [-1, 1]) for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(s * 0.1, nose[1] + 0.05 + k * 0.025); ctx.lineTo(s * 0.5, nose[1] + 0.03 + k * 0.08); ctx.stroke(); }
-    } else if (m === 'dog') {
-      for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 0.46, top[1] + 0.1); ctx.rotate(s * 0.25); ctx.fillStyle = '#8b5a2b'; ctx.beginPath(); ctx.ellipse(0, 0.14, 0.11, 0.26, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#6b3f17'; ctx.beginPath(); ctx.ellipse(0, 0.16, 0.06, 0.2, 0, 0, 7); ctx.fill(); ctx.restore(); }
-      ctx.fillStyle = '#16161a'; ctx.beginPath(); ctx.ellipse(nose[0], nose[1] + 0.005, 0.075, 0.055, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(nose[0] - 0.02, nose[1] - 0.012, 0.022, 0.012, 0, 0, 7); ctx.fill();
-      if (g.open > 0.06) { const len = Math.min(0.32, g.open * 1.6); ctx.fillStyle = '#ff6f91'; ctx.beginPath(); ctx.roundRect(mouth[0] - 0.07, mouth[1] - 0.01, 0.14, len, 0.07); ctx.fill(); ctx.strokeStyle = '#d94a6f'; ctx.lineWidth = 0.008; ctx.beginPath(); ctx.moveTo(mouth[0], mouth[1] + 0.02); ctx.lineTo(mouth[0], mouth[1] + len * 0.7); ctx.stroke(); }
-    } else if (m === 'crown') { emoji(ctx, '👑', 0, top[1] - 0.12, 0.8); }
-    else if (m === 'tophat') { emoji(ctx, '🎩', 0, top[1] - 0.15, 1.05); }
-    else if (m === 'mustache') {
-      ctx.fillStyle = '#2b1a10'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(lip[0], lip[1] - 0.005); ctx.bezierCurveTo(lip[0] + s * 0.08, lip[1] - 0.09, lip[0] + s * 0.25, lip[1] - 0.05, lip[0] + s * 0.33, lip[1] - 0.14); ctx.bezierCurveTo(lip[0] + s * 0.3, lip[1] + 0.03, lip[0] + s * 0.15, lip[1] + 0.05, lip[0], lip[1] + 0.045); ctx.fill(); }
-    } else if (m === 'pirate') {
-      ctx.strokeStyle = '#111'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(-0.55, -0.35); ctx.lineTo(rx[0] + 0.05, rx[1] - 0.04); ctx.lineTo(0.55, 0.28); ctx.stroke();
-      ctx.fillStyle = '#0d0d0d'; ctx.beginPath(); ctx.ellipse(rx[0], rx[1], 0.13, 0.115, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.moveTo(-0.55, top[1] + 0.22); ctx.quadraticCurveTo(0, top[1] - 0.12, 0.55, top[1] + 0.22); ctx.lineTo(0.6, top[1] + 0.02); ctx.quadraticCurveTo(0, top[1] - 0.3, -0.6, top[1] + 0.02); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fff'; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.arc(i * 0.14, top[1] + 0.08 - Math.abs(i) * 0.03 - 0.06, 0.016, 0, 7); ctx.fill(); }
-      emoji(ctx, '🏴‍☠️', 0, top[1] - 0.08, 0.28);
-    } else if (m === 'unicorn') {
-      const gr = ctx.createLinearGradient(0, top[1] - 0.6, 0, top[1]); gr.addColorStop(0, '#fff6c8'); gr.addColorStop(1, '#ffb3e6'); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-0.09, top[1] + 0.03); ctx.lineTo(0, top[1] - 0.6); ctx.lineTo(0.09, top[1] + 0.03); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.012; for (let i = 0; i < 4; i++) { const y = top[1] - 0.08 - i * 0.12; ctx.beginPath(); ctx.moveTo(-0.07 + i * 0.016, y + 0.06); ctx.lineTo(0.07 - i * 0.016, y); ctx.stroke(); }
-      const cols = ['#ff6b9d', '#c77dff', '#4cc9f0']; cols.forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(-0.46 - i * 0.03, top[1] + 0.12 + i * 0.13, 0.1, 0, 7); ctx.fill(); });
-    } else if (m === 'love') {
-      for (let i = 0; i < 5; i++) { const a = now / 900 + (i * Math.PI * 2) / 5; emoji(ctx, i % 2 ? '💖' : '💕', Math.cos(a) * 0.62, top[1] - 0.05 + Math.sin(a) * 0.14 + Math.sin(now / 400 + i) * 0.03, 0.2); }
-      for (const s of [-1, 1]) { const gr = ctx.createRadialGradient(s * 0.3, nose[1] + 0.05, 0, s * 0.3, nose[1] + 0.05, 0.16); gr.addColorStop(0, 'rgba(255,80,120,.55)'); gr.addColorStop(1, 'rgba(255,80,120,0)'); ctx.fillStyle = gr; ctx.fillRect(s * 0.3 - 0.18, nose[1] - 0.13, 0.36, 0.36); }
-      for (const c of [lx, rx]) emoji(ctx, '😍', c[0], c[1], 0.001); // keeps font cache warm
-    }
-  });
-}
-
 // ---------- colour filters ----------
 function applyFilter(ctx, w, h, now) {
   const f = cfg.filter; const snap = cv('fsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0);
@@ -323,17 +210,25 @@ function applyFilter(ctx, w, h, now) {
 }
 
 // ---------- extra libraries (bg / face / mask / filter) ----------
-const KIT = { cv, keep, blurInto, bulge, emoji, inFace, featherPoly, skinMasks, tintSkin, smoothSkin, legacyFace, OVAL, EYE_R, EYE_L, LIPS, BROW_R, BROW_L, EMOJI_FONT };
-const LIB = { bg: buildBgLib(KIT), face: buildFaceLib(KIT), mask: buildMaskLib(KIT), filter: buildFilterLib(KIT) };
+const KIT = { cv, keep, blurInto, bulge, emoji, inFace, featherPoly, skinMasks, tintSkin, smoothSkin, faceGeom, OVAL, EYE_R, EYE_L, LIPS, BROW_R, BROW_L, EMOJI_FONT };
+const LIB = { bg: buildBgLib(KIT), filter: buildFilterLib(KIT) };
+async function loadFun() { // heavy face-effect engine (WebGL warp, props, particles): fetched only when such an effect is first chosen
+  if (FUN.eng) return FUN.eng; if (!FUN.loading) FUN.loading = import('./fxlib/fun.js').then((m) => (FUN.eng = m.create(KIT))).catch((e) => { console.warn('fx engine', e); FUN.loading = null; return null; }); return FUN.loading;
+}
+const wantsFun = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || cfg.face === 'comic';
+let glOk = null; // asked once: every probe creates a WebGL context, and browsers only keep ~16 alive
+export const funSupported = () => { if (glOk === null) { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); glOk = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { glOk = false; } } return glOk; };
 CATALOG.enh = [{ id: 'frame', e: '🎯', ru: 'Автокадр', en: 'Auto-frame', g: 'classic' }, { id: 'light', e: '💡', ru: 'Студийный свет', en: 'Studio light', g: 'classic' }];
 export const GROUPS = {};
-for (const k of ['bg', 'face', 'mask', 'filter']) {
+for (const k of ['bg', 'filter']) {
   const have = new Set(CATALOG[k].map((i) => i.id));
   CATALOG[k].forEach((i) => (i.g ||= 'classic'));
   CATALOG[k].push(...LIB[k].list.filter((i) => !have.has(i.id)));
   GROUPS[k] = { classic: ['Классика', 'Classic'], ...LIB[k].groups };
 }
+GROUPS.face = FACE_GROUPS; GROUPS.mask = MASK_GROUPS;
 export const debugCanvas = () => st?.out || null;
+export const renderMs = () => st?.ms || 0; // smoothed cost of one pipeline frame (ms), for tests and the slow-device path
 
 // ---------- pipeline ----------
 let st = null; // running pipeline state
@@ -349,7 +244,7 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
   const sc = Math.min(1, maxW / (video.videoWidth || 1280)); const w = Math.round((video.videoWidth || 1280) * sc) & ~1, h = Math.round((video.videoHeight || 720) * sc) & ~1;
   const out = document.createElement('canvas'); out.width = w; out.height = h; const ctx = out.getContext('2d', { alpha: false });
   const stream = out.captureStream(30); const tr = stream.getVideoTracks()[0]; tr.contentHint = 'motion';
-  st = { video, out, ctx, track: tr, w, h, last: 0, alive: true, nofaceSince: 0 }; prevLm = null; maskState.prev = null; maskState.ready = false;
+  st = { video, out, ctx, track: tr, w, h, last: 0, alive: true, nofaceSince: 0, ms: 0, n: 0, lm: null }; tracker.reset(); maskState.prev = null; maskState.ready = false;
   const run = () => {
     if (!st || st.video !== video) return;
     try { render(performance.now()); } catch (e) { console.warn('fx render', e); }
@@ -360,7 +255,7 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
 }
 export function resume() { if (st?.video?.paused) st.video.play().catch(() => {}); } // iOS can pause the camera element of the pipeline while the app is in the background
 export function stop() {
-  if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; prevLm = null;
+  if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; tracker.reset();
 }
 
 // ---- FaceTime-style enhancements ----
@@ -379,13 +274,23 @@ function autoFrame(ctx, g, w, h) {
 }
 
 function render(now) {
-  const { video, ctx, w, h } = st; if (video.readyState < 2) return;
-  const needFace = (cfg.face !== 'none' || cfg.mask !== 'none' || cfg.frame || cfg.light) && ML.face, needSeg = cfg.bg !== 'none' && ML.seg;
+  const t0 = performance.now(); const { video, ctx, w, h } = st; if (video.readyState < 2) return;
+  const needFace = needsFace() && ML.face, needSeg = cfg.bg !== 'none' && ML.seg;
   let ts = Math.max(now, st.last + 1); st.last = ts;
-  let g = null;
+  let g = null, lm = null;
   if (needFace || needSeg) {
     const sw = 640, sh = Math.round((640 * h) / w); const small = cv('small', sw, sh); small.x.drawImage(video, 0, 0, sw, sh);
-    if (needFace) { const r = ML.face.detectForVideo(small.c, ts); const lm = r.faceLandmarks?.[0]; if (lm) { st.faceAt = now; g = faceGeom(smoothLm(lm), w, h); } else { prevLm = null; } }
+    if (needFace) {
+      const slow = st.ms > 24 && (st.n++ & 1) && st.lm; // slow device: look for the face every other frame, reuse the smoothed landmarks in between
+      if (slow) lm = st.lm; else {
+        const r = ML.face.detectForVideo(small.c, ts); const raw = r.faceLandmarks?.[0];
+        if (raw) { st.faceAt = now; lm = st.lm = tracker.update(raw, now); FUN.eng?.update(r.faceBlendshapes?.[0]?.categories); }
+        else if (st.lm && now - (st.faceAt || 0) < 250) lm = st.lm; // brief detector hiccup: keep the last pose instead of flickering
+        else { tracker.reset(); st.lm = null; }
+      }
+      if (lm && debug.open) { const lw = Math.hypot(lm[454].x - lm[234].x, lm[454].y - lm[234].y); for (const i of [14, 17, 84, 181, 91, 146, 375, 321, 405, 314, 87, 178, 88, 95, 317, 402, 318, 324, 152, 148, 176, 377, 400, 378]) lm[i] = { x: lm[i].x, y: lm[i].y + lw * debug.open * (i === 152 || i === 148 || i === 176 || i === 377 || i === 400 || i === 378 ? 1 : 0.9), z: lm[i].z }; }
+      if (lm) g = faceGeom(lm, w, h);
+    }
     if (needSeg && (cfg.bg === 'blur' || cfg.bg === 'blur2' || true)) { try { ML.seg.segmentForVideo(small.c, ts, updateMask); } catch (e) { console.warn('seg', e); } }
   }
   // layer 0: background + person
@@ -395,11 +300,9 @@ function render(now) {
     ctx.drawImage(fg.c, 0, 0);
   } else ctx.drawImage(video, 0, 0, w, h);
   if (g && cfg.light) studioLight(ctx, g, w, h);
-  // face effects
-  if (g) {
-    if (cfg.face !== 'none') { const snap = cv('snap', w, h); snap.x.drawImage(st.out, 0, 0); applyFace(ctx, snap.c, g, w, h, now); }
-    if (cfg.mask !== 'none') applyMask(ctx, g, now);
-  }
+  // face effects (warp / re-skin / props / particles): heavy engine loaded on first use
+  if (wantsFun()) { if (FUN.eng) FUN.eng.run(ctx, st, g, lm, debug.bs, now, w, h, cfg.face, cfg.mask); else loadFun(); }
   if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
   if (cfg.frame) autoFrame(ctx, g, w, h);
+  st.ms += (performance.now() - t0 - st.ms) * 0.1;
 }

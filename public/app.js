@@ -112,7 +112,7 @@ const I18N = {
     autoHideHintFine: 'Через несколько секунд без~движения мыши. Клавиша~H~— спрятать сразу.', autoHideHintTouch: 'Через несколько секунд. Коснитесь экрана, чтобы вернуть.',
     fxSeen: 'Так вас видят', fxRandom: 'Случайный', fxReset: 'Сбросить всё', fxRandomAria: 'Случайный эффект', fxResetAria: 'Сбросить все эффекты',
     fxKinds: 'Виды эффектов', fxCats: 'Категории', fxSearchL: 'Поиск эффектов', search: 'Поиск эффектов…',
-    tabEnh: 'Улучшения', tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Маски', tabFilter: 'Фильтры', all: 'Все',
+    tabEnh: 'Улучшения', tabBg: 'Фон', tabFace: 'Превращения', tabMask: 'Реквизит', tabFilter: 'Фильтры', all: 'Все',
     fxFace: 'Покажите лицо в~кадре: маски и~эффекты лица следят за~ним.',
     fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не~найдено: сядьте ближе к~камере и~включите свет.', fxError: 'Не~удалось загрузить эффекты.', fxNoCam: 'Включите камеру, чтобы увидеть эффект.', fxNoFilter: 'Не~поддерживается этим браузером',
     diagOk: 'Всё в~порядке: картинка идёт без~ограничений.',
@@ -234,7 +234,7 @@ const I18N = {
     autoHideHintFine: 'After a few seconds without mouse movement. The H key hides them at once.', autoHideHintTouch: 'After a few seconds. Tap the screen to bring them back.',
     fxSeen: 'How others see you', fxRandom: 'Random', fxReset: 'Reset all', fxRandomAria: 'Random effect', fxResetAria: 'Reset all effects',
     fxKinds: 'Kinds of effects', fxCats: 'Categories', fxSearchL: 'Search effects', search: 'Search effects…',
-    tabEnh: 'Enhance', tabBg: 'Background', tabFace: 'Face', tabMask: 'Masks', tabFilter: 'Filters', all: 'All',
+    tabEnh: 'Enhance', tabBg: 'Background', tabFace: 'Transform', tabMask: 'Props', tabFilter: 'Filters', all: 'All',
     fxFace: 'Keep your face in the picture: masks and face effects follow it.',
     fxLoading: 'Loading the neural networks…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load the effects.', fxNoCam: 'Turn the camera on to see the effect.', fxNoFilter: 'Not supported by this browser',
     diagOk: 'All good: the picture runs without limits.',
@@ -1821,7 +1821,7 @@ document.addEventListener('visibilitychange', () => {
 // Signalling and the media routes heal elsewhere (wsProbe, heal, sfuCheck). This is what is ours on this device: the sound graphs, the elements that play, the camera and the microphone.
 // iOS is the reason: on the way back an AudioContext can stay 'suspended'/'interrupted', elements stay paused, capture comes back muted or ended. Nothing here may throw, all of it is feature-detected,
 // and when the browser wants a tap for sound, one quiet prompt asks for it (a touch anywhere does the same).
-const fxPrivate = () => Fx.cfg.bg !== 'none' || Fx.cfg.face !== 'none' || Fx.cfg.mask !== 'none'; // effects that hide the room or the face
+const fxPrivate = () => Fx.cfg.bg !== 'none' || (Fx.cfg.face !== 'none' && Fx.cfg.face !== 'comic') || Fx.cfg.mask !== 'none'; // effects that hide the room or the face
 const camHeld = () => !!(S.fxHeld || S.camSys); // the camera is on but no picture goes out right now: the others see your initial, not a frozen frame
 // The canvas pipeline pauses in a hidden tab. A colour filter may fall back to the camera meanwhile; a background or face effect never does (the room would show): the last processed frame stays and the others are told the camera is paused.
 function fxHidden(hidden) {
@@ -2825,7 +2825,7 @@ $('#fxSearch').oninput = (e) => { fxQuery = e.target.value; renderFx(); };
 $('#fxRandom').onclick = () => { const pool = Fx.CATALOG[fxTab].filter((i) => i.id !== 'none' && i.id !== 'image' && Fx.filterAvailable(i.id) && (fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab])); if (pool.length) pickFx(fxTab, pool[Math.floor(Math.random() * pool.length)].id); };
 $('#fxReset').onclick = async () => { Object.assign(Fx.cfg, { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false }); await applyFx(); };
 function fxHint() {
-  const h = $('#fxHint'); const st = Fx.status; const wantFace = Fx.cfg.face !== 'none' || Fx.cfg.mask !== 'none' || Fx.cfg.frame || Fx.cfg.light;
+  const h = $('#fxHint'); const st = Fx.status; const wantFace = Fx.needsFace();
   h.textContent = st === 'loading' ? t('fxLoading') : st === 'error' ? t('fxError') : !S.rawVideo ? t('fxNoCam') : wantFace && Fx.running() && !Fx.faceFound() ? t('fxNoFace') : fxTab === 'face' || fxTab === 'mask' ? t('fxFace') : '';
 }
 Fx.onStatus.cb = () => { if (!$('#fxWrap').hidden) fxHint(); };

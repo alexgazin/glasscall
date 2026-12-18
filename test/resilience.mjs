@@ -21,7 +21,7 @@ try {
   await B.reload(); await B.fill('#lobbyName', 'B'); await B.waitForTimeout(1200); await B.click('#joinBtn'); await B.waitForTimeout(7000);
   const fa = await flow(A), fb = await flow(B); check(fa.length === 1 && fa[0][0] && fb.length === 1 && fb[0][0], 'after a tab reload both sides see video again');
   // CSP vs effects + noise suppression
-  await A.click('#bMore'); await A.click('#mFx'); await A.click('#fxTabs [data-tab="face"]'); await A.click('#fxGrid [data-id="youth"]'); await A.waitForTimeout(6000);
+  await A.click('#bMore'); await A.click('#mFx'); await A.click('#fxTabs [data-tab="face"]'); await A.click('#fxGrid [data-id="dad"]'); await A.waitForTimeout(6000);
   check(await A.evaluate(() => window.__glass.Fx.status === 'ready' && window.__glass.Fx.running()), 'face effects load and run under the CSP'); await A.click('#fxClose');
   await A.click('#bMore'); await A.click('#mSettings'); await A.click('#denoiseBtn'); await A.waitForTimeout(3000);
   check(await A.evaluate(() => !!window.__glass.S.audioPipe), 'RNNoise noise suppression loads under the CSP'); await A.click('#sheetClose');
