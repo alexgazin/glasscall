@@ -1697,7 +1697,8 @@ const pcUp = (pc) => pc.connectionState === 'connected' || ['connected', 'comple
 // The ladder of one peer: the full picture this preset sends (source / preset scale, and never more than the other side can show: hint.cap), then the standard sizes clearly below it.
 function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity); return { src, top, hs: [top, ...RUNGS.filter((h) => h <= top * 0.8)] }; }
 // Voice bitrate by state of the link: fine, weak, very weak, video paused. With redundant audio every frame is sent twice, so the frame itself gets fewer bits (Opus speech is still clean there).
-const VOICE = { plain: [96000, 48000, 32000, 24000], red: [64000, 32000, 24000, 20000] };
+// Floors matter for how the voice SOUNDS: Opus drops the top of the spectrum as its bitrate falls (measured with wideband noise: flat to 12 kHz down to 24 kbit/s, cut at 8 kHz at 20: that is the muffled voice).
+const VOICE = { plain: [96000, 56000, 40000, 32000], red: [64000, 40000, 32000, 28000] };
 function netPlan(p) {
   const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, n.lossH, top) : top, low = h < top, paused = !!n?.paused;
   const voice = (p.red ? VOICE.red : VOICE.plain)[paused ? 3 : !low ? 0 : h <= 200 ? 2 : h <= 380 ? 1 : 0]; // on a weak link the voice gives a little room to the picture
