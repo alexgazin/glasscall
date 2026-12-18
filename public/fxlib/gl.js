@@ -27,7 +27,7 @@ void main(){
   if (m > .003) {
     vec3 cs = c; float sr = u_p.w;
     if (sr > .5) { vec3 s = c; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; s += A(t + vec2(cos(a), sin(a)) * sr * ipx); } cs = s / 9.; }
-    float big = max(u_head.z * .12, 4.); float lb = 0.; for (int i = 0; i < 12; i++) { float a = float(i) * .5236; lb += L(A(t + vec2(cos(a), sin(a)) * big * ipx)); } lb /= 12.;
+    float big = max(u_head.z * .12, 4.); float lb = 0.; for (int i = 0; i < 8; i++) { float a = float(i) * .7854; lb += L(A(t + vec2(cos(a), sin(a)) * big * ipx)); } lb /= 8.;
     float lum = L(cs); float d = clamp((lum - lb) * 3.2, -1., 1.);
     float sh = 1. + u_p.y * d; if (u_p.z > .5) sh = floor(sh * u_p.z + .5) / u_p.z;
     vec3 base = mix(cs, vec3(lum), u_q.z);
@@ -35,7 +35,7 @@ void main(){
     st += (hash(floor(px / 1.5) + floor(u_time * 24.)) - .5) * u_q.w;
     outc = mix(c, st, m);
   }
-  if (u_q.x > .001) {
+  if (u_q.x > .001 && m > .55) {
     float w = u_q.y; float g0 = L(A(t + vec2(-w, -w) * ipx)), g1 = L(A(t + vec2(0., -w) * ipx)), g2 = L(A(t + vec2(w, -w) * ipx)), g3 = L(A(t + vec2(-w, 0.) * ipx)), g5 = L(A(t + vec2(w, 0.) * ipx)), g6 = L(A(t + vec2(-w, w) * ipx)), g7 = L(A(t + vec2(0., w) * ipx)), g8 = L(A(t + vec2(w, w) * ipx));
     float gx = (g2 + 2. * g5 + g8) - (g0 + 2. * g3 + g6), gy = (g6 + 2. * g7 + g8) - (g0 + 2. * g1 + g2); float e = length(vec2(gx, gy));
     vec2 hv = (t * u_res - u_head.xy) / u_head.zw; float reg = 1. - smoothstep(.85, 1., length(hv));
@@ -113,11 +113,14 @@ export function createGL() {
   };
   // pass 2: skin restyle + ink (reads the fbo texture)
   R.skin = (o) => {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, R.w, R.h); gl.useProgram(skin.p); gl.bindVertexArray(emptyVao);
+    // everything outside the head box is a plain copy of the warped frame; the (expensive) skin shader runs only inside the box
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, R.w, R.h, 0, 0, R.w, R.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const sc = o.scissor; if (sc) { gl.enable(gl.SCISSOR_TEST); const x0 = Math.max(0, Math.floor(sc[0])), y0 = Math.max(0, Math.floor(sc[1])), x1 = Math.min(R.w, Math.ceil(sc[2])), y1 = Math.min(R.h, Math.ceil(sc[3])); gl.scissor(x0, R.h - y1, Math.max(1, x1 - x0), Math.max(1, y1 - y0)); }
+    gl.viewport(0, 0, R.w, R.h); gl.useProgram(skin.p); gl.bindVertexArray(emptyVao);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tMid); gl.uniform1i(skin.u.u_a, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.uniform1i(skin.u.u_m, 1);
     gl.uniform2f(skin.u.u_res, R.w, R.h); gl.uniform3fv(skin.u.u_col, o.col || [0, 0, 0]); gl.uniform4fv(skin.u.u_head, o.head || [0, 0, 1, 1]);
     gl.uniform4f(skin.u.u_p, o.mix ?? 0, o.shade ?? 0, o.levels ?? 0, o.smooth ?? 0); gl.uniform4f(skin.u.u_q, o.ink ?? 0, o.inkw ?? 1.5, o.gray ?? 0, o.grain ?? 0); gl.uniform1f(skin.u.u_time, o.time || 0); gl.uniform3fv(skin.u.u_ref, o.ref || [0, 0, 0]); gl.uniform4fv(skin.u.u_box, o.box || [0, 0, 0, 0]);
-    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); gl.disable(gl.SCISSOR_TEST);
   };
   // whole-frame comic pass directly from the camera frame
   R.comic = (k) => {

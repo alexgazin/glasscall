@@ -41,9 +41,9 @@ export function trans(art) {
     baby: {
       warp(F) {
         const g = F.g, fw = g.fw, t = g.P(10);
-        F.def(t[0], t[1] + fw * 0.15, fw * 0.65, fw * 0.55, { ky: 1.18, dy: -fw * 0.05, rot: g.roll });
-        for (const e of [g.eR, g.eL]) F.bulge(e, 0.2, 1.7);
-        for (const i of [50, 280]) F.bulge(g.P(i), 0.34, 1.5);
+        F.def(t[0], t[1] + fw * 0.15, fw * 0.65, fw * 0.55, { ky: 1.3, dy: -fw * 0.08, rot: g.roll });
+        for (const e of [g.eR, g.eL]) F.bulge(e, 0.21, 2.1);
+        for (const i of [50, 280]) F.bulge(g.P(i), 0.36, 1.8);
         F.bulge(g.P(1), 0.17, 0.78); F.def(g.mouth[0], g.mouth[1], fw * 0.3, fw * 0.18, { k: 0.85 }); F.def(...g.P(152), fw * 0.4, fw * 0.35, { k: 0.85, dy: -fw * 0.02 });
       },
       skin(F) {
@@ -56,8 +56,8 @@ export function trans(art) {
           for (const s of [-1, 1]) { const c = L(s < 0 ? 50 : 280); const gr = ctx.createRadialGradient(c[0], c[1] + 0.02, 0, c[0], c[1] + 0.02, 0.14); gr.addColorStop(0, 'rgba(255,80,110,.42)'); gr.addColorStop(1, 'rgba(255,80,110,0)'); ctx.fillStyle = gr; ctx.fillRect(c[0] - 0.16, c[1] - 0.14, 0.32, 0.32); }
           // eye sparkle
           const [a, b] = mkEyes(F, L); for (const c of [a, b]) { ctx.beginPath(); ctx.arc(c[0] - 0.03, c[1] - 0.03, 0.017, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
-          // wisp of hair
-          const t = L(10); ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 0.014; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0.02, t[1] + 0.04); ctx.bezierCurveTo(-0.04, t[1] - 0.06, 0.08, t[1] - 0.1, 0.1, t[1] - 0.02); ctx.stroke();
+          // a single baby curl
+          const t = L(10); ctx.strokeStyle = '#6b4526'; ctx.lineWidth = 0.013; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0.0, t[1] + 0.07); ctx.quadraticCurveTo(-0.01, t[1] - 0.01, 0.04, t[1] - 0.05); for (let a = 0; a < 9; a += 0.5) { const r = 0.045 - a * 0.0042, an = -1.2 + a; ctx.lineTo(0.06 + Math.cos(an) * r, t[1] - 0.05 + Math.sin(an) * r); } ctx.stroke();
           // pacifier: sits on the mouth, drops away when the mouth opens
           const m = L(F.gw.mouth), a2 = 1 - out; if (a2 > 0.02) {
             ctx.save(); ctx.globalAlpha = a2; ctx.translate(m[0], m[1] + 0.02 + out * 0.5); ctx.rotate(out * 0.8);

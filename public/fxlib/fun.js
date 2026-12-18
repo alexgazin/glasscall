@@ -75,8 +75,8 @@ export function create(K) {
       }
       try {
         if (skin) {
-          const mw = Math.round(w / 2), mh = Math.round(h / 2); const m = cv('funMask', mw, mh); const mc = { x: m.x, poly: (pts, blur, op, col) => featherPoly(m.x, pts.map((p) => [p[0] * 0.5, p[1] * 0.5]), blur * 0.5, op, col) };
-          skin.mask(mc, F); gl.uploadMask(m.c);
+          const mw = Math.round(w / 2), mh = Math.round(h / 2); const m = cv('funMask', mw, mh); const bb = [1e9, 1e9, -1e9, -1e9]; const mc = { x: m.x, poly: (pts, blur, op, col) => { if (!op || op === 'source-over') for (const p of pts) { bb[0] = Math.min(bb[0], p[0] - blur); bb[1] = Math.min(bb[1], p[1] - blur); bb[2] = Math.max(bb[2], p[0] + blur); bb[3] = Math.max(bb[3], p[1] + blur); } featherPoly(m.x, pts.map((p) => [p[0] * 0.5, p[1] * 0.5]), blur * 0.5, op, col); } };
+          skin.mask(mc, F); gl.uploadMask(m.c); const nb = skin.box; if (nb) { bb[0] = Math.min(bb[0], nb[0]); bb[1] = Math.min(bb[1], nb[1]); bb[2] = Math.max(bb[2], nb[2]); bb[3] = Math.max(bb[3], nb[3]); } const pad = F.gw.fw * 0.12; skin.scissor = bb[2] > bb[0] ? [bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad] : null;
           gl.warp(mesh, true); const hd = skin.head || [F.gw.eyeC[0], F.gw.eyeC[1] + F.gw.fw * 0.2, F.gw.fw * 1.1, F.gw.fw * 1.4]; gl.skin({ ...skin, head: hd, time: now / 1000 });
         } else gl.warp(mesh, false);
         ctx.drawImage(gl.canvas, 0, 0, w, h); usedGL = true;

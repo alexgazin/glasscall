@@ -14,16 +14,16 @@ const eyes = (F) => [F.g.eR, F.g.eL];
 // ---------------- caricatures (pure smooth warps, most react to the face) ----------------
 E('bugeyes', {
   warp(F) {
-    const ex = F.ex, sp = F.spring('pop', 300, 13, 2.6); sp.step(clamp(2.6 + 1.1 * Math.max(ex.browUp * 1.3, ex.wide * 1.4, ex.jaw * 0.8), 2.4, 3.8), 0, F.dt);
-    for (const e of eyes(F)) F.bulge(e, 0.21, clamp(sp.x, 1.5, 4.0));
+    const ex = F.ex, sp = F.spring('pop', 300, 13, 2.6); sp.step(clamp(2.6 + 1.0 * Math.max(ex.browUp * 1.3, ex.wide * 1.4, ex.jaw * 0.8), 2.4, 3.6), 0, F.dt);
+    for (const e of eyes(F)) F.bulge(e, 0.21, clamp(sp.x, 1.5, 3.6));
   },
 });
 E('bobble', {
   warp(F) {
     const g = F.g, c = mid(g.P(10), g.P(152)), neck = [c[0], g.P(152)[1] + g.fw * 0.35];
-    const a = F.spring('ang', 70, 3.2), s = F.spring('sz', 140, 5.5, 1.6);
-    a.step(clamp(-F.vel[0] * 0.14 + Math.sin(F.t * 5.6) * 0.035, -0.5, 0.5), 0, F.dt); s.step(clamp(1.62 - Math.abs(F.vel[1]) * 0.03 + Math.sin(F.t * 5.6) * 0.02, 1.35, 1.9), 0, F.dt);
-    F.def(c[0], c[1] + g.fw * 0.1, g.fw * 1.25, g.fw * 1.45, { k: s.x, rot: g.roll });
+    const a = F.spring('ang', 70, 3.2), s = F.spring('sz', 140, 5.5, 2.0);
+    a.step(clamp(-F.vel[0] * 0.14 + Math.sin(F.t * 5.6) * 0.035, -0.5, 0.5), 0, F.dt); s.step(clamp(2.0 - Math.abs(F.vel[1]) * 0.03 + Math.sin(F.t * 5.6) * 0.05, 1.6, 2.15), 0, F.dt);
+    F.def(c[0], c[1] + g.fw * 0.1, g.fw * 1.3, g.fw * 1.5, { k: s.x, p: 1.5, rot: g.roll });
     F.def(neck[0], neck[1], g.fw * 1.7, g.fw * 1.7, { ang: clamp(a.x, -0.5, 0.5) });
   },
 });
@@ -46,7 +46,7 @@ E('hamster', {
     const q = F.q, g = F.gw; if (F.ex.jaw > 0.28) return;
     const a = q(0), b = q(13), fw = g.fw; const top = Math.max(a[1], b[1] - fw * 0.02); const cx = (a[0] + b[0]) / 2;
     ctx.save(); ctx.translate(cx, top); ctx.rotate(g.roll); const w = fw * 0.085, h = fw * 0.12;
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(s > 0 ? fw * 0.004 : -w - fw * 0.004, fw * 0.005, w, h, [0, 0, fw * 0.025, fw * 0.025]); ctx.fillStyle = '#fffdf6'; ctx.fill(); ctx.lineWidth = fw * 0.006; ctx.strokeStyle = 'rgba(70,50,40,.75)'; ctx.stroke(); }
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(s > 0 ? fw * 0.004 : -w - fw * 0.004, fw * 0.005, w, h, [0, 0, fw * 0.025, fw * 0.025]); const tg = ctx.createLinearGradient(0, 0, 0, h); tg.addColorStop(0, '#fffefa'); tg.addColorStop(1, '#ece6d8'); ctx.fillStyle = tg; ctx.fill(); ctx.lineWidth = fw * 0.006; ctx.strokeStyle = 'rgba(70,50,40,.75)'; ctx.stroke(); }
     ctx.restore();
   },
 });
@@ -59,19 +59,20 @@ E('jelly', {
     F.def(m[0], m[1], g.fw * 0.85, g.fw * 0.7, { dx: b[0] * 1.9, dy: b[1] * 1.9 });
     F.def(ch[0], ch[1] - g.fw * 0.05, g.fw * 0.7, g.fw * 0.55, { dx: d[0] * 2.6, dy: d[1] * 2.6 + g.fw * 0.05 + Math.sin(F.t * 7) * g.fw * 0.006 });
     for (const e of eyes(F)) F.bulge(e, 0.16, 1.25);
+    for (const i of [50, 280]) F.def(g.P(i)[0], g.P(i)[1] + g.fw * 0.1, g.fw * 0.42, g.fw * 0.42, { dy: g.fw * (0.07 + 0.012 * Math.sin(F.t * 4.5 + i)), k: 1.25 });
   },
 });
 E('tiny', { warp(F) { const g = F.g, c = mid(g.P(168), g.P(2)); F.def(c[0], c[1], g.fw * 0.85, g.fw * 1.0, { k: 0.34 + 0.05 * Math.sin(F.t * 1.7), p: 1, rot: g.roll }); } });
 E('spud', {
   warp(F) {
     const g = F.g, p = F.spring('n', 220, 10); p.step(2.9 + F.ex.sneer * 1.2 + F.ex.pucker * 0.8 + Math.sin(F.t * 3) * 0.1, 0, F.dt);
-    F.bulge(g.P(1), 0.3, clamp(p.x, 1.5, 4.2)); for (const e of eyes(F)) F.bulge(e, 0.15, 0.85); F.bulge(g.mouth, 0.2, 0.85);
+    F.bulge(g.P(1), 0.3, clamp(p.x, 1.5, 3.6)); for (const e of eyes(F)) F.bulge(e, 0.15, 0.85); F.bulge(g.mouth, 0.2, 0.85);
   },
 });
 E('grin', {
   warp(F) {
     const g = F.g, ex = F.ex, sp = F.spring('gr', 170, 14); sp.step(clamp(0.3 + ex.smile * 1.1, 0.3, 1.2), 0, F.dt); const a = sp.x;
-    for (const [i, s] of [[61, -1], [291, 1]]) { const c = g.P(i); F.def(c[0], c[1], g.fw * 0.5, g.fw * 0.5, { dx: s * g.fw * 0.3 * a * Math.cos(g.roll), dy: s * g.fw * 0.3 * a * Math.sin(g.roll) - g.fw * 0.07 * a }); }
+    for (const [i, s] of [[61, -1], [291, 1]]) { const c = g.P(i); F.def(c[0], c[1], g.fw * 0.5, g.fw * 0.5, { dx: s * g.fw * 0.2 * a * Math.cos(g.roll), dy: s * g.fw * 0.2 * a * Math.sin(g.roll) - g.fw * 0.06 * a }); }
     for (const i of [50, 280]) F.bulge(g.P(i), 0.28, 1 + 0.45 * a);
     F.def(g.mouth[0], g.mouth[1], g.fw * 0.5, g.fw * 0.25, { ky: 1 + ex.jaw * 0.3 + 0.2 * a, rot: g.roll });
   },

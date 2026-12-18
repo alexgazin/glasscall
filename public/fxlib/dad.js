@@ -46,7 +46,7 @@ export function dad(art) {
           ctx.beginPath(); ctx.moveTo(-0.03, hy + 0.01); ctx.bezierCurveTo(-0.1, hy - 0.1, -0.02, hy - 0.16, 0.05, hy - 0.12); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(0.04, hy + 0.012); ctx.bezierCurveTo(0.1, hy - 0.08, 0.17, hy - 0.1, 0.2, hy - 0.04); ctx.stroke();
           // stubble
-          ctx.save(); const lower = []; for (let i = 8; i <= 28; i++) lower.push(L(OVAL[i]));
+          ctx.save(); poly(ctx, OVAL.map((i) => L(i))); ctx.clip(); const lower = []; for (let i = 8; i <= 28; i++) lower.push(L(OVAL[i]));
           const ty = nose[1] + 0.045; const edge = [[-0.5, ty + 0.06], [-0.3, ty + 0.0], [-0.12, ty + 0.01], [0, ty + 0.03], [0.12, ty + 0.01], [0.3, ty + 0.0], [0.5, ty + 0.06]];
           ctx.beginPath(); lower.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); for (const p of edge) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.clip();
           ctx.fillStyle = 'rgba(176,136,70,.55)'; ctx.fillRect(-0.7, ty - 0.1, 1.4, 1);
