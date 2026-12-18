@@ -305,4 +305,5 @@ function render(now) {
   if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
   if (cfg.frame) autoFrame(ctx, g, w, h);
   st.ms += (performance.now() - t0 - st.ms) * 0.1;
+  if (FUN.eng) FUN.eng.quality.n = st.ms > 26 ? 64 : st.ms > 18 ? 88 : 112; // slow device: coarser warp mesh
 }

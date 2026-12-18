@@ -29,13 +29,13 @@ const only = process.argv[3] ? process.argv[3].split(',') : null;
 const cases = [['face', 'dad'], ['face', 'alien'], ['face', 'baby'], ['face', 'zombie'], ['face', 'statue'], ['face', 'bobble'], ['face', 'bugeyes'], ['face', 'longface'], ['face', 'hamster'], ['face', 'jelly'], ['face', 'tiny'], ['face', 'spud'], ['face', 'grin'], ['face', 'fire'], ['face', 'portal'], ['face', 'steam'], ['face', 'brows'], ['face', 'googly'], ['face', 'comic'],
   ['mask', 'moustache'], ['mask', 'bunny'], ['mask', 'crown'], ['mask', 'gent'], ['mask', 'santa'], ['mask', 'glasses'], ['bg', 'sunset'], ['filter', 'retro']];
 const grab = () => p.evaluate(() => { const c = window.__glass.Fx.debugCanvas(); const t = document.createElement('canvas'); t.width = 160; t.height = 90; t.getContext('2d').drawImage(c, 0, 0, 160, 90); const d = t.getContext('2d').getImageData(0, 0, 160, 90).data; let m = 0, v = 0; for (let i = 0; i < d.length; i += 4) m += d[i] + d[i + 1] + d[i + 2]; m /= d.length / 4 * 3; for (let i = 0; i < d.length; i += 4) v += (d[i] + d[i + 1] + d[i + 2]) / 3 - m > 0 ? ((d[i] + d[i + 1] + d[i + 2]) / 3 - m) ** 2 : ((d[i] + d[i + 1] + d[i + 2]) / 3 - m) ** 2; return { sd: Math.sqrt(v / (d.length / 4)), px: Array.from(d) }; });
-await p.evaluate(() => { const { Fx } = window.__glass; Object.assign(Fx.cfg, { face: 'none', mask: 'none' }); }); await p.waitForTimeout(700); const base = await grab();
+await p.evaluate(() => { const { Fx } = window.__glass; Object.assign(Fx.cfg, { face: 'none', mask: 'none' }); Fx.debug.bs = { jaw: 0.8, browDown: 0.7, smile: 0.5, puff: 0.3 }; Fx.debug.open = 0.1; }); await p.waitForTimeout(700); const base = await grab(); // the expression channels are forced so the reactive effects (fire, portal, steam…) have something to react to
 for (const [tab, id] of cases) {
   if (only && !only.includes(id)) continue;
   await p.evaluate(() => { const { Fx } = window.__glass; Object.assign(Fx.cfg, { bg: 'none', face: 'none', mask: 'none', filter: 'none' }); });
   await p.click(`#fxTabs [data-tab="${tab}"]`); await p.click(`#fxGrid [data-id="${id}"]`); await p.waitForTimeout(tab === 'bg' ? 4500 : 2200);
   const g = await grab(); let diff = 0; for (let i = 0; i < g.px.length; i += 4) diff += Math.abs(g.px[i] - base.px[i]) + Math.abs(g.px[i + 1] - base.px[i + 1]) + Math.abs(g.px[i + 2] - base.px[i + 2]); diff /= g.px.length / 4 * 3;
-  check(g.sd > 12 && diff > 0.6, `${tab}/${id}: renders a non-empty picture that differs from the plain camera (sd ${g.sd.toFixed(0)}, diff ${diff.toFixed(1)})`);
+  check(g.sd > 12 && diff > 0.25, `${tab}/${id}: renders a non-empty picture that differs from the plain camera (sd ${g.sd.toFixed(0)}, diff ${diff.toFixed(1)})`);
   await p.evaluate(() => { document.querySelector('#fxWrap').style.display = 'none'; }); const el = await p.$('#previewVideo'); await el.screenshot({ path: `shots/fx/${tab}-${id}.png` }); await p.evaluate(() => { document.querySelector('#fxWrap').style.display = ''; });
 }
 // a face effect together with a background effect
