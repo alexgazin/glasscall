@@ -11,7 +11,7 @@ const IC = {
   laser: '<circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/>',
   o: '<ellipse cx="12" cy="12" rx="8.5" ry="6"/>', r: '<rect x="4" y="6" width="16" height="12" rx="2"/>', a: '<path d="M5 19L19 5M10 5h9v9"/>',
   eraser: '<path d="M8 20h11"/><path d="M5.6 14.4l7-7a2 2 0 012.8 0l2.6 2.6a2 2 0 010 2.8L12.5 17.5H8.6l-3-3z"/><path d="M9 11.5l4.5 4.5"/>',
-  undo: '<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H14a5.5 5.5 0 010 11h-3"/>', trash: '<path d="M5 7h14M10 7V5h4v2M7 7l.9 12h8.2L17 7"/>', done: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  undo: '<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H14a5.5 5.5 0 010 11h-3"/>', redo: '<path d="M15 5l4.5 4.5L15 14"/><path d="M19.5 9.5H10a5.5 5.5 0 000 11h3"/>', trash: '<path d="M5 7h14M10 7V5h4v2M7 7l.9 12h8.2L17 7"/>', done: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   users: '<path d="M15.5 19v-1a3.5 3.5 0 00-3.5-3.5H8A3.5 3.5 0 004.5 18v1"/><circle cx="10" cy="8.5" r="3"/><path d="M19.5 19v-1a3.4 3.4 0 00-2.4-3.2M15.6 5.7a3 3 0 010 5.6"/>',
   eye: '<path d="M2.8 12S6 6 12 6s9.2 6 9.2 6-3.2 6-9.2 6S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.6"/>',
 };
@@ -23,7 +23,7 @@ const lum = (hex) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >>
 const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
-  const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], penAt: 0, penSeen: false, raf: 0 };
+  const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0 };
   const key = (from, id) => from + ':' + id;
   const me = () => env.me();
   A.defaultColor = () => PAL[Math.max(0, ((me().n || 1) - 1) % 5)];
@@ -92,19 +92,23 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     for (const sf of A.surfaces) if (sf.live) paint(sf, now);
     if (busy(now)) A.raf = requestAnimationFrame(tick); else A.last = 0;
   }
+  const bars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); }; // the undo and redo keys say whether there is anything to take back
   const dirty = () => { if (!A.raf && A.surfaces.size) A.raf = requestAnimationFrame(tick); };
   A.dirty = dirty;
 
   // ---------- surfaces ----------
   A.measure = measure;
   A.attach = (opt) => { // { box: element the canvas fills, video?: element whose picture is annotated, host: element that gets the toolbar, kind }
-    for (const o of A.surfaces) if (o.box === opt.box) return o;
+    for (const o of A.surfaces) if (o.box === opt.box) { // the same picture: only the places for the keys may have moved (the desk rail is rebuilt when a share restarts)
+      if (o.host !== opt.host || o.barHost !== opt.barHost || o.fabHost !== opt.fabHost) { o.host?.classList.remove('an-open', 'an-eraser'); o.bar?.remove(); o.bar = null; o.fab?.remove(); o.fab = null; o.host = opt.host; o.barHost = opt.barHost; o.fabHost = opt.fabHost; applyMode(o); }
+      return o;
+    }
     const cv = document.createElement('canvas'); cv.className = 'an-cv'; const fl = document.createElement('div'); fl.className = 'an-flags'; opt.box.append(cv, fl);
     const sf = { ...opt, cv, ctx: cv.getContext('2d'), flagsEl: fl, fl: new Map(), live: true, rect: { x: 0, y: 0, w: 1, h: 1 } };
     sf.ro = new ResizeObserver(() => dirty()); sf.ro.observe(opt.box); if (opt.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) opt.video.addEventListener(ev, dirty);
     bindPointer(sf); A.surfaces.add(sf); applyMode(sf); dirty(); return sf;
   };
-  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, dirty); sf.bar?.remove(); sf.fab?.remove(); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); };
+  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, dirty); sf.bar?.remove(); sf.fab?.remove(); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
   A.detachAll = () => { for (const sf of [...A.surfaces]) A.detach(sf); };
   const applyMode = (sf) => { const on = A.drawing && A.canDraw(); sf.cv.classList.toggle('on', on); sf.cv.style.touchAction = on ? 'none' : ''; sf.cv.dataset.tool = A.tool; sf.host?.classList.toggle('an-open', on); sf.host?.classList.toggle('an-eraser', on && A.tool === 'x'); sf.box.classList.toggle('an-live', on); buildUI(sf); };
   A.refresh = () => { if (A.drawing && !A.canDraw()) A.drawing = false; for (const sf of A.surfaces) applyMode(sf); dirty(); };
@@ -120,11 +124,11 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     cv.addEventListener('pointerdown', (e) => {
       if (!A.drawing || !A.canDraw() || cur || e.button > 0) return;
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; } else if (e.pointerType === 'touch' && A.penSeen) return; // palm rejection: once a pencil has drawn, fingers do not
-      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} measure(sf); const p = fromEv(sf, e);
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} measure(sf); const p = fromEv(sf, e); A.down = true;
       if (A.tool === 'x') { cur = { erase: true, pid: e.pointerId }; erase(sf, p); return; }
       if (A.tool === 'l') { cur = { laser: true, pid: e.pointerId, at: 0 }; laser(p, true); return; }
       const t = A.tool, w = Math.round(WIDTHS[A.wi] * (t === 'h' ? HL : 1)), st = { from: me().id, id: rid(), t, c: A.col(), w, p: [p[0], p[1]], done: false };
-      A.strokes.set(key(st.from, st.id), st); A.mine.push(st.id); cur = { st, pid: e.pointerId, sent: 2, timer: 0 }; if (SHAPES.includes(t)) { st.p.push(p[0], p[1]); } emit({ a: 'b', id: st.id, t, c: st.c, w, p }); dirty();
+      A.strokes.set(key(st.from, st.id), st); A.mine.push(st.id); A.redoSt = []; cur = { st, pid: e.pointerId, sent: 2, timer: 0 }; if (SHAPES.includes(t)) { st.p.push(p[0], p[1]); } emit({ a: 'b', id: st.id, t, c: st.c, w, p }); dirty();
     });
     cv.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; }
@@ -138,11 +142,11 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
       sched(); dirty();
     });
     const up = (e) => {
-      if (!cur || (e.pointerId != null && e.pointerId !== cur.pid)) return; const c = cur; cur = null; clearTimeout(c.timer);
+      if (!cur || (e.pointerId != null && e.pointerId !== cur.pid)) return; const c = cur; cur = null; A.down = false; clearTimeout(c.timer);
       if (c.erase) return; if (c.laser) { emit({ a: 'l', p: null }); return; }
       cur = c; sendPts(); cur = null; const st = c.st;
       if (SHAPES.includes(st.t) && Math.abs(st.p[2] - st.p[0]) < 25 && Math.abs(st.p[3] - st.p[1]) < 25) { A.strokes.delete(key(st.from, st.id)); A.mine.pop(); emit({ a: 'u', id: st.id }); dirty(); return; } // a tap with a shape tool is no shape
-      st.done = true; emit({ a: 'e', id: st.id, ...(SHAPES.includes(st.t) ? { p: st.p.slice(2, 4) } : {}) }); dirty(); env.changed?.();
+      st.done = true; emit({ a: 'e', id: st.id, ...(SHAPES.includes(st.t) ? { p: st.p.slice(2, 4) } : {}) }); dirty(); bars(); env.changed?.();
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -163,9 +167,28 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     for (const [k, st] of [...A.strokes]) if (st.from === me().id && hit(sf, st, x, y, tol)) { A.strokes.delete(k); emit({ a: 'u', id: st.id }); gone = true; }
     if (gone) { dirty(); env.changed?.(); }
   }
-  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(), k = key(me().id, id); if (A.strokes.has(k)) { A.strokes.delete(k); emit({ a: 'u', id }); dirty(); env.changed?.(); return true; } } return false; };
-  A.clear = (all) => { if (!A.sess) return; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) A.strokes.delete(k); A.mine = []; emit({ a: 'cl', ...(all ? { all: true } : {}) }); dirty(); env.changed?.(); };
+  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(), k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
+  A.redo = () => { // the stroke you took back comes again, to everybody, as a fresh stroke with the same id (the server forgot it when it was undone)
+    const st = A.redoSt.pop(); if (!st || !A.sess) return false; const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
+    st.done = true; st.vis = null; A.strokes.set(k, st); A.mine.push(st.id);
+    emit({ a: 'b', id: st.id, t: st.t, c: st.c, w: st.w, p: [st.p[0], st.p[1]] });
+    if (SHAPES.includes(st.t)) { if (st.p.length >= 4) emit({ a: 'g', id: st.id, p: st.p.slice(2, 4) }); emit({ a: 'e', id: st.id, p: st.p.slice(2, 4) }); }
+    else { const out = []; let px = st.p[0], py = st.p[1]; for (let i = 2; i < st.p.length; i += 2) { out.push(st.p[i] - px, st.p[i + 1] - py); px = st.p[i]; py = st.p[i + 1]; } for (let i = 0; i < out.length; i += 160) emit({ a: 'p', id: st.id, p: out.slice(i, i + 160) }); emit({ a: 'e', id: st.id }); }
+    dirty(); bars(); env.changed?.(); return true;
+  };
+  A.clear = (all) => { if (!A.sess) return; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) A.strokes.delete(k); A.mine = []; A.redoSt = []; emit({ a: 'cl', ...(all ? { all: true } : {}) }); dirty(); bars(); env.changed?.(); };
   A.setAllow = (on) => { if (A.isOwner()) emit({ a: 'perm', allow: !!on }); };
+  // the page as a picture: the video frame (or the paper of a board) with everybody's ink on it, at the size of the frame
+  A.exportImage = ({ video, ar, paper, maxW = 2560 } = {}) => {
+    const vw = video?.videoWidth || 0, vh = video?.videoHeight || 0, a = vw && vh ? vw / vh : ar || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
+    let W = vw && vh ? vw : 1600, H = vw && vh ? vh : Math.round(1600 / a); const k = Math.min(1, maxW / W); W = Math.round(W * k); H = Math.round(H * k);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+    ctx.fillStyle = paper || '#14100d'; ctx.fillRect(0, 0, W, H);
+    if (!paper && vw && vh) { try { ctx.drawImage(video, 0, 0, W, H); } catch { return Promise.resolve(null); } }
+    const sf = { rect: { x: 0, y: 0, w: W, h: H } };
+    for (const st of A.strokes.values()) drawStroke(ctx, sf, { ...st, vis: null });
+    return new Promise((res) => { try { cv.toBlob((b) => res(b), 'image/png'); } catch { res(null); } });
+  };
   A.count = (own) => { let n = 0; for (const st of A.strokes.values()) if (!own || st.from === me().id) n++; return n; };
 
   // ---------- messages from the server (the sender is whoever the server says) ----------
@@ -173,10 +196,10 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   A.onMsg = (m) => {
     const now = performance.now(), from = m.from;
     if (m.a === 'sess') {
-      const was = A.sess; if (m.snap || !was || was.s !== m.s || was.kind !== m.kind) { A.strokes.clear(); A.mine = []; A.lasers.clear(); A.flags.clear(); }
+      const was = A.sess; if (m.snap || !was || was.s !== m.s || was.kind !== m.kind) { A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); }
       A.sess = { s: m.s, kind: m.kind, owner: m.owner, allow: m.allow !== false, ar: m.ar || 0 }; if (A.drawing && !A.canDraw()) A.drawing = false; env.session?.(A.sess, was); A.refresh(); return;
     }
-    if (m.a === 'off') { A.sess = null; A.strokes.clear(); A.mine = []; A.lasers.clear(); A.flags.clear(); A.drawing = false; env.session?.(null); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
+    if (m.a === 'off') { A.sess = null; A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); A.drawing = false; env.session?.(null); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
     if (!A.sess || (m.s != null && m.s !== A.sess.s)) return;
     if (m.a === 'bulk') { for (const o of m.strokes || []) { const st = { from: o.from, id: o.id, t: o.t, c: o.c, w: o.w, p: o.p.slice(), done: !!o.d }; A.strokes.set(key(st.from, st.id), st); if (st.from === me().id) A.mine.push(st.id); } dirty(); return; }
     if (from === me().id) return;
@@ -192,33 +215,41 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   A.colOf = (who) => { let c = null; for (const st of A.strokes.values()) if (st.from === who) c = st.c; return c || env.colorOf?.(who) || '#e5484d'; };
 
   // ---------- toolbar ----------
+  // Two homes. The desk (a presenter, a board, a laptop viewer): sf.barHost / sf.fabHost are slots of the side panel, the keys stand in three columns and the picture never changes size when the keys open.
+  // Everywhere else (a phone, the old card): the bar is a pill in the host, as before.
   function buildUI(sf) {
-    if (!sf.host) return; const on = A.drawing && A.canDraw(), want = !!A.sess && A.canDraw();
-    // the entry key: a pill in the caption band (or in the card), only while drawing is allowed and not yet on
-    if (want && !on) { if (!sf.fab) { const b = document.createElement('button'); b.type = 'button'; b.className = 'an-fab'; b.setAttribute('aria-keyshortcuts', 'D'); b.dataset.tip = 'anDrawTip'; b.dataset.key = 'D'; b.onclick = (e) => { e.stopPropagation(); A.setDrawing(true); if (e.detail === 0) sf.bar?.querySelector('.an-t.on')?.focus(); }; (sf.fabHost || sf.host).appendChild(b); sf.fab = b; } sf.fab.innerHTML = ico('pen', 'ic-m') + `<span>${env.t('anDraw')}</span>`; sf.fab.setAttribute('aria-label', env.t('anDraw')); }
+    if (!sf.host) return; const on = A.drawing && A.canDraw(), want = !!A.sess && A.canDraw(), desk = !!sf.barHost;
+    // the entry key: a pill in the slot (or in the caption band), only while drawing is allowed and not yet on
+    if (want && !on) { if (!sf.fab) { const b = document.createElement('button'); b.type = 'button'; b.className = 'an-fab'; b.setAttribute('aria-keyshortcuts', 'D'); b.dataset.tip = 'anDrawTip'; b.dataset.key = 'D'; b.onclick = (e) => { e.stopPropagation(); A.setDrawing(true); if (e.detail === 0) sf.bar?.querySelector('.an-t.on')?.focus(); }; (sf.fabHost || sf.host).appendChild(b); sf.fab = b; } sf.fab.innerHTML = ico('pen', 'ic-m') + `<span>${env.t('anDraw')}</span>` + (desk ? '<kbd class="an-kk" aria-hidden="true">D</kbd>' : ''); sf.fab.setAttribute('aria-label', env.t('anDraw')); }
     else if (sf.fab) { sf.fab.remove(); sf.fab = null; }
     if (!on) { if (sf.bar) { sf.bar.remove(); sf.bar = null; sf.host.style.removeProperty('--an-b'); sf.host.style.removeProperty('--an-r'); sf.bro?.disconnect(); } return; }
-    if (!sf.bar) { sf.bar = document.createElement('div'); sf.bar.className = 'an-bar'; sf.bar.setAttribute('role', 'toolbar'); sf.bar.setAttribute('aria-label', env.t('anBar')); sf.host.appendChild(sf.bar); sf.bar.addEventListener('pointerdown', (e) => e.stopPropagation()); sf.bar.addEventListener('click', (e) => e.stopPropagation());
+    if (!sf.bar) { sf.bar = document.createElement('div'); sf.bar.className = 'an-bar' + (desk ? ' in-desk' : ''); sf.bar.setAttribute('role', 'toolbar'); sf.bar.setAttribute('aria-label', env.t('anBar')); (sf.barHost || sf.host).appendChild(sf.bar); sf.bar.addEventListener('pointerdown', (e) => e.stopPropagation()); sf.bar.addEventListener('click', (e) => e.stopPropagation());
       sf.bar.addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const bs = [...sf.bar.querySelectorAll('button')].filter((b) => !b.disabled), i = bs.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); bs[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); });
-      sf.bro = new ResizeObserver(() => { const h = sf.bar.offsetHeight, w = sf.bar.offsetWidth, side = sf.bar.classList.contains('side') || getComputedStyle(sf.bar).getPropertyValue('--side').trim() === '1'; sf.host.style.setProperty('--an-b', side ? '0px' : h + 'px'); sf.host.style.setProperty('--an-r', side ? w + 'px' : '0px'); dirty(); }); sf.bro.observe(sf.bar); }
+      if (!desk) { sf.bro = new ResizeObserver(() => { const h = sf.bar.offsetHeight, w = sf.bar.offsetWidth, side = sf.bar.classList.contains('side') || getComputedStyle(sf.bar).getPropertyValue('--side').trim() === '1'; sf.host.style.setProperty('--an-b', side ? '0px' : h + 'px'); sf.host.style.setProperty('--an-r', side ? w + 'px' : '0px'); dirty(); }); sf.bro.observe(sf.bar); } }
     paintBar(sf);
   }
   const btn = (cls, tip, key, icon, label, pressed) => `<button type="button" class="an-k ${cls}" data-tip="${tip}" ${key ? `data-key="${key}" aria-keyshortcuts="${key}"` : ''} aria-label="${label}"${pressed != null ? ` aria-pressed="${pressed}"` : ''}>${icon}</button>`;
+  const WN = ['anWidthThin', 'anWidthMid', 'anWidthThick'];
   function paintBar(sf) {
-    const bar = sf.bar, T = env.t, owner = A.isOwner(), col = A.col();
+    const bar = sf.bar, T = env.t, owner = A.isOwner(), col = A.col(), desk = !!sf.barHost;
     const focused = bar.contains(document.activeElement) ? document.activeElement.dataset.act : null;
     let h = '';
     h += `<div class="an-g an-tools" role="group" aria-label="${T('anTools')}">` + TOOLS.map(([id, ic, k, hk]) => btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `)).join('') + '</div>';
-    h += `<div class="an-g an-ink" role="group" aria-label="${T('anColor')}">` + PAL.map((c, i) => `<button type="button" class="an-sw${c === col ? ' on' : ''}" data-act="c:${c}" style="--c:${c}" aria-label="${T('anColorN', { n: i + 1 })}" aria-pressed="${c === col}"></button>`).join('') + '</div>';
-    h += `<div class="an-g an-wid" role="group" aria-label="${T('anWidth')}">` + WIDTHS.map((w, i) => `<button type="button" class="an-wd${A.wi === i ? ' on' : ''}" data-act="w:${i}" aria-label="${T('anWidthN', { n: i + 1 })}" aria-pressed="${A.wi === i}"><i style="--d:${[2, 4, 7][i]}px"></i></button>`).join('') + '</div>';
-    h += `<div class="an-g an-acts">` + btn('an-u', 'anUndo', 'Ctrl+Z', ico('undo'), T('anUndo')).replace('<button ', '<button data-act="undo" ') + btn('an-cl', owner ? 'anClearAll' : 'anClear', '', ico('trash'), T(owner ? 'anClearAll' : 'anClear')).replace('<button ', '<button data-act="clear" ')
-     
-      + btn('an-dn', 'anDone', 'Esc', ico('done'), T('anDone')).replace('<button ', '<button data-act="done" ') + '</div>';
+    if (desk) h += '<i class="an-sep" aria-hidden="true"></i>';
+    h += `<div class="an-g an-ink" role="group" aria-label="${T('anColor')}">` + PAL.map((c, i) => `<button type="button" class="an-sw${c === col ? ' on' : ''}" data-act="c:${c}" style="--c:${c}" aria-label="${T('anColorN', { n: i + 1 })}" aria-pressed="${c === col}"></button>`).join('')
+      + (desk ? `<button type="button" class="an-k an-size" data-act="w:next" data-tip="anWidth" aria-label="${T('anWidth')}: ${T(WN[A.wi])}"><i style="--d:${[5, 9, 14][A.wi]}px"></i></button>` : '') + '</div>';
+    if (!desk) h += `<div class="an-g an-wid" role="group" aria-label="${T('anWidth')}">` + WIDTHS.map((w, i) => `<button type="button" class="an-wd${A.wi === i ? ' on' : ''}" data-act="w:${i}" aria-label="${T('anWidthN', { n: i + 1 })}" aria-pressed="${A.wi === i}"><i style="--d:${[2, 4, 7][i]}px"></i></button>`).join('') + '</div>';
+    else h += '<i class="an-sep" aria-hidden="true"></i>';
+    h += `<div class="an-g an-acts">` + btn('an-u', 'anUndo', 'Ctrl+Z', ico('undo'), T('anUndo')).replace('<button ', `<button data-act="undo"${A.mine.length ? '' : ' aria-disabled="true"'} `)
+      + btn('an-r', 'anRedo', 'Ctrl+Shift+Z', ico('redo'), T('anRedo')).replace('<button ', `<button data-act="redo"${A.redoSt.length ? '' : ' aria-disabled="true"'} `)
+      + btn('an-cl', owner ? 'anClearAll' : 'anClear', '', ico('trash'), T(owner ? 'anClearAll' : 'anClear')).replace('<button ', '<button data-act="clear" ');
+    if (desk) h += '</div>' + `<button type="button" class="an-dn" data-act="done" data-tip="anDone" data-key="Esc" aria-keyshortcuts="Escape" aria-label="${T('anDone')}">${ico('done')}<span>${T('anDone')}</span><kbd class="an-kk" aria-hidden="true">Esc</kbd></button>`;
+    else h += btn('an-dn', 'anDone', 'Esc', ico('done'), T('anDone')).replace('<button ', '<button data-act="done" ') + '</div>';
     if (sf.note) h += `<p class="an-note">${sf.note}</p>`;
     bar.innerHTML = h; bar.style.setProperty('--c', col);
     bar.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b) return; const [a, v] = b.dataset.act.split(':'); e.stopPropagation();
-      if (a === 't') A.setTool(v); else if (a === 'c') { A.color = v; if (A.tool === 'x' || A.tool === 'l') { /* keeps the tool: laser uses the colour */ } A.refresh(); } else if (a === 'w') { A.wi = +v; A.refresh(); }
-      else if (a === 'undo') A.undo(); else if (a === 'clear') { A.clear(owner); } else if (a === 'done') { const kb = e.detail === 0; A.setDrawing(false); env.afterDone?.(); if (kb) sf.fab?.focus(); }
+      if (a === 't') A.setTool(v); else if (a === 'c') { A.color = v; A.refresh(); } else if (a === 'w') { A.wi = v === 'next' ? (A.wi + 1) % WIDTHS.length : +v; A.refresh(); }
+      else if (a === 'undo') { A.undo(); A.refresh(); } else if (a === 'redo') { A.redo(); A.refresh(); } else if (a === 'clear') { A.clear(owner); A.refresh(); } else if (a === 'done') { const kb = e.detail === 0; A.setDrawing(false); env.afterDone?.(); if (kb) sf.fab?.focus(); }
       const nb = sf.bar?.querySelector(`[data-act="${b.dataset.act}"]`); if (nb && e.detail === 0) nb.focus(); };
     if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
   }
@@ -230,12 +261,13 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     if (!A.sess || e.target.closest?.('input, textarea, select, [contenteditable]')) return false;
     if (e.key === 'Escape' && A.drawing) { A.setDrawing(false); env.afterDone?.(); return true; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && A.drawing) { A.undo(); return true; }
+    if ((e.ctrlKey || e.metaKey) && ((e.code === 'KeyZ' && e.shiftKey) || e.code === 'KeyY') && A.drawing) { A.redo(); return true; }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
     if (e.code === 'KeyD') { if (A.canDraw() && A.surfaces.size) { A.setDrawing(!A.drawing); if (!A.drawing) env.afterDone?.(); return true; } return false; }
     if (A.drawing) { const tl = TOOLS.find(([, , , k]) => 'Key' + k === e.code); if (tl) { A.setTool(tl[0]); return true; } }
     return false;
   };
-  A.destroy = () => { A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; A.sess = null; A.drawing = false; A.strokes.clear(); A.mine = []; A.lasers.clear(); A.flags.clear(); };
+  A.destroy = () => { A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; A.sess = null; A.drawing = false; A.down = false; A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); };
   A.openBoard = (ar) => env.send({ type: 'an', a: 'open', ar });
   A.closeBoard = () => emit({ a: 'close' });
   return A;
