@@ -1145,3 +1145,92 @@ video.media{display:block;background:transparent}
 .tile:focus-visible{outline-offset:-3px}
 .tile.leaving .tile-foot{opacity:0}
 .tile.contain:not(.main) .media,.tile.share .media{object-position:50% 50%}
+
+/* ---------- shared drawing (public/annot.js): ink over a shared screen or on a board. Same surfaces, keys and light as the dock; the ink colours are content. ---------- */
+.an-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;touch-action:auto}
+.an-cv.on{pointer-events:auto;cursor:crosshair;touch-action:none;-webkit-user-select:none;user-select:none}
+.an-cv.on[data-tool="x"]{cursor:cell}.an-cv.on[data-tool="l"]{cursor:pointer}
+.an-flags{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.an-flag{position:absolute;left:0;top:0;margin:-30px 0 0 14px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 9px;border-radius:var(--r-10);background:var(--c,#e5484d);color:var(--ink,#14100d);font:500 var(--t-12)/1 var(--sans);box-shadow:0 1px 2px rgba(6,4,2,.5),inset 0 0 0 1px rgba(6,4,2,.18);will-change:transform}
+.an-flag.below{margin-top:12px}.an-flag.flip{translate:calc(-100% - 28px) 0}
+.an-fab{position:relative;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;height:40px;padding:0 16px 0 12px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight);font:500 var(--t-15)/1 var(--sans);transition:scale var(--d-press) var(--ease-out),background-color var(--d-hover-out)}
+.an-fab::after{content:"";position:absolute;inset:-4px -2px}
+.an-fab:active{scale:.97;background:var(--onyx-4)}
+@media (hover:hover) and (pointer:fine){.an-fab:hover{background:var(--onyx-4)}}
+.tile.share .an-fab{position:absolute;right:8px;bottom:0;z-index:5;height:36px;padding:0 14px 0 10px}
+@media (hover:hover) and (pointer:fine){.tile.share .an-fab{right:42px}}
+@container tile (max-width:300px){.tile.share .an-fab span{display:none}.tile.share .an-fab{padding:0 10px}}
+.present .an-fab{height:44px;padding:0 20px 0 14px;order:-1}
+/* the toolbar: one floating pill, opaque, hairline between groups; it lives in a band of its own and never over the picture */
+.an-bar{position:relative;z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;padding:6px 8px;border-radius:var(--r-20);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float);--side:0}
+.an-g{display:flex;align-items:center;gap:2px}
+.an-g + .an-g{padding-left:10px;border-left:1px solid var(--line)}
+.an-k{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-pill);color:var(--ivory);background:linear-gradient(rgba(241,235,222,.1),rgba(241,235,222,.06));box-shadow:inset 0 1px 0 rgba(255,238,205,.1),0 1px 1px rgba(6,4,2,.5);transition:scale var(--d-press) var(--ease-out),background-color var(--d-hover-out),color var(--d-hover-out)}
+.an-g .an-k + .an-k{margin-left:2px}
+.an-k:active{scale:.96}
+@media (hover:hover) and (pointer:fine){.an-k:hover{background:var(--onyx-4)}}
+.an-k[aria-pressed="true"],.an-k.on{background:var(--champagne-tint);color:var(--champagne);box-shadow:inset 0 0 0 1px var(--champagne-line)}
+.an-k.an-dn{background:var(--ivory);color:var(--onyx-0);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 1px rgba(6,4,2,.5)}
+.an-k.an-dn:active{background:var(--ivory-2)}
+.an-sw,.an-wd{position:relative;display:grid;place-items:center;width:34px;height:40px;border-radius:var(--r-pill)}
+.an-sw::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(241,235,222,.34);transition:scale var(--d-press) var(--ease-out)}
+.an-sw:active::before{scale:.9}
+.an-sw[aria-pressed="true"]::before{box-shadow:0 0 0 2px var(--onyx-2),0 0 0 4px var(--champagne),inset 0 0 0 1px rgba(241,235,222,.34)}
+.an-wd i{width:var(--d);height:var(--d);border-radius:50%;background:var(--ivory-2)}
+.an-wd[aria-pressed="true"]{background:var(--champagne-tint)}.an-wd[aria-pressed="true"] i{background:var(--champagne)}
+.an-wd{width:32px}
+.an-note{flex:1 0 100%;margin:2px 4px 0;text-align:center;font:400 var(--t-13)/1.35 var(--sans);color:var(--ivory-2)}
+.an-bar button:focus-visible,.an-fab:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+@media (hover:none) and (pointer:coarse){.an-k{width:44px;height:44px}.an-sw{width:36px;height:44px}.an-wd{width:34px;height:44px}}
+/* a viewer's share tile: the bar takes a band under the picture, above the caption */
+.tile.share .an-bar{position:absolute;left:6px;right:6px;bottom:46px;margin:0 auto;width:max-content;max-width:calc(100% - 12px)}
+.tile.share.an-open .tile-media{inset:0 var(--an-r,0px) calc(40px + var(--an-b,0px) + 10px) 0}
+.tile.share.an-open > .tile-foot{opacity:1}
+@media (max-width:699.98px){
+  .an-bar{gap:2px 8px;padding:6px}
+  .an-g + .an-g{padding-left:8px}
+  .an-tools{flex:1 0 100%;justify-content:space-between;border-left:0!important;padding-left:0!important}
+  .an-ink{border-left:0!important;padding-left:0!important}
+}
+@media (max-height:480px) and (orientation:landscape){ /* a phone on its side: the keys stand in a rail of four columns beside the picture, which keeps its width */
+  .an-note{display:none}
+  .an-bar{--side:1;display:grid;grid-template-columns:repeat(4,38px);gap:2px;padding:6px;justify-content:start;align-content:start;border-radius:var(--r-14)}
+  .an-g{display:contents}.an-g > :first-child{grid-column-start:1}
+  .an-g + .an-g{padding:0;border:0}
+  .an-k,.an-sw,.an-wd{width:38px;height:38px}.an-g .an-k + .an-k{margin:0}.an-sw::before{width:20px;height:20px}
+  .tile.share .an-bar{left:auto;right:6px;top:6px;bottom:auto;width:auto;max-width:none;margin:0}
+  .tile.share.an-open .tile-media{inset:0 calc(var(--an-r,0px) + 8px) 40px 0}
+  .present.boardcard.an-open{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+  .boardcard.an-open .bd-head{grid-column:1/-1}.boardcard .an-bar{align-self:start;justify-self:end}
+}
+/* the presenter: a live preview of the shared surface under the drawing layer */
+.present .pr-top,.present .pr-copy{display:contents}
+.present .pv{position:relative;min-height:0;border-radius:var(--r-14);background:var(--onyx-0);overflow:hidden;outline:1px solid rgba(255,255,255,.1);outline-offset:-1px}
+.present .pv[hidden],.present .pv-hint[hidden]{display:none}
+.present .pv-stage{position:absolute;inset:0}
+.present .pv video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--onyx-0)}
+.present .pv-tag{position:absolute;left:8px;top:8px;z-index:5;pointer-events:none}
+.present .pv-hint{margin:0;font:400 var(--t-13)/1.4 var(--sans);color:var(--ivory-2);max-width:62ch}
+.present.has-pv{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;align-content:stretch;justify-items:stretch;gap:10px;padding:14px;background:var(--onyx-1)}
+.present.has-pv .pr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.present.has-pv .pr-copy{display:block;min-width:0}
+.present.has-pv .statement{font:400 1.375rem/1.2 var(--serif);letter-spacing:0}
+.present.has-pv .lede{display:none}
+.present.has-pv .present-actions{margin:0;gap:8px}
+.present.has-pv .present-actions .btn.lg{height:40px;padding:0 16px}
+.present.has-pv .present-time{margin:0 0 0 4px}
+.present.has-pv-s .pv{width:min(100%,300px);aspect-ratio:16/9}
+.present.has-pv-s .pv-hint{max-width:46ch}
+.present .an-bar{align-self:end;justify-self:start;max-width:100%}
+.present.has-pv .an-bar{justify-self:center}
+/* the whiteboard: a sheet of paper on the onyx */
+.present.boardcard{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;justify-items:stretch;gap:10px;padding:14px;background:var(--onyx-1)}
+.bd-head{display:flex;align-items:center;gap:12px;min-height:40px;min-width:0}
+.bd-head h2{font:400 1.375rem/1.2 var(--serif);flex:0 0 auto}
+.bd-head .sub{flex:1 1 0;color:var(--ivory-2);font:400 var(--t-13)/1.3 var(--sans);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-head .btn{height:36px;padding:0 16px;flex:0 0 auto}
+.bd-head .an-fab{height:40px}
+.bd-sheet{position:relative;min-height:0;border-radius:var(--r-14);background:var(--onyx-0);overflow:hidden;outline:1px solid rgba(255,255,255,.1);outline-offset:-1px}
+.boardcard .an-bar{justify-self:center}
+@media (max-height:480px) and (orientation:landscape){.present.has-pv,.present.boardcard{padding:8px;gap:6px}.present.has-pv .statement,.bd-head h2{font-size:1.125rem}.present.has-pv-s .pv{width:min(100%,220px)}.present .pv-hint{display:none}.present .an-bar{padding:4px 6px}}
+@media (prefers-reduced-motion:reduce){.an-k,.an-fab,.an-sw::before{transition:none}}

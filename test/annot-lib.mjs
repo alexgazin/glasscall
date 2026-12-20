@@ -1,0 +1,14 @@
+// helpers for test/annot.mjs and the screenshot script: a share that shows a page with large English words (a stand-in for a PDF in a window)
+export const FAKE_SHARE = `(() => {
+  const md = navigator.mediaDevices; if (!md) return;
+  md.getDisplayMedia = async function () {
+    const c = document.createElement('canvas'); c.width = window.__shareW || 1280; c.height = window.__shareH || 720; const g = c.getContext('2d'); let k = 0;
+    const draw = () => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#1b1b1b'; g.textBaseline = 'alphabetic';
+      const s = c.width / 1280; g.font = 'bold ' + 40 * s + 'px Georgia, serif'; g.fillText('Lesson 4 — Circle the word "horse"', 60 * s, 90 * s);
+      g.font = 'bold ' + 120 * s + 'px Georgia, serif'; g.fillText('horse', 120 * s, 300 * s); g.fillText('apple', 640 * s, 300 * s); g.fillText('river', 120 * s, 520 * s); g.fillText('window', 640 * s, 520 * s);
+      g.fillStyle = (k++ % 2) ? '#fbfaf6' : '#f4f2ea'; g.fillRect(c.width - 20, c.height - 20, 20, 20); };
+    draw(); const st = c.captureStream(20); window.__shareTimer = setInterval(draw, 100); const tr = st.getVideoTracks()[0];
+    const orig = tr.getSettings.bind(tr); tr.getSettings = () => ({ ...orig(), displaySurface: window.__surface || 'browser' });
+    const stop = tr.stop.bind(tr); tr.stop = () => { clearInterval(window.__shareTimer); stop(); try { tr.dispatchEvent(new Event('ended')); } catch {} }; return st;
+  };
+})();`;
