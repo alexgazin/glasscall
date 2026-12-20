@@ -904,7 +904,7 @@ function onVideoSize(tl) {
 }
 function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
-  const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto : false); // a choice made for the 1:1 stage does not follow the picture into a grid
+  const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto && !tl.isSelf : false); // a choice made for the 1:1 stage does not follow the picture into a grid
   if (el.classList.contains('contain') === fit) return;
   el.classList.toggle('contain', fit);
   if (isMain) { $('#mFit').setAttribute('aria-checked', String(fit)); glowSync(); if (fit) fitHint(tl); }
@@ -1165,7 +1165,7 @@ function showTip(el, instant) {
   tip.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px'; tip.style.top = Math.round(below ? r.bottom + 10 : r.top - 40) + 'px';
   tip.style.transformOrigin = below ? '50% 0' : '50% 100%'; tip.classList.toggle('instant', !!instant); void tip.offsetWidth; tip.classList.add('on');
 }
-function hideTip() { clearTimeout(tipT); if (!tipFor) return; tipFor = null; tip.classList.remove('on'); tipWarm = performance.now(); }
+function hideTip() { clearTimeout(tipT); if (!tipFor) return; tipFor = null; tip.classList.remove('on'); tipWarm = performance.now(); clearTimeout(tip._h); tip._h = setTimeout(() => { if (!tipFor) tip.hidden = true; }, 200); } // out of the tree once it has faded
 const refreshTip = () => { if (tipFor) showTip(tipFor, true); };
 document.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse') return; const el = e.target.closest?.('[data-tip],[data-tip-on]'); if (!el || el === tipFor) return; clearTimeout(tipT);
