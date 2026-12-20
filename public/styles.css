@@ -493,11 +493,13 @@ body.no-glow .glow{display:none!important}
 .tile.main.contain .plate-cap .selfback{display:inline-flex;grid-column:1/-1;justify-self:start}
 .tile.pip .selfback,.tile.pip .zoomctl{display:none!important}
 .zoomctl{display:none;position:absolute;z-index:7;left:max(12px,var(--safe-l));top:50%;translate:0 -50%;transition:opacity var(--d-chrome) var(--ease-out),visibility 0s}
-.tile.selfview > .zoomctl{display:flex}
+.tile > .zoomctl.zs{display:none}                        /* (.zs below also says display:flex: without this the rail showed on every self tile, in a strip or a group, and stuck out of it) */
+.tile.selfview > .zoomctl.zs{display:flex}
+@container tile (max-height:329px){ .tile > .zoomctl.zs{display:none} } /* the rail needs ~330 px; a shorter picture keeps pinch, double tap and the More menu */
 #call.idle .zoomctl{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--d-chrome) var(--ease-out),visibility 0s var(--d-chrome)}
 .zs{--p:0%;display:flex;align-items:center;color:var(--ivory)}
 .zs.off{opacity:.5}
-.zs-v{flex-direction:column;width:48px;height:min(320px,calc(100% - 150px));min-height:232px;padding:2px;border-radius:var(--r-pill);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float)}
+.zs-v{flex-direction:column;width:48px;height:min(320px,calc(100% - 150px));min-height:176px;max-height:calc(100% - 24px);padding:2px;border-radius:var(--r-pill);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float)}
 .zs-h{width:100%;padding:0 4px}
 .zs-b,.zs-val{flex:none;display:grid;place-items:center;min-width:44px;height:44px;border-radius:var(--r-pill);color:var(--ivory);transition:background-color var(--d-hover-out),scale var(--d-press) var(--ease-out)}
 .zs-b:active,.zs-val:active{scale:.94}
