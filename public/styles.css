@@ -465,7 +465,7 @@ body[data-scene="alone"] .call{background:transparent}
 .glow{position:absolute;inset:0;z-index:0;overflow:hidden;display:none;background:var(--onyx-0)}
 .tile.main.contain > .glow{display:block}
 body.no-glow .glow{display:none!important}
-.glow canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1200ms linear}
+.glow canvas{position:absolute;inset:-6%;width:112%;height:112%;opacity:0;transition:opacity 1200ms linear;filter:blur(18px)}
 .glow canvas.on{opacity:.8}
 .glow::after{content:"";position:absolute;inset:0}
 /* the light is strongest where it leaves the picture (--p0, --p1 are the picture's edges) and is gone before it reaches the chrome */

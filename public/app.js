@@ -71,7 +71,7 @@ const I18N = {
     aloneTitle: 'Пока здесь только~вы.', aloneLede: 'Отправьте ссылку~— разговор начнётся, как~только кто‑нибудь войдёт.',
     copyLink: 'Скопировать ссылку', shareLink: 'Поделиться…',
     tileSelfAria: 'Ваше окно. Нажмите, чтобы смотреть на~себя. Перетащите в~любой угол или двигайте стрелками.', tileBackAria: 'Вернуться к: {name}. Перетащите в~любой угол или двигайте стрелками.',
-    viewingSelf: 'Вы смотрите на~себя', selfBack: 'Назад', selfBackAria: 'Вернуться к обычному виду', liveSelfOn: 'Вы смотрите на~себя', liveSelfOff: 'Обычный вид',
+    viewingSelf: 'Ваша камера', selfBack: 'Назад', selfBackAria: 'Вернуться к обычному виду', liveSelfOn: 'Показана ваша камера', liveSelfOff: 'Обычный вид',
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
@@ -200,7 +200,7 @@ const I18N = {
     aloneTitle: 'Only you here, for now.', aloneLede: 'Send the link: the call starts as soon as someone joins.',
     copyLink: 'Copy the link', shareLink: 'Share…',
     tileSelfAria: 'Your window. Press to view yourself. Drag it to any corner or move it with the arrow keys.', tileBackAria: 'Back to {name}. Drag it to any corner or move it with the arrow keys.',
-    viewingSelf: 'Viewing yourself', selfBack: 'Back', selfBackAria: 'Back to the normal view', liveSelfOn: 'Viewing yourself', liveSelfOff: 'Normal view',
+    viewingSelf: 'Your camera', selfBack: 'Back', selfBackAria: 'Back to the normal view', liveSelfOn: 'Showing your camera', liveSelfOff: 'Normal view',
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
@@ -1074,7 +1074,16 @@ function glowDraw(tl) {
   box.dataset.bands = vertical ? 'v' : 'h';
   box.style.setProperty('--p0', ((vertical ? (fr.top - tr.top) / tr.height : (fr.left - tr.left) / tr.width) * 100).toFixed(1) + '%');
   box.style.setProperty('--p1', ((vertical ? (fr.bottom - tr.top) / tr.height : (fr.right - tr.left) / tr.width) * 100).toFixed(1) + '%');
-  next.classList.add('on'); prev.classList.remove('on');
+  glowSmooth(next); next.classList.add('on'); prev.classList.remove('on');
+}
+// A 32-px still stretched in one step shows its pixels as blocks. Grow it in 2x steps with high-quality smoothing instead (a soft gradient), up to ~256 px on the long side.
+function glowSmooth(cv) {
+  try {
+    let src = cv; while (Math.max(src.width, src.height) < 256) {
+      const t = document.createElement('canvas'); t.width = src.width * 2; t.height = src.height * 2; const c = t.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0, t.width, t.height); src = t;
+    }
+    if (src !== cv) { cv.width = src.width; cv.height = src.height; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0); }
+  } catch {}
 }
 function glowSync() {
   clearInterval(glowT); document.body.classList.toggle('no-glow', !S.glow);
