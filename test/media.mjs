@@ -36,7 +36,7 @@ const close = async (...ps) => { for (const p of ps) await p.context().close(); 
 // one look at the first (or named) connection of a page: descriptions, sender settings, stats
 const look = (p, who) => p.evaluate(async (who) => {
   const g = window.__glass, x = [...g.peers.values()].find((q) => !who || q.name === who); if (!x?.pc) return null; const pc = x.pc, o = { codecs: {} };
-  (await pc.getStats()).forEach((r) => { if (r.type === 'codec') o.codecs[r.id] = r; else if (r.type === 'outbound-rtp') o['out' + r.kind + (r.mid === '2' ? '2' : '')] = r; else if (r.type === 'inbound-rtp') o['in' + r.kind + (r.mid === '2' ? '2' : '')] = r; else if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') o.pair = r; });
+  (await pc.getStats()).forEach((r) => { if (r.type === 'codec') o.codecs[r.id] = r; else if (r.type === 'outbound-rtp') o['out' + r.kind + (r.mid === '2' || r.mid === '3' ? r.mid : '')] = r; else if (r.type === 'inbound-rtp') o['in' + r.kind + (r.mid === '2' || r.mid === '3' ? r.mid : '')] = r; else if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') o.pair = r; });
   const sec = (sdp, i) => (sdp || '').split(/(?=^m=)/m)[i] || '', fmtp = (s, name) => { const pt = (new RegExp(`a=rtpmap:(\\d+) ${name}/`, 'i').exec(s) || [])[1]; return pt ? (new RegExp(`a=fmtp:${pt} ([^\\r\\n]*)`).exec(s) || [])[1] || '' : null; };
   const L = pc.currentLocalDescription?.sdp, R = pc.currentRemoteDescription?.sdp, vp = x.vSender?.getParameters(), ap = x.aSender?.getParameters(), vc = o.codecs[o.outvideo?.codecId], ac = o.codecs[o.outaudio?.codecId];
   const starts = [...sec(R, 2).matchAll(/x-google-start-bitrate=(\d+)/g)].map((m) => +m[1]), vpts = [...sec(R, 2).matchAll(/a=rtpmap:(\d+) (?!rtx|red|ulpfec|flexfec)/g)].length;
@@ -60,7 +60,7 @@ async function sdpPart() {
   const early = () => { window.__early = {}; const iv = setInterval(async () => { const g = window.__glass; if (!g) return; for (const x of g.peers.values()) { if (!x.pc || window.__early[x.id]) continue; try { (await x.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair' && r.nominated && r.availableOutgoingBitrate > 0 && !window.__early[x.id]) window.__early[x.id] = Math.round(r.availableOutgoingBitrate / 1000); }); } catch {} } }, 40); setTimeout(() => clearInterval(iv), 20000); };
   const A = await mk('Anna', 'sdp1', { id: 'aaaa-1', init: early }), B = await mk('Boris', 'sdp1', { id: 'bbbb-2', init: early, ua: MOBILE_UA, ls: { 'gc-quality': 'saver' } }); await A.waitForTimeout(6000);
   let a = await look(A), b = await look(B);
-  check(a.v === 4 && b.v === 4 && (await flowing(A)) && (await flowing(B)), 'two current clients connect, video both ways');
+  check(a.v === 5 && b.v === 5 && (await flowing(A)) && (await flowing(B)), 'two current clients connect, video both ways');
   check(a.startK === 1000 && b.startK > 200 && b.startK < 700, `start bitrate is modest and never above the preset's ceiling (computer/Maximum ${a.startK}, phone/Saver ${b.startK} kbit/s)`);
   check(a.remoteStarts.join() === String(a.startK) && a.remoteStartOnAll && b.remoteStarts.join() === String(b.startK) && b.remoteStartOnAll && !a.localStart && !b.localStart, 'it is written into the description we RECEIVE, on every video codec (VP8 has no fmtp line of its own), and not into our own');
   const ea = await A.evaluate(() => Object.values(window.__early)[0]), eb = await B.evaluate(() => Object.values(window.__early)[0]);
@@ -119,8 +119,8 @@ async function codecPart() {
   const A = await mk('Anna', 'codec1', { id: 'aaaa-1', init: spy, arg: true }), B = await mk('Boris', 'codec1', { id: 'bbbb-2', init: spy, arg: false }); await A.waitForTimeout(6000);
   const caps = (p) => p.evaluate(() => ({ recv: RTCRtpReceiver.getCapabilities('video').codecs.map((c) => c.mimeType + ' ' + (c.sdpFmtpLine || '')), send: RTCRtpSender.getCapabilities('video').codecs.map((c) => c.mimeType + ' ' + (c.sdpFmtpLine || '')), prefs: window.__prefs }));
   const a = await caps(A), b = await caps(B), recvOnly = b.recv.filter((c) => !b.send.includes(c));
-  check(b.prefs.length === 1 && b.prefs[0].length === b.recv.length && [...b.prefs[0]].sort().join() === [...b.recv].sort().join() && b.prefs[0][0].startsWith('video/VP9'), `the list is the receiver's capabilities, complete (${b.recv.length} entries, ${recvOnly.length} of them decode-only), best codec first (${b.prefs[0][0]})`);
-  check(a.prefs.length === 2 && a.prefs[1].join() === a.recv.join(), 'a browser that refuses the sorted list gets the same list unsorted: no codec is lost');
+  check(b.prefs.length === 2 && b.prefs[0].length === b.recv.length && [...b.prefs[0]].sort().join() === [...b.recv].sort().join() && b.prefs[0][0].startsWith('video/VP9'), `the list is the receiver's capabilities, complete (${b.recv.length} entries, ${recvOnly.length} of them decode-only), best codec first (${b.prefs[0][0]})`);
+  check(a.prefs.length === 4 && a.prefs[1].join() === a.recv.join(), 'a browser that refuses the sorted list gets the same list unsorted: no codec is lost');
   const va = (await look(A)).videoCodec, vb = (await look(B)).videoCodec;
   check((await flowing(A)) && (await flowing(B)) && va === 'video/VP9' && vb === 'video/VP8', `the call connects either way (towards the sorted side ${va}, towards the browser's own order ${vb})`);
   await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500);

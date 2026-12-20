@@ -31,7 +31,7 @@ let ok = true; const fail = (m) => { ok = false; console.error('FAIL:', m); };
 const probe = (page) => page.evaluate(async () => {
   const p = [...window.__glass.peers.values()][0]; if (!p?.pc) return null; const rep = await p.pc.getStats(); const o = {};
   rep.forEach((r) => {
-    if (r.type === 'outbound-rtp' && r.kind === 'video') o.out = r; if (r.type === 'inbound-rtp' && r.kind === 'video') o.in = r;
+    if (r.type === 'outbound-rtp' && r.kind === 'video' && r.mid !== '3') o.out = r; if (r.type === 'inbound-rtp' && r.kind === 'video' && r.mid !== '3') o.in = r; // (mid 3 = the screen's own line, idle here)
     if (r.type === 'remote-inbound-rtp' && r.kind === 'video') o.rin = r; if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') o.pair = r;
   });
   const enc = p.vSender?.getParameters(); const e0 = enc?.encodings?.[0] || {};

@@ -180,9 +180,9 @@ try {
     const room = 'an-11' + nm, X = await mk('Ведущая', room), Y = await mk('Ученик', room, { viewport: vp, touch }); await wait(1200); await X.click('#bShare'); await until(async () => !!(await Y.$('.tile.share')) && (await sess(Y))?.kind === 'share', 8000); await wait(800);
     const lx = await boxes(X), ly = await boxes(Y);
     check(layoutOk(lx) && lx.oth.length === 2, '1:1 ' + nm + ' viewer / presenter: the presenter sees the other person in a window of their own, outside the preview');
-    check(layoutOk(ly) && ly.oth.length === 1, '1:1 ' + nm + ' viewer: the share leads and the viewer\'s own face stays in a separate window');
+    check(layoutOk(ly) && ly.oth.length === 2, '1:1 ' + nm + ' viewer: the share leads, the presenter\'s face and the viewer\'s own face stay in separate windows');
     check(await X.evaluate(() => { const t = [...document.querySelectorAll('.grid > .tile:not(.self)')][0]; return !!t && t.querySelector('video').videoWidth > 0; }), '1:1 ' + nm + ': the presenter really sees the other person\'s picture (their camera keeps going)');
-    await Y.click('.tile.share .an-fab'); await wait(500); const ly2 = await boxes(Y); check(layoutOk(ly2) && ly2.bar && ly2.oth.length === 1, '1:1 ' + nm + ': with the toolbar open nothing overlaps');
+    await Y.click('.tile.share .an-fab'); await wait(500); const ly2 = await boxes(Y); check(layoutOk(ly2) && ly2.bar && ly2.oth.length === 2, '1:1 ' + nm + ': with the toolbar open nothing overlaps');
     await X.click('#stopShare'); await X.dblclick('#bLeave').catch(() => {}); await Y.dblclick('#bLeave').catch(() => {});
   }
 

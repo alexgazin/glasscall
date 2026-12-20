@@ -37,7 +37,7 @@ try {
   const dl = A.waitForEvent('download', { timeout: 15000 }); await A.waitForTimeout(2500); await A.click('#bMore'); await A.click('#mRec'); const d = await dl; const sz = (await (await import('node:fs/promises')).stat(await d.path())).size;
   check(sz > 20000, `recording file saved (${d.suggestedFilename()}, ${Math.round(sz / 1024)} KB)`);
   // screen share (+ audio sender plumbing)
-  check(await A.evaluate(() => [...window.__glass.peers.values()].every((p) => p.pc.getTransceivers().length === 3)), '3 transceivers per peer (mic, cam, share-audio)');
+  check(await A.evaluate(() => [...window.__glass.peers.values()].every((p) => p.pc.getTransceivers().length === 4 && p.dual)), '4 transceivers per peer between two pages of protocol 5 (mic, cam, share-audio, share-picture)');
   // password / allow-list / lock
   const H = await mk('Host', 'locked-1'); await join(H); await H.waitForTimeout(800);
   await H.click('#bMore'); await H.click('#mProtect'); await H.fill('#protPass', 's3cret'); await H.fill('#protNames', 'Guest1, Guest2'); await H.click('#protSave'); await H.waitForTimeout(500);

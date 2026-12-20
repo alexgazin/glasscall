@@ -493,9 +493,7 @@ body.no-glow .glow{display:none!important}
 .tile.main.contain .plate-cap .selfback{display:inline-flex;grid-column:1/-1;justify-self:start}
 .tile.pip .selfback,.tile.pip .zoomctl{display:none!important}
 .zoomctl{display:none;position:absolute;z-index:7;left:max(12px,var(--safe-l));top:50%;translate:0 -50%;transition:opacity var(--d-chrome) var(--ease-out),visibility 0s}
-.tile > .zoomctl.zs{display:none}                        /* (.zs below also says display:flex: without this the rail showed on every self tile, in a strip or a group, and stuck out of it) */
-.tile.selfview > .zoomctl.zs{display:flex}
-@container tile (max-height:329px){ .tile > .zoomctl.zs{display:none} } /* the rail needs ~330 px; a shorter picture keeps pinch, double tap and the More menu */
+.tile > .zoomctl.zs{display:none!important}                /* the zoom never sits on a picture: it lives in a popover (More > camera zoom, or the small chip in the corner of your own big picture); pinch and double tap stay */
 #call.idle .zoomctl{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--d-chrome) var(--ease-out),visibility 0s var(--d-chrome)}
 .zs{--p:0%;display:flex;align-items:center;color:var(--ivory)}
 .zs.off{opacity:.5}
@@ -549,6 +547,8 @@ body.no-glow .glow{display:none!important}
 .tile.selfview > .tile-foot{flex-wrap:wrap;row-gap:6px}
 .tile.selfview > .tile-foot .name{flex:none}
 .tile.selfview .zmode:not([hidden]){display:inline-flex}
+.tile.selfview .zmode[data-rest="1"]{opacity:0;pointer-events:none;transition:opacity var(--d-chrome) var(--ease-out)}   /* at 1x it shows up on hover or focus (desktop); on a phone the More menu and the pinch are the way */
+@media (hover:hover) and (pointer:fine){ .tile.selfview:hover .zmode[data-rest="1"],.tile.selfview .zmode[data-rest="1"]:focus-visible{opacity:1;pointer-events:auto} }
 .zmode[data-mode="optical"]{color:var(--champagne)}
 .zmode[data-mode="soft"]{color:var(--stone)}
 .zhud{display:none;position:absolute;z-index:7;left:50%;top:max(84px,calc(var(--safe-t) + 72px));translate:-50% 0;padding:0 14px;height:36px;align-items:center;border-radius:var(--r-pill);background:var(--chip);box-shadow:var(--edge);font:500 var(--t-15)/1 var(--sans);color:var(--ivory);opacity:0;transition:opacity 220ms var(--ease-out);pointer-events:none;white-space:nowrap}

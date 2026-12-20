@@ -8,9 +8,9 @@ const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio:
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(HAVE ? [`--use-file-for-fake-video-capture=${GRID}`] : []), '--no-sandbox'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];
 const until = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
-const mk = async (n, room, { init, viewport = { width: 1280, height: 800 }, dev } = {}) => {
-  const c = await b.newContext({ permissions: ['camera', 'microphone'], viewport, locale: 'en-US', ...(dev || {}) });
-  await c.addInitScript(() => { window.__noIdle = true; }); if (init) await c.addInitScript(init);
+const mk = async (n, room, { init, viewport = { width: 1280, height: 800 }, dev, rest = false } = {}) => {
+  const c = await b.newContext({ permissions: ['camera', 'microphone'], viewport, locale: 'en-US', ...(dev || {}) }); c.__rest = rest; // (the rail itself never shows on a picture any more: the zoom is a popover, see the first part. The slider logic is the same code, so the older checks drive it through the rail with a test style; rest: true leaves the page as users see it)
+  await c.addInitScript(() => { window.__noIdle = true; }); if (!c.__rest) await c.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.tile.self > .zoomctl.zs{display:flex!important}'; document.head.append(st); })); if (init) await c.addInitScript(init);
   const p = await c.newPage(); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', n); await p.waitForTimeout(900); await p.click('#joinBtn'); await p.waitForTimeout(400); return p;
 };
 const remoteReady = (p) => until(() => p.evaluate(() => { const v = document.querySelector('.tile:not(.self) video'); return !!v && v.videoWidth > 0 && v.readyState >= 2; }), 15000);
@@ -25,6 +25,17 @@ const near = (a, e, tol = 0.07) => Math.abs(a - e) <= tol;
 const st = (p) => p.evaluate(() => { const g = window.__glass; return { run: g.Fx.running(), raw: g.S.videoTrack === g.S.rawVideo, zoom: g.S.zoom, hw: !!g.S.zoomHw, fxz: g.Fx.zoom.z }; });
 const layout = (p) => p.evaluate(() => { const g = document.querySelector('#grid'); const q = (s) => document.querySelector(s); return { lay: g.dataset.layout, sv: g.dataset.selfview, selfMain: !!q('.tile.self.main'), selfPip: !!q('.tile.self.pip'), remoteMain: !!q('.tile:not(.self).main'), remotePip: !!q('.tile:not(.self).pip'), selfLead: !!q('.tile.self.lead'), pin: window.__glass.S.pin }; });
 try {
+  // --- the zoom never sits on a picture: a small chip at the edge, the slider in a popover
+  { const R = await mk('R', 'zoom-rest', { rest: true }), F = await mk('F', 'zoom-rest', { rest: true }); await R.waitForTimeout(2500);
+    const rest = () => R.evaluate(() => [...document.querySelectorAll('.tile')].map((t) => { const r = t.getBoundingClientRect(), vis = (e) => e && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0'; const z = t.querySelector('.zoomctl'), c = t.querySelector('.zmode'); const mid = [r.left + r.width * 0.2, r.top + r.height * 0.2, r.right - r.width * 0.2, r.bottom - r.height * 0.2]; const hit = (e) => { const q = e.getBoundingClientRect(); return q.left < mid[2] && q.right > mid[0] && q.top < mid[3] && q.bottom > mid[1]; }; return { self: t.classList.contains('self'), rail: vis(z), chip: vis(c) && !c.hidden, chipMid: vis(c) && !c.hidden && hit(c) }; }));
+    check((await rest()).every((t) => !t.rail && !t.chipMid), 'at rest no zoom element is drawn over the middle of any picture (no rail, no chip in the centre)');
+    await R.locator('.tile.self.pip').click(); await R.waitForTimeout(700); await R.mouse.move(640, 400); await R.waitForTimeout(500);
+    let tl = await rest(); check(tl.every((t) => !t.rail) && tl.find((t) => t.self).chip && !tl.find((t) => t.self).chipMid, 'on your own big picture the small zoom chip shows when the pointer is on it, at the edge, outside its middle');
+    await R.evaluate(() => document.querySelector('.tile.self .zmode').click()); await R.waitForTimeout(500);
+    check(await R.isVisible('#zoomPop .zs-track'), 'the chip opens the zoom popover'); await R.locator('#zoomPop .zs-track').focus(); await R.keyboard.press('PageUp'); await R.keyboard.press('PageUp'); await R.waitForTimeout(500);
+    check((await R.evaluate(() => window.__glass.S.zoom)) > 1.4 && /×/.test(await R.innerText('.tile.self .zmode')), 'the slider in the popover zooms, and the chip then says so');
+    await R.keyboard.press('Escape'); await R.mouse.move(5, 5); await R.waitForTimeout(600); tl = await rest(); check(tl.find((t) => t.self).chip && !tl.every((t) => t.rail), 'zoomed: the chip stays (it says "1.5×"), still no rail on the picture');
+    for (const p of [R, F]) await p.context().close(); }
   // ================= 1:1 =================
   const A = await mk('Alex', 'zoom-1'), B = await mk('Masha', 'zoom-1'); check(await remoteReady(A) && await remoteReady(B), 'both sides see each other');
   await A.waitForTimeout(1200);
@@ -37,7 +48,7 @@ try {
   // a click swaps
   await pip.click(); await A.waitForTimeout(700); L = await layout(A);
   check(L.selfMain && L.remotePip && L.sv === '1', 'a click puts you in the main view and the friend in the thumbnail');
-  check(/Viewing yourself/.test(await A.innerText('.tile.self .tile-foot .nm')), 'calm label "Viewing yourself" on your picture');
+  check(/Your camera/.test(await A.innerText('.tile.self .tile-foot .nm')), 'calm label "Your camera" on your picture');
   check(await A.isVisible('.tile.self .tile-foot .selfback') && await A.isVisible('.zoomctl'), 'a way back and the zoom control are visible on your picture');
   check(await A.evaluate(() => document.querySelector('.tile.self.main video').classList.contains('mirror')), 'your own picture stays mirrored (front camera)');
   check(await A.evaluate(() => { const v = document.querySelector('.tile:not(.self) video'); return !v.paused && v.readyState >= 2; }) && (await remoteReady(A)), 'the friend keeps playing in the thumbnail (no re-attach)');
@@ -123,7 +134,7 @@ try {
   const C = await mk('Dima', 'zoom-1'); await A.waitForTimeout(3500);
   L = await layout(A); check(L.lay === 'grid', 'three people: grid');
   await A.click('.tile.self'); await A.waitForTimeout(700); L = await layout(A); check(L.selfLead && L.pin === 'self' && L.lay === 'lead', 'group: clicking your own tile pins you (the existing pin)');
-  check(await A.isVisible('.tile.self .zoomctl') && /Viewing yourself/.test(await A.innerText('.tile.self .tile-foot .nm')) && await A.isVisible('.tile.self .selfback'), 'pinned self shows the label, the way back and the zoom control');
+  check(await A.isVisible('.tile.self .zoomctl') && /Your camera/.test(await A.innerText('.tile.self .tile-foot .nm')) && await A.isVisible('.tile.self .selfback'), 'pinned self shows the label, the way back and the zoom control');
   check((await A.locator('.tile.self .state[data-s="pinned"]').count()) === 1, 'and the usual "pinned" state chip');
   await A.click('.tile.self .selfback'); await A.waitForTimeout(700); L = await layout(A); check(L.lay === 'grid' && L.pin === null, 'Back unpins');
   await A.hover('.tile.self'); await A.click('.tile.self .tile-key'); check(/Pin/.test(await A.innerText('#tPinL')), 'the tile menu offers Pin on yourself'); await A.click('#tilePop [data-tile="pin"]'); await A.waitForTimeout(700); L = await layout(A); check(L.pin === 'self', 'Pin from the menu pins yourself, consistent with the click');
@@ -184,7 +195,7 @@ try {
     };
   };
   const pixel = (await import('node:module').then((m) => m.createRequire(import.meta.url)('playwright'))).devices['Pixel 7'];
-  const mobOpts = async (o, room) => { const c = await b.newContext({ ...pixel, permissions: ['camera', 'microphone'], locale: 'en-US' }); await c.addInitScript(() => { window.__noIdle = true; }); await c.addInitScript(phoneInit, o); const p = await c.newPage(); p.on('pageerror', (e) => errs.push('phone: ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', 'Phone'); await p.waitForTimeout(900); await p.click('#joinBtn'); await p.waitForTimeout(500); return p; };
+  const mobOpts = async (o, room) => { const c = await b.newContext({ ...pixel, permissions: ['camera', 'microphone'], locale: 'en-US' }); await c.addInitScript(() => { window.__noIdle = true; }); if (!c.__rest) await c.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.tile.self > .zoomctl.zs{display:flex!important}'; document.head.append(st); })); await c.addInitScript(phoneInit, o); const p = await c.newPage(); p.on('pageerror', (e) => errs.push('phone: ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', 'Phone'); await p.waitForTimeout(900); await p.click('#joinBtn'); await p.waitForTimeout(500); return p; };
   const frame = async (P) => { await P.locator('.tile.self.pip').tap(); await P.waitForTimeout(600); };
   // --- rear camera with lens zoom: the triple camera is chosen, range 1..10, marks, optical label, plain form
   const P1 = await mobOpts({ back3: true, silentAdv: true }, 'zoom-rear1'), PF = await mk('Friend', 'zoom-rear1'); await remoteReady(P1); await P1.waitForTimeout(800);
@@ -233,7 +244,7 @@ try {
   check(await P2.evaluate(() => window.__glass.S.zoom) > 2, 'pinch zooms on the phone');
   await P2.dblclick('#bLeave'); await PG.dblclick('#bLeave').catch(() => {});
   // --- landscape phone, rear camera with lens zoom (shots)
-  const P3 = await (async () => { const c = await b.newContext({ ...pixel, ...(await import('node:module').then((m) => m.createRequire(import.meta.url)('playwright'))).devices['Pixel 7 landscape'], permissions: ['camera', 'microphone'], locale: 'en-US' }); await c.addInitScript(() => { window.__noIdle = true; }); await c.addInitScript(phoneInit, { back3: true }); const p = await c.newPage(); await p.goto(`http://localhost:${PORT}/r/zoom-land`); await p.fill('#lobbyName', 'Land'); await p.waitForTimeout(900); await p.click('#joinBtn'); await p.waitForTimeout(500); return p; })();
+  const P3 = await (async () => { const c = await b.newContext({ ...pixel, ...(await import('node:module').then((m) => m.createRequire(import.meta.url)('playwright'))).devices['Pixel 7 landscape'], permissions: ['camera', 'microphone'], locale: 'en-US' }); await c.addInitScript(() => { window.__noIdle = true; }); if (!c.__rest) await c.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.tile.self > .zoomctl.zs{display:flex!important}'; document.head.append(st); })); await c.addInitScript(phoneInit, { back3: true }); const p = await c.newPage(); await p.goto(`http://localhost:${PORT}/r/zoom-land`); await p.fill('#lobbyName', 'Land'); await p.waitForTimeout(900); await p.click('#joinBtn'); await p.waitForTimeout(500); return p; })();
   const P3b = await mk('Friend3', 'zoom-land'); await remoteReady(P3); await P3.click('#bFlip'); await P3.waitForTimeout(2500); await P3.locator('.tile.self.pip').tap(); await P3.waitForTimeout(600);
   await P3.locator('.zoomctl .zs-track').focus(); for (let i = 0; i < 4; i++) await P3.keyboard.press('PageUp'); await P3.waitForTimeout(1500);
   await P3.screenshot({ path: '/tmp/claude-0/s/107279260170/scratchpad/design/zoom-shots/ext-land-rear-optical.png' });

@@ -567,7 +567,7 @@ function zoomUI() {
     pl.setAttribute('aria-label', t('zoomIn')); mi.setAttribute('aria-label', t('zoomOut')); pl.disabled = !cam || z >= hi; mi.disabled = !cam || z <= 1;
     vl.textContent = txt; vl.setAttribute('aria-label', `${txt}, ${t('zoomReset')}`); vl.disabled = !cam;
   }
-  const me = tiles.get('self'); if (me) { me.el.classList.toggle('zoomed', z > 1.001 && !S.zoomHw); const zm = $('.zmode', me.el); if (zm) { zm.hidden = !(z > 1.001); zm.dataset.mode = mode; zm.textContent = `${txt} · ${t('zm_' + mode)}`; } }
+  const me = tiles.get('self'); if (me) { me.el.classList.toggle('zoomed', z > 1.001 && !S.zoomHw); const zm = $('.zmode', me.el); if (zm) { zm.hidden = !cam; zm.dataset.mode = mode; zm.dataset.rest = z > 1.001 ? '' : '1'; zm.textContent = z > 1.001 ? `${txt} · ${t('zm_' + mode)}` : txt; zm.setAttribute('aria-label', t('zoomL') + ', ' + txt); zm.setAttribute('aria-haspopup', 'dialog'); } }
   $('#mZoom').hidden = !cam || !S.live; $('#mZoomV').textContent = z > 1.001 ? txt : '';
   $('#zoomPopNote').textContent = t(!cam ? 'zoomNoCam' : S.zoomHw ? 'zoomHw' : 'zoomPan');
   const pr = $('#zoomPresets'); if (pr) { const k = zoomMarks().join(','); if (pr.dataset.k !== k) { pr.dataset.k = k; pr.innerHTML = zoomMarks().map((m) => `<button class="chip chip-btn" type="button" data-z="${m}">${m}×</button>`).join(''); } $$('button', pr).forEach((b) => { b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - z) < 0.06)); b.disabled = !cam; }); }
@@ -846,7 +846,7 @@ function makeTile(id, name, isSelf) {
     <div class="tile-veil v-re awaychip">${svg('spin')}<span>${esc(t('reconnecting'))}</span></div>
     <div class="tile-veil v-pause pausechip">${svg('pause')}<span class="vp-t">${esc(t('paused'))}</span><small>${esc(t('pausedSub'))}</small></div>
     <i class="ring"></i>
-    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<span class="chip chip-sm zmode" hidden></span>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
+    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<button class="chip chip-sm chip-btn zmode" type="button" data-zoomopen hidden></button>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
   el.addEventListener('click', (e) => { // a tile in a group is itself the pin control
     if (swallowTileClick) { swallowTileClick = false; return; }
@@ -1322,6 +1322,7 @@ function tileAct(a, tl) {
 })();
 document.addEventListener('click', (e) => {
   const b = e.target.closest?.('button'); if (!b) return; const byKey = e.detail === 0;
+  if (b.dataset.zoomopen !== undefined) { e.stopPropagation(); const was = open && open.name === 'zoom'; closeOverlay(true, true); if (!was) openOverlay('zoom', b, byKey); return; } // the zoom lives in a popover (the same as More > camera zoom); on the picture there is only this small chip
   if (b.classList.contains('tile-key')) { e.stopPropagation(); const tl = tiles.get(b.closest('.tile')?.dataset.id); if (tl) openTileMenu(tl, b, byKey); return; }
   if (b.dataset.tile) {
     const tl = b.closest('#tilePop') ? tileFor : tiles.get(b.closest('.tile')?.dataset.id); if (!tl) return;
