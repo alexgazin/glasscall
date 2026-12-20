@@ -222,7 +222,7 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
 function cleanState(s) { // peers relay each other's state: only booleans and small numeric arrays get through (it is rendered in the UI)
   const o = {}; if (!isObj(s)) return o;
-  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec']) if (typeof s[k] === 'boolean') o[k] = s[k];
+  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv']) if (typeof s[k] === 'boolean') o[k] = s[k]; // cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track
   const cr = nums(s.camRes, 3); if (cr) o.camRes = cr;
   if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other', 'net'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
   return o;
@@ -425,7 +425,7 @@ wss.on('connection', (ws, req) => {
       const e = String(m.emoji || ''); if (EMOJI_RE.test(e)) broadcast(room, { type: 'react', from: peerId, emoji: e });
     } else if (m.type === 'sfu-publish' && room.sfu) { // this peer's SFU session + track names, for everyone to pull
       const sid = String(m.sessionId || '').slice(0, 64); if (!/^[A-Za-z0-9]{16,64}$/.test(sid)) return;
-      me.sfu = { sessionId: sid, tracks: { mic: 'mic', cam: 'cam', share: 'share' } }; broadcast(room, { type: 'sfu-peer', id: peerId, ...me.sfu }, peerId);
+      me.sfu = { sessionId: sid, tracks: { mic: 'mic', cam: 'cam', share: 'share', sharev: 'sharev' } }; broadcast(room, { type: 'sfu-peer', id: peerId, ...me.sfu }, peerId);
     } else if (m.type === 'sfu-fail' && room.sfu) { // someone cannot reach the SFU (e.g. UDP blocked): fall back to direct connections for the room
       room.sfuBroken = Date.now() + SFU_RETRY_MS; sfuOff(room);
     } else if (m.type === 'cap') { // live captions: only the speaker's own words, short and clean

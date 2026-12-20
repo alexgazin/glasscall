@@ -1,4 +1,4 @@
-// Cloudflare Realtime SFU client. One RTCPeerConnection to the SFU: we push 3 tracks (mic, cam, share-audio) and pull everyone else's.
+// Cloudflare Realtime SFU client. One RTCPeerConnection to the SFU: we push 4 tracks (mic, cam, share-audio, sharev = the screen picture) and pull everyone else's.
 // The API secret never reaches the browser: calls go through our server (/api/sfu/*).
 export class Sfu {
   constructor({ peerId, ice, tune, tuneIn, onTrack, onState, onLost, onStale }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.tuneIn = tuneIn; this.onTrack = onTrack; this.onState = onState; this.onLost = onLost; this.onStale = onStale; this.live = {}; this.errs = 0; this.midMap = new Map(); this.owners = new Map(); this.camMid = new Map(); this.layer = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
@@ -23,22 +23,24 @@ export class Sfu {
     pc.oniceconnectionstatechange = () => this.onState?.(pc.iceConnectionState);
     return this.sessionId;
   }
-  // push: mic / cam / screen-share audio. A null track still reserves the m-line, so replaceTrack() later needs no renegotiation.
-  publish({ audio, video, shareAudio }) {
+  // push: mic / cam / screen-share audio / screen-share picture ('sharev', protocol 5: the screen on a line of its own, so the camera stays on air while someone presents).
+  // A null track still reserves the m-line, so replaceTrack() later needs no renegotiation.
+  publish({ audio, video, shareAudio, screen }) {
     return this.queue(async () => {
-      const pc = this.pc; const defs = [['mic', audio || 'audio'], ['cam', video || 'video'], ['share', shareAudio || 'audio']];
+      const pc = this.pc; const defs = [['mic', audio || 'audio'], ['cam', video || 'video'], ['share', shareAudio || 'audio'], ['sharev', screen || 'video']];
       // camera goes up as 3 simulcast layers (f = full, h = half, q = quarter resolution): every receiver picks the one that fits its tile and link
       const SIM = [{ rid: 'f', scaleResolutionDownBy: 1 }, { rid: 'h', scaleResolutionDownBy: 2 }, { rid: 'q', scaleResolutionDownBy: 4 }];
       const trs = defs.map(([n, src]) => {
         if (n === 'cam') { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: SIM }); } catch { /* browser cannot simulcast: single stream */ } }
         if (n === 'share' && !shareAudio) { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: [{ active: false }] }); } catch {} } // an idle audio sender still takes its share of the bitrate estimate away from the camera: off until there is share sound (setEncoding)
+        if (n === 'sharev' && !screen) { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: [{ active: false }] }); } catch {} } // (the same for the idle screen picture: no share of the bitrate estimate until someone presents)
         return pc.addTransceiver(src, { direction: 'sendonly' });
       });
-      this.senders = { mic: trs[0].sender, cam: trs[1].sender, share: trs[2].sender }; this.note('mic', audio); this.note('cam', video); this.note('share', shareAudio);
+      this.senders = { mic: trs[0].sender, cam: trs[1].sender, share: trs[2].sender, sharev: trs[3].sender }; this.note('mic', audio); this.note('cam', video); this.note('share', shareAudio);
       try { // CF speaks H.264 and VP8. H.264: packetization-mode 1 first, then High > Main > Baseline and the higher level first (the same order as in direct calls)
         const caps = RTCRtpSender.getCapabilities('video'); const h264 = (c) => { const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || ''; return (/packetization-mode=1/.test(f) ? 0 : 0.5) + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 0.1 : 0.2) + (1 - Math.min(parseInt(prof.slice(4), 16) || 0, 255) / 256) * 0.09; };
         const rank = (c) => (c.mimeType === 'video/H264' ? h264(c) : c.mimeType === 'video/VP8' ? 2 : /rtx|red|ulpfec/.test(c.mimeType) ? 3 : 9);
-        trs[1].setCodecPreferences([...caps.codecs].filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b)));
+        const pref = [...caps.codecs].filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b)); trs[1].setCodecPreferences(pref); trs[3].setCodecPreferences(pref);
       } catch {}
       // SDP tuning is a nicety (see tuneLocal / tuneRemote in app.js): whenever the browser refuses an edited text, the description goes in exactly as it was written
       const offer = await pc.createOffer(), raw = offer.sdp; try { if (this.tune) offer.sdp = this.tune(raw); } catch {}
@@ -85,22 +87,25 @@ export class Sfu {
     return this.mark(kind, !!live && !live.muted);
   }
   mark(kind, on) { const w = this.live[kind], now = Date.now(); if (!w) return false; if (!on) { w.since = w.since || now; return false; } const stale = !!w.since && now - w.since > (window.__sfuQuiet || 25000); w.since = 0; if (stale && !this.closed) this.onStale?.(kind); return stale; }
-  replace(kind, track) { if (this.senders[kind] && this.note(kind, track)) return; return this.senders[kind]?.replaceTrack(track).catch(() => {}); } // (stale: the new session takes the track itself)
+  replace(kind, track) { if (kind !== 'sharev' && this.senders[kind] && this.note(kind, track)) return; return this.senders[kind]?.replaceTrack(track).catch(() => {}); } // (stale: the new session takes the track itself)
   async rxBytes() { // everything that has reached us from the SFU so far (null = cannot tell)
     try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
   }
   setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => this.encode(o))); } // one at a time: overlapping getParameters/setParameters pairs throw
-  async encode({ videoBps, fps, scale, audioBps, share }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
+  async encode({ videoBps, fps, scale, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
     try {
       const v = this.senders.cam; if (v) {
         const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
         // Three layers: the small ones never get more than such a size can use (540p 1.2 Mbit/s, 270p 450 kbit/s), whatever the preset. No degradationPreference here: with several layers the browser
         // drops them from the top when the link cannot carry them, and 'maintain-resolution' would only stop it from reacting to an overloaded processor.
-        if (p.encodings.length > 1) { const part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: sc[k] ?? 1 }); }); }
-        else { Object.assign(p.encodings[0], { maxBitrate: Math.round(videoBps), maxFramerate: fps, scaleResolutionDownBy: scale, networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; }
+        if (p.encodings.length > 1) { const cs = camScale || 1, part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: (sc[k] ?? 1) * cs }); }); }
+        else { Object.assign(p.encodings[0], { maxBitrate: Math.round(videoBps), maxFramerate: fps, scaleResolutionDownBy: scale * (camScale || 1), networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; }
         await v.setParameters(p);
       }
     } catch { /* before negotiation completes */ }
+    try { // the screen picture: ONE layer (a document is read, not watched: no simulcast), resolution first, the frame rate gives way. screen = null (idle) or { bps, fps, scale }
+      const sv = this.senders.sharev; if (sv) { const p = sv.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], screen ? { active: true, maxBitrate: Math.round(screen.bps), maxFramerate: screen.fps, scaleResolutionDownBy: Math.max(1, screen.scale), priority: 'high', networkPriority: 'high' } : { active: false }); p.degradationPreference = 'maintain-resolution'; await sv.setParameters(p); }
+    } catch {}
     try { const sh = this.senders.share; if (sh) { const p = sh.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: 128000, active: !!share }); await sh.setParameters(p); } } catch {}
     try { const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); } } catch {}
   }

@@ -1239,3 +1239,8 @@ video.media{display:block;background:transparent}
 .present .present-actions .an-perm.btn.lg{height:40px}
 .bd-head .an-perm{height:36px}
 @media (max-width:699.98px){.bd-head{flex-wrap:wrap}.bd-head .sub{flex-basis:100%;order:3}}
+
+/* ---------- presenting with the face on air (protocol 5): the screen is the lead tile, the presenter's face leads the strip ---------- */
+.grid[data-layout="lead"] > .tile.presenter,.grid[data-layout="present"] > .tile.presenter{order:-1}
+.tile.screen .tile-media{background:var(--onyx-0)}
+.tile.screen:not(.contain) .media{object-fit:contain}
