@@ -1,6 +1,6 @@
 // Real-network E2E: 4 headless Chromium participants join a prod room (SFU kicks in at 4); then one pins a tile to verify simulcast layer switching.
 import http from 'node:http'; import { chromium } from 'playwright';
-const BASE = process.env.TARGET || 'https://glasscall-production-66f00fdd.up.railway.app'; const N = 4;
+const BASE = process.env.TARGET || 'https://glasscall.up.railway.app'; const N = 4;
 let result = { status: 'starting' };
 http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(result, null, 1)); }).listen(process.env.PORT || 3000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
