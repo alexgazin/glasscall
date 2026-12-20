@@ -27,14 +27,14 @@ const mk = async (name, room, { viewport = { width: 1280, height: 800 }, stub = 
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.nm = name; p.ctx = ctx; return p;
 };
 const idOf = (p) => p.evaluate(() => window.__glass.S.id);
-const faceSel = (id) => `.grid > .tile[data-id="${id}"]`, SCREEN = '.grid > .tile.screen';
+const faceSel = (id) => `#grid .tile[data-id="${id}"]`, SCREEN = '#grid .tile.screen';
 const nFrames = (p, sel) => p.evaluate((s) => document.querySelector(s + ' video')?.getVideoPlaybackQuality().totalVideoFrames ?? -1, sel);
 const flowing = async (p, sel, ms = 1500, min = 6) => { const a = await nFrames(p, sel); await wait(ms); const c = await nFrames(p, sel); return a >= 0 && c - a >= min; };
 const vsize = (p, sel) => p.evaluate((s) => { const v = document.querySelector(s + ' video'); return v ? [v.videoWidth, v.videoHeight] : [0, 0]; }, sel);
 const sampler = (p, sel) => p.evaluate((s) => { const g = (window.__gap = { last: -1, t: performance.now(), max: 0, on: true }); g.id = setInterval(() => { const v = document.querySelector(s + ' video'); const n = v ? v.getVideoPlaybackQuality().totalVideoFrames : 0, now = performance.now(); if (n !== g.last) { if (g.last >= 0 && n > 0) g.max = Math.max(g.max, now - g.t); g.t = now; g.last = n; } else if (n > 0) g.max = Math.max(g.max, now - g.t); }, 40); }, sel);
 const gap = (p) => p.evaluate(() => { const g = window.__gap; clearInterval(g.id); return Math.round(g.max); });
 const lines = (p) => p.evaluate(() => [...window.__glass.peers.values()].map((x) => ({ n: x.pc.getTransceivers().length, dual: x.dual, v: x.v, cam: x.vSender?.track?.kind, camId: x.vSender?.track?.id || null, sh: x.shSender?.track?.id || null, offer: (x.pc.localDescription?.sdp.match(/^o=.*$/m) || [''])[0], gen: x.gen })));
-const tilesOf = (p) => p.evaluate(() => [...document.querySelectorAll('.grid > .tile')].map((t) => ({ id: t.dataset.id, cls: t.className })));
+const tilesOf = (p) => p.evaluate(() => [...document.querySelectorAll('#grid .tile')].map((t) => ({ id: t.dataset.id, cls: t.className })));
 const share = async (p, on) => { const live = await p.evaluate(() => window.__glass.S.sharing); if (live !== on) await p.click('#bShare'); await until(() => p.evaluate((o) => window.__glass.S.sharing === o, on), 6000); };
 const rect = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }, sel);
 const inter = (a, c) => a[0] < c[2] - 1 && a[2] > c[0] + 1 && a[1] < c[3] - 1 && a[3] > c[1] + 1;
@@ -49,7 +49,7 @@ async function meshPart() {
   const before = await tilesOf(B); check(!before.some((t) => /screen/.test(t.cls)), 'no screen tile before anybody presents');
   await sampler(B, faceSel(aid)); const camBefore = l0[0].camId;
   await share(A, true);
-  check((await until(() => B.evaluate(() => !!document.querySelector('.grid > .tile.screen.lead')), 8000)) >= 0, 'B gets a lead screen tile');
+  check((await until(() => B.evaluate(() => !!document.querySelector('#grid .tile.screen.lead')), 8000)) >= 0, 'B gets a lead screen tile');
   check((await until(async () => (await vsize(B, SCREEN))[0] >= 1280, 15000)) >= 0, `the screen arrives large (${await vsize(B, SCREEN)})`);
   check(await flowing(B, SCREEN, 2000, 8), 'the screen frames advance');
   check(await flowing(B, faceSel(aid), 1500, 8), 'the presenter\'s FACE still plays at the same time (frames advance)');
@@ -60,15 +60,15 @@ async function meshPart() {
   await wait(2500); const l1 = await lines(A);
   check(l1[0].camId === camBefore && l1[0].sh && l1[0].offer === l0[0].offer && l1[0].n === 4, 'the camera sender kept its track, and nothing was renegotiated (same offer version, still 4 lines)');
   check((await A.evaluate(() => { const me = document.querySelector('.tile.self'); return !me.classList.contains('cam-off') && me.querySelector('video').videoWidth > 0; })), 'the presenter\'s own thumbnail shows the camera again (not an initial)');
-  check((await A.evaluate(() => !!document.querySelector('#presentCard') && /лицо|камер/i.test(document.querySelector('#pvHint')?.textContent + document.querySelector('#presentLede')?.textContent))), 'the presenter card says the camera stays on');
+  check(await A.evaluate(() => !!document.querySelector('#presentCard') && !!document.querySelector('#deskRail .tile.self') && window.__glass.S.videoTrack?.readyState === 'live'), 'the presenter: the lesson panel has their own face tile and the camera stays on air');
   // the camera never stood still across the start of the share, and does not across its end
-  await share(A, false); check((await until(() => B.evaluate(() => !document.querySelector('.grid > .tile.screen')), 6000)) >= 0, 'stopping the share removes the screen tile'); await wait(2500);
+  await share(A, false); check((await until(() => B.evaluate(() => !document.querySelector('#grid .tile.screen')), 6000)) >= 0, 'stopping the share removes the screen tile'); await wait(2500);
   const g = await gap(B); check(g < 1000, `B's picture of the presenter's face never stood still while the share started and stopped (longest gap between frames ${g} ms)`);
   check(await flowing(B, faceSel(aid), 1500, 8), 'the face goes on after the share ends'); await share(A, true); await until(async () => (await tilesOf(B)).some((t) => /screen/.test(t.cls)) && (await flowing(B, SCREEN, 1000, 4)), 12000);
   // camera off / on while presenting
-  await A.click('#bCam'); check((await until(() => B.evaluate((id) => document.querySelector(`.grid > .tile[data-id="${id}"]`).classList.contains('cam-off'), aid), 6000)) >= 0, 'camera off while presenting: the face tile shows the initial'); check(await flowing(B, SCREEN, 1500, 6), '... and the screen goes on');
-  check(!(await B.evaluate(() => document.querySelector('.grid > .tile.screen').classList.contains('cam-off'))), 'the screen tile never turns into an initial');
-  await A.click('#bCam'); check((await until(async () => !(await B.evaluate((id) => document.querySelector(`.grid > .tile[data-id="${id}"]`).classList.contains('cam-off'), aid)) && (await flowing(B, faceSel(aid), 1000, 5)), 9000)) >= 0, 'camera on again: the face is back');
+  await A.click('#bCam'); check((await until(() => B.evaluate((id) => document.querySelector(`#grid .tile[data-id="${id}"]`).classList.contains('cam-off'), aid), 6000)) >= 0, 'camera off while presenting: the face tile shows the initial'); check(await flowing(B, SCREEN, 1500, 6), '... and the screen goes on');
+  check(!(await B.evaluate(() => document.querySelector('#grid .tile.screen').classList.contains('cam-off'))), 'the screen tile never turns into an initial');
+  await A.click('#bCam'); check((await until(async () => !(await B.evaluate((id) => document.querySelector(`#grid .tile[data-id="${id}"]`).classList.contains('cam-off'), aid)) && (await flowing(B, faceSel(aid), 1000, 5)), 9000)) >= 0, 'camera on again: the face is back');
   // third person mid-share
   const C = await mk('Катя', 'ds-mesh', { viewport: { width: 1100, height: 760 } }); await wait(4000);
   check((await until(async () => (await tilesOf(C)).some((t) => /screen/.test(t.cls)) && (await flowing(C, SCREEN, 1200, 5)), 15000)) >= 0 && (await flowing(C, faceSel(aid), 1500, 6)), 'a third person joining mid-share gets both: the screen and the presenter\'s face');
@@ -79,14 +79,14 @@ async function meshPart() {
   check(sur && sur.inScreen, 'the drawing layer is attached to the screen tile on a viewer');
   // stop: screen goes away everywhere, the faces stay
   await share(A, false);
-  check((await until(() => B.evaluate(() => !document.querySelector('.grid > .tile.screen')), 6000)) >= 0 && (await until(() => C.evaluate(() => !document.querySelector('.grid > .tile.screen')), 6000)) >= 0, 'stopping the share removes the screen tile everywhere');
+  check((await until(() => B.evaluate(() => !document.querySelector('#grid .tile.screen')), 6000)) >= 0 && (await until(() => C.evaluate(() => !document.querySelector('#grid .tile.screen')), 6000)) >= 0, 'stopping the share removes the screen tile everywhere');
   check(await flowing(C, faceSel(aid), 1500, 8), 'the face goes on after the share ends');
   // share again, then another window while someone watches
-  await share(A, true); check((await until(() => B.evaluate(() => !!document.querySelector('.grid > .tile.screen')), 6000)) >= 0 && (await flowing(B, SCREEN, 1500, 6)), 'a second share starts cleanly');
-  await A.click('#shareOther').catch(() => {}); await wait(1500); check(await flowing(B, SCREEN, 1500, 6) && await flowing(B, faceSel(aid), 1200, 5), 'sharing another window keeps the screen and the face');
+  await share(A, true); check((await until(() => B.evaluate(() => !!document.querySelector('#grid .tile.screen')), 6000)) >= 0 && (await flowing(B, SCREEN, 1500, 6)), 'a second share starts cleanly');
+  await A.click('#deskChip').catch(() => {}); await A.click('#dmOther').catch(() => {}); await wait(1500); check(await flowing(B, SCREEN, 1500, 6) && await flowing(B, faceSel(aid), 1200, 5), 'sharing another window keeps the screen and the face');
   // the browser's own stop bar
   await A.evaluate(() => { window.__glass.S.screenTrack.dispatchEvent(new Event('ended')); }); // (what the browser's bar does: the track ends by itself)
-  check((await until(() => A.evaluate(() => !window.__glass.S.sharing), 4000)) >= 0 && (await until(() => B.evaluate(() => !document.querySelector('.grid > .tile.screen')), 5000)) >= 0, 'the browser\'s own "stop sharing" bar works: the tile goes away');
+  check((await until(() => A.evaluate(() => !window.__glass.S.sharing), 4000)) >= 0 && (await until(() => B.evaluate(() => !document.querySelector('#grid .tile.screen')), 5000)) >= 0, 'the browser\'s own "stop sharing" bar works: the tile goes away');
   check(await flowing(B, faceSel(aid), 1500, 8), 'and the face is still there');
   await close(A, B, C);
 }
@@ -119,11 +119,11 @@ async function resilPart() {
   check((await until(() => both(1000), 15000)) >= 0, 'both flow');
   await A.evaluate(() => { const g = window.__glass; [...g.peers.values()][0].pc.restartIce(); }); check((await until(() => both(1500), 20000)) >= 0, 'an ICE restart: both keep flowing');
   await A.evaluate(() => window.__glass.S.ws.close()); await wait(2500); check((await until(() => both(1500), 20000)) >= 0 && (await lines(A))[0].n === 4, 'a lost signalling socket: both flow, still 4 lines');
-  await B.evaluate(() => { window.__tag = 1; const t = document.querySelector('.grid > .tile.screen'); t.__tag = 'orig'; });
+  await B.evaluate(() => { window.__tag = 1; const t = document.querySelector('#grid .tile.screen'); t.__tag = 'orig'; });
   const g0 = (await lines(A))[0].gen; await B.evaluate(() => { [...window.__glass.peers.values()][0].pc.close(); }); // one side's connection dies without a word: the pair is rebuilt from scratch
   const took = await until(async () => (await lines(A))[0].gen > g0 && (await lines(B))[0].gen === (await lines(A))[0].gen && (await both(1200)), 60000, 500);
   const la = await lines(A), lb = await lines(B); check(took >= 0 && la[0].n === 4 && lb[0].n === 4 && la[0].dual && lb[0].dual && la[0].sh && la[0].cam === 'video', `a rebuilt connection (generation ${la[0].gen}) recreates the 4th line and carries both again (${took} ms)`);
-  check(await B.evaluate(() => document.querySelector('.grid > .tile.screen')?.__tag === 'orig'), 'the screen tile stayed in place through the rebuild');
+  check(await B.evaluate(() => document.querySelector('#grid .tile.screen')?.__tag === 'orig'), 'the screen tile stayed in place through the rebuild');
   await close(A, B);
 }
 

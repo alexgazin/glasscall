@@ -1,6 +1,6 @@
 // The lesson screen ("desk"): the shared picture is the stage, everything the presenter operates is one narrow panel beside it.
 //   node test/lessonui.mjs            -> everything
-//   node test/lessonui.mjs area fold  -> only these parts (area rect panel face tall whole plain flag keys fold redo save board narrow)
+//   node test/lessonui.mjs area fold  -> only these parts (area rect panel face tall whole plain flag keys fold redo save board narrow idle phone share)
 // area   : the picture as a share of the window, presenter and student, idle and drawing (1440x900, 1280x720, 1440x780, 1366x640); the rectangle is IDENTICAL idle vs drawing
 // rect   : the picture keeps the aspect of the share (16:9, 16:10 and 1.96:1) and never crosses the plate
 // panel  : the panel never overflows, Stop is a labelled button that is not truncated (ru and en), the faces are real tiles nothing covers
@@ -14,6 +14,9 @@
 // redo   : undo and redo reach everybody; save the page as an image (a PNG with the frame and the ink)
 // board  : the board gets the same panel
 // narrow : a tablet and a half-width window get the panel under the picture
+// idle   : a window so short that the page fills it: the dock fades when idle and never comes back while a stroke is down; with room it stays
+// phone  : a phone keeps the strip layout, and a tall page is shown whole there too (it used to be cropped to its top in a short tile)
+// share  : on a touch device Save goes through the share sheet with a PNG file; it never says "saved" unless the browser took the file
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
 import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -166,7 +169,6 @@ try {
     const A = await mk('Анна', 'lu-flag', { flag: '?desk=0' }), B = await mk('Ben', 'lu-flag', { flag: '?desk=0' }); await wait(1500); await share(A); await wait(1500);
     check(await A.evaluate(() => !!document.querySelector('.present #stopShare') && !!document.querySelector('#pvToggle') && !document.querySelector('#deskRail')), 'the old card with its Stop, hide-preview keys; no panel');
     await A.click('#stopShare'); await wait(800); check(await A.evaluate(() => !window.__glass.S.sharing), 'and it still stops the share'); await close(A, B);
-    const C = await mk('Анна', 'lu-flag2'); await C.evaluate(() => localStorage.setItem('glass.desk', '0')); await C.reload(); await C.fill('#lobbyName', 'Анна').catch(() => {}); await close(C);
   }
   // ---------------------------------------------------------------- shortcuts
   if (want('keys')) {
@@ -237,9 +239,6 @@ try {
       check(px.w === 1600 && px.h === 900 && px.bg[0] > 240 && px.ink > 3, `the image is the frame size (${px.w}x${px.h}), the page is in it (paper ${px.bg}) and so is the ink (${px.ink} samples)`); }
     check(await A.evaluate(() => window.__glass.S.lastImg?.size > 5000), 'the page reports the size of the file it made');
     check(await A.evaluate(() => /загрузк/.test(document.querySelector('.toast')?.textContent || '')) , 'the toast says the file went to the downloads (not "saved")');
-    // iPhone: the share sheet with a file; when it cannot take files, a tab - never "saved"
-    const T = await mk('Ben2', 'lu-redo-t', { touch: true, viewport: { width: 1024, height: 768 } }); await T.evaluate(() => { window.__shared = null; navigator.canShare = (d) => !!d.files?.length; navigator.share = async (d) => { window.__shared = { n: d.files.length, type: d.files[0].type, name: d.files[0].name, size: d.files[0].size }; }; });
-    await close(T);
     await close(A, B);
   }
   // ---------------------------------------------------------------- board
@@ -266,6 +265,46 @@ try {
       await A.keyboard.press('KeyD'); await wait(500); const o2 = await A.evaluate(() => { const r = document.querySelector('#deskRail'); return r.scrollHeight - r.clientHeight; }); check(mode === 'stack' || o2 <= 0, `${W}x${H}: the palette fits the panel (${o2})`);
       await close(A, B);
     }
+  }
+  // ---------------------------------------------------------------- the dock in a window the page fills
+  if (want('idle')) {
+    console.log('--- the dock: with room it stays, in a short window it fades when idle and does not come back while a stroke is down');
+    const A = await mk('Анна', 'lu-idle', { viewport: { width: 1366, height: 640 }, idle: true }), B = await mk('Ben', 'lu-idle', { viewport: { width: 1366, height: 640 }, idle: true }); await wait(1500); await share(A); await wait(1200);
+    const tight = await A.evaluate(() => document.querySelector('#grid').dataset.tight); const ov = await dockOver(A);
+    check(tight === '1' && ov > 16, `1366x640: the dock would sit on the picture (${ov} px): the picture fills the window, the dock is allowed to fade`);
+    await A.mouse.move(400, 300); await wait(4700); check(await A.evaluate(() => document.querySelector('#call').classList.contains('idle') && getComputedStyle(document.querySelector('#dock')).opacity === '0' && document.querySelector('#dock').inert), 'after 3.5 s of no input the dock fades out (opacity 0, inert)');
+    check(await A.evaluate(() => !!document.querySelector('#deskRail') && getComputedStyle(document.querySelector('#stopShare')).opacity === '1'), 'the panel (and Stop) stays');
+    await A.mouse.move(420, 320); await wait(400); check(await A.evaluate(() => !document.querySelector('#call').classList.contains('idle')), 'the dock returns on pointer move');
+    await A.keyboard.press('KeyD'); await wait(300); await A.mouse.move(400, 300); await wait(4700); check(await A.evaluate(() => document.querySelector('#call').classList.contains('idle')), 'while drawing it fades too (the picture is all there is)');
+    const bb = await A.evaluate(() => { const r = document.querySelector('.an-cv.on').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await A.mouse.move(bb[0] + bb[2] * 0.3, bb[1] + bb[3] * 0.4); await A.mouse.down(); await A.mouse.move(bb[0] + bb[2] * 0.5, bb[1] + bb[3] * 0.45, { steps: 8 }); await wait(500); check(await A.evaluate(() => document.querySelector('#call').classList.contains('idle')), 'a stroke is down: the dock does not come back (the pen never meets it)'); await A.mouse.up();
+    await A.mouse.move(bb[0] + 20, bb[1] + bb[3] - 20, { steps: 3 }); await wait(400); check(await A.evaluate(() => !document.querySelector('#call').classList.contains('idle')), 'after the stroke it returns on movement'); await close(A, B);
+    const C = await mk('Анна', 'lu-idle2', { idle: true }), D = await mk('Ben', 'lu-idle2', { idle: true }); await wait(1500); await share(C); await C.mouse.move(300, 300); await wait(5000);
+    check(await C.evaluate(() => document.querySelector('#grid').dataset.tight === '' && !document.querySelector('#call').classList.contains('idle')), '1440x900: the dock has its own band under the picture, so it stays'); await close(C, D);
+  }
+  // ---------------------------------------------------------------- phones keep the strip; tall pages whole
+  if (want('phone')) {
+    console.log('--- a phone watching a share');
+    for (const [W, H, nm] of [[390, 844, 'portrait'], [844, 390, 'landscape']]) for (const [sw, sh, pn] of [[1600, 900, 'wide'], [1000, 1300, 'tall']]) {
+      const A = await mk('Анна', `lu-ph-${nm}-${pn}`, { w: sw, h: sh }), P = await mk('Катя', `lu-ph-${nm}-${pn}`, { viewport: { width: W, height: H }, touch: true }); await wait(1500); await share(A); await until(() => P.evaluate(() => (document.querySelector('#grid > .tile.lead video')?.videoWidth || 0) > 0), 9000); await wait(800);
+      const m = await P.evaluate(() => { const g = document.querySelector('#grid'), v = document.querySelector('#grid > .tile.lead video'), tm = v.parentElement.getBoundingClientRect(), vr = v.getBoundingClientRect(); return { desk: g.getAttribute('data-desk'), rail: !!document.querySelector('#deskRail'), within: vr.left >= tm.left - 1 && vr.right <= tm.right + 1 && vr.top >= tm.top - 1 && vr.bottom <= tm.bottom + 1, fit: getComputedStyle(v).objectFit, vw: v.videoWidth, vh: v.videoHeight, box: [Math.round(tm.width), Math.round(tm.height)] }; });
+      check(m.desk === null && !m.rail, `${W}x${H} ${pn}: a phone keeps the strip layout (no panel yet)`); check(m.within && m.fit === 'contain', `${W}x${H} ${pn} page: the whole picture is inside its box (box ${m.box}, video ${m.vw}x${m.vh}): nothing is cropped`);
+      await close(A, P);
+    }
+  }
+  // ---------------------------------------------------------------- save on a touch device: the share sheet, never a false "saved"
+  if (want('share')) {
+    console.log('--- save the page on a tablet / phone');
+    const A = await mk('Анна', 'lu-sh'); const T = await mk('Ben', 'lu-sh', { touch: true, viewport: { width: 1024, height: 768 } }); await wait(1500); await share(A); await until(() => T.evaluate(() => (document.querySelector('#grid > .tile.lead video')?.videoWidth || 0) > 0), 9000); await wait(800);
+    const arm = (mode) => T.evaluate((m) => { window.__shared = null; window.__dl = 0; navigator.canShare = (d) => m !== 'nofiles' && !!d.files?.length; navigator.share = async (d) => { if (m === 'abort') { const e = new Error('x'); e.name = 'AbortError'; throw e; } if (m === 'fail') throw new Error('boom'); window.__shared = { n: d.files.length, type: d.files[0].type, name: d.files[0].name, size: d.files[0].size }; }; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__dl++; else click.call(this); }; document.querySelectorAll('.toast').forEach((e) => e.remove()); }, mode);
+    const save = async () => { await T.click('#deskMore'); await T.click('#dmSave'); };
+    const toasts = () => T.evaluate(() => [...document.querySelectorAll('.toast')].map((e) => e.textContent).join(' | '));
+    await arm('ok'); await save(); await until(() => T.evaluate(() => !!window.__shared)); const sh = await T.evaluate(() => window.__shared);
+    check(sh && sh.n === 1 && sh.type === 'image/png' && /\.png$/.test(sh.name) && sh.size > 5000, 'touch: the page goes to the share sheet as one PNG file (' + JSON.stringify(sh) + ')'); check((await T.evaluate(() => window.__dl)) === 0 && !/сохран/i.test(await toasts()), 'no download link was used and no "saved" is claimed');
+    await arm('abort'); await save(); await wait(1500); check(!/сохран|загруз|не получилось/i.test(await toasts()), 'the share sheet was closed by the person: nothing is said, nothing claimed (' + (await toasts()) + ')');
+    await arm('fail'); await save(); await wait(1200); check(/не получилось/i.test(await toasts()) && !/сохран/i.test(await toasts()), 'a failed share is said as a failure, never as "saved"');
+    await arm('nofiles'); await save(); await wait(1500); check((await T.evaluate(() => window.__dl)) === 1 && /загрузки браузера/.test(await toasts()) && !/сохранена|сохранено/i.test(await toasts()), 'no file sharing: a download starts and the words say only that it went to the downloads');
+    await T.evaluate(() => { window.__glass.S.shareEl; }); await close(A, T);
   }
 } catch (e) { console.log('FAIL exception', e); ok = false; }
 if (errs.length) { console.log('page errors:', errs.slice(0, 6)); ok = false; }

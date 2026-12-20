@@ -36,10 +36,18 @@ const L = await mk('land', 'Lio', '/r/design-2'); await L.waitForTimeout(1500); 
 // shared drawing: the presenter's preview, a viewer's toolbar (desktop and phone), the "everyone can draw" switch, the whiteboard
 for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop', 'land']]) {
   const room = `/r/design-draw-${vk}`, P = await mk(pk, 'Mia', room), V = await mk(vk, 'Ben', room); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
-  await P.click('#bShare'); await V.waitForSelector('.tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500); await shot(P, `draw-${vk}-presenter`); await audit(P, `draw-${vk}-presenter`); await audit(V, `draw-${vk}-viewer-key`);
-  await V.click('.tile.share .an-fab'); await V.waitForSelector('.an-bar'); await V.waitForTimeout(500); await shot(V, `draw-${vk}-viewer-bar`); await audit(V, `draw-${vk}-viewer-bar`);
+  await P.click('#bShare'); await V.waitForSelector('#deskRail .an-fab, .tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500); await shot(P, `draw-${vk}-presenter`); await audit(P, `draw-${vk}-presenter`); await audit(V, `draw-${vk}-viewer-key`);
+  await V.click('.an-fab'); await V.waitForSelector('.an-bar'); await V.waitForTimeout(500); await shot(V, `draw-${vk}-viewer-bar`); await audit(V, `draw-${vk}-viewer-bar`);
   if (vk === 'desktop') { await P.click('.an-fab'); await P.waitForSelector('.an-bar'); await P.waitForTimeout(400); await audit(P, 'draw-presenter-bar'); await P.click('#anPerm'); await V.waitForTimeout(500); await shot(V, 'draw-desktop-perm-off'); await audit(V, 'draw-viewer-perm-off'); }
-  await P.click('#stopShare'); await P.waitForTimeout(800); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#boardCard .an-bar'); await P.waitForTimeout(600); await shot(P, `draw-${vk}-board-owner`); await audit(P, `draw-${vk}-board-owner`);
+  if (pk === 'desktop' && vk === 'desktop') { // the lesson panel: idle, menu, folded, large faces, a viewer with the palette open
+    await P.keyboard.press('Escape'); await P.waitForTimeout(300); await shot(P, 'desk-presenter-idle'); await audit(P, 'desk-presenter-idle'); await audit(V, 'desk-viewer-palette');
+    await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); await P.waitForTimeout(300); await shot(P, 'desk-presenter-menu'); await audit(P, 'desk-presenter-menu'); await P.keyboard.press('Escape'); await P.waitForTimeout(250);
+    await P.keyboard.press('KeyB'); await P.waitForTimeout(800); await shot(P, 'desk-presenter-fold'); await audit(P, 'desk-presenter-fold'); await P.keyboard.press('KeyB'); await P.waitForTimeout(700);
+    await P.click('#deskChip'); await P.click('#dmFaces [data-f="L"]'); await P.keyboard.press('Escape'); await P.waitForTimeout(900); await shot(P, 'desk-presenter-large'); await audit(P, 'desk-presenter-large');
+    await P.click('#deskChip'); await P.click('#dmFaces [data-f="N"]'); await P.keyboard.press('Escape'); await P.waitForTimeout(700);
+    await P.keyboard.press('KeyD'); await P.waitForTimeout(400); await audit(P, 'desk-presenter-drawing'); await P.keyboard.press('Escape'); await P.waitForTimeout(300);
+  }
+  await P.click('#stopShare'); await P.waitForTimeout(800); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#deskRail .an-bar'); await P.waitForTimeout(600); await shot(P, `draw-${vk}-board-owner`); await audit(P, `draw-${vk}-board-owner`);
   await V.waitForSelector('#boardCard'); await V.waitForTimeout(400); await shot(V, `draw-${vk}-board-guest`); await audit(V, `draw-${vk}-board-guest`);
 }
 fs.writeFileSync(`${OUT}/axe.json`, JSON.stringify(issues, null, 1)); console.log(Object.keys(issues).length ? JSON.stringify(issues, null, 1).slice(0, 6000) : 'axe: no violations');

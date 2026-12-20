@@ -124,7 +124,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     cv.addEventListener('pointerdown', (e) => {
       if (!A.drawing || !A.canDraw() || cur || e.button > 0) return;
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; } else if (e.pointerType === 'touch' && A.penSeen) return; // palm rejection: once a pencil has drawn, fingers do not
-      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} measure(sf); const p = fromEv(sf, e); A.down = true;
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} measure(sf); const p = fromEv(sf, e); A.down = true; env.stroke?.(true);
       if (A.tool === 'x') { cur = { erase: true, pid: e.pointerId }; erase(sf, p); return; }
       if (A.tool === 'l') { cur = { laser: true, pid: e.pointerId, at: 0 }; laser(p, true); return; }
       const t = A.tool, w = Math.round(WIDTHS[A.wi] * (t === 'h' ? HL : 1)), st = { from: me().id, id: rid(), t, c: A.col(), w, p: [p[0], p[1]], done: false };
@@ -142,7 +142,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
       sched(); dirty();
     });
     const up = (e) => {
-      if (!cur || (e.pointerId != null && e.pointerId !== cur.pid)) return; const c = cur; cur = null; A.down = false; clearTimeout(c.timer);
+      if (!cur || (e.pointerId != null && e.pointerId !== cur.pid)) return; const c = cur; cur = null; A.down = false; env.stroke?.(false); clearTimeout(c.timer);
       if (c.erase) return; if (c.laser) { emit({ a: 'l', p: null }); return; }
       cur = c; sendPts(); cur = null; const st = c.st;
       if (SHAPES.includes(st.t) && Math.abs(st.p[2] - st.p[0]) < 25 && Math.abs(st.p[3] - st.p[1]) < 25) { A.strokes.delete(key(st.from, st.id)); A.mine.pop(); emit({ a: 'u', id: st.id }); dirty(); return; } // a tap with a shape tool is no shape

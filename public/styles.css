@@ -1279,6 +1279,7 @@ video.media{display:block;background:transparent}
 .dk-ink{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:6;opacity:0;pointer-events:none;transition:opacity var(--d-toast-out) var(--ease-out)}
 .dk-ink.on{opacity:1;transition-duration:var(--d-toast)}
 .dk-ink[hidden]{display:none}
+.dk-ink-dot{width:8px;height:8px;border-radius:50%;background:var(--c,#e5484d);flex:none}
 
 /* the panel */
 .dk-rail{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;position:relative;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
@@ -1424,8 +1425,12 @@ video.media{display:block;background:transparent}
 #grid[data-desk="stack"]{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--plate-h,45%) minmax(0,1fr)}
 #grid[data-desk="stack"] > .desk-plate,#grid[data-desk="stack"] > .tile.lead{grid-column:1;grid-row:1}
 #grid[data-desk="stack"] > .dk-rail{grid-column:1;grid-row:2}
-#grid[data-desk="stack"] .dk-faces{flex:none;min-height:0;flex-direction:row;height:112px}
-#grid[data-desk="stack"] .dk-faces > .tile{width:auto;flex:1;height:100%;aspect-ratio:auto}
+#grid[data-desk="stack"] .dk-faces{flex:none;min-height:0;display:flex;flex-direction:row;height:112px;overflow-x:auto;scrollbar-width:none}
+#grid[data-desk="stack"] .dk-faces > .tile{width:auto;flex:1 1 0;min-width:88px;height:100%;min-height:0;aspect-ratio:auto;grid-column:auto}
 #grid[data-desk="stack"] .an-bar.in-desk{grid-template-columns:repeat(auto-fill,44px)}
 @media (max-height:480px) and (orientation:landscape){#grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px)}}
 @media (max-height:699.98px){#grid[data-desk="side"] .dk-rail.an-open .dk-vk{display:none}}   /* a short window: while the keys are open the view keys step aside (the chip menu has the same rows) */
+
+/* a shared picture is always shown whole: the grid track of its media box is as large as the box, never as tall as the picture's own height (a 1000x1300 page was cropped to its top in a short tile) */
+.tile.share .tile-media{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.tile.share .tile-media > .media{min-width:0;min-height:0}

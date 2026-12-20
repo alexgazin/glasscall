@@ -89,9 +89,9 @@ const I18N = {
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Показ', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
     dmHidePic: 'Скрыть картинку', dmShowPic: 'Показать картинку', dmSave: 'Сохранить страницу как картинку', dmFull: 'Картинка на весь экран', dmFaces: 'Лица', fLarge: 'Крупно', fNorm: 'Обычно', fHide: 'Скрыть', foldPanel: 'Свернуть панель', unfoldPanel: 'Развернуть панель',
-    deskNoDraw: 'Рисует только ведущий', deskPicOff: 'Картинка скрыта: рисунки собеседников вы здесь не увидите.', deskHint: 'Рисовать: D. Панель: B',
-    inkNote: '{name} рисует…', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
-    imgBusy: 'Готовлю картинку…', imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
+    deskNoDraw: 'Рисует только ведущий', deskPicOff: 'Картинка скрыта: рисунки собеседников вы здесь не увидите.',
+    inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
+    imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
     boardTitle: 'Доска', boardOpen: 'Доска', boardCloseRow: 'Закрыть доску', boardClose: 'Закрыть доску', boardBy: 'Открыта: {name}', boardOpened: 'Доска открыта: {name}', boardEnded: 'Доска закрыта', boardSub1: 'Рисуют все', boardSub0: 'Рисует только ведущий',
     pvTag: 'Так другие видят ваш экран', pvShow: 'Показать превью', pvHide: 'Скрыть превью', pvHintBig: 'Это ваш показ вживую. Всё, что рисуют другие, видно здесь; можно рисовать и самим.', pvHintSmall: 'Показан весь экран или окно с этой страницей: превью уменьшено, чтобы картинка не повторялась сама в себе.', pvHintOff: 'Превью скрыто: рисунки собеседников вы здесь не увидите.', pvNag: '{name} рисует на вашем показе.',
@@ -227,9 +227,9 @@ const I18N = {
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Sharing', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
     dmHidePic: 'Hide picture', dmShowPic: 'Show picture', dmSave: 'Save page as image', dmFull: 'Picture full screen', dmFaces: 'Faces', fLarge: 'Large', fNorm: 'Normal', fHide: 'Hide', foldPanel: 'Fold the panel', unfoldPanel: 'Unfold the panel',
-    deskNoDraw: 'Only the presenter draws', deskPicOff: 'The picture is hidden: you will not see what others draw here.', deskHint: 'Draw: D. Panel: B',
-    inkNote: '{name} is drawing…', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
-    imgBusy: 'Preparing the picture…', imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
+    deskNoDraw: 'Only the presenter draws', deskPicOff: 'The picture is hidden: you will not see what others draw here.',
+    inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
+    imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
     boardTitle: 'Whiteboard', boardOpen: 'Whiteboard', boardCloseRow: 'Close the whiteboard', boardClose: 'Close the whiteboard', boardBy: 'Opened by {name}', boardOpened: 'Whiteboard opened by {name}', boardEnded: 'Whiteboard closed', boardSub1: 'Everyone draws', boardSub0: 'Only the host draws',
     pvTag: 'Your screen as others see it', pvShow: 'Show preview', pvHide: 'Hide preview', pvHintBig: 'This is your share, live. Whatever others draw shows here, and you can draw too.', pvHintSmall: 'You share a whole screen or a window with this page in it: the preview is kept small so the picture does not repeat itself.', pvHintOff: 'The preview is hidden: you will not see what others draw.', pvNag: '{name} is drawing on your share.',
@@ -984,9 +984,9 @@ function deskRail() {
   const nm = new MutationObserver(() => deskFlags()); for (const id of ['#recFlag', '#netFlag']) nm.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   return r;
 }
-function deskFlags() { const f = $('#deskFlags'); if (!f) return; const rec = !$('#recFlag').hidden, weak = !$('#netFlag').hidden; f.innerHTML = (rec ? svg('rec', 'ic-s dk-rec') : '') + (weak ? svg('signal-low', 'ic-s') : ''); f.hidden = !rec && !weak; $('#deskChip')?.setAttribute('data-rec', rec ? '1' : ''); }
+function deskFlags() { const f = $('#deskFlags'); if (!f) return; const rec = !$('#recFlag').hidden, weak = !$('#netFlag').hidden, sig = `${rec}${weak}`; if (f.dataset.s === sig) return; f.dataset.s = sig; f.innerHTML = (rec ? svg('rec', 'ic-s dk-rec') : '') + (weak ? svg('signal-low', 'ic-s') : ''); f.hidden = !rec && !weak; $('#deskChip')?.setAttribute('data-rec', rec ? '1' : ''); }
 function deskSync() { // words and states of the panel (cheap: called by every layout)
-  const r = $('#deskRail'); if (!r) return;
+  const r = $('#deskRail'); if (!r) return; r.setAttribute('aria-label', t('deskAria'));
   const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, own = board && AN.isOwner();
   const st = $('#stopShare', r), bc = $('#boardClose', r); st.hidden = !presenter; bc.hidden = !own;
   $('span', st).textContent = t('shareStop'); $('span', bc).textContent = t('boardClose'); st.setAttribute('aria-label', t('shareStop'));
@@ -1102,7 +1102,7 @@ async function savePage() { // the shared page with everybody's ink as one PNG. 
 }
 function inkNote(from) { // "Ben is drawing…" over the picture (at most one announcement in five seconds)
   if (!deskMode) return; let el = $('#inkNote'); if (!el) { el = document.createElement('span'); el.id = 'inkNote'; el.className = 'chip dk-ink'; el.hidden = true; (deskPlateInfo()?.plate || grid()).appendChild(el); }
-  const text = t('inkNote', { name: peers.get(from)?.name || '' }); if (el.textContent !== text) el.textContent = text; el.hidden = false; void el.offsetWidth; el.classList.add('on');
+  const text = t('inkNote', { name: peers.get(from)?.name || '' }), col = AN?.colOf?.(from) || '#e5484d'; if (el.dataset.t !== text) { el.dataset.t = text; el.innerHTML = '<i class="dk-ink-dot" aria-hidden="true"></i><span></span>'; $('span', el).textContent = text; } el.style.setProperty('--c', col); el.hidden = false; void el.offsetWidth; el.classList.add('on');
   clearTimeout(S.inkT); S.inkT = setTimeout(() => { el.classList.remove('on'); clearTimeout(S.inkH); S.inkH = setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 300); }, 2200);
   const now = Date.now(); if (now - (S.inkLive || 0) > 5000) { S.inkLive = now; live(text); }
 }
@@ -1112,12 +1112,12 @@ function presentCard() {
   let c = $('#presentCard'); if (!S.sharing) { c?.remove(); return null; }
   if (!c) {
     c = document.createElement('div'); c.className = 'desk-plate lead'; c.id = 'presentCard';
-    c.innerHTML = `<div class="pv" id="pv" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><div class="dk-msg" id="pvHint" hidden></div>`;
+    c.innerHTML = `<div class="pv" id="pv" role="group" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><div class="dk-msg" id="pvHint" hidden></div>`;
     grid().prepend(c); const v = $('#pv video', c); for (const ev of ['loadedmetadata', 'resize']) v.addEventListener(ev, () => fitStage());
     if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT, fill: 'backwards' });
   }
   const mode = pvMode(), pv = $('#pv'), vid = $('video', pv), tr = S.screenTrack;
-  c.classList.toggle('has-pv', mode === 'big'); c.classList.toggle('has-pv-s', mode === 'small'); pv.hidden = mode === 'off'; pv.classList.toggle('compact', mode === 'small');
+  c.classList.toggle('has-pv', mode === 'big'); c.classList.toggle('has-pv-s', mode === 'small'); pv.hidden = mode === 'off'; pv.classList.toggle('compact', mode === 'small'); pv.setAttribute('aria-label', t('pvAria'));
   if (mode !== 'off' && tr && vid.srcObject?.getVideoTracks?.()[0] !== tr) { vid.srcObject = new MediaStream([tr]); vid.play().catch(() => {}); }
   if (mode === 'off' && vid.srcObject) vid.srcObject = null;
   const old = anOld(), nofaces = [...peers.values()].filter((p) => !isDual(p)).map((p) => p.name), hint = $('#pvHint', c);
@@ -1156,8 +1156,8 @@ function anSurfaces() {
 
 // ---------------- Shared drawing: the engine is public/annot.js; this is how it meets the call ----------------
 function anLoad() {
-  return anP ||= import('/annot.js?v=2').then((m) => {
-    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: (id) => (id === S.id ? t('you') : peers.get(id)?.name || tiles.get(id)?.name || ''), t, session: anSession, afterDone: () => layout(), remoteInk: anInk, changed: () => {} });
+  return anP ||= import('/annot.js?v=3').then((m) => {
+    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: (id) => (id === S.id ? t('you') : peers.get(id)?.name || tiles.get(id)?.name || ''), t, session: anSession, afterDone: () => layout(), remoteInk: anInk, changed: () => {}, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
 }
