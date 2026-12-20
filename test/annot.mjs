@@ -59,7 +59,8 @@ try {
   // viewer draws a circle around "horse" ("horse" is at ~0.09..0.30 x 0.31..0.42)
   await B.click('.tile.share .an-fab'); check(await until(() => AN(B, (a) => a.drawing)), 'the key switches drawing mode on');
   check((await B.evaluate(() => getComputedStyle(document.querySelector('.an-cv')).touchAction)) === 'none' && (await B.isVisible('.an-bar')), 'drawing mode: touch-action none and the toolbar is there');
-  await B.keyboard.press('Escape'); check(!(await AN(B, (a) => a.drawing)), 'Esc leaves drawing mode'); await B.keyboard.press('KeyD'); check(await AN(B, (a) => a.drawing), 'D toggles drawing mode');
+  await B.keyboard.press('Escape'); check(!(await AN(B, (a) => a.drawing)), 'Esc leaves drawing mode');
+  await B.focus('.tile.share .an-fab'); await B.keyboard.press('Enter'); check(await until(async () => (await B.evaluate(() => document.activeElement?.closest('.an-bar') !== null))), 'from the keyboard the key opens the toolbar and moves focus into it'); await B.keyboard.press('ArrowRight'); check(await B.evaluate(() => document.activeElement?.dataset.act !== 't:p'), 'arrow keys move along the toolbar'); await B.keyboard.press('Escape'); await B.keyboard.press('KeyD'); check(await AN(B, (a) => a.drawing), 'D toggles drawing mode');
   await wait(400); const LB = await boxes(B); check(layoutOk(LB), 'desktop viewer in drawing mode: toolbar is outside the picture, faces outside the share');
   await stroke(B, [[0.07, 0.3], [0.2, 0.3], [0.32, 0.3]], { tool: 'p' }); await stroke(B, [[0.32, 0.3], [0.2, 0.5], [0.07, 0.41], [0.07, 0.3]], { tool: 'p' }); await wait(600);
   check((await nStrokes(B, true)) === 2, 'strokes are created at once on the author\'s screen (optimistic)');
@@ -88,7 +89,7 @@ try {
   await stroke(B, [[0.1, 0.62], [0.3, 0.62]]); await wait(300); check((await nStrokes(A)) === before + 1, 'one more stroke at the presenter');
   await B.keyboard.press('Control+z'); await wait(300); check((await nStrokes(A)) === before && (await nStrokes(B)) === before, 'Ctrl+Z removes the author\'s last stroke for everybody');
   const mineB = await nStrokes(B, true), othersB = (await nStrokes(B)) - mineB;
-  await B.keyboard.press('KeyZ'); for (let i = 0; i < mineB + 2; i++) await B.keyboard.press('Control+z'); await wait(400); check((await nStrokes(B, true)) === 0 && (await nStrokes(B)) === othersB && (await nStrokes(A, true)) === othersB, 'undo walks back through own strokes only; the presenter\'s ink stays');
+  for (let i = 0; i < mineB + 2; i++) await B.keyboard.press('Control+z'); await wait(400); check((await nStrokes(B, true)) === 0 && (await nStrokes(B)) === othersB && (await nStrokes(A, true)) === othersB, 'undo walks back through own strokes only; the presenter\'s ink stays');
   await stroke(B, [[0.1, 0.9], [0.4, 0.9]], { tool: 'p' }); await wait(300); // a stroke of Петя crossing the presenter's arrow
   await tool(B, 'x'); const ap = await pos(B, 0.25, 0.9); await B.mouse.move(ap.x, ap.y - 2); await B.mouse.down(); await B.mouse.move(ap.x + 10, ap.y, { steps: 4 }); await B.mouse.up(); await wait(300);
   check((await nStrokes(B, true)) === 0 && near(await ink(A, 0.25, 0.9), RED, 60), 'the eraser removes the viewer\'s own stroke and leaves the presenter\'s arrow under it');
@@ -100,16 +101,18 @@ try {
   // phone viewer draws with a finger (touch events) and the presenter sees it
   await C.click('.tile.share .an-fab'); await until(() => AN(C, (a) => a.drawing)); await tool(C, 'p'); await cdpTouch(C, [[0.1, 0.62], [0.2, 0.64], [0.3, 0.62], [0.4, 0.66]]); await wait(500);
   check(await until(async () => (await nStrokes(A)) === 1 && near(await ink(A, 0.2, 0.64), GREEN, 60)), 'a finger on the phone draws; the presenter sees it at the same place (green = seat 3)');
+  { const c = await C.context().newCDPSession(C), q = await pos(C, 0.5, 0.5); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [q] }); await wait(900); const menu = await C.isVisible('#tilePop'); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await c.detach(); check(!menu, 'while drawing, a finger held still on the picture is a pen at rest: it does not open the tile menu'); }
+  await C.keyboard.press('Escape'); await C.click('.tile.share .an-fab'); await until(() => AN(C, (a) => a.drawing));
   const LC = await boxes(C); check(layoutOk(LC) && LC.bar && LC.pic, 'phone portrait in drawing mode: toolbar band is below the picture, face tiles are separate and on screen');
   const bh = LC.bar[3] - LC.bar[1]; check(bh < 160 && LC.pic[2] - LC.pic[0] > 340, 'the toolbar takes a band of ' + Math.round(bh) + ' px and the picture keeps the full width');
   await C.screenshot({ path: SH + 'test-phone-draw.png' });
   // permission off: UI and server
-  await A.click('.an-bar [data-act="perm"]').catch(async () => { await drawing(A); await A.click('.an-bar [data-act="perm"]'); });
+  check((await A.getAttribute('#anPerm', 'aria-checked')) === 'true' && (await A.innerText('#anPerm')).includes('Все могут рисовать'), 'the presenter has a labelled switch "Все могут рисовать" (on), also outside drawing mode'); await A.click('#anPerm');
   check(await until(async () => (await sess(B))?.allow === false && (await sess(C))?.allow === false), 'the presenter\'s switch reaches everybody');
   check(await until(async () => !(await B.isVisible('.an-bar')) && !(await B.isVisible('.tile.share .an-fab')) && !(await C.isVisible('.tile.share .an-fab')) && !(await AN(C, (a) => a.drawing))), 'with "Everyone can draw" off viewers have no draw key and leave drawing mode');
   check(await A.isVisible('.an-bar') || await A.isVisible('#presentCard .an-fab'), 'the presenter still can');
   await stroke(A, [[0.1, 0.8], [0.2, 0.8]]); await wait(300); check((await nStrokes(B)) >= 1, 'strokes are still visible to viewers');
-  await A.click('.an-bar [data-act="perm"]'); await until(async () => (await sess(B))?.allow === true); check(await B.isVisible('.tile.share .an-fab'), 'turned on again: the key is back');
+  check((await A.getAttribute('#anPerm', 'aria-checked')) === 'false', 'the switch shows off'); await A.click('#anPerm'); await until(async () => (await sess(B))?.allow === true); check(await B.isVisible('.tile.share .an-fab'), 'turned on again: the key is back');
   // late joiner
   const D = await mk('Дима', 'an-1', { viewport: { width: 900, height: 700 } }); await wait(800);
   check(await until(async () => (await nStrokes(D)) === (await nStrokes(A)) && (await nStrokes(D)) >= 2), 'a late joiner gets the ink that is already there');
@@ -130,15 +133,13 @@ try {
   await A.click('#stopShare');
 
   // ---------- presenter preview: tab vs real screen ----------
-  check(true, 'preview for a tab share is exercised above (stub reports a browser tab)');
   await A.evaluate(() => { window.__surface = 'monitor'; }); await A.click('#bShare'); await until(async () => !!(await A.$('#pv:not([hidden])')));
   check(await A.evaluate(() => document.querySelector('#presentCard').classList.contains('has-pv-s') && document.querySelector('#pv').classList.contains('compact')), 'a whole screen gets a small, fixed-size preview (hall of mirrors)');
   const pvw = await A.evaluate(() => document.querySelector('#pv').getBoundingClientRect().width); check(pvw <= 301 && pvw >= 200, 'its size is fixed and small (' + Math.round(pvw) + ' px)');
   check((await A.innerText('#pvHint')).includes('уменьшено'), 'a short hint line says why');
   await A.click('#pvToggle'); check(await A.evaluate(() => document.querySelector('#pv').hidden) && (await A.innerText('#pvToggle')) === 'Показать превью', 'the preview can be hidden');
-  await stroke(B, [[0.3, 0.2], [0.5, 0.2]]).catch(() => {}); await B.evaluate(() => 0);
   await A.click('#stopShare'); await A.evaluate(() => { window.__surface = 'browser'; });
-  await A.click('#bShare'); await until(async () => !!(await A.$('#presentCard.has-pv'))); check(true, 'a tab share gets the large preview again (preview choice resets per share)');
+  await A.click('#bShare'); check(await until(async () => !!(await A.$('#presentCard.has-pv'))), 'a tab share gets the large preview again (and the hide choice resets per share)');
   const LA = await boxes(A); check(layoutOk(LA), 'presenter, large preview: face tiles outside the card');
   await A.click('#stopShare');
   // the real capture path (no stub): headless picks the whole screen
@@ -160,7 +161,6 @@ try {
   const LBd = await boxes(A); check(layoutOk(LBd), 'board: faces stay in the strip, toolbar below the paper');
   const LBc = await boxes(C); check(layoutOk(LBc), 'board on a phone: same');
   await A.screenshot({ path: SH + 'test-board.png' });
-  check(await A.evaluate(() => document.querySelector('#mBoard').hidden === false) || true, 'More keeps a board row');
   await A.click('#boardClose'); check(await until(async () => (await sess(B)) === null && (await sess(D)) === null) && !(await B.isVisible('#boardCard')), 'closing the board closes it for everybody');
   await B.click('#bMore'); await B.click('#mBoard'); await until(async () => (await sess(A))?.kind === 'board'); await B.keyboard.press('Escape'); await stroke(B, [[0.1, 0.3], [0.3, 0.3]]);
   await A.click('#bMore'); check(!(await A.isVisible('#mBoard')), 'someone else\'s board has no "open" row for you'); await A.keyboard.press('Escape');
@@ -174,6 +174,17 @@ try {
   const lg = [await boxes(G1), await boxes(G2), await boxes(G3)]; check(lg.every((l) => layoutOk(l) && l.oth.length >= 2), 'three people: the share leads for viewers, the presenter sees the preview card, and the other people\'s tiles stay visible beside / under it on desktop and phone');
   await G2.screenshot({ path: SH + 'test-group-viewer.png' }); await G1.screenshot({ path: SH + 'test-group-presenter.png' });
   await G1.click('#stopShare'); for (const g of [G1, G2, G3]) await g.dblclick('#bLeave').catch(() => {});
+
+  // ---------- 1:1: faces while one person presents ----------
+  for (const [nm, vp, touch] of [['desktop', { width: 1280, height: 800 }, false], ['phone', { width: 390, height: 844 }, true]]) {
+    const room = 'an-11' + nm, X = await mk('Ведущая', room), Y = await mk('Ученик', room, { viewport: vp, touch }); await wait(1200); await X.click('#bShare'); await until(async () => !!(await Y.$('.tile.share')) && (await sess(Y))?.kind === 'share', 8000); await wait(800);
+    const lx = await boxes(X), ly = await boxes(Y);
+    check(layoutOk(lx) && lx.oth.length === 2, '1:1 ' + nm + ' viewer / presenter: the presenter sees the other person in a window of their own, outside the preview');
+    check(layoutOk(ly) && ly.oth.length === 1, '1:1 ' + nm + ' viewer: the share leads and the viewer\'s own face stays in a separate window');
+    check(await X.evaluate(() => { const t = [...document.querySelectorAll('.grid > .tile:not(.self)')][0]; return !!t && t.querySelector('video').videoWidth > 0; }), '1:1 ' + nm + ': the presenter really sees the other person\'s picture (their camera keeps going)');
+    await Y.click('.tile.share .an-fab'); await wait(500); const ly2 = await boxes(Y); check(layoutOk(ly2) && ly2.bar && ly2.oth.length === 1, '1:1 ' + nm + ': with the toolbar open nothing overlaps');
+    await X.click('#stopShare'); await X.dblclick('#bLeave').catch(() => {}); await Y.dblclick('#bLeave').catch(() => {});
+  }
 
   // ---------- server: identities, permissions, caps, rate limits (raw sockets) ----------
   const P = await conn('an-raw', 'p1', 'Pres'), V = await conn('an-raw', 'v1', 'View'), V2 = await conn('an-raw', 'v2', 'View2');
@@ -226,10 +237,10 @@ try {
   await N.click('#bShare'); await until(async () => (await sess(N))?.kind === 'share'); await stroke(N, [[0.2, 0.2], [0.4, 0.2]]); await wait(500);
   check((await O.evaluate(() => document.querySelectorAll('.tile.share').length)) === 1 && (await O.locator('.an-cv').count()) === 0, 'an old viewer simply ignores the new messages and still sees the share');
   check((await N.innerText('#pvHint')).includes('старая версия'), 'the presenter is told that someone has an old page and does not see the ink');
-  await N.click('#stopShare'); await N.evaluate(() => 0);
+  await N.click('#stopShare');
   await O.click('#bShare').catch(() => {}); await wait(2500);
   if (await O.evaluate(() => document.querySelector('#presentCard') !== null)) {
-    await until(async () => (await sess(N))?.kind === 'share' && !!(await N.$('.tile.share'))); check(await until(() => N.isVisible('.tile.share .an-fab')), 'viewers can draw over an old client\'s share (they see it, the old presenter cannot)'); check((await N.locator('.an-note').count()) === 0 || true, 'a note');
+    await until(async () => (await sess(N))?.kind === 'share' && !!(await N.$('.tile.share'))); check(await until(() => N.isVisible('.tile.share .an-fab')), 'viewers can draw over an old client\'s share (they see it, the old presenter cannot)');
     await N.click('.tile.share .an-fab'); check(await until(async () => (await N.locator('.an-note').count()) === 1 && (await N.innerText('.an-note')).includes('старая версия')), 'the viewer is told the old presenter will not see the drawing');
   } else check(true, 'old client cannot share here (skipped)');
   await O.dblclick('#bLeave').catch(() => {}); await N.dblclick('#bLeave').catch(() => {});

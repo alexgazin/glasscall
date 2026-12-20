@@ -1,6 +1,7 @@
 // Design QA: screenshots of every screen/state on desktop, phone and phone-landscape + axe-core accessibility audit (contrast, names, roles).
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright'); const AXE = require.resolve('axe-core/axe.min.js');
+import { FAKE_SHARE } from './annot-lib.mjs';
 const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m'; const PORT = 3130; const OUT = process.env.OUT || 'shots/design';
 fs.mkdirSync(OUT, { recursive: true });
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
@@ -10,7 +11,7 @@ const issues = {};
 const AXE_SRC = fs.readFileSync(AXE, 'utf8'); // injected through the debugger protocol: the page's CSP (script-src 'self') rightly refuses an inline <script>
 const openChat = async (p) => { if (await p.isVisible('#bChat')) await p.click('#bChat'); else { await p.click('#bMore'); await p.click('#mChat'); } }; // mouse: the dock key; touch: More → Chat
 const audit = async (page, name) => { await page.evaluate(AXE_SRC); const r = await page.evaluate(async () => { const x = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }); return x.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, sample: v.nodes.slice(0, 2).map((n) => (n.html || '').slice(0, 90) + ' :: ' + (n.any?.[0]?.message || n.failureSummary || '').slice(0, 110)) })); }); if (r.length) issues[name] = r; };
-const mk = async (kind, name, room) => { const ctx = await b.newContext({ ...VPS[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); const p = await ctx.newPage(); await p.goto(`http://localhost:${PORT}${room}`); if (name) await p.fill('#lobbyName', name); return p; };
+const mk = async (kind, name, room) => { const ctx = await b.newContext({ ...VPS[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); await ctx.addInitScript(FAKE_SHARE); const p = await ctx.newPage(); await p.goto(`http://localhost:${PORT}${room}`); if (name) await p.fill('#lobbyName', name); return p; };
 const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
 for (const kind of ['desktop', 'phone']) {
   const h = await mk(kind, null, '/'); await h.waitForTimeout(700); await shot(h, `${kind}-1-home`); await audit(h, `${kind}-home`);
@@ -32,5 +33,14 @@ for (const kind of ['desktop', 'phone']) {
   await A.evaluate(() => { window.__noIdle = false; }); await A.mouse.move(5, 5); await A.waitForTimeout(5200); await shot(A, `${kind}-12-idle`);
 }
 const L = await mk('land', 'Lio', '/r/design-2'); await L.waitForTimeout(1500); await shot(L, 'land-1-lobby'); await L.click('#joinBtn'); await L.waitForTimeout(1500); await shot(L, 'land-2-call'); await audit(L, 'land-call');
+// shared drawing: the presenter's preview, a viewer's toolbar (desktop and phone), the "everyone can draw" switch, the whiteboard
+for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop', 'land']]) {
+  const room = `/r/design-draw-${vk}`, P = await mk(pk, 'Mia', room), V = await mk(vk, 'Ben', room); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
+  await P.click('#bShare'); await V.waitForSelector('.tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500); await shot(P, `draw-${vk}-presenter`); await audit(P, `draw-${vk}-presenter`); await audit(V, `draw-${vk}-viewer-key`);
+  await V.click('.tile.share .an-fab'); await V.waitForSelector('.an-bar'); await V.waitForTimeout(500); await shot(V, `draw-${vk}-viewer-bar`); await audit(V, `draw-${vk}-viewer-bar`);
+  if (vk === 'desktop') { await P.click('.an-fab'); await P.waitForSelector('.an-bar'); await P.waitForTimeout(400); await audit(P, 'draw-presenter-bar'); await P.click('#anPerm'); await V.waitForTimeout(500); await shot(V, 'draw-desktop-perm-off'); await audit(V, 'draw-viewer-perm-off'); }
+  await P.click('#stopShare'); await P.waitForTimeout(800); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#boardCard .an-bar'); await P.waitForTimeout(600); await shot(P, `draw-${vk}-board-owner`); await audit(P, `draw-${vk}-board-owner`);
+  await V.waitForSelector('#boardCard'); await V.waitForTimeout(400); await shot(V, `draw-${vk}-board-guest`); await audit(V, `draw-${vk}-board-guest`);
+}
 fs.writeFileSync(`${OUT}/axe.json`, JSON.stringify(issues, null, 1)); console.log(Object.keys(issues).length ? JSON.stringify(issues, null, 1).slice(0, 6000) : 'axe: no violations');
 await b.close(); srv.kill();

@@ -60,7 +60,7 @@ async function sdpPart() {
   const early = () => { window.__early = {}; const iv = setInterval(async () => { const g = window.__glass; if (!g) return; for (const x of g.peers.values()) { if (!x.pc || window.__early[x.id]) continue; try { (await x.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair' && r.nominated && r.availableOutgoingBitrate > 0 && !window.__early[x.id]) window.__early[x.id] = Math.round(r.availableOutgoingBitrate / 1000); }); } catch {} } }, 40); setTimeout(() => clearInterval(iv), 20000); };
   const A = await mk('Anna', 'sdp1', { id: 'aaaa-1', init: early }), B = await mk('Boris', 'sdp1', { id: 'bbbb-2', init: early, ua: MOBILE_UA, ls: { 'gc-quality': 'saver' } }); await A.waitForTimeout(6000);
   let a = await look(A), b = await look(B);
-  check(a.v === 3 && b.v === 3 && (await flowing(A)) && (await flowing(B)), 'two current clients connect, video both ways');
+  check(a.v === 4 && b.v === 4 && (await flowing(A)) && (await flowing(B)), 'two current clients connect, video both ways');
   check(a.startK === 1000 && b.startK > 200 && b.startK < 700, `start bitrate is modest and never above the preset's ceiling (computer/Maximum ${a.startK}, phone/Saver ${b.startK} kbit/s)`);
   check(a.remoteStarts.join() === String(a.startK) && a.remoteStartOnAll && b.remoteStarts.join() === String(b.startK) && b.remoteStartOnAll && !a.localStart && !b.localStart, 'it is written into the description we RECEIVE, on every video codec (VP8 has no fmtp line of its own), and not into our own');
   const ea = await A.evaluate(() => Object.values(window.__early)[0]), eb = await B.evaluate(() => Object.values(window.__early)[0]);
