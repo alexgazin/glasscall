@@ -72,7 +72,7 @@ const I18N = {
     copyLink: 'Скопировать ссылку', shareLink: 'Поделиться…',
     tileSelfAria: 'Ваше окно. Нажмите, чтобы смотреть на~себя. Перетащите в~любой угол или двигайте стрелками.', tileBackAria: 'Вернуться к: {name}. Перетащите в~любой угол или двигайте стрелками.',
     viewingSelf: 'Вы смотрите на~себя', selfBack: 'Назад', selfBackAria: 'Вернуться к обычному виду', liveSelfOn: 'Вы смотрите на~себя', liveSelfOff: 'Обычный вид',
-    zoomL: 'Увеличение камеры', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Камера приближает сама, без потери чёткости.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
+    zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
     reconnecting: 'Переподключение…', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось',
@@ -196,7 +196,7 @@ const I18N = {
     copyLink: 'Copy the link', shareLink: 'Share…',
     tileSelfAria: 'Your window. Press to view yourself. Drag it to any corner or move it with the arrow keys.', tileBackAria: 'Back to {name}. Drag it to any corner or move it with the arrow keys.',
     viewingSelf: 'Viewing yourself', selfBack: 'Back', selfBackAria: 'Back to the normal view', liveSelfOn: 'Viewing yourself', liveSelfOff: 'Normal view',
-    zoomL: 'Camera zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera zooms optically, so nothing gets softer.', zoomNoCam: 'Turn the camera on to zoom.',
+    zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
     reconnecting: 'Reconnecting…', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped',
@@ -383,7 +383,7 @@ function videoConstraints() {
   const ultra = S.quality === 'ultra';
   const base = IS_MOBILE ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : ultra ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
   const c = { ...base, frameRate: { ideal: 30, max: 30 } };
-  if (S.devices.cam && !IS_MOBILE) c.deviceId = { exact: S.devices.cam }; else if (IS_MOBILE) c.facingMode = S.facing;
+  if (S.devices.cam && !IS_MOBILE) c.deviceId = { exact: S.devices.cam }; else if (IS_MOBILE) { if (S.facing === 'environment' && S.rearId) c.deviceId = { exact: S.rearId }; else c.facingMode = S.facing; }
   return c;
 }
 function audioConstraints() {
@@ -399,7 +399,7 @@ async function getTrack(kind) {
   for (const c of attempts) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ [kind]: c }); const tr = s.getTracks()[0];
-      if (kind === 'video') tr.contentHint = S.sharp ? 'detail' : 'motion'; return tr;
+      if (kind === 'video') tr.contentHint = sharpNow() ? 'detail' : 'motion'; return tr;
     } catch (e) { if (e.name === 'NotAllowedError') { S.mediaDenied = true; return null; } }
   }
   return null;
@@ -420,16 +420,19 @@ async function swapAudio() {
   const me = tiles.get('self'); if (me) { me.stopLevel?.(); me.stopLevel = S.audioTrack ? makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn)) : null; } // your own ring follows the new microphone
 }
 // video: raw camera -> (effects) -> outgoing track
-const maxProcW = () => (IS_MOBILE ? 1280 : 1920);
+const maxProcW = () => (IS_MOBILE && !(S.zoom > 1.001) ? 1280 : 1920);
+const sharpNow = () => S.sharp || S.zoom > 2; // a zoomed far scene is detailed and mostly still: detail first (resolution held, frame rate gives way), as with "sharpness first"
 async function startVideo() {
-  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
+  stopVideo(); let raw = await getTrack('video'); if (!raw) return null;
+  if (IS_MOBILE && S.facing === 'environment' && !S.devices.cam && !S.rearChecked) { raw = (await rearPick(raw)) || raw; if (raw.readyState === 'ended') raw = await getTrack('video'); if (!raw) return null; }
+  S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
 }
 function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
 async function refreshPipeline() { // returns true when the outgoing track changed
   if (!S.rawVideo) return false; const before = S.videoTrack;
   if (Fx.isActive()) { S.videoTrack = Fx.running() ? Fx.track() : await Fx.start(S.rawVideo, { maxW: maxProcW() }); }
   else { if (Fx.running()) Fx.stop(); S.videoTrack = S.rawVideo; }
-  if (S.videoTrack) S.videoTrack.contentHint = S.sharp ? 'detail' : 'motion';
+  if (S.videoTrack) S.videoTrack.contentHint = sharpNow() ? 'detail' : 'motion';
   return before !== S.videoTrack;
 }
 async function pipelineChanged() {
@@ -439,53 +442,84 @@ async function pipelineChanged() {
 
 // ---------------- Camera zoom ----------------
 // Two paths, chosen per camera when it is acquired (zoomAdopt):
-//  1. optical/hardware: the track reports capabilities.zoom (Chrome on Android, many webcams): applyConstraints({ advanced:[{ zoom }] }) with width/height/frameRate restated.
-//  2. digital: a crop of the finished picture inside the effects canvas (fx.js zoomStep), upscaled to the full capture size, on top of auto-frame and of every effect.
+//  1. optical / lens zoom: the track reports capabilities.zoom (rear cameras of iPhones and Androids, many webcams). The device's own range is used in full. applyConstraints({advanced:[{zoom}]})
+//     first, the plain {zoom} form when the advanced one does not take (WebKit); what worked is remembered. width/height/frameRate are restated every time.
+//  2. digital: a crop of the finished picture inside the effects canvas (fx.js zoomStep), on top of auto-frame and every effect, with a light sharpening while zoomed beyond 1.5x.
+//     When the camera can do 4K the capture is switched to 3840x2160 while zoomed in (hysteresis), so the crop is real detail. Cap: 6x on a rear camera with 4K, else 3x. Beyond SOFT it is upscaled ("soft").
 // At 1x with no effect the canvas pipeline is not running at all: the raw camera track is sent again (zoomPipeSync). The value lives for the call only; flipping the camera or leaving resets it.
-const ZMAX = Fx.ZOOM_MAX;
-Object.assign(S, { zoom: 1, zx: 0.5, zy: 0.5, zoomHw: null });
+Object.assign(S, { zoom: 1, zx: 0.5, zy: 0.5, zoomHw: null, zoomForm: null, can4k: false, cap4k: false, capAt: 0, rearId: null, rearChecked: false });
 const zFmt = (z) => (Math.round(z * 10) / 10).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
-const zoomMax = () => (S.zoomHw ? S.zoomHw.max : ZMAX);
-function hwZoomCaps(tr) { try { const z = tr?.getCapabilities?.().zoom; if (z && Number.isFinite(z.max) && z.max >= 1.2) return { min: Math.max(1, z.min || 1), max: Math.min(ZMAX, z.max) }; } catch {} return null; }
+const digMax = () => (S.facing === 'environment' && S.can4k ? 6 : 3);
+const zoomMax = () => (S.zoomHw ? S.zoomHw.max : digMax());
+const softFrom = () => (S.zoomHw ? Infinity : S.cap4k || (S.can4k && S.facing === 'environment') ? 4 : 2); // where a digital crop stops being real detail
+const zoomMode = () => (S.zoomHw ? 'optical' : S.zoom > softFrom() ? 'soft' : 'digital');
+const zoomMarks = () => [1, 2, 3, 5, 10].filter((m) => m <= zoomMax() + 1e-6);
+function hwZoomCaps(tr) { try { const z = tr?.getCapabilities?.().zoom; if (z && Number.isFinite(z.max) && z.max >= 1.2) return { min: Math.max(1, z.min || 1), max: Math.min(20, z.max) }; } catch {} return null; }
+const zoomCons = (z) => (S.zoomForm === 'plain' ? { zoom: z } : { advanced: [{ zoom: z }] });
 let zoomHwBusy = false, zoomHwWant = null, pipeQ = Promise.resolve();
-async function hwZoomPush() { // latest value wins, one applyConstraints at a time
+async function hwZoomOnce(tr, z) { // true when the track took the value; tries the advanced form, then the plain one, and remembers which
+  const v = videoConstraints(), base = { width: v.width, height: v.height, frameRate: v.frameRate };
+  const took = () => { const g = tr.getSettings?.().zoom; return typeof g !== 'number' || Math.abs(g - z) <= Math.max(0.05, z * 0.06); }; // a browser may accept a constraint it ignores: look at the setting
+  for (const form of S.zoomForm ? [S.zoomForm] : ['adv', 'plain']) {
+    try { await tr.applyConstraints({ ...base, ...(form === 'plain' ? { zoom: z } : { advanced: [{ zoom: z }] }) }); if (took()) { S.zoomForm = form; return true; } } catch (e) { if (S.zoomForm) break; }
+  }
+  return false;
+}
+async function hwZoomPush() { // latest value wins, one applyConstraints at a time, at most ~20 a second
   if (zoomHwBusy) return; zoomHwBusy = true;
   try {
     while (zoomHwWant != null) {
-      const z = zoomHwWant; zoomHwWant = null; const tr = S.rawVideo; if (!tr || !S.zoomHw) break; const v = videoConstraints();
-      try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate, advanced: [{ zoom: z }] }); }
-      catch (e) { console.warn('hardware zoom failed, digital instead', e); S.zoomHw = null; Fx.setZoom(S.zoom, S.zx, S.zy); zoomPipeSync(); zoomUI(); break; }
+      const z = zoomHwWant; zoomHwWant = null; const tr = S.rawVideo; if (!tr || !S.zoomHw) break;
+      if (!(await hwZoomOnce(tr, z))) { console.warn('lens zoom not accepted, digital instead'); S.zoomHw = null; zoomRange(); Fx.setZoom(S.zoom, S.zx, S.zy); zoomPipeSync(); zoomUI(); break; }
+      await sleep(50);
     }
   } finally { zoomHwBusy = false; }
 }
+function zoomRange() { S.zoom = Math.min(S.zoom, zoomMax()); }
 async function zoomAdopt(raw) { // a camera was (re)acquired (first start, device change, lifecycle recovery): pick its path and re-apply what was chosen
-  S.zoomHw = hwZoomCaps(raw); zoomHwWant = null;
-  if (S.zoomHw) { Fx.setZoom(1, 0.5, 0.5, true); S.zx = S.zy = 0.5; S.zoom = Math.min(S.zoom, S.zoomHw.max); if (S.zoom > 1.001) { zoomHwWant = S.zoom; await hwZoomPush(); } }
-  else Fx.setZoom(S.zoom, S.zx, S.zy, true);
+  S.zoomHw = hwZoomCaps(raw); zoomHwWant = null; S.zoomForm = null; S.cap4k = false; S.capAt = 0;
+  try { S.can4k = (raw.getCapabilities?.().width?.max || 0) >= 3840 && (raw.getCapabilities?.().height?.max || 0) >= 2160; } catch { S.can4k = false; }
+  zoomRange();
+  if (S.zoomHw) { Fx.setZoom(1, 0.5, 0.5, true); S.zx = S.zy = 0.5; if (S.zoom > 1.001) { zoomHwWant = S.zoom; await hwZoomPush(); } }
+  else { Fx.setZoom(S.zoom, S.zx, S.zy, true); await zoomCapture(true); }
   zoomUI();
 }
-function zoomReset() { S.zoom = 1; S.zx = S.zy = 0.5; zoomHwWant = null; S.zoomHw = null; Fx.setZoom(1, 0.5, 0.5, true); clearTimeout(S.zoomT); zoomUI(); }
+function zoomReset() { S.zoom = 1; S.zx = S.zy = 0.5; zoomHwWant = null; S.zoomHw = null; S.cap4k = false; Fx.setZoom(1, 0.5, 0.5, true); clearTimeout(S.zoomT); zoomUI(); }
+async function zoomCapture(force) { // digital zoom on a 4K-capable camera: capture 4K while zoomed in, 1080p otherwise; thresholds apart so it never flaps, and not more often than every 2.5 s
+  if (S.zoomHw || !S.can4k || !S.rawVideo) return;
+  const want = S.cap4k ? S.zoom > 1.15 : S.zoom > 1.4; if (want === S.cap4k) return;
+  if (!force && Date.now() - S.capAt < 2500) return;
+  S.cap4k = want; S.capAt = Date.now(); await applyCameraRes(); zoomQuality();
+}
+function zoomQuality() { // detail first while zoomed (see sharpNow)
+  const h = sharpNow() ? 'detail' : 'motion'; for (const tr of [S.rawVideo, S.videoTrack]) if (tr && !S.sharing && tr.contentHint !== h) { tr.contentHint = h; S.zoomHint = true; }
+  if (S.zoomHint) { S.zoomHint = false; if (S.live) applyQuality(); }
+}
 function zoomPipeSync() { // the canvas pipeline runs only while something needs it (a crop that is shown or gliding back, or an effect)
   clearTimeout(S.zoomT); if (!S.rawVideo) return;
   if (document.hidden && Fx.zoom.z <= 1.001) Fx.setZoom(1, 0.5, 0.5, true); // a hidden tab draws no frames: do not wait for the glide
+  zoomCapture().catch(() => {});
   const want = Fx.isActive(), have = Fx.running();
   if (want !== have) { pipeQ = pipeQ.then(() => pipelineChanged()).catch(() => {}); S.zoomT = setTimeout(zoomPipeSync, 200); return; }
-  if (Fx.zoomActive() && Fx.zoom.z <= 1.001) S.zoomT = setTimeout(zoomPipeSync, 120); // gliding back to 1x: hand the camera back once it has settled
+  if ((Fx.zoomActive() && Fx.zoom.z <= 1.001) || (!S.zoomHw && S.can4k && S.cap4k !== (S.zoom > (S.cap4k ? 1.15 : 1.4)))) S.zoomT = setTimeout(zoomPipeSync, 300); // gliding back to 1x, or a capture switch waiting for its hold time
 }
+let hudT = 0;
+function zoomHud() { const me = tiles.get('self'), h = me && $('.zhud', me.el); if (!h) return; h.textContent = `${zFmt(S.zoom)} · ${t('zm_' + zoomMode())}`; h.classList.add('show'); clearTimeout(hudT); hudT = setTimeout(() => h.classList.remove('show'), 1100); }
 function setCamZoom(z, x, y) {
-  if (!S.rawVideo) return; const max = zoomMax();
+  if (!S.rawVideo) return; const max = zoomMax(), before = S.zoom;
   z = Math.min(max, Math.max(1, Math.round((+z || 1) * 20) / 20)); if (z < 1.03) z = 1;
   S.zoom = z; if (z === 1) { x = y = 0.5; }
   if (S.zoomHw) { zoomHwWant = z; hwZoomPush(); }
   else { const c = Fx.setZoom(z, x ?? S.zx, y ?? S.zy); S.zx = c.cx; S.zy = c.cy; }
-  zoomPipeSync(); zoomUI();
+  zoomPipeSync(); zoomUI(); zoomQuality(); if (z !== before) zoomHud();
 }
 const zoomRoots = new Set();
 function zoomBuild(root, vertical) {
   if (!root) return; zoomRoots.add(root); root.dataset.o = vertical ? 'v' : 'h';
   const bt = (cls, d, ic) => `<button class="zs-b ${cls}" type="button" data-zd="${d}">${svg(ic, 'ic-m')}</button>`;
-  const track = `<div class="zs-track" role="slider" tabindex="0" aria-valuemin="1" aria-orientation="${vertical ? 'vertical' : 'horizontal'}"><div class="zs-rail"><i class="zs-fill"></i><i class="zs-thumb"></i></div></div>`;
-  root.innerHTML = vertical ? bt('zs-plus', 1, 'plus') + track + bt('zs-minus', -1, 'minus') + '<button class="zs-val tnum" type="button"></button>' : bt('zs-minus', -1, 'minus') + track + bt('zs-plus', 1, 'plus') + '<button class="zs-val tnum" type="button"></button>';
+  const track = `<div class="zs-track" role="slider" tabindex="0" aria-valuemin="1" aria-orientation="${vertical ? 'vertical' : 'horizontal'}"><div class="zs-rail"><i class="zs-softz"></i><i class="zs-fill"></i><span class="zs-marks" aria-hidden="true"></span><i class="zs-thumb"></i></div></div>`;
+  const val = '<button class="zs-val tnum" type="button"></button>';
+  root.innerHTML = vertical ? bt('zs-plus', 1, 'plus') + track + bt('zs-minus', -1, 'minus') + val : bt('zs-minus', -1, 'minus') + track + bt('zs-plus', 1, 'plus') + val;
   const tr = $('.zs-track', root), rail = $('.zs-rail', root);
   const at = (e) => { const r = rail.getBoundingClientRect(), f = vertical ? 1 - (e.clientY - r.top) / (r.height || 1) : (e.clientX - r.left) / (r.width || 1); return 1 + Math.min(1, Math.max(0, f)) * (zoomMax() - 1); };
   tr.addEventListener('pointerdown', (e) => { if (e.button || !S.rawVideo) return; try { tr.setPointerCapture(e.pointerId); } catch {} tr.dataset.drag = '1'; e.preventDefault(); tr.focus({ preventScroll: true }); setCamZoom(at(e)); });
@@ -496,20 +530,38 @@ function zoomBuild(root, vertical) {
     if (d != null) setCamZoom(S.zoom + d); else if (e.key === 'Home') setCamZoom(1); else if (e.key === 'End') setCamZoom(zoomMax()); else return;
     e.preventDefault(); e.stopPropagation();
   });
-  root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.zd) setCamZoom(S.zoom + 0.25 * +b.dataset.zd); else if (b.classList.contains('zs-val')) setCamZoom(1, 0.5, 0.5); });
+  root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.zd) setCamZoom(S.zoom + 0.5 * +b.dataset.zd); else if (b.classList.contains('zs-val')) setCamZoom(1, 0.5, 0.5); });
 }
 function zoomUI() {
-  const cam = !!S.rawVideo, z = S.zoom, hi = zoomMax(), p = hi > 1 ? (z - 1) / (hi - 1) : 0, txt = zFmt(z);
+  const cam = !!S.rawVideo, z = S.zoom, hi = zoomMax(), p = hi > 1 ? (z - 1) / (hi - 1) : 0, txt = zFmt(z), mode = zoomMode(), sf = softFrom(), pc = (v) => (((v - 1) / (hi - 1)) * 100).toFixed(2) + '%';
+  const marks = zoomMarks().map((m) => `<i class="zs-mark" style="--m:${pc(m)}"><b>${m}×</b></i>`).join('');
   for (const root of zoomRoots) {
-    root.style.setProperty('--p', (p * 100).toFixed(2) + '%'); root.classList.toggle('off', !cam); root.setAttribute('aria-label', t('zoomL'));
-    const tr = $('.zs-track', root); tr.setAttribute('aria-valuemax', String(hi)); tr.setAttribute('aria-valuenow', String(z)); tr.setAttribute('aria-valuetext', txt); tr.setAttribute('aria-label', t('zoomL')); tr.setAttribute('aria-disabled', String(!cam)); tr.tabIndex = cam ? 0 : -1;
+    root.style.setProperty('--p', (p * 100).toFixed(2) + '%'); root.style.setProperty('--soft', sf < hi ? pc(sf) : '100%'); root.classList.toggle('off', !cam); root.setAttribute('aria-label', t('zoomL')); root.dataset.mode = mode;
+    const tr = $('.zs-track', root); tr.setAttribute('aria-valuemax', String(hi)); tr.setAttribute('aria-valuenow', String(z)); tr.setAttribute('aria-valuetext', `${txt}, ${t('zm_' + mode)}`); tr.setAttribute('aria-label', t('zoomL')); tr.setAttribute('aria-disabled', String(!cam)); tr.tabIndex = cam ? 0 : -1;
+    const mk = $('.zs-marks', root); if (mk.dataset.k !== marks) { mk.dataset.k = marks; mk.innerHTML = marks; }
     const pl = $('.zs-plus', root), mi = $('.zs-minus', root), vl = $('.zs-val', root);
     pl.setAttribute('aria-label', t('zoomIn')); mi.setAttribute('aria-label', t('zoomOut')); pl.disabled = !cam || z >= hi; mi.disabled = !cam || z <= 1;
     vl.textContent = txt; vl.setAttribute('aria-label', `${txt}, ${t('zoomReset')}`); vl.disabled = !cam;
   }
-  const me = tiles.get('self'); if (me) me.el.classList.toggle('zoomed', z > 1.001 && !S.zoomHw);
+  const me = tiles.get('self'); if (me) { me.el.classList.toggle('zoomed', z > 1.001 && !S.zoomHw); const zm = $('.zmode', me.el); if (zm) { zm.hidden = !(z > 1.001); zm.dataset.mode = mode; zm.textContent = `${txt} · ${t('zm_' + mode)}`; } }
   $('#mZoom').hidden = !cam || !S.live; $('#mZoomV').textContent = z > 1.001 ? txt : '';
   $('#zoomPopNote').textContent = t(!cam ? 'zoomNoCam' : S.zoomHw ? 'zoomHw' : 'zoomPan');
+  const pr = $('#zoomPresets'); if (pr) { const k = zoomMarks().join(','); if (pr.dataset.k !== k) { pr.dataset.k = k; pr.innerHTML = zoomMarks().map((m) => `<button class="chip chip-btn" type="button" data-z="${m}">${m}×</button>`).join(''); } $$('button', pr).forEach((b) => { b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - z) < 0.06)); b.disabled = !cam; }); }
+}
+$('#zoomPresets').addEventListener('click', (e) => { const b = e.target.closest('button[data-z]'); if (b) setCamZoom(+b.dataset.z, 0.5, 0.5); });
+// the rear camera: a phone has several lenses; the virtual multi-lens device ("Back Triple Camera", "Back Dual Wide Camera") is the one whose zoom crosses lenses. Pick by capability, once per session.
+async function rearPick(raw) {
+  S.rearChecked = true;
+  try {
+    const cur = raw.getSettings?.().deviceId, devs = (await enumerate()).filter((d) => d.kind === 'videoinput' && d.deviceId);
+    const zmax = (tr) => { try { return tr.getCapabilities?.().zoom?.max || 1; } catch { return 1; } };
+    const cands = devs.filter((d) => d.deviceId !== cur && /back|rear|environment|задн|основн/i.test(d.label || ''));
+    if (!cands.length) { S.rearId = cur || null; return raw; }
+    let best = { id: cur, z: zmax(raw) }; raw.stop(); const probes = [];
+    for (const d of cands.slice(0, 5)) { try { const s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); const tr = s.getVideoTracks()[0]; const z = zmax(tr); tr.stop(); probes.push([d.label, z]); if (z > best.z + 0.5) best = { id: d.deviceId, z }; } catch {} }
+    S.rearId = best.id || null; S.rearProbe = probes;
+    return (await getTrack('video')) || (await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then((s) => s.getVideoTracks()[0]).catch(() => null)) || (S.rearId = null, await getTrack('video'));
+  } catch (e) { console.warn('rear pick', e); S.rearId = null; return raw.readyState === 'ended' ? await getTrack('video') : raw; }
 }
 function bindSelfZoom(tile) { // on the big self picture: drag moves the crop, two fingers pinch
   const el = tile.el, ptrs = new Map(); let pan = null, pinch = null;
@@ -750,7 +802,7 @@ function makeTile(id, name, isSelf) {
     <div class="tile-veil v-re awaychip">${svg('spin')}<span>${esc(t('reconnecting'))}</span></div>
     <div class="tile-veil v-pause pausechip">${svg('pause')}<span class="vp-t">${esc(t('paused'))}</span><small>${esc(t('pausedSub'))}</small></div>
     <i class="ring"></i>
-    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div>' : ''}`;
+    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<span class="chip chip-sm zmode" hidden></span>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
   el.addEventListener('click', (e) => { // a tile in a group is itself the pin control
     if (swallowTileClick) { swallowTileClick = false; return; }
@@ -917,7 +969,8 @@ const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('
   let last = { t: 0, x: 0, y: 0 };
   grid().addEventListener('pointerup', (e) => {
     const m = e.target.closest('.tile.main'); if (!m || e.target.closest('button') || e.button) return;
-    if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28) { const tl = mainTile(); if (tl) setFit(tl, !m.classList.contains('contain')); last.t = 0; }
+    if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28 && m.classList.contains('selfview')) { if (S.rawVideo) setCamZoom(S.zoom > 1.05 ? 1 : 2, 0.5, 0.5); last.t = 0; } // yourself: a double tap is zoom 1x <-> 2x
+    else if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28) { const tl = mainTile(); if (tl) setFit(tl, !m.classList.contains('contain')); last.t = 0; }
     else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   });
 })();
@@ -1133,7 +1186,7 @@ function tileAct(a, tl) {
 (() => { // long press, by finger only
   let lp = null; const g = grid();
   g.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' || open) return; const el = e.target.closest('.tile'); if (!el || el.classList.contains('pip') || e.target.closest('button')) return;
+    if (e.pointerType === 'mouse' || open) return; const el = e.target.closest('.tile'); if (!el || el.classList.contains('pip') || el.classList.contains('selfview') || e.target.closest('button')) return; // (on your own big picture a held finger is a pan or a pinch)
     const tl = tiles.get(el.dataset.id); if (!tl) return;
     lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; swallowTileClick = true; setTimeout(() => { swallowTileClick = false; }, 800); try { navigator.vibrate?.(8); } catch {} openTileMenu(tl, $('#bMore')); }, 500) };
   });
@@ -1382,7 +1435,7 @@ function applySfuQuality() {
   if (!S.sfu) return; const n = peers.size + 1;
   const tb = IS_MOBILE ? [2.4e6, 1.6e6, 1.1e6, 0.8e6] : [4e6, 2.6e6, 1.8e6, 1.2e6]; const base = n <= 3 ? tb[0] : n <= 6 ? tb[1] : n <= 10 ? tb[2] : tb[3];
   const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
-  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: S.sharp ? 24 : 30, scale: S.quality === 'saver' ? 2 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, share: !!S.shareAudio });
+  S.sfu.setEncoding({ videoBps: base * q * (S.sharing ? 1.3 : 1), fps: sharpNow() ? 24 : 30, scale: S.quality === 'saver' ? 2 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, share: !!S.shareAudio });
 }
 // ---- waiting room (host side): a request in the pile; it stays until answered
 function addKnock(id, name) {
@@ -1815,8 +1868,8 @@ const interp = (tb, h) => { // a table over RUNGS, interpolated, so a 1200 px or
   if (h >= RUNGS[0]) return tb[0] * (h / RUNGS[0]); const i = RUNGS.findIndex((r) => r <= h); if (i < 0) return tb[tb.length - 1];
   return RUNGS[i] === h ? tb[i] : tb[i] + ((tb[i - 1] - tb[i]) * (h - RUNGS[i])) / (RUNGS[i - 1] - RUNGS[i]);
 };
-const needFor = (h, codec) => interp(/AV1/i.test(codec) ? NEED.av1 : /H265|VP9/i.test(codec) ? NEED.hevc : NEED.h264, h) * (S.sharp ? 0.7 : 1); // "sharpness first" holds on to pixels longer (and pays with frame rate, see rungFps)
-const rungFps = (h, top) => (h >= top ? 30 : S.sharp ? (h >= 500 ? 20 : 15) : h >= 500 ? 30 : h >= 340 ? 24 : h >= 250 ? 20 : 15); // small pictures: fewer frames, more bits each
+const needFor = (h, codec) => interp(/AV1/i.test(codec) ? NEED.av1 : /H265|VP9/i.test(codec) ? NEED.hevc : NEED.h264, h) * (sharpNow() ? 0.7 : 1); // "sharpness first" holds on to pixels longer (and pays with frame rate, see rungFps)
+const rungFps = (h, top) => (h >= top ? 30 : sharpNow() ? (h >= 500 ? 20 : 15) : h >= 500 ? 30 : h >= 340 ? 24 : h >= 250 ? 20 : 15); // small pictures: fewer frames, more bits each
 const rungAbove = (h) => { let r = Infinity; for (const x of RUNGS) if (x >= h) r = x; return r; }; // the smallest standard size that is not below h
 const trackShort = (p) => { const s = p.vSender?.track?.getSettings?.() || {}; return Math.min(s.width || 0, s.height || 0) || 0; }; // the track really on the wire (camera or effects canvas)
 const pcUp = (pc) => pc.connectionState === 'connected' || ['connected', 'completed'].includes(pc.iceConnectionState); // iceConnectionState alone can stay 'new' on the answering side
@@ -2911,7 +2964,7 @@ function placeThumbs(instant) { // one gliding thumb, moved by transform
     if (instant) th.style.transition = 'none'; th.style.width = on.offsetWidth + 'px'; th.style.translate = on.offsetLeft - 4 + 'px 0'; if (instant) { void th.offsetWidth; th.style.transition = ''; }
   });
 }
-async function applyCameraRes() { const tr = S.rawVideo; if (!tr || S.sharing) return; const v = videoConstraints(); try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate, ...(S.zoomHw && S.zoom > 1.001 ? { advanced: [{ zoom: S.zoom }] } : {}) }); } catch {} } // applyConstraints replaces the set: the optical zoom is restated with it
+async function applyCameraRes() { const tr = S.rawVideo; if (!tr || S.sharing) return; const v = videoConstraints(); const big = S.cap4k ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : v; try { await tr.applyConstraints({ width: big.width, height: big.height, frameRate: v.frameRate, ...(S.zoomHw && S.zoom > 1.001 ? zoomCons(S.zoom) : {}) }); } catch { if (S.cap4k) { S.cap4k = false; S.can4k = false; zoomUI(); } } } // applyConstraints replaces the set: the optical zoom is restated with it
 $$('#qualitySeg button').forEach((b) => (b.onclick = (e) => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); placeThumbs(e.detail === 0); amb?.setQuality(S.quality === 'saver' ? 'eco' : 'auto'); applyCameraRes(); applyQuality(); }));
 $('#qualitySeg').addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = $$('#qualitySeg button'), i = bs.indexOf(document.activeElement); const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; e.preventDefault(); n.focus(); n.click(); });
 $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sharp', S.sharp ? '1' : '0'); for (const tr of [S.rawVideo, S.videoTrack]) if (tr && !S.sharing) tr.contentHint = S.sharp ? 'detail' : 'motion'; renderSwitches(); applyQuality(); };

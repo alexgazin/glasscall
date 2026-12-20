@@ -43,7 +43,8 @@ export const save = () => { try { localStorage.setItem('gc-fx', JSON.stringify(c
 export const needsFace = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || !!cfg.frame || !!cfg.light;
 // Digital camera zoom (crop + upscale of the finished picture, so it composes with every effect). z/cx/cy are the target; the pipeline eases the shown values towards it.
 export const zoom = { z: 1, cx: 0.5, cy: 0.5 }; const zshow = { z: 1, cx: 0.5, cy: 0.5 };
-export const ZOOM_MAX = 4;
+export const ZOOM_MAX = 6; // the hard ceiling of the digital crop; app.js sets the real cap per camera
+export const zoomStats = { sharp: 0 }; // tests: how many frames were sharpened
 const zclamp = (z, cx, cy) => { z = Math.min(ZOOM_MAX, Math.max(1, z || 1)); const m = 0.5 / z; return { z, cx: Math.min(1 - m, Math.max(m, cx ?? 0.5)), cy: Math.min(1 - m, Math.max(m, cy ?? 0.5)) }; };
 export function setZoom(z, cx = zoom.cx, cy = zoom.cy, instant = false) { Object.assign(zoom, zclamp(z, cx, cy)); if (instant || (zoom.z <= 1.001 && !st)) Object.assign(zshow, zoom); return zoom; }
 export const zoomActive = () => zoom.z > 1.001 || zshow.z > 1.001; // still showing a crop (a glide back to 1x counts)
@@ -280,6 +281,12 @@ function autoFrame(ctx, g, w, h) {
   const snap = cv('afsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, sx, sy, sw, sh, 0, 0, w, h);
 }
 
+function sharpen(ctx, w, h) { // an upscaled crop is soft: a subtle high-pass overlay (blur by down/up-scaling, inverted, mixed to grey, hard-light at low strength). Only while digitally zoomed beyond 1.5x.
+  const b = cv('shb', w / 3, h / 3); b.x.imageSmoothingQuality = 'high'; b.x.drawImage(ctx.canvas, 0, 0, b.c.width, b.c.height);
+  const u = cv('shu', w, h); u.x.imageSmoothingQuality = 'high'; u.x.drawImage(b.c, 0, 0, w, h); u.x.globalCompositeOperation = 'difference'; u.x.fillStyle = '#fff'; u.x.fillRect(0, 0, w, h);
+  const hp = cv('shh', w, h); hp.x.drawImage(ctx.canvas, 0, 0); hp.x.globalAlpha = 0.5; hp.x.drawImage(u.c, 0, 0);
+  ctx.save(); ctx.globalCompositeOperation = 'hard-light'; ctx.globalAlpha = Math.min(0.55, 0.2 + (zshow.z - 1.5) * 0.1); ctx.drawImage(hp.c, 0, 0); ctx.restore(); zoomStats.sharp++;
+}
 function zoomStep() { // ease the shown crop towards the target; returns the source window (fractions of the frame) or null at 1x
   const k = 0.35, a = zoom, b = zshow;
   for (const p of ['z', 'cx', 'cy']) { const d = a[p] - b[p]; b[p] = Math.abs(d) < 0.002 ? a[p] : b[p] + d * k; }
@@ -319,7 +326,8 @@ function render(now) {
   if (wantsFun()) { if (FUN.eng) FUN.eng.run(ctx, st, g, lm, debug.bs, now, w, h, cfg.face, cfg.mask); else loadFun(); }
   if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
   if (cfg.frame) autoFrame(ctx, g, w, h);
-  if (zc && !zoomOnly) { const snap = cv('zsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, zc.sx * w, zc.sy * h, zc.sw * w, zc.sh * h, 0, 0, w, h); } // on top of everything, auto-frame included
+  if (zc && zoomOnly && zshow.z > 1.5) sharpen(ctx, w, h);
+  if (zc && !zoomOnly) { const snap = cv('zsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, zc.sx * w, zc.sy * h, zc.sw * w, zc.sh * h, 0, 0, w, h); if (zshow.z > 1.5) sharpen(ctx, w, h); } // on top of everything, auto-frame included
   st.ms += (performance.now() - t0 - st.ms) * 0.1;
   if (FUN.eng) FUN.eng.quality.n = st.ms > 26 ? 64 : st.ms > 18 ? 88 : 112; // slow device: coarser warp mesh
 }
