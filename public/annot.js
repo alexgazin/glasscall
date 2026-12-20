@@ -183,7 +183,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     if (m.a === 'b') { const st = { from, id: m.id, t: m.t, c: m.c, w: m.w, p: m.p.slice(), done: false, vis: 1 }; if (SHAPES.includes(st.t)) st.p.push(st.p[0], st.p[1]); A.strokes.set(key(from, m.id), st); flag(from, st, now); env.remoteInk?.(from); }
     else if (m.a === 'p') { const st = A.strokes.get(key(from, m.id)); if (!st) return; let x = st.p[st.p.length - 2], y = st.p[st.p.length - 1]; for (let i = 0; i < m.p.length; i += 2) { x += m.p[i]; y += m.p[i + 1]; st.p.push(x, y); } if (st.vis == null) st.vis = st.p.length / 2 - m.p.length / 2; flag(from, st, now); }
     else if (m.a === 'g') { const st = A.strokes.get(key(from, m.id)); if (!st) return; st.p[2] = m.p[0]; st.p[3] = m.p[1]; flag(from, st, now); }
-    else if (m.a === 'e') { const st = A.strokes.get(key(from, m.id)); if (!st) return; if (m.p) { st.p[2] = m.p[0]; st.p[3] = m.p[1]; } st.done = true; }
+    else if (m.a === 'e') { const st = A.strokes.get(key(from, m.id)); if (!st) return; if (m.p) { st.p[2] = m.p[0]; st.p[3] = m.p[1]; } st.done = true; const F = A.flags.get(from); if (F) F.t = Math.min(F.t, now - FLAG_MS + 500); } // the flag goes soon after the pen is lifted
     else if (m.a === 'u') { A.strokes.delete(key(from, m.id)); }
     else if (m.a === 'cl') { for (const [k, st] of [...A.strokes]) if (m.all || st.from === from) A.strokes.delete(k); if (m.all) A.mine = []; else if (from === me().id) A.mine = []; }
     else if (m.a === 'l') { if (m.p === null) { return; } const L = A.lasers.get(from) || { pts: [], c: '#e5484d' }; L.c = /^#[0-9a-f]{6}$/.test(m.c || '') ? m.c : A.colOf(from); L.pts.push({ x: m.p[0], y: m.p[1], t: now }); if (L.pts.length > 40) L.pts.shift(); A.lasers.set(from, L); A.flags.set(from, { x: m.p[0], y: m.p[1], c: L.c, t: now }); env.remoteInk?.(from); }
@@ -195,7 +195,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   function buildUI(sf) {
     if (!sf.host) return; const on = A.drawing && A.canDraw(), want = !!A.sess && A.canDraw();
     // the entry key: a pill in the caption band (or in the card), only while drawing is allowed and not yet on
-    if (want && !on) { if (!sf.fab) { const b = document.createElement('button'); b.type = 'button'; b.className = 'an-fab'; b.setAttribute('aria-keyshortcuts', 'D'); b.dataset.tip = 'anDrawTip'; b.dataset.key = 'D'; b.onclick = (e) => { e.stopPropagation(); A.setDrawing(true); }; (sf.fabHost || sf.host).appendChild(b); sf.fab = b; } sf.fab.innerHTML = ico('pen', 'ic-m') + `<span>${env.t('anDraw')}</span>`; sf.fab.setAttribute('aria-label', env.t('anDraw')); }
+    if (want && !on) { if (!sf.fab) { const b = document.createElement('button'); b.type = 'button'; b.className = 'an-fab'; b.setAttribute('aria-keyshortcuts', 'D'); b.dataset.tip = 'anDrawTip'; b.dataset.key = 'D'; b.onclick = (e) => { e.stopPropagation(); A.setDrawing(true); if (e.detail === 0) sf.bar?.querySelector('.an-t.on')?.focus(); }; (sf.fabHost || sf.host).appendChild(b); sf.fab = b; } sf.fab.innerHTML = ico('pen', 'ic-m') + `<span>${env.t('anDraw')}</span>`; sf.fab.setAttribute('aria-label', env.t('anDraw')); }
     else if (sf.fab) { sf.fab.remove(); sf.fab = null; }
     if (!on) { if (sf.bar) { sf.bar.remove(); sf.bar = null; sf.host.style.removeProperty('--an-b'); sf.host.style.removeProperty('--an-r'); sf.bro?.disconnect(); } return; }
     if (!sf.bar) { sf.bar = document.createElement('div'); sf.bar.className = 'an-bar'; sf.bar.setAttribute('role', 'toolbar'); sf.bar.setAttribute('aria-label', env.t('anBar')); sf.host.appendChild(sf.bar); sf.bar.addEventListener('pointerdown', (e) => e.stopPropagation()); sf.bar.addEventListener('click', (e) => e.stopPropagation());
@@ -212,14 +212,13 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     h += `<div class="an-g an-ink" role="group" aria-label="${T('anColor')}">` + PAL.map((c, i) => `<button type="button" class="an-sw${c === col ? ' on' : ''}" data-act="c:${c}" style="--c:${c}" aria-label="${T('anColorN', { n: i + 1 })}" aria-pressed="${c === col}"></button>`).join('') + '</div>';
     h += `<div class="an-g an-wid" role="group" aria-label="${T('anWidth')}">` + WIDTHS.map((w, i) => `<button type="button" class="an-wd${A.wi === i ? ' on' : ''}" data-act="w:${i}" aria-label="${T('anWidthN', { n: i + 1 })}" aria-pressed="${A.wi === i}"><i style="--d:${[2, 4, 7][i]}px"></i></button>`).join('') + '</div>';
     h += `<div class="an-g an-acts">` + btn('an-u', 'anUndo', 'Ctrl+Z', ico('undo'), T('anUndo')).replace('<button ', '<button data-act="undo" ') + btn('an-cl', owner ? 'anClearAll' : 'anClear', '', ico('trash'), T(owner ? 'anClearAll' : 'anClear')).replace('<button ', '<button data-act="clear" ')
-      + (owner ? btn('an-pm' + (A.sess.allow ? ' on' : ''), 'anPermTip', '', ico('users'), T('anPerm'), A.sess.allow).replace('<button ', '<button data-act="perm" ') : '')
+     
       + btn('an-dn', 'anDone', 'Esc', ico('done'), T('anDone')).replace('<button ', '<button data-act="done" ') + '</div>';
     if (sf.note) h += `<p class="an-note">${sf.note}</p>`;
     bar.innerHTML = h; bar.style.setProperty('--c', col);
-    bar.querySelector('.an-pm')?.setAttribute('title', '');
     bar.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b) return; const [a, v] = b.dataset.act.split(':'); e.stopPropagation();
       if (a === 't') A.setTool(v); else if (a === 'c') { A.color = v; if (A.tool === 'x' || A.tool === 'l') { /* keeps the tool: laser uses the colour */ } A.refresh(); } else if (a === 'w') { A.wi = +v; A.refresh(); }
-      else if (a === 'undo') A.undo(); else if (a === 'clear') { A.clear(owner); } else if (a === 'perm') A.setAllow(!A.sess.allow); else if (a === 'done') { A.setDrawing(false); env.afterDone?.(); }
+      else if (a === 'undo') A.undo(); else if (a === 'clear') { A.clear(owner); } else if (a === 'done') { const kb = e.detail === 0; A.setDrawing(false); env.afterDone?.(); if (kb) sf.fab?.focus(); }
       const nb = sf.bar?.querySelector(`[data-act="${b.dataset.act}"]`); if (nb && e.detail === 0) nb.focus(); };
     if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
   }

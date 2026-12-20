@@ -1234,3 +1234,8 @@ video.media{display:block;background:transparent}
 .boardcard .an-bar{justify-self:center}
 @media (max-height:480px) and (orientation:landscape){.present.has-pv,.present.boardcard{padding:8px;gap:6px}.present.has-pv .statement,.bd-head h2{font-size:1.125rem}.present.has-pv-s .pv{width:min(100%,220px)}.present .pv-hint{display:none}.present .an-bar{padding:4px 6px}}
 @media (prefers-reduced-motion:reduce){.an-k,.an-fab,.an-sw::before{transition:none}}
+
+.an-perm{height:40px;padding:0 12px 0 16px;gap:10px;flex:0 0 auto}
+.present .present-actions .an-perm.btn.lg{height:40px}
+.bd-head .an-perm{height:36px}
+@media (max-width:699.98px){.bd-head{flex-wrap:wrap}.bd-head .sub{flex-basis:100%;order:3}}
