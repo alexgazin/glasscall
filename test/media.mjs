@@ -120,7 +120,7 @@ async function codecPart() {
   const caps = (p) => p.evaluate(() => ({ recv: RTCRtpReceiver.getCapabilities('video').codecs.map((c) => c.mimeType + ' ' + (c.sdpFmtpLine || '')), send: RTCRtpSender.getCapabilities('video').codecs.map((c) => c.mimeType + ' ' + (c.sdpFmtpLine || '')), prefs: window.__prefs }));
   const a = await caps(A), b = await caps(B), recvOnly = b.recv.filter((c) => !b.send.includes(c));
   check(b.prefs.length === 2 && b.prefs[0].length === b.recv.length && [...b.prefs[0]].sort().join() === [...b.recv].sort().join() && b.prefs[0][0].startsWith('video/VP9'), `the list is the receiver's capabilities, complete (${b.recv.length} entries, ${recvOnly.length} of them decode-only), best codec first (${b.prefs[0][0]})`);
-  check(a.prefs.length === 4 && a.prefs[1].join() === a.recv.join(), 'a browser that refuses the sorted list gets the same list unsorted: no codec is lost');
+  check(a.prefs.length === 3 && a.prefs[1].join() === a.recv.join(), 'a browser that refuses the sorted list gets the same list unsorted: no codec is lost');
   const va = (await look(A)).videoCodec, vb = (await look(B)).videoCodec;
   check((await flowing(A)) && (await flowing(B)) && va === 'video/VP9' && vb === 'video/VP8', `the call connects either way (towards the sorted side ${va}, towards the browser's own order ${vb})`);
   await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500);
