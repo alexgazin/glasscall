@@ -41,7 +41,13 @@ for (const k of ['face', 'mask']) if (!CATALOG[k].some((i) => i.id === cfg[k])) 
 export const debug = { bs: null, open: 0 }; // tests: force expression channels
 export const save = () => { try { localStorage.setItem('gc-fx', JSON.stringify(cfg)); } catch {} };
 export const needsFace = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || !!cfg.frame || !!cfg.light;
-export const isActive = () => cfg.bg !== 'none' || cfg.face !== 'none' || cfg.mask !== 'none' || cfg.filter !== 'none' || !!cfg.frame || !!cfg.light;
+// Digital camera zoom (crop + upscale of the finished picture, so it composes with every effect). z/cx/cy are the target; the pipeline eases the shown values towards it.
+export const zoom = { z: 1, cx: 0.5, cy: 0.5 }; const zshow = { z: 1, cx: 0.5, cy: 0.5 };
+export const ZOOM_MAX = 4;
+const zclamp = (z, cx, cy) => { z = Math.min(ZOOM_MAX, Math.max(1, z || 1)); const m = 0.5 / z; return { z, cx: Math.min(1 - m, Math.max(m, cx ?? 0.5)), cy: Math.min(1 - m, Math.max(m, cy ?? 0.5)) }; };
+export function setZoom(z, cx = zoom.cx, cy = zoom.cy, instant = false) { Object.assign(zoom, zclamp(z, cx, cy)); if (instant || (zoom.z <= 1.001 && !st)) Object.assign(zshow, zoom); return zoom; }
+export const zoomActive = () => zoom.z > 1.001 || zshow.z > 1.001; // still showing a crop (a glide back to 1x counts)
+export const isActive = () => zoomActive() || cfg.bg !== 'none' || cfg.face !== 'none' || cfg.mask !== 'none' || cfg.filter !== 'none' || !!cfg.frame || !!cfg.light;
 export let status = 'idle'; // idle | loading | ready | error
 export const onStatus = { cb: null };
 const setStatus = (s) => { status = s; onStatus.cb?.(s); };
@@ -227,6 +233,7 @@ for (const k of ['bg', 'filter']) {
   GROUPS[k] = { classic: ['Классика', 'Classic'], ...LIB[k].groups };
 }
 GROUPS.face = FACE_GROUPS; GROUPS.mask = MASK_GROUPS;
+export const zoomShown = () => ({ ...zshow });
 export const debugCanvas = () => st?.out || null;
 export const renderMs = () => st?.ms || 0; // smoothed cost of one pipeline frame (ms), for tests and the slow-device path
 
@@ -273,9 +280,16 @@ function autoFrame(ctx, g, w, h) {
   const snap = cv('afsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, sx, sy, sw, sh, 0, 0, w, h);
 }
 
+function zoomStep() { // ease the shown crop towards the target; returns the source window (fractions of the frame) or null at 1x
+  const k = 0.35, a = zoom, b = zshow;
+  for (const p of ['z', 'cx', 'cy']) { const d = a[p] - b[p]; b[p] = Math.abs(d) < 0.002 ? a[p] : b[p] + d * k; }
+  if (b.z <= 1.001) return null; const c = zclamp(b.z, b.cx, b.cy), sw = 1 / c.z;
+  return { sw, sh: sw, sx: Math.min(1 - sw, Math.max(0, c.cx - sw / 2)), sy: Math.min(1 - sw, Math.max(0, c.cy - sw / 2)) };
+}
 function render(now) {
   const t0 = performance.now(); const { video, ctx, w, h } = st; if (video.readyState < 2) return;
   const needFace = needsFace() && ML.face, needSeg = cfg.bg !== 'none' && ML.seg;
+  const zc = zoomStep(); const zoomOnly = !!zc && cfg.bg === 'none' && !needsFace() && !wantsFun() && cfg.filter === 'none' && !cfg.frame && !cfg.light;
   let ts = Math.max(now, st.last + 1); st.last = ts;
   let g = null, lm = null;
   if (needFace || needSeg) {
@@ -298,12 +312,14 @@ function render(now) {
     const bd = LIB.bg.defs[cfg.bg]; if (cfg.bg === 'blur' || cfg.bg === 'blur2') { blurInto(ctx, video, w, h, cfg.bg === 'blur' ? 10 : 22); } else if (bd?.dyn) bd.v(ctx, video, w, h, now); else drawBg(ctx, w, h);
     const fg = cv('fg', w, h); fg.x.drawImage(video, 0, 0, w, h); fg.x.globalCompositeOperation = 'destination-in'; fg.x.imageSmoothingQuality = 'high'; fg.x.drawImage(maskState.c, 0, 0, w, h);
     ctx.drawImage(fg.c, 0, 0);
-  } else ctx.drawImage(video, 0, 0, w, h);
+  } else if (zoomOnly && zc) ctx.drawImage(video, zc.sx * video.videoWidth, zc.sy * video.videoHeight, zc.sw * video.videoWidth, zc.sh * video.videoHeight, 0, 0, w, h); // zoom alone: one crop straight from the camera, nothing else runs
+  else ctx.drawImage(video, 0, 0, w, h);
   if (g && cfg.light) studioLight(ctx, g, w, h);
   // face effects (warp / re-skin / props / particles): heavy engine loaded on first use
   if (wantsFun()) { if (FUN.eng) FUN.eng.run(ctx, st, g, lm, debug.bs, now, w, h, cfg.face, cfg.mask); else loadFun(); }
   if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
   if (cfg.frame) autoFrame(ctx, g, w, h);
+  if (zc && !zoomOnly) { const snap = cv('zsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, zc.sx * w, zc.sy * h, zc.sw * w, zc.sh * h, 0, 0, w, h); } // on top of everything, auto-frame included
   st.ms += (performance.now() - t0 - st.ms) * 0.1;
   if (FUN.eng) FUN.eng.quality.n = st.ms > 26 ? 64 : st.ms > 18 ? 88 : 112; // slow device: coarser warp mesh
 }

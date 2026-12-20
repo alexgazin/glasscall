@@ -65,6 +65,10 @@
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.9-3.9"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.97a4 4 0 0 0 3.3-1.7l5.46-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.97a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.04a4 4 0 0 1-3.3-1.8l-.36-.45"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.9-3.9M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
@@ -321,6 +325,7 @@
         <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mCaps"><svg class="ic ic-m"><use href="#i-cc"/></svg><span class="row-l" data-i18n="caps">Субтитры</span><span class="switch" aria-hidden="true"></span></button>
         <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mFit" aria-keyshortcuts="F" hidden><svg class="ic ic-m"><use href="#i-fit"/></svg><span class="row-l" data-i18n="fit">Кадр целиком</span><kbd class="kbd only-fine">F</kbd><span class="switch" aria-hidden="true"></span></button>
         <button class="row" role="menuitem" type="button" id="mFx"><svg class="ic ic-m"><use href="#i-blend"/></svg><span class="row-l" data-i18n="effectsDots">Эффекты…</span><span class="row-v" id="mFxV" data-i18n="fxNone">Нет</span></button>
+        <button class="row" role="menuitem" type="button" id="mZoom" hidden><svg class="ic ic-m"><use href="#i-zoom"/></svg><span class="row-l" data-i18n="zoomL">Увеличение камеры</span><span class="row-v tnum" id="mZoomV"></span></button>
       </div>
     </div>
     <div class="sheet-quick only-touch">
@@ -330,6 +335,14 @@
         <button class="btn tonal" type="button" id="mHand" role="menuitemcheckbox" aria-checked="false"><svg class="ic ic-m"><use href="#i-hand"/></svg><span class="swap"><span data-i18n="hand">Поднять руку</span><span aria-hidden="true" data-i18n="handDown">Опустить руку</span></span></button>
       </div>
     </div>
+  </div>
+
+  <!-- camera zoom: the same slider as on the self view, for phones and for when you are not looking at yourself -->
+  <div class="pop sheetable pop-zoom" id="zoomPop" role="dialog" aria-labelledby="zoomPopT" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <p class="pop-title" id="zoomPopT" data-i18n="zoomL">Увеличение камеры</p>
+    <div class="zs zs-h" id="zoomPopZs"></div>
+    <p class="pop-note" id="zoomPopNote"></p>
   </div>
 
   <!-- one tile's own actions: behind a key on the tile (mouse), a long press (touch) -->

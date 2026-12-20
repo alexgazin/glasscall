@@ -70,7 +70,9 @@ const I18N = {
     liveJoined: '{name} входит в~звонок', liveLeft: '{name} выходит из~звонка', liveCopied: 'Ссылка скопирована', liveSharing: 'Вы показываете экран',
     aloneTitle: 'Пока здесь только~вы.', aloneLede: 'Отправьте ссылку~— разговор начнётся, как~только кто‑нибудь войдёт.',
     copyLink: 'Скопировать ссылку', shareLink: 'Поделиться…',
-    tileSelfAria: 'Ваше окно. Перетащите в~любой угол или двигайте стрелками.',
+    tileSelfAria: 'Ваше окно. Нажмите, чтобы смотреть на~себя. Перетащите в~любой угол или двигайте стрелками.', tileBackAria: 'Вернуться к: {name}. Перетащите в~любой угол или двигайте стрелками.',
+    viewingSelf: 'Вы смотрите на~себя', selfBack: 'Назад', selfBackAria: 'Вернуться к обычному виду', liveSelfOn: 'Вы смотрите на~себя', liveSelfOff: 'Обычный вид',
+    zoomL: 'Увеличение камеры', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Камера приближает сама, без потери чёткости.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
     reconnecting: 'Переподключение…', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось',
@@ -192,7 +194,9 @@ const I18N = {
     liveJoined: '{name} is joining the call', liveLeft: '{name} is leaving the call', liveCopied: 'Link copied', liveSharing: 'You are sharing your screen',
     aloneTitle: 'Only you here, for now.', aloneLede: 'Send the link: the call starts as soon as someone joins.',
     copyLink: 'Copy the link', shareLink: 'Share…',
-    tileSelfAria: 'Your window. Drag it to any corner or move it with the arrow keys.',
+    tileSelfAria: 'Your window. Press to view yourself. Drag it to any corner or move it with the arrow keys.', tileBackAria: 'Back to {name}. Drag it to any corner or move it with the arrow keys.',
+    viewingSelf: 'Viewing yourself', selfBack: 'Back', selfBackAria: 'Back to the normal view', liveSelfOn: 'Viewing yourself', liveSelfOff: 'Normal view',
+    zoomL: 'Camera zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera zooms optically, so nothing gets softer.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
     reconnecting: 'Reconnecting…', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped',
@@ -418,9 +422,9 @@ async function swapAudio() {
 // video: raw camera -> (effects) -> outgoing track
 const maxProcW = () => (IS_MOBILE ? 1280 : 1920);
 async function startVideo() {
-  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; guardTrack(raw, 'cam'); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
+  stopVideo(); const raw = await getTrack('video'); if (!raw) return null; S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
 }
-function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); }
+function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
 async function refreshPipeline() { // returns true when the outgoing track changed
   if (!S.rawVideo) return false; const before = S.videoTrack;
   if (Fx.isActive()) { S.videoTrack = Fx.running() ? Fx.track() : await Fx.start(S.rawVideo, { maxW: maxProcW() }); }
@@ -432,6 +436,101 @@ async function pipelineChanged() {
   const changed = await refreshPipeline(); if (!changed) return;
   if (!$('#lobby').hidden) attachPreview(); if (S.live) { if (!S.sharing) await setOutgoingVideo(S.videoTrack); else renderSelf(); } refreshFxLive();
 }
+
+// ---------------- Camera zoom ----------------
+// Two paths, chosen per camera when it is acquired (zoomAdopt):
+//  1. optical/hardware: the track reports capabilities.zoom (Chrome on Android, many webcams): applyConstraints({ advanced:[{ zoom }] }) with width/height/frameRate restated.
+//  2. digital: a crop of the finished picture inside the effects canvas (fx.js zoomStep), upscaled to the full capture size, on top of auto-frame and of every effect.
+// At 1x with no effect the canvas pipeline is not running at all: the raw camera track is sent again (zoomPipeSync). The value lives for the call only; flipping the camera or leaving resets it.
+const ZMAX = Fx.ZOOM_MAX;
+Object.assign(S, { zoom: 1, zx: 0.5, zy: 0.5, zoomHw: null });
+const zFmt = (z) => (Math.round(z * 10) / 10).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+const zoomMax = () => (S.zoomHw ? S.zoomHw.max : ZMAX);
+function hwZoomCaps(tr) { try { const z = tr?.getCapabilities?.().zoom; if (z && Number.isFinite(z.max) && z.max >= 1.2) return { min: Math.max(1, z.min || 1), max: Math.min(ZMAX, z.max) }; } catch {} return null; }
+let zoomHwBusy = false, zoomHwWant = null, pipeQ = Promise.resolve();
+async function hwZoomPush() { // latest value wins, one applyConstraints at a time
+  if (zoomHwBusy) return; zoomHwBusy = true;
+  try {
+    while (zoomHwWant != null) {
+      const z = zoomHwWant; zoomHwWant = null; const tr = S.rawVideo; if (!tr || !S.zoomHw) break; const v = videoConstraints();
+      try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate, advanced: [{ zoom: z }] }); }
+      catch (e) { console.warn('hardware zoom failed, digital instead', e); S.zoomHw = null; Fx.setZoom(S.zoom, S.zx, S.zy); zoomPipeSync(); zoomUI(); break; }
+    }
+  } finally { zoomHwBusy = false; }
+}
+async function zoomAdopt(raw) { // a camera was (re)acquired (first start, device change, lifecycle recovery): pick its path and re-apply what was chosen
+  S.zoomHw = hwZoomCaps(raw); zoomHwWant = null;
+  if (S.zoomHw) { Fx.setZoom(1, 0.5, 0.5, true); S.zx = S.zy = 0.5; S.zoom = Math.min(S.zoom, S.zoomHw.max); if (S.zoom > 1.001) { zoomHwWant = S.zoom; await hwZoomPush(); } }
+  else Fx.setZoom(S.zoom, S.zx, S.zy, true);
+  zoomUI();
+}
+function zoomReset() { S.zoom = 1; S.zx = S.zy = 0.5; zoomHwWant = null; S.zoomHw = null; Fx.setZoom(1, 0.5, 0.5, true); clearTimeout(S.zoomT); zoomUI(); }
+function zoomPipeSync() { // the canvas pipeline runs only while something needs it (a crop that is shown or gliding back, or an effect)
+  clearTimeout(S.zoomT); if (!S.rawVideo) return;
+  if (document.hidden && Fx.zoom.z <= 1.001) Fx.setZoom(1, 0.5, 0.5, true); // a hidden tab draws no frames: do not wait for the glide
+  const want = Fx.isActive(), have = Fx.running();
+  if (want !== have) { pipeQ = pipeQ.then(() => pipelineChanged()).catch(() => {}); S.zoomT = setTimeout(zoomPipeSync, 200); return; }
+  if (Fx.zoomActive() && Fx.zoom.z <= 1.001) S.zoomT = setTimeout(zoomPipeSync, 120); // gliding back to 1x: hand the camera back once it has settled
+}
+function setCamZoom(z, x, y) {
+  if (!S.rawVideo) return; const max = zoomMax();
+  z = Math.min(max, Math.max(1, Math.round((+z || 1) * 20) / 20)); if (z < 1.03) z = 1;
+  S.zoom = z; if (z === 1) { x = y = 0.5; }
+  if (S.zoomHw) { zoomHwWant = z; hwZoomPush(); }
+  else { const c = Fx.setZoom(z, x ?? S.zx, y ?? S.zy); S.zx = c.cx; S.zy = c.cy; }
+  zoomPipeSync(); zoomUI();
+}
+const zoomRoots = new Set();
+function zoomBuild(root, vertical) {
+  if (!root) return; zoomRoots.add(root); root.dataset.o = vertical ? 'v' : 'h';
+  const bt = (cls, d, ic) => `<button class="zs-b ${cls}" type="button" data-zd="${d}">${svg(ic, 'ic-m')}</button>`;
+  const track = `<div class="zs-track" role="slider" tabindex="0" aria-valuemin="1" aria-orientation="${vertical ? 'vertical' : 'horizontal'}"><div class="zs-rail"><i class="zs-fill"></i><i class="zs-thumb"></i></div></div>`;
+  root.innerHTML = vertical ? bt('zs-plus', 1, 'plus') + track + bt('zs-minus', -1, 'minus') + '<button class="zs-val tnum" type="button"></button>' : bt('zs-minus', -1, 'minus') + track + bt('zs-plus', 1, 'plus') + '<button class="zs-val tnum" type="button"></button>';
+  const tr = $('.zs-track', root), rail = $('.zs-rail', root);
+  const at = (e) => { const r = rail.getBoundingClientRect(), f = vertical ? 1 - (e.clientY - r.top) / (r.height || 1) : (e.clientX - r.left) / (r.width || 1); return 1 + Math.min(1, Math.max(0, f)) * (zoomMax() - 1); };
+  tr.addEventListener('pointerdown', (e) => { if (e.button || !S.rawVideo) return; try { tr.setPointerCapture(e.pointerId); } catch {} tr.dataset.drag = '1'; e.preventDefault(); tr.focus({ preventScroll: true }); setCamZoom(at(e)); });
+  tr.addEventListener('pointermove', (e) => { if (tr.dataset.drag) setCamZoom(at(e)); });
+  const up = () => { delete tr.dataset.drag; }; tr.addEventListener('pointerup', up); tr.addEventListener('pointercancel', up); tr.addEventListener('lostpointercapture', up);
+  tr.addEventListener('keydown', (e) => {
+    const d = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05, PageUp: 0.5, PageDown: -0.5 }[e.key];
+    if (d != null) setCamZoom(S.zoom + d); else if (e.key === 'Home') setCamZoom(1); else if (e.key === 'End') setCamZoom(zoomMax()); else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.zd) setCamZoom(S.zoom + 0.25 * +b.dataset.zd); else if (b.classList.contains('zs-val')) setCamZoom(1, 0.5, 0.5); });
+}
+function zoomUI() {
+  const cam = !!S.rawVideo, z = S.zoom, hi = zoomMax(), p = hi > 1 ? (z - 1) / (hi - 1) : 0, txt = zFmt(z);
+  for (const root of zoomRoots) {
+    root.style.setProperty('--p', (p * 100).toFixed(2) + '%'); root.classList.toggle('off', !cam); root.setAttribute('aria-label', t('zoomL'));
+    const tr = $('.zs-track', root); tr.setAttribute('aria-valuemax', String(hi)); tr.setAttribute('aria-valuenow', String(z)); tr.setAttribute('aria-valuetext', txt); tr.setAttribute('aria-label', t('zoomL')); tr.setAttribute('aria-disabled', String(!cam)); tr.tabIndex = cam ? 0 : -1;
+    const pl = $('.zs-plus', root), mi = $('.zs-minus', root), vl = $('.zs-val', root);
+    pl.setAttribute('aria-label', t('zoomIn')); mi.setAttribute('aria-label', t('zoomOut')); pl.disabled = !cam || z >= hi; mi.disabled = !cam || z <= 1;
+    vl.textContent = txt; vl.setAttribute('aria-label', `${txt}, ${t('zoomReset')}`); vl.disabled = !cam;
+  }
+  const me = tiles.get('self'); if (me) me.el.classList.toggle('zoomed', z > 1.001 && !S.zoomHw);
+  $('#mZoom').hidden = !cam || !S.live; $('#mZoomV').textContent = z > 1.001 ? txt : '';
+  $('#zoomPopNote').textContent = t(!cam ? 'zoomNoCam' : S.zoomHw ? 'zoomHw' : 'zoomPan');
+}
+function bindSelfZoom(tile) { // on the big self picture: drag moves the crop, two fingers pinch
+  const el = tile.el, ptrs = new Map(); let pan = null, pinch = null;
+  const big = () => el.classList.contains('selfview') && !!S.rawVideo;
+  el.addEventListener('pointerdown', (e) => {
+    if (!big() || e.button || e.target.closest('button, .zoomctl')) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { el.setPointerCapture(e.pointerId); } catch {}
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: S.zoom }; pan = null; }
+    else if (ptrs.size === 1) pan = { x: e.clientX, y: e.clientY, cx: S.zx, cy: S.zy };
+  });
+  el.addEventListener('pointermove', (e) => {
+    const q = ptrs.get(e.pointerId); if (!q) return; q.x = e.clientX; q.y = e.clientY;
+    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; setCamZoom(pinch.z0 * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0)); }
+    else if (pan && S.zoom > 1.001 && !S.zoomHw) {
+      const r = $('.tile-media', el).getBoundingClientRect(), mir = tile.video.classList.contains('mirror');
+      setCamZoom(S.zoom, pan.cx + ((mir ? 1 : -1) * (e.clientX - pan.x)) / (r.width * S.zoom), pan.cy - (e.clientY - pan.y) / (r.height * S.zoom));
+    }
+  });
+  const end = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; else if (ptrs.size === 1) { const [q] = [...ptrs.values()]; pan = { x: q.x, y: q.y, cx: S.zx, cy: S.zy }; } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+zoomBuild($('#zoomPopZs'), false);
 async function enumerate() { try { return await navigator.mediaDevices.enumerateDevices(); } catch { return []; } }
 const DEV_ICON = { mic: 'mic', cam: 'cam', spk: 'speaker' };
 async function buildDeviceSelects(container, onChange, icons) {
@@ -552,7 +651,7 @@ $('#codeBack').onclick = () => { homeFace('new'); $('#haveCode').focus(); };
 $('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
-$('#lang').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); homeNote(homeNoteKey); document.title = t('titleHome'); };
+$('#lang').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); zoomUI(); homeNote(homeNoteKey); document.title = t('titleHome'); };
 function goRoom(room) { history.pushState({}, '', `/r/${room}`); startLobby(room); }
 
 // ---------------- Views: lobby ----------------
@@ -621,7 +720,7 @@ $('#pvFx').onclick = (e) => openOverlay('fx', $('#pvFx'), e.detail === 0);
 $('#openDevices').onclick = (e) => openOverlay('devices', $('#openDevices'), e.detail === 0);
 $('#retryMedia').onclick = () => acquire();
 $('#lobbyPass').oninput = () => { $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone'); };
-$('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) return; previewStop?.(); previewStop = null; stopVideo(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; history.pushState({}, '', '/'); startHome(); };
+$('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) return; previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; history.pushState({}, '', '/'); startHome(); };
 $('#joinBtn').onclick = () => {
   if (S.live) return;
   const n = $('#lobbyName').value.trim() || t('guest'); S.name = n; localStorage.setItem('gc-name', n); S.pass = $('#lobbyPass').value.trim();
@@ -643,6 +742,7 @@ function setState(tl, key, on) { // the state chips beside the name: one recipe,
   c.className = 'chip chip-sm state' + (s.accent ? ' chip-accent' : '') + (S.entered && !RM.matches ? ' arrive' : ''); c.dataset.s = key;
   c.innerHTML = svg(s.ico, 'ic-s') + `<span class="lbl">${esc(t(s.key))}</span>`; el.querySelector('.badges').appendChild(c);
 }
+const backChip = () => `<button class="chip chip-sm chip-btn selfback" type="button" data-tile="back" hidden aria-label="${esc(t('selfBackAria'))}">${svg('back', 'ic-s')}<span>${esc(t('selfBack'))}</span></button>`;
 function makeTile(id, name, isSelf) {
   const el = document.createElement('div'); el.className = 'tile' + (isSelf ? ' self' : ''); el.dataset.id = id; el.setAttribute('role', 'group');
   el.innerHTML = `<div class="tile-media"><video class="media${isSelf && S.facing === 'user' ? ' mirror' : ''}" playsinline autoplay ${isSelf ? 'muted' : ''}></video></div>
@@ -650,15 +750,15 @@ function makeTile(id, name, isSelf) {
     <div class="tile-veil v-re awaychip">${svg('spin')}<span>${esc(t('reconnecting'))}</span></div>
     <div class="tile-veil v-pause pausechip">${svg('pause')}<span class="vp-t">${esc(t('paused'))}</span><small>${esc(t('pausedSub'))}</small></div>
     <i class="ring"></i>
-    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span><button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>`;
+    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div>' : ''}`;
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
   el.addEventListener('click', (e) => { // a tile in a group is itself the pin control
     if (swallowTileClick) { swallowTileClick = false; return; }
     if (e.target.closest('button') || el.classList.contains('pip') || el.classList.contains('share') || !canPin()) return; togglePin(id);
   });
   el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el && !el.classList.contains('pip') && canPin() && !el.classList.contains('share')) { e.preventDefault(); togglePin(id); } });
-  if (!isSelf) { const v = tile.video, sized = () => onVideoSize(tile); v.addEventListener('loadedmetadata', sized); v.addEventListener('resize', sized); }
-  if (isSelf) bindPip(tile);
+  { const v = tile.video, sized = () => onVideoSize(tile); v.addEventListener('loadedmetadata', sized); v.addEventListener('resize', sized); }
+  bindPip(tile); if (isSelf) { zoomBuild($('.zoomctl', el), true); bindSelfZoom(tile); }
   tiles.set(id, tile); setTileName(tile, name);
   if (!isSelf && S.devices.spk && tile.video.setSinkId) tile.video.setSinkId(S.devices.spk).catch(() => {});
   const g = grid(), animate = S.entered && !RM.matches && g.dataset.layout === 'grid';
@@ -668,14 +768,14 @@ function makeTile(id, name, isSelf) {
 }
 function setTileName(tile, name) {
   tile.name = name; const sharing = tile.el.classList.contains('share');
-  const label = tile.isSelf ? t('you') : sharing ? t('sharesScreen', { name }) : name;
+  const label = tile.isSelf ? t(tile.el.classList.contains('selfview') ? 'viewingSelf' : 'you') : sharing ? t('sharesScreen', { name }) : name;
   for (const n of tile.el.querySelectorAll('.nm')) n.textContent = label;
   tile.el.querySelector('.monogram > span').textContent = initial(name);
   tile.el.querySelector('.tile-key').setAttribute('aria-label', t('tileActions', { name: tile.isSelf ? t('you') : name }));
   tileAria(tile); if (!tile.isSelf) S.met.add(name);
 }
 function tileAria(tile) {
-  const el = tile.el; if (el.classList.contains('pip')) { el.setAttribute('aria-label', t('tileSelfAria')); return; }
+  const el = tile.el; if (el.classList.contains('pip')) { el.setAttribute('aria-label', tile.isSelf ? t('tileSelfAria') : t('tileBackAria', { name: tile.name })); return; }
   el.setAttribute('aria-label', (tile.isSelf ? t('you') : tile.name) + (el.classList.contains('mic-off') ? ', ' + t('tileMicOff') : '') + (el.classList.contains('cam-off') ? ', ' + t('tileCamOff') : ''));
 }
 function removeTile(id) {
@@ -730,22 +830,25 @@ function layout() {
   if (S.sharing) lay = 'present';
   else if (sharer) { lay = 'lead'; main = sharer; } // viewers get the share as the lead tile, whole, in 1:1 and in groups
   else if (!remotes.length) lay = 'alone';
-  else if (remotes.length === 1 && self) { lay = 'solo'; main = remotes[0]; }
+  else if (remotes.length === 1 && self) { lay = 'solo'; main = S.pin === 'self' ? self : remotes[0]; } // swapped: you are the big picture and the friend is the thumbnail
   else { main = tiles.get(S.pin) || (S.view === 'speaker' ? tiles.get(S.activeId) || remotes[0] : null); lay = main ? 'lead' : 'grid'; }
   if (S.pin && main?.id !== S.pin) S.pin = null;
   presentCard();
+  const sv = S.pin === 'self' && !sharer && (lay === 'solo' || lay === 'lead'); // you are looking at yourself
   for (const x of all) {
-    const el = x.el, pip = x.isSelf && (lay === 'solo' || lay === 'alone'), isMain = lay === 'solo' && x === main;
+    const el = x.el, pip = lay === 'alone' ? x.isSelf : lay === 'solo' && x !== main, isMain = lay === 'solo' && x === main;
+    el.setAttribute('role', pip ? 'button' : 'group');
+    if (x.isSelf) { if (el.classList.contains('selfview') !== sv) { el.classList.toggle('selfview', sv); setTileName(x, x.name); } $$('.selfback', el).forEach((b) => { b.hidden = !sv; b.setAttribute('aria-label', t('selfBackAria')); b.querySelector('span').textContent = t('selfBack'); }); }
     if (!pip && el.classList.contains('pip')) { el.style.transform = ''; delete g.dataset.pip; }
     el.classList.toggle('pip', pip); el.classList.toggle('lead', x === main && lay === 'lead'); el.style.gridColumn = el.style.gridRow = '';
     if (el.classList.contains('main') !== isMain) mainParts(x, isMain);
     el.tabIndex = pip || lay === 'grid' || (lay === 'lead' && !sharer) ? 0 : -1;
     setState(x, 'pinned', S.pin === x.id && lay === 'lead' && !sharer);
-    if (!x.isSelf) applyFit(x);
+    applyFit(x);
     tileAria(x);
   }
   if (lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], { duration: 420, easing: EASE_OUT }); // someone arrives: the picture settles in
-  S.lastLay = lay; g.dataset.layout = lay; g.classList.toggle('has-share', !!sharer);
+  S.lastLay = lay; g.dataset.layout = lay; g.dataset.selfview = sv ? '1' : ''; zoomUI(); g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
   g.classList.toggle('portrait', w < h);
@@ -791,7 +894,7 @@ function mainParts(tl, on) {
   if (!on) return;
   el.insertAdjacentHTML('afterbegin', '<div class="glow" aria-hidden="true"><canvas></canvas><canvas></canvas></div>');
   el.querySelector('.tile-media').insertAdjacentHTML('afterend', `<div class="plate-cap"><span class="who"><span class="slot">${svg('mic-off', 'ic-m')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span>` +
-    `<button class="chip chip-btn" type="button" data-tile="fill">${svg('fill', 'ic-s')}<span>${esc(t('fill'))}</span></button><span class="hint">${esc(t('fitHint'))}</span></div>`);
+    `<button class="chip chip-btn" type="button" data-tile="fill">${svg('fill', 'ic-s')}<span>${esc(t('fill'))}</span></button>${tl.isSelf ? backChip().replace(' hidden', '') : ''}<span class="hint">${esc(t('fitHint'))}</span></div>`);
   setTileName(tl, tl.name); if (hintSeen) el.querySelector('.plate-cap .hint').classList.add('gone'); onVideoSize(tl);
 }
 function autoFit(ar) { const r = grid().getBoundingClientRect(); if (!r.width || !r.height || !ar) return false; const sa = r.width / r.height; return Math.min(sa / ar, ar / sa) < 0.75; } // filling would crop more than a quarter → show it whole
@@ -827,6 +930,7 @@ function glowDraw(tl) {
   const cvs = $$('canvas', box), next = cvs[0].classList.contains('on') ? cvs[1] : cvs[0], prev = next === cvs[0] ? cvs[1] : cvs[0];
   next.width = cw; next.height = ch;
   const x = next.getContext('2d'), px = (fr.left - tr.left) * k, py = (fr.top - tr.top) * k, pw = fr.width * k, ph = fr.height * k, e = 0.14, vertical = fr.width >= tr.width - 1;
+  if (tl.isSelf && media.classList.contains('mirror')) { x.translate(cw, 0); x.scale(-1, 1); } // your own picture is shown mirrored: so is its light
   try { // each band carries the colours of the edge it touches, stretched outwards: the picture throws its light on the wall
     if (vertical) { x.drawImage(media, 0, 0, mw, mh * e, 0, 0, cw, py + 0.5); x.drawImage(media, 0, mh * (1 - e), mw, mh * e, 0, py + ph - 0.5, cw, ch - py - ph + 0.5); }
     else { x.drawImage(media, 0, 0, mw * e, mh, 0, 0, px + 0.5, ch); x.drawImage(media, mw * (1 - e), 0, mw * e, mh, px + pw - 0.5, 0, cw - px - pw + 0.5, ch); }
@@ -848,6 +952,16 @@ function glowSync() {
 // ---- self view: 1:1 while held, thrown to the nearest corner with momentum
 const pipState = { corner: 'br', x: 0, y: 0, raf: 0 };
 const pipEl = () => $('.tile.pip', grid());
+const swapPip = (pip, byKey) => { if (tiles.get('self')) selfView(pip.classList.contains('self'), !!byKey); }; // the thumbnail is yourself: look at yourself. It is your friend: go back.
+// 1:1: you and your friend trade places (the big picture and the thumbnail). Groups: yourself is pinned (the same pin as any tile). Not while someone shares a screen.
+function selfView(on, byKey) {
+  const me = tiles.get('self'); if (!me || (S.pin === 'self') === on) return; const lay = grid().dataset.layout;
+  if (on && !(lay === 'solo' || ((lay === 'grid' || lay === 'lead') && canPin()))) return;
+  const go = () => { S.pin = on ? 'self' : null; layout(); };
+  if (RM.matches) go(); else flip([...tiles.values()].map((x) => x.el), go, 300);
+  live(t(on ? 'liveSelfOn' : 'liveSelfOff')); wakeUI();
+  if (byKey) requestAnimationFrame(() => { const f = (on ? pipEl() : me.el); if (f && f.tabIndex >= 0) f.focus({ preventScroll: true }); });
+}
 function pipSlots(pip) {
   const r = grid().getBoundingClientRect(), w = pip.offsetWidth, h = pip.offsetHeight, m = mNarrow.matches || mShort.matches ? 12 : 16;
   const tb = $('#topbar').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), vertical = dk.height > dk.width;
@@ -885,8 +999,13 @@ function bindPip(tile) {
     drag.trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY }); if (drag.trail.length > 6) drag.trail.shift();
     setPip(pip, e.clientX - drag.ox, e.clientY - drag.oy, 1.03);
   });
+  let swapAt = 0, dragAt = 0;
   const end = (e) => {
-    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; pip.classList.remove('dragging'); if (!d.moved) return;
+    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; pip.classList.remove('dragging');
+    if (!d.moved) { // a press without movement is a tap: swap the big picture and the thumbnail (but not the tap that only wakes the panels)
+      if (e.type === 'pointerup' && !idleAtDown) { swapAt = e.timeStamp; swapPip(pip); } return;
+    }
+    dragAt = e.timeStamp;
     const a = d.trail[0], b = d.trail[d.trail.length - 1], dt = Math.max(1, b.t - a.t), vx = ((b.x - a.x) / dt) * 1000, vy = ((b.y - a.y) / dt) * 1000;
     const k = 0.998 / (1 - 0.998) / 1000, px = pipState.x + vx * k, py = pipState.y + vy * k; // momentum projection, deceleration 0.998
     const slots = pipSlots(pip); let bestC = 'br', bd = Infinity;
@@ -895,15 +1014,20 @@ function bindPip(tile) {
     if (RM.matches) setPip(pip, slots[bestC][0], slots[bestC][1]); else springPip(pip, slots[bestC], vx, vy);
   };
   pip.addEventListener('pointerup', end); pip.addEventListener('pointercancel', end);
+  pip.addEventListener('click', (e) => { // a click that no pointer press produced (a screen reader's activation, a script); never the one after a drag
+    if (!pip.classList.contains('pip') || e.target.closest('button') || Math.abs(e.timeStamp - swapAt) < 600 || Math.abs(e.timeStamp - dragAt) < 600) return; swapPip(pip, e.detail === 0);
+  });
   pip.addEventListener('keydown', (e) => { // the drag has a keyboard twin
-    if (!pip.classList.contains('pip')) return; const c = pipState.corner, map = { ArrowLeft: c[0] + 'l', ArrowRight: c[0] + 'r', ArrowUp: 't' + c[1], ArrowDown: 'b' + c[1] };
+    if (!pip.classList.contains('pip') || e.target !== pip) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swapPip(pip, true); return; }
+    const c = pipState.corner, map = { ArrowLeft: c[0] + 'l', ArrowRight: c[0] + 'r', ArrowUp: 't' + c[1], ArrowDown: 'b' + c[1] };
     if (!map[e.key]) return; e.preventDefault(); pipState.corner = map[e.key]; layoutPip(false);
   });
 }
 
 // ---------------- overlays: popover (wide), sheet (narrow / short), side panel ----------------
 let open = null;
-const OVER = { more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices' };
+const OVER = { zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices' };
 const kindOf = (el) => (sheetMode() && (el.classList.contains('panel') || el.classList.contains('sheetable')) ? 'sheet' : el.classList.contains('panel') ? 'panel' : 'pop');
 function placePop(el, trigger) {
   const tr = trigger.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12;
@@ -983,6 +1107,7 @@ function onOpen(name) {
   else if (name === 'fx') { $('#fxSearch').placeholder = t('search'); renderFx(); Fx.ensureModels(); refreshFxLive(); }
   else if (name === 'stats') { $('#statsBody').innerHTML = `<p class="verdict">${esc(t('connecting'))}</p>`; setTimeout(pollStats, 0); }
   else if (name === 'protect') openProtect();
+  else if (name === 'zoom') zoomUI();
   else if (name === 'devices') rebuildLobbyDevices();
   else if (name === 'tile') { /* filled by openTileMenu */ }
 }
@@ -995,12 +1120,13 @@ function openTileMenu(tl, trigger, byKey) {
   const pinRow = $('#tilePop [data-tile="pin"]'); pinRow.hidden = !canPin() || tl.el.classList.contains('share');
   $('#tPinL').textContent = t(S.pin === tl.id ? 'unpin' : 'pin');
   $('#tilePop [data-tile="fit"]').setAttribute('aria-checked', String(tl.el.classList.contains('contain')));
-  $('#tilePop [data-tile="fit"]').hidden = tl.isSelf || tl.el.classList.contains('share');
+  $('#tilePop [data-tile="fit"]').hidden = (tl.isSelf && !tl.el.classList.contains('selfview')) || tl.el.classList.contains('share');
   openOverlay('tile', trigger || tl.el, byKey);
 }
 function tileAct(a, tl) {
   if (!tl) return;
   if (a === 'pin') togglePin(tl.id);
+  if (a === 'back') selfView(false, false);
   if (a === 'fit' || a === 'fill') setFit(tl, a === 'fill' ? false : !tl.el.classList.contains('contain'));
   if (a === 'snap') takeSnapshot(tl.id);
 }
@@ -1938,7 +2064,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
   closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; dropShareEl(); presentCard();
+  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; dropShareEl(); presentCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
@@ -1998,7 +2124,7 @@ $('#bCam').onclick = async (e) => {
   live(t(S.videoTrack ? 'liveCamOn' : 'liveCamOff')); refreshTip();
 };
 async function flipCamera() {
-  if (!S.videoTrack) return; S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#bFlip'));
+  if (!S.videoTrack) return; S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#bFlip')); zoomReset(); // the other lens has its own field of view: zoom starts again from 1x
   if (!(await startVideo())) return; if (S.sharing) renderSelf(); else await setOutgoingVideo(S.videoTrack);
   const me = tiles.get('self'); if (me && !RM.matches) me.video.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
   syncFlip(); live(t(S.facing === 'user' ? 'liveFront' : 'liveBack'));
@@ -2047,6 +2173,7 @@ $('#bMore').onclick = (e) => { updateControls(); openOverlay('more', $('#bMore')
 $('#mChat').onclick = (e) => reopen('chat', e.detail === 0);
 $('#mSettings').onclick = (e) => reopen('settings', e.detail === 0);
 $('#mFx').onclick = (e) => reopen('fx', e.detail === 0);
+$('#mZoom').onclick = (e) => reopen('zoom', e.detail === 0);
 $('#mStats').onclick = (e) => reopen('stats', e.detail === 0);
 $('#mProtect').onclick = (e) => reopen('protect', e.detail === 0);
 const closeMoreSoon = () => setTimeout(() => { if (open?.name === 'more') closeOverlay(); }, 160); // the switch is seen moving, then the menu goes
@@ -2079,10 +2206,10 @@ document.addEventListener('pointerdown', () => { idleAtDown = !$('#call').hidden
 document.addEventListener('click', (e) => { if (idleAtDown) { idleAtDown = false; e.stopPropagation(); e.preventDefault(); } }, true); // the tap that wakes the UI must not also pin a tile or press a button
 ['pointermove', 'touchstart'].forEach((ev) => document.addEventListener(ev, wakeUI, { passive: true }));
 document.addEventListener('keydown', (e) => { if (e.code !== 'KeyH') wakeUI(e); });
-document.addEventListener('focusin', (e) => { if (e.target.closest?.('.chrome')) wakeUI(); });
+document.addEventListener('focusin', (e) => { if (e.target.closest?.('.chrome, .zoomctl')) wakeUI(); });
 document.addEventListener('pointerdown', (e) => {
   // by finger: a tap anywhere brings the panels back; a tap on the 1:1 picture while they are up hides them at once
-  if (e.pointerType !== 'mouse' && !$('#call').hidden && !open && !$('#call').classList.contains('idle') && e.target.closest?.('.tile.main') && !e.target.closest('button, .chip') && S.autoHide && !uiPinned()) { S.focusMode = false; clearTimeout(idleTimer); setIdle(true); return; }
+  if (e.pointerType !== 'mouse' && !$('#call').hidden && !open && !$('#call').classList.contains('idle') && e.target.closest?.('.tile.main:not(.selfview)') && !e.target.closest('button, .chip') && S.autoHide && !uiPinned()) { S.focusMode = false; clearTimeout(idleTimer); setIdle(true); return; }
   wakeUI(e);
 }, { passive: true });
 addEventListener('keydown', (e) => { // shortcuts are bound to the physical key, so they work on the Russian layout; never animated
@@ -2784,7 +2911,7 @@ function placeThumbs(instant) { // one gliding thumb, moved by transform
     if (instant) th.style.transition = 'none'; th.style.width = on.offsetWidth + 'px'; th.style.translate = on.offsetLeft - 4 + 'px 0'; if (instant) { void th.offsetWidth; th.style.transition = ''; }
   });
 }
-async function applyCameraRes() { const tr = S.rawVideo; if (!tr || S.sharing) return; const v = videoConstraints(); try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate }); } catch {} }
+async function applyCameraRes() { const tr = S.rawVideo; if (!tr || S.sharing) return; const v = videoConstraints(); try { await tr.applyConstraints({ width: v.width, height: v.height, frameRate: v.frameRate, ...(S.zoomHw && S.zoom > 1.001 ? { advanced: [{ zoom: S.zoom }] } : {}) }); } catch {} } // applyConstraints replaces the set: the optical zoom is restated with it
 $$('#qualitySeg button').forEach((b) => (b.onclick = (e) => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); placeThumbs(e.detail === 0); amb?.setQuality(S.quality === 'saver' ? 'eco' : 'auto'); applyCameraRes(); applyQuality(); }));
 $('#qualitySeg').addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = $$('#qualitySeg button'), i = bs.indexOf(document.activeElement); const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; e.preventDefault(); n.focus(); n.click(); });
 $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sharp', S.sharp ? '1' : '0'); for (const tr of [S.rawVideo, S.videoTrack]) if (tr && !S.sharing) tr.contentHint = S.sharp ? 'detail' : 'motion'; renderSwitches(); applyQuality(); };
@@ -2941,6 +3068,6 @@ addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
 window.__glass = { S, Fx, peers, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
-applyI18n(); syncAmbToggle(); renderSwitches();
+applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby') setAmbient('lobby', true); });

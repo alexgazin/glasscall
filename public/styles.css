@@ -481,6 +481,49 @@ body.no-glow .glow{display:none!important}
 .tile.pip .state{display:none}
 .tile.pip .monogram{font-size:1.75rem}
 
+/* ---- yourself as the big picture, and the camera zoom ----
+   The thumbnail is a key (focusable, named); one tap swaps. The big self picture says so beside its name and offers a way back.
+   The zoom slider is one opaque floating piece on the left edge, clear of the face and of the friend's thumbnail (which defaults to the right). */
+.tile.pip:focus-visible{outline-offset:2px}
+.tile.selfview{touch-action:none}
+.tile.selfview.zoomed{cursor:grab}
+.tile.selfview.zoomed:active{cursor:grabbing}
+.selfback{display:none}
+.tile.selfview .tile-foot .selfback{display:inline-flex}
+.tile.main.contain .plate-cap .selfback{display:inline-flex;grid-column:1/-1;justify-self:start}
+.tile.pip .selfback,.tile.pip .zoomctl{display:none!important}
+.zoomctl{display:none;position:absolute;z-index:7;left:max(12px,var(--safe-l));top:50%;translate:0 -50%;transition:opacity var(--d-chrome) var(--ease-out),visibility 0s}
+.tile.selfview > .zoomctl{display:flex}
+#call.idle .zoomctl{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--d-chrome) var(--ease-out),visibility 0s var(--d-chrome)}
+.zs{--p:0%;display:flex;align-items:center;color:var(--ivory)}
+.zs.off{opacity:.5}
+.zs-v{flex-direction:column;width:48px;height:min(320px,calc(100% - 150px));min-height:232px;padding:2px;border-radius:var(--r-pill);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float)}
+.zs-h{width:100%;padding:0 4px}
+.zs-b,.zs-val{flex:none;display:grid;place-items:center;min-width:44px;height:44px;border-radius:var(--r-pill);color:var(--ivory);transition:background-color var(--d-hover-out),scale var(--d-press) var(--ease-out)}
+.zs-b:active,.zs-val:active{scale:.94}
+.zs-b:disabled,.zs-val:disabled{opacity:.38}
+.zs-val{font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2);padding:0 6px}
+.zs[data-o="v"] .zs-val{min-width:0;width:100%}
+.zs-h .zs-val{min-width:56px;font-size:var(--t-15);color:var(--champagne)}
+.zs-track{position:relative;flex:1;min-width:44px;min-height:44px;cursor:pointer;touch-action:none;border-radius:var(--r-pill)}
+.zs[data-o="v"] .zs-track{width:44px}
+.zs-rail{position:absolute;border-radius:2px;background:var(--line-field)}
+.zs[data-o="v"] .zs-rail{left:50%;top:12px;bottom:12px;width:4px;translate:-50% 0}
+.zs-h .zs-rail{top:50%;left:14px;right:14px;height:4px;translate:0 -50%}
+.zs-fill{position:absolute;border-radius:inherit;background:var(--champagne)}
+.zs[data-o="v"] .zs-fill{left:0;right:0;bottom:0;height:var(--p)}
+.zs-h .zs-fill{top:0;bottom:0;left:0;width:var(--p)}
+.zs-thumb{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--ivory);box-shadow:0 0 0 1px rgba(12,9,6,.5),0 2px 6px rgba(6,4,2,.55);transition:scale var(--d-press) var(--ease-out)}
+.zs[data-o="v"] .zs-thumb{left:50%;bottom:var(--p);translate:-50% 50%}
+.zs-h .zs-thumb{top:50%;left:var(--p);translate:-50% -50%}
+.zs-track[data-drag] .zs-thumb{scale:1.12}
+.zs-track:focus-visible{outline-offset:-2px}
+@media (hover:hover) and (pointer:fine){ .zs-b:not(:disabled):hover,.zs-val:not(:disabled):hover{background:rgba(241,235,222,.08)} }
+.pop-note{font:400 var(--t-13)/1.4 var(--sans);color:var(--stone);padding:4px 12px 0;max-width:34ch}
+@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){ .pop-note{padding:4px 4px 0;max-width:none} .zs-h{padding:0} }
+@media (max-height:480px) and (orientation:landscape){ .zs-v{min-height:0;height:calc(100% - 96px);width:44px} .zs-v .zs-b,.zs-v .zs-val{height:40px} .zs-v .zs-track{min-height:40px} }
+@media (prefers-reduced-motion:reduce){ .zs-thumb,.zs-b,.zs-val,.zoomctl{transition:none} }
+
 /* three and more: the tiles keep clear bands for the top bar and the dock, so no chip ever sits on a face or on a shared screen */
 .grid[data-layout="grid"],.grid[data-layout="lead"],.grid[data-layout="present"]{display:grid;gap:var(--gap);padding:56px max(12px,var(--safe-r)) 76px max(12px,var(--safe-l))}
 .grid[data-layout="lead"],.grid[data-layout="present"]{grid-template-columns:minmax(0,1fr) clamp(180px,17vw,248px);grid-template-rows:repeat(var(--k,3),minmax(0,1fr));align-content:start}
@@ -768,6 +811,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .pop.no-anim{transition:none}
 #morePop{width:292px}
 #tilePop{width:232px}
+#zoomPop{width:320px;padding:4px 8px 12px}
 .menu-group{display:grid;padding:0}
 .menu-group + .menu-group{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .pop .row{min-height:36px;padding:0 10px;border:0;border-radius:var(--r-10);gap:10px;font-size:var(--t-15);transition:background-color var(--d-hover-out)}
@@ -942,7 +986,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition-duration:var(--d-sheet-out);transform:translateY(100%);opacity:1}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
   #chat{height:calc(72dvh - var(--kb))}#fxWrap{height:82dvh}#sheet{height:86dvh}
-  #morePop,#tilePop{width:auto;padding:0 12px max(12px,var(--safe-b))}
+  #morePop,#tilePop,#zoomPop{width:auto;padding:0 12px max(12px,var(--safe-b))}
   #morePop{max-height:min(60dvh,520px)}
   .menu-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
   .menu-scroll::-webkit-scrollbar{display:none}
