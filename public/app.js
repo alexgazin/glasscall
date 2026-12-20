@@ -86,6 +86,13 @@ const I18N = {
     anDraw: 'Рисовать', anDrawTip: 'Рисовать на экране', anBar: 'Инструменты рисования', anTools: 'Инструмент', anPen: 'Перо', anHl: 'Маркер', anLaser: 'Указка: след исчезает', anEllipse: 'Овал: обвести', anRect: 'Прямоугольник', anArrow: 'Стрелка', anErase: 'Ластик: стирает ваши линии',
     anColor: 'Цвет', anColorN: 'Цвет {n}', anWidth: 'Толщина', anWidthN: 'Толщина {n}', anUndo: 'Отменить', anClear: 'Стереть мои линии', anClearAll: 'Стереть всё', anPerm: 'Все могут рисовать', anPermTip: 'Все могут рисовать', anDone: 'Готово',
     anPermOn: 'Теперь рисовать могут все.', anPermOff: 'Теперь рисует только ведущий.', anOldHost: 'У ведущего старая версия страницы: ваши рисунки он не увидит.', anOldViewer: '{names}: старая версия страницы, рисунки не видны.',
+    // the desk (the lesson screen): one narrow panel beside the picture
+    deskAria: 'Показ', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
+    dmHidePic: 'Скрыть картинку', dmShowPic: 'Показать картинку', dmSave: 'Сохранить страницу как картинку', dmFull: 'Картинка на весь экран', dmFaces: 'Лица', fLarge: 'Крупно', fNorm: 'Обычно', fHide: 'Скрыть', foldPanel: 'Свернуть панель', unfoldPanel: 'Развернуть панель',
+    deskNoDraw: 'Рисует только ведущий', deskPicOff: 'Картинка скрыта: рисунки собеседников вы здесь не увидите.', deskHint: 'Рисовать: D. Панель: B',
+    inkNote: '{name} рисует…', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
+    imgBusy: 'Готовлю картинку…', imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
+    faceZoomAria: 'Увеличение камеры',
     boardTitle: 'Доска', boardOpen: 'Доска', boardCloseRow: 'Закрыть доску', boardClose: 'Закрыть доску', boardBy: 'Открыта: {name}', boardOpened: 'Доска открыта: {name}', boardEnded: 'Доска закрыта', boardSub1: 'Рисуют все', boardSub0: 'Рисует только ведущий',
     pvTag: 'Так другие видят ваш экран', pvShow: 'Показать превью', pvHide: 'Скрыть превью', pvHintBig: 'Это ваш показ вживую. Всё, что рисуют другие, видно здесь; можно рисовать и самим.', pvHintSmall: 'Показан весь экран или окно с этой страницей: превью уменьшено, чтобы картинка не повторялась сама в себе.', pvHintOff: 'Превью скрыто: рисунки собеседников вы здесь не увидите.', pvNag: '{name} рисует на вашем показе.',
     protectDots: 'Защита комнаты…', settingsDots: 'Настройки…', effectsDots: 'Эффекты…', stats: 'Связь и~качество', statsGood: 'Хорошая', statsWeak: 'Слабая',
@@ -217,6 +224,13 @@ const I18N = {
     anDraw: 'Draw', anDrawTip: 'Draw on the screen', anBar: 'Drawing tools', anTools: 'Tool', anPen: 'Pen', anHl: 'Highlighter', anLaser: 'Laser pointer: the trail fades', anEllipse: 'Circle: mark a word', anRect: 'Rectangle', anArrow: 'Arrow', anErase: 'Eraser: removes your own strokes',
     anColor: 'Colour', anColorN: 'Colour {n}', anWidth: 'Thickness', anWidthN: 'Thickness {n}', anUndo: 'Undo', anClear: 'Clear my strokes', anClearAll: 'Clear everything', anPerm: 'Everyone can draw', anPermTip: 'Everyone can draw', anDone: 'Done',
     anPermOn: 'Everyone can draw now.', anPermOff: 'Only the presenter draws now.', anOldHost: 'The presenter has an old version of the page: they will not see your drawings.', anOldViewer: '{names}: old version of the page, drawings are not shown.',
+    // the desk (the lesson screen): one narrow panel beside the picture
+    deskAria: 'Sharing', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
+    dmHidePic: 'Hide picture', dmShowPic: 'Show picture', dmSave: 'Save page as image', dmFull: 'Picture full screen', dmFaces: 'Faces', fLarge: 'Large', fNorm: 'Normal', fHide: 'Hide', foldPanel: 'Fold the panel', unfoldPanel: 'Unfold the panel',
+    deskNoDraw: 'Only the presenter draws', deskPicOff: 'The picture is hidden: you will not see what others draw here.', deskHint: 'Draw: D. Panel: B',
+    inkNote: '{name} is drawing…', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
+    imgBusy: 'Preparing the picture…', imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
+    faceZoomAria: 'Camera zoom',
     boardTitle: 'Whiteboard', boardOpen: 'Whiteboard', boardCloseRow: 'Close the whiteboard', boardClose: 'Close the whiteboard', boardBy: 'Opened by {name}', boardOpened: 'Whiteboard opened by {name}', boardEnded: 'Whiteboard closed', boardSub1: 'Everyone draws', boardSub0: 'Only the host draws',
     pvTag: 'Your screen as others see it', pvShow: 'Show preview', pvHide: 'Hide preview', pvHintBig: 'This is your share, live. Whatever others draw shows here, and you can draw too.', pvHintSmall: 'You share a whole screen or a window with this page in it: the preview is kept small so the picture does not repeat itself.', pvHintOff: 'The preview is hidden: you will not see what others draw.', pvNag: '{name} is drawing on your share.',
     protectDots: 'Room protection…', settingsDots: 'Settings…', effectsDots: 'Effects…', stats: 'Connection and quality', statsGood: 'Good', statsWeak: 'Weak',
@@ -568,6 +582,7 @@ function zoomUI() {
     vl.textContent = txt; vl.setAttribute('aria-label', `${txt}, ${t('zoomReset')}`); vl.disabled = !cam;
   }
   const me = tiles.get('self'); if (me) { me.el.classList.toggle('zoomed', z > 1.001 && !S.zoomHw); const zm = $('.zmode', me.el); if (zm) { zm.hidden = !cam; zm.dataset.mode = mode; zm.dataset.rest = z > 1.001 ? '' : '1'; zm.textContent = z > 1.001 ? `${txt} · ${t('zm_' + mode)}` : txt; zm.setAttribute('aria-label', t('zoomL') + ', ' + txt); zm.setAttribute('aria-haspopup', 'dialog'); } }
+  for (const zc of $$('.dk-zoom')) { zc.hidden = !cam; $('span', zc).textContent = txt; zc.dataset.rest = z > 1.001 ? '' : '1'; }
   $('#mZoom').hidden = !cam || !S.live; $('#mZoomV').textContent = z > 1.001 ? txt : '';
   $('#zoomPopNote').textContent = t(!cam ? 'zoomNoCam' : S.zoomHw ? 'zoomHw' : 'zoomPan');
   const pr = $('#zoomPresets'); if (pr) { const k = zoomMarks().join(','); if (pr.dataset.k !== k) { pr.dataset.k = k; pr.innerHTML = zoomMarks().map((m) => `<button class="chip chip-btn" type="button" data-z="${m}">${m}×</button>`).join(''); } $$('button', pr).forEach((b) => { b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - z) < 0.06)); b.disabled = !cam; }); }
@@ -886,7 +901,7 @@ function removeTile(id) {
     el.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: 200, easing: EASE_OUT, fill: 'forwards' }).onfinish = () => el.remove();
   } else { el.remove(); layout(); }
 }
-const flowEls = () => $$('.tile:not(.pip):not(.leaving), .present', grid());
+const flowEls = () => $$('.tile:not(.pip):not(.leaving), .present, .desk-plate', grid());
 const canPin = () => { const g = grid().dataset.layout; return g === 'grid' || (g === 'lead' && !$('.tile.share', grid())); };
 function togglePin(id) { const go = () => { S.pin = S.pin === id ? null : id; layout(); }; if (RM.matches) go(); else flip(flowEls(), go, 300); }
 /* FLIP: layout changes move things by transform only */
@@ -910,7 +925,7 @@ function pvMode() { // the presenter's own preview of what is shared: 'big' | 's
 }
 const anOld = () => [...peers.values()].filter((p) => !(p.v >= 4)).map((p) => p.name);
 // the presenter's stage: a composed card; with a live preview of the shared surface under the drawing layer (never a big one where it could contain this page)
-function presentCard() {
+function presentCardLegacy() { // the old card (glass.desk=0), kept for one release
   let c = $('#presentCard');
   if (!S.sharing) { c?.remove(); return null; }
   if (!c) {
@@ -935,9 +950,213 @@ function presentCard() {
   tickShare(); return c;
 }
 function tickShare() { const st = $('#shareTimer'); if (st && S.shareAt) st.textContent = fmtTime(Math.floor((Date.now() - S.shareAt) / 1000)); }
+
+// ---------------- the desk: the lesson screen ----------------
+// While somebody shares a screen (or a board is open) the picture is the stage and fills the left side; everything the presenter operates is ONE narrow panel (the rail) on the right: the Stop key, a status chip
+// with a menu, the student's face (a real tile, nothing covers it), the drawing keys (a fixed slot: the picture never changes size when drawing starts), the "everyone can draw" switch. A plain call is not touched:
+// none of this exists until a share or a board starts. glass.desk=0 (localStorage) or ?desk=0 brings the old card back for one release.
+const DESK_ON = (() => { try { return localStorage.getItem('glass.desk') !== '0' && !/[?&]desk=0(&|$)/.test(location.search); } catch { return true; } })();
+S.faces = localStorage.getItem('glass.faces') === 'L' ? 'L' : 'N'; S.fold = localStorage.getItem('glass.fold') === '1'; S.deskTight = false;
+let deskMode = ''; // '' | 'side' (picture | panel) | 'bottom' (panel under the picture: tablets, tall windows) | 'stack' (narrow windows)
+const dock$ = () => $('#dock');
+function deskModeFor(g, lay, sharer) {
+  if (!DESK_ON) return '';
+  const gw = g.clientWidth, gh = g.clientHeight; if (!gw || !gh) return deskMode;
+  if (S.sharing || lay === 'present') return gw < 700 ? 'stack' : gw / gh < 1.45 ? 'bottom' : 'side';
+  if (lay === 'lead' && sharer && gw >= 700 && gh >= 480) return gw / gh < 1.45 ? 'bottom' : 'side'; // a phone watching keeps the strip layout (its own design comes later)
+  return '';
+}
+function deskRail() {
+  let r = $('#deskRail'); if (r) return r;
+  r = document.createElement('aside'); r.id = 'deskRail'; r.className = 'dk-rail';
+  r.innerHTML = `<div class="dk-head"><button class="dk-chip" id="deskChip" type="button" aria-haspopup="menu" aria-expanded="false"><i class="dk-dot" aria-hidden="true"></i><span class="dk-t tnum" id="deskTime">00:00</span><span class="dk-fl" id="deskFlags" aria-hidden="true"></span>${svg('chev-down', 'ic-s')}</button><button class="dk-key" id="deskInvite" type="button">${svg('invite', 'ic-m')}</button></div>` +
+    `<button class="dk-stop" id="stopShare" type="button" aria-keyshortcuts="S">${svg('stop', 'ic-m')}<span></span></button>` +
+    `<button class="dk-stop" id="boardClose" type="button" hidden>${svg('x', 'ic-m')}<span></span></button>` +
+    `<div class="dk-faces" id="deskFaces"><button class="chip chip-sm chip-btn dk-zoom" type="button" data-zoomopen hidden>${svg('zoom', 'ic-s')}<span></span></button></div>` +
+    `<div class="dk-card" id="deskCard"><div class="d-idle" id="deskIdle"><p class="dk-note" id="deskNote" hidden></p></div><div class="d-draw" id="deskDraw"></div></div>` +
+    `<button class="dk-row" id="anPerm" type="button" role="switch" aria-checked="true" hidden>${svg('users', 'ic-m dk-ri')}<span class="dk-l"></span><span class="switch" aria-hidden="true"></span></button>` +
+    `<div class="dk-vk" id="deskKeys"><button class="dk-key" id="deskSave" type="button">${svg('save', 'ic-m')}</button><button class="dk-key" id="deskFull" type="button" aria-keyshortcuts="F">${svg('expand', 'ic-m')}</button><button class="dk-key" id="deskFold" type="button" aria-keyshortcuts="B">${svg('rail', 'ic-m')}</button><button class="dk-key" id="deskMore" type="button" aria-haspopup="menu" aria-expanded="false">${svg('more', 'ic-m')}</button></div>`;
+  grid().appendChild(r);
+  $('#stopShare', r).onclick = () => stopShare(); $('#boardClose', r).onclick = () => AN?.closeBoard();
+  $('#deskChip', r).onclick = (e) => openOverlay('desk', e.currentTarget, e.detail === 0); $('#deskMore', r).onclick = (e) => openOverlay('desk', e.currentTarget, e.detail === 0);
+  $('#deskInvite', r).onclick = async (e) => { await copyLink(e.currentTarget, isTouch()); };
+  $('#deskSave', r).onclick = () => savePage(); $('#deskFull', r).onclick = () => deskFull(); $('#deskFold', r).onclick = () => deskFold();
+  const nm = new MutationObserver(() => deskFlags()); for (const id of ['#recFlag', '#netFlag']) nm.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  return r;
+}
+function deskFlags() { const f = $('#deskFlags'); if (!f) return; const rec = !$('#recFlag').hidden, weak = !$('#netFlag').hidden; f.innerHTML = (rec ? svg('rec', 'ic-s dk-rec') : '') + (weak ? svg('signal-low', 'ic-s') : ''); f.hidden = !rec && !weak; $('#deskChip')?.setAttribute('data-rec', rec ? '1' : ''); }
+function deskSync() { // words and states of the panel (cheap: called by every layout)
+  const r = $('#deskRail'); if (!r) return;
+  const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, own = board && AN.isOwner();
+  const st = $('#stopShare', r), bc = $('#boardClose', r); st.hidden = !presenter; bc.hidden = !own;
+  $('span', st).textContent = t('shareStop'); $('span', bc).textContent = t('boardClose'); st.setAttribute('aria-label', t('shareStop'));
+  const chipL = presenter ? t('deskChipShare') : board ? t('deskChipBoard') : t('deskChipWatch'); const chip = $('#deskChip', r);
+  chip.setAttribute('aria-label', `${chipL}, ${$('#deskTime').textContent}. ${t('deskMenuT')}`);
+  const inv = $('#deskInvite', r); inv.setAttribute('aria-label', t('deskInvite')); inv.dataset.tip = 'invite';
+  const hasVid = !!tiles.get('self')?.video; void hasVid;
+  const fold = S.fold; const fk = $('#deskFold', r); fk.setAttribute('aria-label', t(fold ? 'unfoldPanel' : 'foldPanel')); fk.setAttribute('aria-pressed', String(fold)); fk.dataset.tip = fold ? 'unfoldPanel' : 'foldPanel';
+  const sv = $('#deskSave', r); sv.setAttribute('aria-label', t('dmSave')); sv.hidden = !(presenter || board); const fu = $('#deskFull', r); fu.setAttribute('aria-label', t('dmFull')); fu.hidden = presenter || board || !document.documentElement.requestFullscreen;
+  $('#deskMore', r).setAttribute('aria-label', t('moreBtn'));
+  const zc = $('.dk-zoom', r); zc.setAttribute('aria-label', t('faceZoomAria'));
+  const note = $('#deskNote', r), canDraw = !!AN?.sess && AN.canDraw(), offPic = presenter && pvMode() === 'off';
+  note.hidden = !(AN?.sess && (!canDraw || offPic)); note.textContent = offPic ? t('deskPicOff') : !canDraw ? t('deskNoDraw') : '';
+  r.classList.toggle('is-viewer', !presenter && !own);
+  tickDesk(); deskFlags();
+}
+function tickDesk() { const el = $('#deskTime'); if (!el) return; const v = S.sharing && S.shareAt ? fmtTime(Math.floor((Date.now() - S.shareAt) / 1000)) : $('#timer').textContent; if (el.textContent !== v) el.textContent = v; }
+const faceOrder = (x) => (x.isSelf ? 2 : peers.get(x.id)?.state?.sharing ? 0 : 1);
+function deskPlace(main) { // the faces move into the panel (the same elements: the video keeps playing); everything else of the call stays where it is
+  const r = deskRail(), holder = $('#deskFaces', r); if (!holder) return;
+  const faces = [...tiles.values()].filter((x) => x !== main).sort((a, b) => faceOrder(a) - faceOrder(b));
+  const remotes = faces.filter((x) => !x.isSelf).length; holder.dataset.n = String(Math.min(5, faces.length - (remotes === 1 ? 1 : 0)));
+  faces.forEach((x, i) => {
+    x.el.classList.toggle('inset', x.isSelf && remotes === 1);
+    if (holder.children[i] === x.el) return; const was = x.el.parentElement === holder;
+    holder.insertBefore(x.el, holder.children[i] || null); void was; requestAnimationFrame(() => { if (x.video.paused && x.video.srcObject) playTile(x); }); // (moved in the DOM: make sure it still plays)
+  });
+  for (const x of tiles.values()) if (x === main && x.el.parentElement !== grid()) grid().appendChild(x.el);
+}
+function deskOff() { // a plain call again: the faces go back to the grid, the panel goes
+  const r = $('#deskRail'), g = grid(); if (!r) { return; }
+  for (const x of tiles.values()) { x.el.classList.remove('inset'); if (x.el.parentElement !== g) { g.appendChild(x.el); requestAnimationFrame(() => { if (x.video.paused && x.video.srcObject) playTile(x); }); } }
+  for (const sc of screens.values()) { const tm = $('.tile-media', sc.el); if (tm) tm.removeAttribute('style'); }
+  for (const x of tiles.values()) { const tm = $('.tile-media', x.el); if (tm?.style.width) tm.removeAttribute('style'); }
+  r.remove(); $('#inkNote')?.remove(); deskRO?.disconnect(); deskRO = deskROel = null; S.deskTight = false; $('#call').style.removeProperty('--desk-cx');
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+function deskPlateInfo() { // what is on the stage: { plate, box, ar, small }
+  if (!deskMode) return null;
+  if (S.sharing) {
+    const plate = $('#presentCard'), box = $('#pv'); if (!plate || !box) return null; const v = $('video', box), st = S.screenTrack?.getSettings?.() || {};
+    const ar = v?.videoWidth > 0 ? v.videoWidth / v.videoHeight : st.width && st.height ? st.width / st.height : 16 / 9; return { plate, box: box.hidden ? null : box, ar, small: pvMode() === 'small' };
+  }
+  if (AN?.sess?.kind === 'board') { const plate = $('#boardCard'), box = $('#boardSheet'); return plate && box ? { plate, box, ar: (AN.sess.ar || 160) / 100 } : null; }
+  const lead = grid().querySelector(':scope > .tile.lead'); if (!lead) return null; const tl = [...screens.values(), ...tiles.values()].find((x) => x.el === lead), v = tl?.video, tm = $('.tile-media', lead);
+  return { plate: lead, box: tm, ar: v?.videoWidth > 0 ? v.videoWidth / v.videoHeight : AN?.sess?.ar ? AN.sess.ar / 100 : 16 / 9 };
+}
+let deskRO = null, deskROel = null;
+const railBasePx = () => { const vw = innerWidth; return S.faces === 'L' ? Math.max(224, Math.min(280, vw * 0.165)) : Math.max(160, Math.min(200, vw * 0.11)); };
+function fitStage() { // the ONE rule for the picture: its own aspect, as large as the plate allows, centred; if the dock would sit on it, it moves UP (never down) until the dock has its own band; if it cannot, the dock fades when idle
+  if (!deskMode) return; const d = deskPlateInfo(); if (!d) return; const g = grid(), call = $('#call');
+  if (deskROel !== d.plate) { deskRO?.disconnect(); deskROel = d.plate; deskRO = new ResizeObserver(() => fitStage()); deskRO.observe(d.plate); }
+  const note = $('#inkNote'); if (note && note.parentElement !== d.plate) d.plate.appendChild(note);
+  const W = d.plate.clientWidth, H = d.plate.clientHeight; if (!W || !H) return;
+  let pw, ph; if (W / d.ar <= H) { pw = W; ph = Math.floor(W / d.ar); } else { ph = H; pw = Math.min(W, Math.floor(H * d.ar)); }
+  if (d.small) { pw = Math.min(300, W); ph = Math.floor(pw / d.ar); } let top = Math.round((H - ph) / 2), overlap = 0;
+  const dk = dock$(), full = !!document.fullscreenElement;
+  if (deskMode === 'side' && !d.small && !full) {
+    const bot = parseFloat(getComputedStyle(dk).bottom) || 16, dockTop = innerHeight - bot - (dk.offsetHeight || 48), plateTop = d.plate.getBoundingClientRect().top, limit = dockTop - plateTop - 4;
+    top = Math.max(0, Math.min(top, Math.round(limit - ph))); overlap = Math.max(0, top + ph - limit);
+  }
+  if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.(); } }
+  const tight = overlap > 16; if (S.deskTight !== tight) { S.deskTight = tight; wakeUI(); }
+  g.dataset.tight = tight ? '1' : '';
+  // a tall page leaves the sides empty: the faces take them
+  let rt = ''; if (deskMode === 'side' && !S.fold && !d.small && d.ar < 0.9 && d.box) rt = Math.round(Math.max(railBasePx(), Math.min(340, g.clientWidth - 24 - pw - 16))) + 'px';
+  if ((g.dataset.tall || '') !== (rt ? '1' : '')) g.dataset.tall = rt ? '1' : ''; if (rt) g.style.setProperty('--rail-tall', rt); else g.style.removeProperty('--rail-tall');
+  if (deskMode === 'side') { const r = d.plate.getBoundingClientRect(); call.style.setProperty('--desk-cx', Math.round(r.left + r.width / 2) + 'px'); } else call.style.removeProperty('--desk-cx');
+}
+function deskFrame(g) { // data on the grid that the CSS reads
+  g.dataset.desk = deskMode; const mode = S.sharing ? pvMode() : 'big';
+  g.dataset.rail = S.fold ? 'fold' : S.sharing && mode !== 'big' ? 'whole' : S.faces === 'L' ? 'large' : '';
+  $('#call').dataset.desk = deskMode; g.dataset.faces = S.fold ? 'H' : S.faces;
+  if (deskMode === 'stack') g.style.setProperty('--plate-h', Math.round(Math.min((g.clientWidth - 16) * 9 / 16, g.clientHeight * 0.55)) + 'px'); else g.style.removeProperty('--plate-h');
+}
+function setFaces(v) { S.fold = v === 'H'; if (v !== 'H') { S.faces = v; localStorage.setItem('glass.faces', v); } localStorage.setItem('glass.fold', S.fold ? '1' : '0'); layout(); deskMenuSync(); live(t(S.fold ? 'foldPanel' : 'unfoldPanel')); }
+function deskFold() { if (!deskMode) return; setFaces(S.fold ? S.faces : 'H'); }
+function deskFull() {
+  const d = deskPlateInfo(); if (!d || !d.plate.requestFullscreen) return; closeOverlay(true);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else d.plate.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { fitStage(); layout(); });
+function deskMenuSync() {
+  const m = $('#deskMenu'); if (!m) return; const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, owner = presenter || (board && AN.isOwner());
+  const surf = S.screenTrack?.getSettings?.().displaySurface, who = peers.get(AN?.sess?.owner)?.name || '';
+  $('#deskMenuHead').textContent = presenter ? t(surf === 'monitor' ? 'dkMon' : surf === 'browser' ? 'dkTab' : 'dkWin') : board ? t('dkBoard') : t('dkWatch', { name: who });
+  $('#dmStop').hidden = !presenter; $('#dmOther').hidden = !presenter; $('#dmPic').hidden = !presenter; $('#dmSave').hidden = false; $('#dmFull').hidden = !document.documentElement.requestFullscreen; $('#dmSep1').hidden = !presenter;
+  $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
+  $('#dmFoldL').textContent = t(S.fold ? 'unfoldPanel' : 'foldPanel'); void owner;
+}
+$('#dmStop').onclick = () => { closeOverlay(true); stopShare(); };
+$('#dmOther').onclick = () => { closeOverlay(true); startShare(); };
+$('#dmPic').onclick = () => { closeOverlay(true); S.pvOff = !S.pvOff; layout(); };
+$('#dmSave').onclick = () => savePage(); $('#dmFull').onclick = () => deskFull(); $('#dmFold').onclick = () => { closeOverlay(true); deskFold(); };
+$('#dmFaces').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) { setFaces(b.dataset.f); } });
+async function savePage() { // the shared page with everybody's ink as one PNG. Never says "saved" unless the browser took the file.
+  closeOverlay(true); if (!AN) await anLoad(); if (!AN?.sess) return;
+  const board = AN.sess.kind === 'board', lead = grid().querySelector(':scope > .tile.lead'), vt = lead ? [...screens.values(), ...tiles.values()].find((x) => x.el === lead) : null;
+  const video = board ? null : S.sharing ? S.shareEl : vt?.video; if (!board && !(video?.videoWidth > 0)) { toast({ icon: 'alert', text: t('imgNoFrame'), dwell: 3500 }); return; }
+  const blob = await AN.exportImage({ video, paper: board ? '#f1ebde' : null, ar: board ? (AN.sess.ar || 160) / 100 : 0 });
+  if (!blob) { toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); return; }
+  const d = new Date(), pad = (n) => String(n).padStart(2, '0'), name = `glass-${board ? 'board' : 'page'}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.png`;
+  S.lastImg = { name, size: blob.size, type: blob.type }; // (for tests)
+  let file = null; try { file = new File([blob], name, { type: 'image/png' }); } catch {}
+  if (file && (IS_MOBILE || isTouch()) && navigator.canShare?.({ files: [file] })) { // a phone: the share sheet is the way to the photo album
+    try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { if (e?.name !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); }
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  if (IS_IOS) { const w = window.open(url, '_blank'); if (w) toast({ icon: 'share', text: t('imgOpened'), dwell: 6000 }); else toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
+  const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  toast({ icon: 'download', text: t('imgDownloaded'), dwell: 4000 });
+}
+function inkNote(from) { // "Ben is drawing…" over the picture (at most one announcement in five seconds)
+  if (!deskMode) return; let el = $('#inkNote'); if (!el) { el = document.createElement('span'); el.id = 'inkNote'; el.className = 'chip dk-ink'; el.hidden = true; (deskPlateInfo()?.plate || grid()).appendChild(el); }
+  const text = t('inkNote', { name: peers.get(from)?.name || '' }); if (el.textContent !== text) el.textContent = text; el.hidden = false; void el.offsetWidth; el.classList.add('on');
+  clearTimeout(S.inkT); S.inkT = setTimeout(() => { el.classList.remove('on'); clearTimeout(S.inkH); S.inkH = setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 300); }, 2200);
+  const now = Date.now(); if (now - (S.inkLive || 0) > 5000) { S.inkLive = now; live(text); }
+}
+// the plate of a share: the picture only (the id of the old card stays: the drawing layer and the tests find it there)
+function presentCard() {
+  if (!DESK_ON) return presentCardLegacy();
+  let c = $('#presentCard'); if (!S.sharing) { c?.remove(); return null; }
+  if (!c) {
+    c = document.createElement('div'); c.className = 'desk-plate lead'; c.id = 'presentCard';
+    c.innerHTML = `<div class="pv" id="pv" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><div class="dk-msg" id="pvHint" hidden></div>`;
+    grid().prepend(c); const v = $('#pv video', c); for (const ev of ['loadedmetadata', 'resize']) v.addEventListener(ev, () => fitStage());
+    if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT, fill: 'backwards' });
+  }
+  const mode = pvMode(), pv = $('#pv'), vid = $('video', pv), tr = S.screenTrack;
+  c.classList.toggle('has-pv', mode === 'big'); c.classList.toggle('has-pv-s', mode === 'small'); pv.hidden = mode === 'off'; pv.classList.toggle('compact', mode === 'small');
+  if (mode !== 'off' && tr && vid.srcObject?.getVideoTracks?.()[0] !== tr) { vid.srcObject = new MediaStream([tr]); vid.play().catch(() => {}); }
+  if (mode === 'off' && vid.srcObject) vid.srcObject = null;
+  const old = anOld(), nofaces = [...peers.values()].filter((p) => !isDual(p)).map((p) => p.name), hint = $('#pvHint', c);
+  const parts = [mode === 'small' ? t('pvHintSmall') : '', mode === 'off' ? t('pvHintOff') : '', old.length ? t('anOldViewer', { names: listNames(old) }) : '', nofaces.length ? t('faceOld', { names: listNames(nofaces) }) : '', !S.videoTrack ? t('presentNoCam') : ''].filter(Boolean);
+  hint.textContent = parts.join(' '); hint.hidden = !parts.length; hint.classList.toggle('is-center', mode === 'off');
+  return c;
+}
+function boardCard() {
+  if (!DESK_ON) return boardCardLegacy();
+  let c = $('#boardCard'); const sess = AN?.sess, on = sess?.kind === 'board' && !S.sharing;
+  if (!on) { c?.remove(); return null; }
+  if (!c) {
+    c = document.createElement('div'); c.className = 'desk-plate boardcard lead'; c.id = 'boardCard'; c.innerHTML = '<div class="bd-sheet" id="boardSheet"></div>';
+    grid().prepend(c); if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT });
+  }
+  return c;
+}
+function anPerm() { // the presenter's (or the board opener's) switch: "Everyone can draw"
+  if (!deskMode) return anPermLegacy();
+  const b = $('#deskRail #anPerm'); if (!b) return; const show = !!AN?.sess && AN.isOwner();
+  b.hidden = !show; if (!show) return; if (!b._bound) { b._bound = true; b.onclick = () => AN.setAllow(!AN.sess.allow); }
+  $('.dk-l', b).textContent = t('anPerm'); b.setAttribute('aria-checked', String(!!AN.sess.allow));
+}
+function anSurfaces() {
+  if (!deskMode) return anSurfacesLegacy();
+  if (!AN) return; const sess = AN.sess, want = new Set(), rail = $('#deskRail'); if (!rail) return;
+  const slot = { host: rail, barHost: $('#deskDraw', rail), fabHost: $('#deskIdle', rail) }, add = (box, o) => { want.add(box); AN.attach({ box, ...slot, ...o }); };
+  if (sess?.kind === 'share') {
+    if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), kind: 'preview' }); } }
+    else { const tl = screens.get(sess.owner) || tiles.get(sess.owner); if (tl && !tl.isSelf && tl.el.classList.contains('share')) add($('.tile-media', tl.el), { video: tl.video, kind: 'share' }); }
+  } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { paper: '#f1ebde', kind: 'board' }); }
+  for (const sf of [...AN.surfaces]) if (!want.has(sf.box) || !sf.box.isConnected) AN.detach(sf);
+  if (AN.drawing && !AN.surfaces.size) AN.setDrawing(false);
+  AN.setNote(sess?.kind === 'share' && sess.owner !== S.id && !(peers.get(sess.owner)?.v >= 4) ? t('anOldHost') : '');
+}
+
 // ---------------- Shared drawing: the engine is public/annot.js; this is how it meets the call ----------------
 function anLoad() {
-  return anP ||= import('/annot.js?v=1').then((m) => {
+  return anP ||= import('/annot.js?v=2').then((m) => {
     AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: (id) => (id === S.id ? t('you') : peers.get(id)?.name || tiles.get(id)?.name || ''), t, session: anSession, afterDone: () => layout(), remoteInk: anInk, changed: () => {} });
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
@@ -952,11 +1171,12 @@ function anSession(sess, was) {
   else if (!sess && was?.kind === 'board') toast({ icon: 'share', text: t('boardEnded'), dwell: 3000 });
   layout(); // (layout puts the drawing layers where they belong, see anSurfaces)
 }
-function anInk(from) { // someone draws on your share while the preview is hidden: say so once
+function anInk(from) { // someone draws on your share: a note over the picture; while the preview is hidden: say so once
+  inkNote(from);
   if (!S.sharing || pvMode() !== 'off' || S.pvNag) return; S.pvNag = true;
   toast({ icon: 'share', text: t('pvNag', { name: peers.get(from)?.name || '' }), dwell: 6000, actions: [{ label: t('pvShow'), run: () => { S.pvOff = false; layout(); } }] });
 }
-function anSurfaces() { // which pictures carry the drawing layer right now: the share tile (viewer), the preview (presenter), the board
+function anSurfacesLegacy() { // which pictures carry the drawing layer right now: the share tile (viewer), the preview (presenter), the board
   if (!AN) return; const sess = AN.sess, want = new Set(), add = (box, o) => { want.add(box); AN.attach({ box, ...o }); };
   if (sess?.kind === 'share') {
     if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), host: $('#presentCard'), fabHost: $('.present-actions'), kind: 'preview' }); } }
@@ -966,13 +1186,13 @@ function anSurfaces() { // which pictures carry the drawing layer right now: the
   if (AN.drawing && !AN.surfaces.size) AN.setDrawing(false);
   AN.setNote(sess?.kind === 'share' && sess.owner !== S.id && !(peers.get(sess.owner)?.v >= 4) ? t('anOldHost') : '');
 }
-function anPerm() { // the presenter's (or the board opener's) switch: "Everyone can draw"
+function anPermLegacy() { // the presenter's (or the board opener's) switch: "Everyone can draw"
   const host = AN?.sess && AN.isOwner() ? (S.sharing ? $('.present-actions') : $('.bd-head')) : null; let b = $('#anPerm');
   if (b && b.parentElement !== host) { b.remove(); b = null; } if (!host) return;
   if (!b) { b = document.createElement('button'); b.id = 'anPerm'; b.type = 'button'; b.className = 'btn ghost an-perm'; b.setAttribute('role', 'switch'); b.innerHTML = '<span></span><span class="switch" aria-hidden="true"></span>'; b.onclick = () => AN.setAllow(!AN.sess.allow); host.insertBefore(b, host.querySelector('#pvToggle') || host.querySelector('#boardClose')); }
   b.firstChild.textContent = t('anPerm'); b.setAttribute('aria-checked', String(!!AN.sess.allow));
 }
-function boardCard() {
+function boardCardLegacy() {
   let c = $('#boardCard'); const sess = AN?.sess, on = sess?.kind === 'board' && !S.sharing;
   if (!on) { c?.remove(); return null; }
   if (!c) {
@@ -1000,7 +1220,7 @@ function layout() {
   else if (remotes.length === 1 && self) { lay = 'solo'; main = S.pin === 'self' ? self : remotes[0]; } // swapped: you are the big picture and the friend is the thumbnail
   else { main = tiles.get(S.pin) || (S.view === 'speaker' ? tiles.get(S.activeId) || remotes[0] : null); lay = main ? 'lead' : 'grid'; }
   if (S.pin && main?.id !== S.pin) S.pin = null;
-  presentCard(); boardCard();
+  deskMode = deskModeFor(g, lay, sharer); presentCard(); boardCard(); if (deskMode) { deskFrame(g); deskPlace(main); } else { for (const a of ['data-desk', 'data-rail', 'data-tall', 'data-tight', 'data-faces']) g.removeAttribute(a); $('#call').removeAttribute('data-desk'); deskOff(); }
   const sv = S.pin === 'self' && !sharer && (lay === 'solo' || lay === 'lead'); // you are looking at yourself
   const every = [...all, ...shows]; // (screens take part in the layout like tiles, but are no people)
   for (const x of every) {
@@ -1030,6 +1250,7 @@ function layout() {
       g.style.gridTemplateColumns = `repeat(${best * 2},minmax(0,1fr))`;
       flow.forEach((x, i) => { const row = Math.floor(i / best), inRow = row === rowsN - 1 ? n - row * best : best; x.el.style.gridRow = String(row + 1); x.el.style.gridColumn = `${1 + (best - inRow) + 2 * (i % best)} / span 2`; });
     }
+  } else if (deskMode) { g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
   } else if (lay === 'lead' || lay === 'present') { // the lead takes the left, the strip fills the height; in portrait the strip is a row under the lead
     const k = lay === 'present' ? flow.length : flow.length - 1;
     g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; g.style.setProperty('--k', Math.max(1, k)); g.style.setProperty('--kc', Math.max(1, Math.min(4, k)));
@@ -1045,7 +1266,7 @@ function layout() {
   $('#mFit').hidden = lay !== 'solo'; if (main && lay === 'solo') $('#mFit').setAttribute('aria-checked', String(main.el.classList.contains('contain')));
   if (S.entered && !$('#call').hidden) setAmbient(lay === 'alone' && !S.sharing ? 'alone' : null);
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
-  layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm();
+  layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); if (deskMode) { deskSync(); fitStage(); }
 }
 addEventListener('resize', () => { layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); }, 120); });
 addEventListener('orientationchange', () => setTimeout(layout, 200));
@@ -1068,7 +1289,7 @@ function mainParts(tl, on) {
 function autoFit(ar) { const r = grid().getBoundingClientRect(); if (!r.width || !r.height || !ar) return false; const sa = r.width / r.height; return Math.min(sa / ar, ar / sa) < 0.75; } // filling would crop more than a quarter → show it whole
 function onVideoSize(tl) {
   const v = tl.video; if (!v.videoWidth || !v.videoHeight) return; const ar = v.videoWidth / v.videoHeight;
-  tl.el.style.setProperty('--ar', `${v.videoWidth}/${v.videoHeight}`); tl.el.style.setProperty('--arn', ar.toFixed(4)); tl.auto = autoFit(ar); applyFit(tl);
+  tl.el.style.setProperty('--ar', `${v.videoWidth}/${v.videoHeight}`); tl.el.style.setProperty('--arn', ar.toFixed(4)); tl.auto = autoFit(ar); applyFit(tl); if (deskMode) fitStage();
 }
 function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
@@ -1205,7 +1426,7 @@ function bindPip(tile) {
 
 // ---------------- overlays: popover (wide), sheet (narrow / short), side panel ----------------
 let open = null;
-const OVER = { zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices' };
+const OVER = { desk: '#deskMenu', zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices' };
 const kindOf = (el) => (sheetMode() && (el.classList.contains('panel') || el.classList.contains('sheetable')) ? 'sheet' : el.classList.contains('panel') ? 'panel' : 'pop');
 function placePop(el, trigger) {
   const tr = trigger.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12;
@@ -1286,6 +1507,7 @@ function onOpen(name) {
   else if (name === 'stats') { $('#statsBody').innerHTML = `<p class="verdict">${esc(t('connecting'))}</p>`; setTimeout(pollStats, 0); }
   else if (name === 'protect') openProtect();
   else if (name === 'zoom') zoomUI();
+  else if (name === 'desk') deskMenuSync();
   else if (name === 'devices') rebuildLobbyDevices();
   else if (name === 'tile') { /* filled by openTileMenu */ }
 }
@@ -2161,7 +2383,7 @@ async function joinCall() {
   const got = !S.iceAt || iceStale() ? fetchIce() : null;
   if (got) { const gate = (S.iceGate = Promise.race([got, sleep(1500)]).then(() => { if (S.iceGate === gate) S.iceGate = null; if (!S.ice.length) S.ice = STUN_ONLY; })); got.then((ok) => ok && !S.leaving && upgradeIce()); }
   connectWS(); requestWakeLock();
-  S.timer = setInterval(() => { if (!S.entered) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickShare(); }, 1000);
+  S.timer = setInterval(() => { if (!S.entered) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickShare(); tickDesk(); }, 1000);
   S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); }, 1000); // same tick: the browser answers both getStats() calls from one snapshot
 }
 // the server let us in: the preview you were looking at becomes your own small window (one object, one move)
@@ -2433,11 +2655,12 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 
 // ---- calm UI: the panels leave after 3.5 s of stillness so the picture is all you see; any movement, tap or key brings them back. Hidden chrome is inert.
 let idleTimer = null; const IDLE_MS = 3500;
-const uiPinned = () => window.__noIdle || !S.autoHide || !!open || tiles.size < 2 || S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board' || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
+const uiPinned = () => window.__noIdle || !S.autoHide || !!open || tiles.size < 2 || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
 function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); $$('.chrome').forEach((x) => { x.inert = on; }); if (on) { hideTip(); $('#dock').classList.remove('gliding'); } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
   const c = $('#call'); if (!c || c.hidden) return;
+  if (S.deskTight && AN?.down && c.classList.contains('idle')) return; // while a stroke is down the dock stays away
   if (S.focusMode) { if (e && e.type === 'pointermove') return; S.focusMode = false; }
   if (c.classList.contains('idle')) setIdle(false); clearTimeout(idleTimer); idleTimer = setTimeout(() => (uiPinned() ? wakeUI() : setIdle(true)), IDLE_MS);
 }
@@ -2467,7 +2690,8 @@ addEventListener('keydown', (e) => { // shortcuts are bound to the physical key,
     case 'KeyC': openOverlay('chat', fine ? $('#bChat') : $('#bMore'), true); break;
     case 'KeyH': if ($('#call').classList.contains('idle')) { S.focusMode = false; wakeUI(); } else hideUiNow(); break;
     case 'KeyY': setHand(!S.hand); break;
-    case 'KeyF': { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); break; }
+    case 'KeyB': if (!deskMode) return; deskFold(); break; // fold the panel of a share or a board
+    case 'KeyF': if (deskMode) { deskFull(); break; } else { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); break; }
     case 'KeyL': if (e.shiftKey) leave(); break;
     default: return;
   }
