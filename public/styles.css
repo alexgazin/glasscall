@@ -601,9 +601,9 @@ body.no-glow .glow{display:none!important}
 body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar{top:max(16px,calc(var(--safe-t) + 8px));left:max(16px,var(--safe-l));right:max(16px,var(--safe-r))}
 .chip-room{gap:0;padding:0 4px;min-width:0;flex:0 1 auto}
 .chip-room > *{padding:0 9px;height:16px;display:inline-flex;align-items:center;gap:6px;line-height:16px}
-.chip-room > * + *{border-left:1px solid var(--line-2)}
+.chip-room > :not([hidden]) ~ :not([hidden]){border-left:1px solid var(--line-2)} /* (a divider only between two visible parts: a hidden first part leaves no stray line) */
 .chip-room > .lock{padding:0;margin:0 0 0 8px;border:0}
-.chip-room > .lock + *{border-left:0;padding-left:6px}
+.chip-room > .lock + *:not([hidden]){border-left:0;padding-left:6px}
 .chip-room .room{overflow:hidden;text-overflow:ellipsis;display:block;min-width:0}
 .chip-room .count,.chip-room .timer{color:var(--ivory-2);flex:none}
 .chip-room .count .ic{display:none}
@@ -1047,7 +1047,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition-duration:var(--d-sheet-out);transform:translateY(100%);opacity:1}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
   #chat{height:calc(72dvh - var(--kb))}#fxWrap{height:82dvh}#sheet{height:86dvh}
-  body.on-stage #chat{height:max(calc(46dvh - var(--kb)),220px);max-height:calc(100dvh - var(--kb) - 140px)} /* a lesson page or a board is on: the chat is a short sheet under it, never the whole page */
+  body.on-stage #chat{height:max(calc(46dvh - var(--kb)),300px);max-height:calc(100dvh - var(--kb) - 140px)} /* a lesson page or a board is on: the chat is a short sheet under it, never the whole page */
   #morePop,#tilePop,#zoomPop{width:auto;padding:0 12px max(12px,var(--safe-b))}
   #morePop{max-height:min(60dvh,520px)}
   .menu-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
@@ -1164,7 +1164,7 @@ body[data-view="call"] .swap-ico > .ic{transition-property:opacity,scale}
   .glow canvas{transition:none}
 }
 @media (prefers-reduced-transparency:reduce){ .glow{display:none!important} }
-@media (forced-colors:active){ .key[aria-pressed="false"]{outline:2px solid CanvasText} .ring{outline:3px solid Highlight;outline-offset:-3px} .switch{outline:1px solid CanvasText} }
+@media (forced-colors:active){ .dock,.toast,.dk-lc,.dk-chip,.pop,.panel{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none} .toast .t-bar{background:CanvasText} .dk-pv[aria-pressed="true"]{background:Highlight;color:HighlightText} .key[aria-pressed="false"]{outline:2px solid CanvasText} .ring{outline:3px solid Highlight;outline-offset:-3px} .switch{outline:1px solid CanvasText} }
 
 /* ───────── Production: live pictures, real effect thumbnails, real diagnostics ───────── */
 video.media{display:block;background:transparent}
@@ -1643,7 +1643,7 @@ video.media{display:block;background:transparent}
 .dk-pv::after{content:"";position:absolute;inset:-2px}
 .dk-pv[aria-pressed="true"]{background:var(--champagne);color:var(--onyx-0);box-shadow:none}
 .dk-pc{display:inline-flex;align-items:baseline;gap:5px;padding:0 2px}.dk-pc b{font-weight:600}.dk-pc i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--champagne)}
-@media (max-width:430px){.dk-lesson{left:6px;top:var(--lt,6px);max-width:calc(100% - 64px)}.dk-lc{min-height:34px}.dk-pv{min-width:44px;height:44px;padding:0 10px}}
+@media (max-width:430px){.dk-lesson{left:6px;top:var(--lt,6px);max-width:calc(100% - 64px)}@media (orientation:portrait){.dk-lesson{max-width:calc(100% - 12px)}}.dk-lc{min-height:34px}.dk-pv{min-width:44px;height:44px;padding:0 10px}}
 /* who may draw: inside the share menu */
 .dm-people{display:flex;flex-direction:column;gap:2px;padding:2px 6px 6px 10px}
 .dm-people[hidden]{display:none}

@@ -107,9 +107,13 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
   // the leader's helpers: the menu, a timer, a poll, the list of people; a muted student
   await P.keyboard.press('Escape'); await P.waitForTimeout(200); await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); await P.click('#dmPeople'); await P.waitForTimeout(400); await shot(P, 'w2-share-menu-people'); await audit(P, 'w2-share-menu-people');
   await P.click('#dmPeopleList [data-mu]'); await P.waitForTimeout(500); await shot(P, 'w2-people-muted'); await audit(P, 'w2-people-muted'); await audit(S, 'w2-viewer-S'); await audit(V, 'w2-viewer-V');
-  await P.click('#dmTimer [data-s="180"]'); await P.waitForSelector('#lessonChips .dk-tmr', { timeout: 6000 }); await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); await P.click('#dmPoll'); await P.waitForSelector('#lessonChips .dk-poll', { timeout: 6000 }); await P.waitForTimeout(600);
+  if (!(await P.evaluate(() => window.__glass.S.hostId === window.__glass.S.id && window.__glass.an().isMod()))) throw new Error('design: the leader of the lesson must be the host (the one who created the room): only the host or the board opener runs the timer and the poll');
+  if (!(await P.isVisible('#deskMenu'))) { await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); }
+  await P.click('#dmTimer [data-s="180"]'); await P.waitForSelector('#lessonChips .dk-tmr', { timeout: 6000 }); await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); await P.click('#dmPoll [data-n="3"]'); await P.waitForSelector('#lessonChips .dk-poll', { timeout: 6000 }); await P.waitForTimeout(600);
   await shot(P, 'w2-leader-chips'); await audit(P, 'w2-leader-chips'); await shot(V, 'w2-phone-chips'); await audit(V, 'w2-phone-chips'); await shot(S, 'w2-student-chips'); await audit(S, 'w2-student-chips');
   const sv = await S.evaluate(() => [...document.querySelectorAll('.dk-pv')].length); if (sv) { await S.click('.dk-pv[data-v="1"]'); await S.waitForTimeout(300); await shot(S, 'w2-student-voted'); await audit(S, 'w2-student-voted'); }
+  // the poll as closed (the leader's labelled result, the student's "closed" with their own answer)
+  await P.click('#lessonChips [data-l="pend"]'); await P.waitForTimeout(700); await shot(P, 'w3-leader-result'); await audit(P, 'w3-leader-result'); await shot(S, 'w3-student-closed'); await audit(S, 'w3-student-closed'); await audit(V, 'w3-phone-closed');
   await V.setViewportSize({ width: 844, height: 390 }); await V.waitForTimeout(800); await shot(V, 'w2-land-chips'); await audit(V, 'w2-land-chips');
 }
 fs.writeFileSync(`${OUT}/axe.json`, JSON.stringify(issues, null, 1)); console.log(Object.keys(issues).length ? JSON.stringify(issues, null, 1).slice(0, 6000) : 'axe: no violations');

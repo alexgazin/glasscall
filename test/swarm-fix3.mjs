@@ -115,7 +115,7 @@ try {
     check(keys.every(([w, h]) => w >= 44 && h >= 44), 'B15 the answer keys are at least 44x44 on a phone: ' + JSON.stringify(keys));
     await V.screenshot({ path: SHOTS + 'poll-student-390x844.png' });
     await V.tap('.dk-pv[data-v="2"]'); await wait(700);
-    check(/Ваш ответ: В/.test(await chip(V)) && (await V.getAttribute('.dk-pv[data-v="2"]', 'aria-pressed')) === 'true' && (await live(V)).includes('Ваш ответ: В'), 'the student gets a confirmation "Ваш ответ: В" (and it is announced)');
+    check(/^Ваш ответ:/.test(await chip(V)) && (await V.getAttribute('.dk-pv[data-v="2"]', 'aria-pressed')) === 'true' && (await live(V)).includes('Ваш ответ: В'), 'the student gets a confirmation: the label turns into "Ваш ответ:", the chosen key is lit, "Ваш ответ: В" is announced');
     const t2 = await chip(T); check(/Ответили 1 из 2/.test(t2) && !/Задайте вопрос/.test(t2) && /В 1/.test(t2), 'the leader sees "Ответили 1 из 2" and the counts; the hint is gone: ' + t2); check((await live(T)).includes('Ответили 1 из 2'), 'the vote is announced to the leader');
     await S.click('.dk-pv[data-v="0"]'); await wait(600); await T.screenshot({ path: SHOTS + 'poll-leader-1280x720.png' });
     await T.click('#lessonChips [data-l="pend"]'); await wait(800);
