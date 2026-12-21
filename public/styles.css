@@ -423,6 +423,8 @@ body[data-scene="alone"] .call{background:transparent}
 .name{max-width:100%;flex:0 1 auto}
 .name:has(+ .badges:not(:empty)){flex-shrink:0;max-width:62%}
 .name .nm{overflow:hidden;text-overflow:ellipsis}
+/* a small face (the rail, the phone strip, a row of five): the name gets the whole width and reads in full; the status chips stack above it instead of squeezing it to a letter or two */
+@container tile (max-width:150px){ .tile-foot{flex-direction:column-reverse;align-items:flex-start;gap:3px} .tile-foot > .name:has(+ .badges:not(:empty)),.tile-foot > .name{max-width:100%;flex-shrink:1} .tile-foot .name{height:22px;padding:0 6px;gap:4px;font-size:var(--t-12)} .tile-foot .name .shr,.tile-foot .name .lvl{display:none} .tile-foot .chip-sm{height:22px;padding:0 6px} }
 .name .slot{display:none;margin-left:-2px}
 .tile.mic-off .name .slot{display:block}
 /* the voice level: three bars that step with the real audio level (four steps, set from JS at most four times a second, no transition: one style recalc per step); still when silent */
@@ -1117,6 +1119,8 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .present-time{margin:0 0 0 4px}
 }
 @media (max-height:350px) and (orientation:landscape){ .home-body .lede{display:none} .display{font-size:2rem} }
+/* a narrow desktop window (400% zoom is 320 px wide): the keys of the dock shrink so every one stays on the screen */
+@media (hover:hover) and (pointer:fine) and (max-width:419.98px){ .dock:not(.dock-mini){--key:32px;max-width:calc(100vw - 8px)} .dock:not(.dock-mini) .dock-group{gap:2px} .dock:not(.dock-mini) .dock-sep{margin:0 1px} .dock:not(.dock-mini) .key-leave{width:44px;margin-left:6px} }
 /* a phone on its side: the dock stands on the right edge, under the thumb; the tiles keep a band for it */
 @media (hover:none) and (pointer:coarse) and (max-height:480px) and (orientation:landscape){
   .dock:not(.dock-mini){left:auto;right:max(10px,var(--safe-r));bottom:50%;transform:translateY(50%);flex-direction:column;width:var(--dock-h);height:auto}
@@ -1200,6 +1204,7 @@ video.media{display:block;background:transparent}
 .an-compact .an-fly{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 2px 6px;border-bottom:1px solid var(--line);width:100%}
 .an-compact .an-fly .an-sw{width:44px;height:44px}.an-compact .an-fly .an-wd{width:44px;height:44px}
 .an-compact .an-fly .an-ink{flex-wrap:nowrap}
+@media (max-width:340px) and (orientation:portrait){.an-compact .an-row .an-k,.an-compact .an-row .an-cdot{width:35px;height:35px}.an-compact .an-cdot::before{width:22px;height:22px}}
 .an-compact .an-ask{margin:2px 6px 4px;text-align:center;font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2)}
 .an-compact .an-note{display:none}
 .an-compact .an-k.armed{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1px rgba(249,142,139,.55)}
@@ -1232,6 +1237,9 @@ video.media{display:block;background:transparent}
 .tile.share .an-fab{position:absolute;right:8px;bottom:0;z-index:5;height:36px;padding:0 14px 0 10px}
 @media (hover:hover) and (pointer:fine){.tile.share .an-fab{right:42px}}
 @container tile (max-width:300px){.tile.share .an-fab span{display:none}.tile.share .an-fab{padding:0 10px}}
+/* on a phone the caption of the shared screen stops before the Draw key instead of running under it (at 360 px and less the key is the pencil alone) */
+@media (hover:none) and (pointer:coarse){.tile.share:has(> .an-fab) > .tile-foot{right:142px}}
+@media (hover:none) and (pointer:coarse) and (max-width:380px){.tile.share .an-fab span{display:none}.tile.share .an-fab{padding:0 10px}.tile.share:has(> .an-fab) > .tile-foot{right:56px}}
 .present .an-fab{height:44px;padding:0 20px 0 14px;order:-1}
 /* the toolbar: one floating pill, opaque, hairline between groups; it lives in a band of its own and never over the picture */
 .an-bar{position:relative;z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;padding:6px 8px;border-radius:var(--r-20);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float);--side:0}
@@ -1454,7 +1462,7 @@ video.media{display:block;background:transparent}
 @media (hover:hover) and (pointer:fine){.an-off{right:42px}}
 
 /* the menu behind the chip */
-.pop-desk{width:296px}
+.pop-desk{width:296px;max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}   /* (a short window: the rows scroll inside the menu instead of running off the screen) */
 .pop-desk .row-l{flex:1}
 .pop-desk .dm-first{background:var(--onyx-3)}
 .dm-sep{display:block;height:1px;margin:4px 8px;background:var(--line)}
@@ -1502,8 +1510,11 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"] .dk-card{grid-area:card;overflow:hidden;min-height:0}
 #grid[data-desk="bottom"] .dk-row{grid-area:perm;min-height:40px}
 #grid[data-desk="bottom"] .dk-vk{grid-area:vk;grid-auto-flow:row;margin:0;align-self:stretch;align-content:center;border-radius:var(--r-14)}
-#grid[data-desk="bottom"] .an-bar.in-desk{grid-template-columns:repeat(9,44px);justify-content:start}
-#grid[data-desk="bottom"] .an-dn{grid-column:auto;padding:0 14px}
+#grid[data-desk="bottom"] .an-bar.in-desk{grid-template-columns:repeat(auto-fill,44px);justify-content:start}  /* (as many keys per row as the card holds: the rows wrap, and the card scrolls when they still do not fit) */
+#grid[data-desk="bottom"] .an-dn{grid-column:span 3;min-width:0;padding:0 12px;white-space:nowrap}
+#grid[data-desk="bottom"] .dk-card{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media (max-width:899.98px){#grid[data-desk="bottom"]:has(> .dk-rail.an-open){grid-template-rows:minmax(0,1fr) min(212px,36dvh)}#grid[data-desk="bottom"] > .dk-rail.an-open{grid-template-columns:minmax(0,196px) minmax(0,120px) minmax(0,1fr) auto}}
+@media (hover:none){.an-dn .an-kk{display:none}}
 #grid[data-desk="bottom"] .an-sep{display:none}
 /* a phone, a narrow window: the picture is the whole stage; under it ONE small strip (faces, time and menu, Stop, the switch). The drawing keys float over the picture. Nothing folds, nothing changes size. */
 #grid[data-desk="stack"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 64px;gap:6px}
@@ -1535,7 +1546,17 @@ video.media{display:block;background:transparent}
 #grid[data-desk="strip"] .dk-dot,#grid[data-desk="strip"] #deskInvite{display:none}
 #grid[data-desk="strip"] .dk-stop,#grid[data-desk="strip"] .dk-row{align-self:center}
 @media (max-height:480px) and (orientation:landscape){#grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px)}}
-@media (max-height:699.98px){#grid[data-desk="side"] .dk-rail.an-open .dk-vk{display:none}}   /* a short window: while the keys are open the view keys step aside (the chip menu has the same rows) */
+@media (max-height:699.98px){#grid[data-desk="side"] .dk-rail.an-open .dk-vk{display:none}}
+/* a short window with the drawing keys open: the keys come in four small columns so the faces above them keep their room (they never paint over the keys) */
+@media (max-height:799.98px) and (hover:hover) and (pointer:fine){
+  #grid[data-desk="side"] .an-bar.in-desk{grid-template-columns:repeat(4,34px);gap:2px 4px}
+  #grid[data-desk="side"] .in-desk .an-k,#grid[data-desk="side"] .in-desk .an-sw{width:34px;height:34px}
+  #grid[data-desk="side"] .in-desk .an-k::before{inset:2px}
+  #grid[data-desk="side"] .in-desk .an-sw::before{width:22px;height:22px}
+  #grid[data-desk="side"] .in-desk .an-dn{grid-column:1/-1;height:36px}
+}
+.dk-faces{overflow:hidden}
+@container tile (max-width:150px){ .tile-foot{left:4px;right:4px;bottom:4px} }   /* a short window: while the keys are open the view keys step aside (the chip menu has the same rows) */
 
 /* a shared picture is always shown whole: the grid track of its media box is as large as the box, never as tall as the picture's own height (a 1000x1300 page was cropped to its top in a short tile) */
 .tile.share .tile-media{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}

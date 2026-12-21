@@ -1099,6 +1099,7 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
   if (deskMode === 'side' && !d.small && !full) {
     const bot = parseFloat(getComputedStyle(dk).bottom) || 16, dockTop = innerHeight - bot - (dk.offsetHeight || 48), plateTop = d.plate.getBoundingClientRect().top, limit = dockTop - plateTop - 4;
     top = Math.max(0, Math.min(top, Math.round(limit - ph))); overlap = Math.max(0, top + ph - limit);
+    if (overlap > 0 && !S.sharing && AN?.sess?.kind === 'board' && limit > 120) { ph = Math.floor(limit); pw = Math.min(W, Math.floor(ph * d.ar)); top = 0; overlap = 0; } // (the whiteboard is ours to size: a short window gets a smaller sheet instead of keys over its last rows)
   }
   const ml = $('#marksLog'); if (ml) { if (d.small && d.box) { const l = Math.round((W - pw) / 2); Object.assign(ml.style, { left: l + 'px', width: pw + 'px', top: top + ph + 12 + 'px' }); } }
   if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.(); } }
@@ -1333,7 +1334,7 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 }
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
-  return anP ||= import('/annot.js?v=9').then((m) => {
+  return anP ||= import('/annot.js?v=10').then((m) => {
     AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (deskMode) deskSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
@@ -1622,7 +1623,7 @@ const kindOf = (el) => (sheetMode() && (el.classList.contains('panel') || el.cla
 function placePop(el, trigger) {
   const tr = trigger.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12;
   const x = Math.round(Math.max(8, Math.min(innerWidth - w - 8, tr.left + tr.width / 2 - w / 2)));
-  const above = tr.top - gap - h > 8, y = Math.round(above ? tr.top - gap - h : Math.min(innerHeight - h - 8, tr.bottom + gap));
+  const above = tr.top - gap - h > 8, y = Math.max(8, Math.round(above ? tr.top - gap - h : Math.min(innerHeight - h - 8, tr.bottom + gap)));
   el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--ox', tr.left + tr.width / 2 - x + 'px'); el.style.setProperty('--oy', above ? '100%' : '0%');
 }
 const focusables = (el) => $$('button, a[href], input, textarea, select, [tabindex="0"]', el).filter((b) => !b.hidden && !b.disabled && b.offsetParent !== null);

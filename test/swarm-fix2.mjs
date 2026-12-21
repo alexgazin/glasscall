@@ -102,6 +102,48 @@ try {
       const o2 = await OBJH(B); check(o2.every((q) => q.x + q.wUnit / 2 <= 10030 && q.y + q.hUnit / 2 <= 10030 && q.x - q.wUnit / 2 >= -30), 'B6: a dragged text cannot leave the picture (' + JSON.stringify(o2.map((q) => [Math.round(q.x), Math.round(q.y)])) + ')');
       await shot(B, 'b6-edge'); await A.context().close(); await B.context().close(); }
   }
+
+  if (!ONLY || ONLY === 'layout') {
+    // ---- B3: the drawing keys in the bottom-panel layouts and with the chat docked: every key reachable, Done a real button
+    const reach = (p) => p.evaluate(async () => {
+      const bar = document.querySelector('.an-bar'); if (!bar) return { nobar: true }; const card = bar.closest('.dk-card') || bar, out = { bad: [], n: 0 };
+      for (const k of bar.querySelectorAll('button')) { if (!k.offsetParent) continue; out.n++; k.scrollIntoView({ block: 'nearest', inline: 'nearest' }); await new Promise((r) => setTimeout(r, 20)); const r = k.getBoundingClientRect(), c = card.getBoundingClientRect();
+        if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 1 || r.bottom > c.bottom + 1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.bad.push(k.dataset.act); }
+      const dn = bar.querySelector('.an-dn'); const r = dn.getBoundingClientRect(); out.done = { w: Math.round(r.width), clip: dn.scrollWidth - dn.clientWidth, label: dn.querySelector('span')?.getBoundingClientRect().right <= r.right + 0.5 }; return out; });
+    const VP = { ipad: [768, 1024, true], ipadl: [1024, 768, true], s800: [800, 600, false], s700: [700, 600, false], chat1440: [1440, 900, false, 'chat'], p390: [390, 844, true], p320: [320, 568, true], l844: [844, 390, true] };
+    for (const [k, [w, h, touch, mode]] of Object.entries(VP)) {
+      const room = 'f2-bar-' + k; const A = await mk('Маша', room, { viewport: { width: 1440, height: 900 } }); const B = await mk('Петя', room, { viewport: { width: w, height: h }, touch }); await wait(1200);
+      await A.click('#bShare'); await until(async () => (await AN(B, (a) => a?.surfaces.size)) === 1, 10000); await wait(1200);
+      await AN(B, (a) => a.setDrawing(true)); await wait(700); if (mode === 'chat') { await B.keyboard.press('KeyC'); await wait(800); }
+      const r = await reach(B); await shot(B, `b3-${k}`);
+      check(!r.nobar && r.bad.length === 0, `B3 ${k}: every drawing key can be reached inside the card/screen (${r.n} keys, off: ${JSON.stringify(r.bad)})`);
+      if (w >= 700 && h >= 500) check(r.done.w >= 80 && r.done.clip <= 1 && r.done.label, `B3 ${k}: Done is a real button with its label inside (${JSON.stringify(r.done)})`);
+      // B22: the share caption of a phone does not run under the Draw key
+      if (touch && w < 500) { await AN(B, (a) => a.setDrawing(false)); await wait(500);
+        const o = await B.evaluate(() => { const f = document.querySelector('.tile.share > .tile-foot .name, .tile.lead > .tile-foot .name'), d = document.querySelector('.tile.share > .an-fab, .tile.lead > .an-fab'); if (!f || !d) return null; const a = f.getBoundingClientRect(), b = d.getBoundingClientRect(); return { gap: b.left - a.right }; });
+        if (o) check(o.gap >= 4, `B22 ${k}: the shared-screen caption stays clear of the Draw key (${Math.round(o.gap)}px)`); await shot(B, `b22-caption-${k}`); }
+      await A.context().close(); await B.context().close();
+    }
+    // ---- B7 / B22: 1280x720, four people, drawing: the faces keep their room and read in full
+    { const room = 'f2-four'; const A = await mk('Маша', room, { viewport: { width: 1280, height: 720 } }); const others = []; for (const n of ['Петя', 'Катя', 'Тимофей']) others.push(await mk(n, room, { viewport: { width: 1280, height: 720 } }));
+      await wait(1200); await A.click('#bShare'); await until(async () => (await AN(others[0], (a) => a?.surfaces.size)) === 1, 10000); await wait(1500); await AN(A, (a) => a.setDrawing(true)); await wait(900);
+      const g = await A.evaluate(() => { const card = document.querySelector('.dk-card').getBoundingClientRect(); const tiles = [...document.querySelectorAll('.dk-faces .tile')].map((t) => { const r = t.getBoundingClientRect(), nm = t.querySelector('.nm'); return { b: r.bottom, h: r.height, name: nm.textContent, cut: nm.scrollWidth - nm.clientWidth }; }); return { cardTop: card.top, tiles }; });
+      check(g.tiles.length === 4 && g.tiles.every((t) => t.b <= g.cardTop + 0.5 && t.h >= 40), 'B7: the four faces sit above the drawing keys and none is a sliver (' + JSON.stringify(g.tiles.map((t) => [Math.round(t.b), Math.round(t.h)])) + ' card ' + Math.round(g.cardTop) + ')');
+      check(g.tiles.every((t) => t.cut <= 1), 'B22: the names in the rail are shown in full (' + g.tiles.map((t) => t.name + ':' + t.cut).join(' ') + ')'); await shot(A, 'b7-1280x720-four');
+      for (const o of others) await o.context().close(); await A.context().close(); }
+    // ---- B20: a short window
+    { const A = await mk('Маша', 'f2-short', { viewport: { width: 1280, height: 600 } }); await A.click('#bMore'); await wait(400); await A.click('#mBoard'); await wait(1500); await AN(A, (a) => a.setDrawing(true)); await wait(800);
+      const r = await A.evaluate(() => { const a = window.__glass.an(), sf = [...a.surfaces][0]; a.measure(sf); const b = sf.box.getBoundingClientRect(); return { bottom: b.top + sf.rect.y + sf.rect.h, dock: document.querySelector('#dock').getBoundingClientRect().top }; });
+      check(r.bottom <= r.dock + 1, `B20: the whiteboard stops above the control bar at 1280x600 (paper ${Math.round(r.bottom)} / dock ${Math.round(r.dock)})`); await shot(A, 'b20-board-1280x600'); await A.context().close();
+      for (const [w, h] of [[1024, 500], [700, 420], [800, 600]]) { const A2 = await mk('Маша', `f2-menu-${w}`, { viewport: { width: w, height: h } }); const B2 = await mk('Петя', `f2-menu-${w}`, { viewport: { width: 1280, height: 720 } }); await wait(1200);
+        await A2.click('#bShare'); await wait(2500); await A2.evaluate(() => document.querySelector('#deskChip')?.click()); await wait(700);
+        const m = await A2.evaluate(async () => { const el = document.querySelector('#deskMenu'); if (!el || el.hidden) return null; const r0 = el.getBoundingClientRect(); el.scrollTop = el.scrollHeight; await new Promise((r) => setTimeout(r, 100)); const rows = [...el.querySelectorAll('button')].filter((x) => x.offsetParent); const last = rows[rows.length - 1].getBoundingClientRect(), first = (el.scrollTop = 0, rows[0].getBoundingClientRect()); return { top: r0.top, bottom: r0.bottom, lastBottom: last.bottom, vh: innerHeight, firstTop: first.top, scrollable: el.scrollHeight > el.clientHeight }; });
+        check(m && m.top >= 0 && m.bottom <= m.vh + 0.5 && m.lastBottom <= m.vh + 0.5 && m.firstTop >= 0, `B20 ${w}x${h}: the presenter menu fits the window and its last row can be reached (${JSON.stringify(m)})`); await shot(A2, `b20-menu-${w}x${h}`);
+        await A2.context().close(); await B2.context().close(); }
+      const Z = await mk('Аня', 'f2-zoom', { viewport: { width: 320, height: 256 }, stub: false }); await wait(600);
+      const d = await Z.evaluate(() => { const r = document.querySelector('#dock').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: innerWidth, h: innerHeight }; });
+      check(d.l >= 0 && d.r <= d.w && d.t >= 0 && d.b <= d.h, '400% zoom (320x256): the dock fits the window (' + JSON.stringify(d) + ')'); await shot(Z, 'b20-dock-320x256'); await Z.context().close(); }
+  }
 } catch (e) { console.log('FAIL exception', e); ok = false; }
 if (errs.length) { console.log('PAGE ERRORS', errs); ok = false; }
 await b.close(); srv.kill(); console.log(ok ? 'ALL OK' : 'FAILED'); process.exit(ok ? 0 : 1);
