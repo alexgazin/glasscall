@@ -20,7 +20,17 @@ const SFU_API = String(process.env.CF_SFU_API || 'https://rtc.live.cloudflare.co
 const SFU_RETRY_MS = Number(process.env.SFU_RETRY_MS) || 5 * 60e3; // how long a room stays off the SFU after someone could not reach it
 const SFU_BACK_MS = Number(process.env.SFU_BACK_MS) || 20000; // a room that has shrunk to two goes back to direct connections after this long
 const peerIndex = new Map(); // secret peer token -> roomId (who may call the SFU proxy)
-const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim();
+// The client address for every per-IP limit. Behind ONE trusted proxy (Railway's edge) the right-most X-Forwarded-For entry is the one that proxy wrote: whatever a client sent itself sits to its LEFT, so it can no longer pick its own bucket.
+// (Whether the edge overwrites or appends is not settled in Railway's docs: the right-most entry is right in both cases.) TRUST_PROXY_HOPS=0 ignores the header (no proxy in front), 2 = two proxies, and so on.
+const TRUST_HOPS = Math.max(0, Math.min(5, Number.isInteger(+process.env.TRUST_PROXY_HOPS) && process.env.TRUST_PROXY_HOPS !== '' ? +process.env.TRUST_PROXY_HOPS : 1));
+const ipOf = (req) => {
+  const parts = TRUST_HOPS ? String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean) : [];
+  return (parts.length ? parts[Math.max(0, parts.length - TRUST_HOPS)] : req.socket?.remoteAddress || '?').slice(0, 64);
+};
+// Shared drawing kill switch. ANNOT=0 (env) starts with drawing off; POST /admin/annot (ADMIN_TOKEN) flips it live, without a restart. Read at message time, never cached by a room.
+let ANNOT_ON = !/^(0|off|false|no)$/i.test(String(process.env.ANNOT ?? '1').trim());
+const ADMIN_TOKEN = String(process.env.ADMIN_TOKEN || '').length >= 16 ? String(process.env.ADMIN_TOKEN) : ''; // shorter than 16 characters = no admin endpoint at all
+const tokenOk = (given) => { const a = crypto.createHash('sha256').update(String(given)).digest(), b = crypto.createHash('sha256').update(ADMIN_TOKEN).digest(); return crypto.timingSafeEqual(a, b); };
 const rl = new Map(); // tiny per-key sliding counters (IP+purpose)
 function rateOk(ip, what, max, windowMs) { const k = ip + '|' + what, now = Date.now(); let e = rl.get(k); if (!e || now - e.t > windowMs) e = { t: now, n: 0 }; e.n++; rl.set(k, e); return e.n <= max; }
 setInterval(() => { const now = Date.now(); for (const [k, e] of rl) if (now - e.t > 600000) rl.delete(k); for (const [k, b] of sfuBuckets) if (now - b.t > 600000) sfuBuckets.delete(k); }, 60000).unref();
@@ -43,6 +53,20 @@ async function sfuProxy(req, res, url, headers) {
   } catch (e) { if (!res.headersSent) out(e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 504 : 502, { error: 'upstream' }); else res.end(); }
 }
 
+async function adminAnnot(req, res, url, headers) { // GET = state, POST {"on":true|false} (or ?on=0|1) = switch. Bearer token (or x-admin-token), timing-safe compare, rate limited by IP.
+  const ip = ipOf(req), out = (code, obj) => { res.writeHead(code, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+  if (!rateOk(ip, 'admin', 20, 60000)) return out(429, { error: 'slow down' });
+  const auth = String(req.headers.authorization || ''), given = /^Bearer /i.test(auth) ? auth.slice(7).trim() : String(req.headers['x-admin-token'] || '');
+  if (!given || given.length > 256 || !tokenOk(given)) { if (!rateOk(ip, 'adminbad', 8, 600000)) return out(429, { error: 'slow down' }); return out(401, { error: 'unauthorized' }); }
+  if (req.method === 'POST') {
+    let body = ''; for await (const c of req) { body += c; if (body.length > 512) return out(413, { error: 'too large' }); }
+    let on = url.searchParams.get('on'); if (on === null) { try { const j = JSON.parse(body || '{}'); on = j && typeof j.on === 'boolean' ? (j.on ? '1' : '0') : null; } catch { on = null; } }
+    if (on === null || !/^(0|1|true|false|on|off)$/i.test(on)) return out(400, { error: 'send {"on":true} or {"on":false}' });
+    setAnnot(/^(1|true|on)$/i.test(on));
+  } else if (req.method !== 'GET') return out(405, { error: 'GET or POST' });
+  let sessions = 0; for (const r of rooms.values()) if (r.an) sessions++;
+  out(200, { annot: ANNOT_ON, rooms: rooms.size, sessions, you: { ip, xff: String(req.headers['x-forwarded-for'] || ''), hops: TRUST_HOPS } }); // (what this server takes your address to be: a way to check the proxy chain)
+}
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
@@ -122,6 +146,7 @@ const server = http.createServer(async (req, res) => {
     let url; try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400, headers); return res.end('Bad request'); }
     if (url.pathname === '/healthz') { res.writeHead(200, headers); return res.end('ok'); }
     if (url.pathname.startsWith('/api/sfu/')) return await sfuProxy(req, res, url, headers);
+    if (url.pathname === '/admin/annot' && ADMIN_TOKEN) return await adminAnnot(req, res, url, headers); // without a configured token this path does not exist (404 like any other)
     if (url.pathname === '/api/ice') {
       if (!rateOk(ipOf(req), 'ice', 30, 60000)) { res.writeHead(429, headers); return res.end('slow down'); }
       res.writeHead(200, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -197,9 +222,10 @@ const knocks = (room, ws) => { for (const [kid, k] of room.pending) send(ws, { t
 function fixHost(room) { // the host role never stays with someone who has been gone for a while: nobody could admit guests or unlock the room
   const h = room.peers.get(room.host); if (h && !h.soft) return;
   const nh = [...room.peers].find(([, p]) => !p.gone) || (h ? null : [...room.peers][0]); if (!nh || nh[0] === room.host) return;
-  room.host = nh[0]; broadcast(room, { type: 'host', id: room.host }); if (!nh[1].gone) knocks(room, nh[1].ws);
+  room.host = nh[0]; broadcast(room, { type: 'host', id: room.host }); if (!nh[1].gone) knocks(room, nh[1].ws); anSync(room);
 }
 const HIST_MAX = 100; // chat messages kept per room, in memory
+const cleanNick = (v) => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); // a name is shown on tiles, flags and toasts: no control, bidi-override or zero-width characters
 const cleanText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000); // newlines stay (multi-line messages), other control and bidi-override characters go
 const take = (o, key, cap, perMs, cost = 1) => { const now = Date.now(), b = ((o.tb ||= {})[key] ||= { n: cap, t: now }); b.n = Math.min(cap, b.n + ((now - b.t) / perMs) * cap); b.t = now; if (b.n < cost) return false; b.n -= cost; return true; }; // token bucket: cap at once, cap per perMs
 const humanSize = (n) => { const f = (x, d) => x.toFixed(d).replace(/\.0$/, '').replace('.', ','); return n < 1024 ? n + ' Б' : n < 1048576 ? f(n / 1024, n < 10240 ? 1 : 0) + ' КБ' : f(n / 1048576, n < 10485760 ? 1 : 0) + ' МБ'; }; // (the text line is for older clients, which speak Russian)
@@ -239,57 +265,107 @@ function cleanState(s) { // peers relay each other's state: only booleans and sm
 }
 
 // ---- Shared drawing (annotations over a shared screen, or on a blank board). IN MEMORY ONLY, per room, bounded, never logged or written anywhere. ----
-// room.an = { kind: 'share' | 'board', s: session number, owner: peer id (the presenter / who opened the board), allow: may everybody draw, strokes: Map('peer:id' -> stroke), pts }
+// room.an = { kind: 'share' | 'board', s: session number, owner: peer id (the presenter / who opened the board), allow: may everybody draw, strokes: Map('peer:id' -> stroke), pts, by: Map(peer -> {n, pts}), undo, warned }
 // Coordinates are integers 0..10000 relative to the SHARED FRAME (not to anybody's tile). A stroke = { from, id, t: tool, c: '#rrggbb', w: width in 1/10000 of the frame width, p: [x0, y0, x1, y1, ...] absolute, done }.
 // 'p' messages carry integer DELTAS from the previous point; shapes (o ellipse, r rectangle, a arrow, n line) have exactly two points. Who sent a message is the seat that sent it, never a field of the message.
+// Authority: the OWNER (the presenter, or who opened the board) and the HOST of the room (creator-bound, see 'join') are moderators: they switch drawing on and off for everybody, clear everything, close a board and erase anybody's stroke.
 const AN_STROKE_PTS = 2000, AN_STROKES = 300, AN_TOTAL_PTS = 60000, AN_MAXC = 10000, AN_TOOLS = 'phorna'; // p pen, h highlighter, o ellipse, r rectangle, a arrow, n line (the laser pointer is only relayed, never kept)
+const AN_AUTHOR_STROKES = 80, AN_AUTHOR_PTS = 12000; // what ONE person may keep: past that the oldest of their OWN go, never somebody else's
+const AN_CLAIM_MS = 5000, AN_UNDO_MS = 12000; // a change of presenter by a claim at most once per 5 s; a clear can be taken back for 12 s
 const anInfo = (an) => ({ type: 'an', a: 'sess', s: an.s, kind: an.kind, owner: an.owner, allow: an.allow, ...(an.ar ? { ar: an.ar } : {}) });
-function anStart(room, kind, owner, ar) { room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: true, strokes: new Map(), pts: 0, ar: ar || 0 }; broadcast(room, anInfo(room.an)); }
+function anStart(room, kind, owner, ar) {
+  if (!ANNOT_ON) return; room.anAt = Date.now(); room.anLast = owner;
+  room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: true, strokes: new Map(), pts: 0, ar: ar || 0, by: new Map(), undo: null, warned: new Set() }; broadcast(room, anInfo(room.an));
+}
 function anEnd(room) { if (!room.an) return; room.an = null; broadcast(room, { type: 'an', a: 'off' }); }
-function anSync(room) { // the presenter is the seat whose state says it is sharing; a board lives until its opener closes it or leaves; a share wins over a board
-  const an = room.an, sh = [...room.peers].find(([, p]) => p.state?.sharing);
-  if (an?.kind === 'share' && room.peers.get(an.owner)?.state?.sharing) return;
-  if (sh) return anStart(room, 'share', sh[0]);
-  if (an && !(an.kind === 'board' && room.peers.has(an.owner))) anEnd(room);
+function anOwn(room, owner) { const an = room.an; if (!an || an.owner === owner) return; an.owner = owner; room.anAt = Date.now(); room.anLast = owner; broadcast(room, anInfo(an)); } // the ink stays, the authority moves
+function setAnnot(on) { // the kill switch: read by every message; flipping it ends every session at once (and tells every page what it may show)
+  ANNOT_ON = !!on;
+  for (const room of rooms.values()) { clearTimeout(room.anT); if (!ANNOT_ON) anEnd(room); broadcast(room, { type: 'caps', annot: ANNOT_ON }); if (ANNOT_ON) anSync(room); }
 }
-function anSend(ws, room) { // everything a (re)joining member needs: the session, then the strokes in chunks well under the frame limit
+function anSync(room) { // who may hold the drawing session. A seat that merely CLAIMS to share (state.sharing is a self-declared flag) never replaces an open board, never takes a session away from its owner and never
+  // changes it more than once in 5 s; the host, sharing, takes the session over (the ink stays).
+  clearTimeout(room.anT); room.anT = null;
+  if (!ANNOT_ON) { if (room.an) anEnd(room); return; }
+  const now = Date.now(), claim = [...room.peers].filter(([, p]) => p.state?.sharing).map(([id]) => id), hostSharing = claim.includes(room.host);
+  const flipOk = (cand) => cand === room.host || take(room, 'anclaim', 3, 15000); // the host is who they are; any other seat may start / take over a session 3 times in 15 s (an honest hand-over is one), then every 5 s at most
+  const later = () => { room.anT = setTimeout(() => anSync(room), AN_CLAIM_MS / 2 + 100); room.anT.unref?.(); };
+  const pick = () => (hostSharing ? room.host : claim[0]);
+  let an = room.an; if (an?.kind === 'board' && !room.peers.has(an.owner)) { anEnd(room); an = null; } // a board lives until its opener closes it or leaves
+  if (an?.kind === 'share') {
+    if (claim.includes(an.owner)) { if (hostSharing && an.owner !== room.host) { if (flipOk(room.host)) anOwn(room, room.host); else later(); } return; }
+    if (!claim.length) return anEnd(room); const c = pick(); if (flipOk(c)) anStart(room, 'share', c); else later(); return;
+  }
+  if (an?.kind === 'board') { const c = hostSharing ? room.host : claim.includes(an.owner) ? an.owner : null; if (c) { if (flipOk(c)) anStart(room, 'share', c); else later(); } return; } // only the host (or the opener) replaces a board
+  if (claim.length) { const c = pick(); if (flipOk(c)) anStart(room, 'share', c); else later(); }
+}
+function anChunks(an, list) { // strokes as messages well under the frame limit
+  const out = []; let chunk = [], size = 0; const flush = () => { if (chunk.length) out.push({ type: 'an', a: 'bulk', s: an.s, strokes: chunk }); chunk = []; size = 0; };
+  for (const st of list) { chunk.push({ from: st.from, id: st.id, t: st.t, c: st.c, w: st.w, p: st.p, ...(st.done ? { d: 1 } : {}) }); size += st.p.length * 6 + 80; if (size > 20000) flush(); }
+  flush(); return out;
+}
+function anSend(ws, room) { // everything a (re)joining member needs: the session, then the strokes in chunks, then a mark that the picture is complete
   const an = room.an; if (!an) return send(ws, { type: 'an', a: 'off', snap: 1 });
-  send(ws, { ...anInfo(an), snap: 1 }); let chunk = [], size = 0;
-  const flush = () => { if (chunk.length) send(ws, { type: 'an', a: 'bulk', s: an.s, strokes: chunk }); chunk = []; size = 0; };
-  for (const st of an.strokes.values()) { const o = { from: st.from, id: st.id, t: st.t, c: st.c, w: st.w, p: st.p, ...(st.done ? { d: 1 } : {}) }; chunk.push(o); size += st.p.length * 6 + 80; if (size > 20000) flush(); }
-  flush();
+  send(ws, { ...anInfo(an), snap: 1 }); for (const m of anChunks(an, an.strokes.values())) send(ws, m); send(ws, { type: 'an', a: 'snapEnd', s: an.s });
 }
-function anDel(an, key) { const st = an.strokes.get(key); if (!st) return null; an.pts -= st.p.length / 2; an.strokes.delete(key); return st; }
+const anBy = (an, who) => { let b = an.by.get(who); if (!b) an.by.set(who, (b = { n: 0, pts: 0 })); return b; };
+const anAdd = (an, who, dn, dp) => { an.pts += dp; const b = anBy(an, who); b.n += dn; b.pts += dp; if (b.n <= 0 && b.pts <= 0) an.by.delete(who); };
+function anDel(an, key) { const st = an.strokes.get(key); if (!st) return null; an.strokes.delete(key); anAdd(an, st.from, -1, -st.p.length / 2); return st; }
+function anEvict(room, an, key) { const st = anDel(an, key); if (st) broadcast(room, { type: 'an', a: 'u', from: st.from, id: st.id, ev: 1 }); return st; } // everybody is told, the author too (ev: it is the server's doing, not an echo)
+function anMakeRoom(room, an, pid, nStr, nPts, keep) { // room for nStr more strokes and nPts more points by pid: first out of THEIR OWN oldest, then (room caps) out of whoever holds most, moderators last
+  const own = (k) => an.strokes.get(k).from === pid && k !== keep;
+  for (let g = 0; (anBy(an, pid).n + nStr > AN_AUTHOR_STROKES || anBy(an, pid).pts + nPts > AN_AUTHOR_PTS); g++) { const k = [...an.strokes.keys()].find(own); if (k === undefined || g > 400) return false; anEvict(room, an, k); }
+  for (let g = 0; an.strokes.size + nStr > AN_STROKES || an.pts + nPts > AN_TOTAL_PTS; g++) {
+    const isMod = (w) => w === an.owner || w === room.host; let vic = null;
+    for (const [w, b] of an.by) { if (!b.n) continue; const sc = (isMod(w) && w !== pid ? 0 : 1e6) + b.n * 100 + b.pts / 100; if (!vic || sc > vic[1]) vic = [w, sc]; }
+    const k = vic && [...an.strokes.keys()].find((x) => an.strokes.get(x).from === vic[0] && x !== keep); if (k === undefined || g > 400) return false; anEvict(room, an, k);
+  }
+  return true;
+}
+function anWarn(room, an, pid) { // ~80% of the personal quota: told once, to the author only
+  const b = an.by.get(pid); if (!b || an.warned.has(pid) || (b.n < AN_AUTHOR_STROKES * 0.8 && b.pts < AN_AUTHOR_PTS * 0.8)) return; an.warned.add(pid); send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'quota' });
+}
 function anOp(room, pid, m) {
-  const an = room.an; if (!an || m.s !== an.s) return;
-  const a = m.a, owner = an.owner === pid, can = owner || an.allow, id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
+  const an = room.an; if (!ANNOT_ON || !an || m.s !== an.s) return;
+  const a = m.a, owner = an.owner === pid, mod = owner || room.host === pid, can = mod || an.allow, id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
   const pt = (v) => Number.isInteger(v) && v >= 0 && v <= AN_MAXC;
   const out = (o) => broadcast(room, { type: 'an', from: pid, ...o }, pid);
+  const rej = () => { if (id) send(room.peers.get(pid)?.ws, { type: 'an', a: 'rej', s: an.s, id }); }; // "that was not taken": the author drops it too instead of seeing what nobody else sees
   if (a === 'b') {
-    if (!can || !id || an.strokes.has(key) || !Array.isArray(m.p) || m.p.length !== 2 || !m.p.every(pt)) return;
+    if (!id || an.strokes.has(key) || !Array.isArray(m.p) || m.p.length !== 2 || !m.p.every(pt)) return; if (!can) return rej();
     const t = String(m.t || ''), c = typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? m.c : null, w = Number.isInteger(m.w) ? Math.max(1, Math.min(600, m.w)) : 0; if (t.length !== 1 || !AN_TOOLS.includes(t) || !c || !w) return;
-    while (an.strokes.size >= AN_STROKES || an.pts + 2 > AN_TOTAL_PTS) { const old = an.strokes.keys().next().value; if (old === undefined) return; const st = anDel(an, old); broadcast(room, { type: 'an', a: 'u', from: st.from, id: st.id }); } // the oldest goes first
-    an.strokes.set(key, { from: pid, id, t, c, w, p: [m.p[0], m.p[1]], done: false }); an.pts += 1; out({ a: 'b', id, t, c, w, p: m.p });
+    if (!anMakeRoom(room, an, pid, 1, 1)) return rej();
+    an.strokes.set(key, { from: pid, id, t, c, w, p: [m.p[0], m.p[1]], done: false }); anAdd(an, pid, 1, 1); out({ a: 'b', id, t, c, w, p: m.p }); anWarn(room, an, pid);
   } else if (a === 'p') {
-    const st = an.strokes.get(key); if (!st || st.done || !can || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 160 || m.p.length % 2) return;
+    const st = an.strokes.get(key); if (!st || st.done || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 160 || m.p.length % 2) return; if (!can) return rej();
     if (st.t !== 'p' && st.t !== 'h') return;
-    if (st.p.length / 2 + m.p.length / 2 > AN_STROKE_PTS || an.pts + m.p.length / 2 > AN_TOTAL_PTS) return;
+    if (st.p.length / 2 + m.p.length / 2 > AN_STROKE_PTS) return; if (!anMakeRoom(room, an, pid, 0, m.p.length / 2, key)) return;
     let x = st.p[st.p.length - 2], y = st.p[st.p.length - 1]; const add = [];
     for (let i = 0; i < m.p.length; i += 2) { const dx = m.p[i], dy = m.p[i + 1]; if (!Number.isInteger(dx) || !Number.isInteger(dy)) return; x += dx; y += dy; if (!pt(x) || !pt(y)) return; add.push(x, y); }
-    st.p.push(...add); an.pts += add.length / 2; out({ a: 'p', id, p: m.p });
+    st.p.push(...add); anAdd(an, pid, 0, add.length / 2); out({ a: 'p', id, p: m.p }); anWarn(room, an, pid);
   } else if (a === 'g') { // a shape: where its far corner is now
-    const st = an.strokes.get(key); if (!st || st.done || !can || st.t === 'p' || st.t === 'h' || !Array.isArray(m.p) || m.p.length !== 2 || !m.p.every(pt)) return;
-    if (st.p.length === 2) an.pts += 1; st.p[2] = m.p[0]; st.p[3] = m.p[1]; out({ a: 'g', id, p: m.p });
+    const st = an.strokes.get(key); if (!st || st.done || st.t === 'p' || st.t === 'h' || !Array.isArray(m.p) || m.p.length !== 2 || !m.p.every(pt)) return; if (!can) return rej();
+    if (st.p.length === 2) anAdd(an, pid, 0, 1); st.p[2] = m.p[0]; st.p[3] = m.p[1]; out({ a: 'g', id, p: m.p });
   } else if (a === 'e') {
-    const st = an.strokes.get(key); if (!st || st.done) return; if ((st.t !== 'p' && st.t !== 'h') && Array.isArray(m.p) && m.p.length === 2 && m.p.every(pt)) { if (st.p.length === 2) an.pts += 1; st.p[2] = m.p[0]; st.p[3] = m.p[1]; }
+    const st = an.strokes.get(key); if (!st || st.done) return; if ((st.t !== 'p' && st.t !== 'h') && Array.isArray(m.p) && m.p.length === 2 && m.p.every(pt)) { if (st.p.length === 2) anAdd(an, pid, 0, 1); st.p[2] = m.p[0]; st.p[3] = m.p[1]; }
     st.done = true; out({ a: 'e', id, ...((st.t !== 'p' && st.t !== 'h') ? { p: st.p.slice(2, 4) } : {}) });
-  } else if (a === 'u') { if (id && anDel(an, key)) out({ a: 'u', id }); } // only the author's own: the key is built from the sender's seat
+  } else if (a === 'u') {
+    const who = typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : null;
+    if (!who) { if (id && anDel(an, key)) out({ a: 'u', id }); } // your own (the key is built from the sender's seat)
+    else if (mod && id && anDel(an, who + ':' + id)) broadcast(room, { type: 'an', a: 'u', from: who, id, by: pid, ev: 1 }, pid); // a moderator erases anybody's stroke; the author is told too
+  }
   else if (a === 'cl') {
-    if (m.all === true && owner) { an.strokes.clear(); an.pts = 0; out({ a: 'cl', all: 1 }); }
-    else { for (const [k, st] of [...an.strokes]) if (st.from === pid) anDel(an, k); out({ a: 'cl' }); }
+    const all = m.all === true && mod, gone = [];
+    if (all) { for (const st of an.strokes.values()) gone.push(st); an.strokes.clear(); an.pts = 0; an.by.clear(); an.warned.clear(); out({ a: 'cl', all: 1 }); }
+    else { for (const [k, st] of [...an.strokes]) if (st.from === pid) { gone.push(st); anDel(an, k); } an.warned.delete(pid); out({ a: 'cl' }); }
+    if (gone.length) an.undo = { by: pid, at: Date.now(), strokes: gone };
+  } else if (a === 'rs') { // take the last clear back (only who made it, within AN_UNDO_MS): the strokes come again, with their own authors, to everybody
+    const u = an.undo; if (!u || u.by !== pid || Date.now() - u.at > AN_UNDO_MS) return; an.undo = null; const back = [];
+    for (const st of u.strokes) { const k = st.from + ':' + st.id; if (an.strokes.has(k) || an.strokes.size >= AN_STROKES || an.pts + st.p.length / 2 > AN_TOTAL_PTS) continue; an.strokes.set(k, st); anAdd(an, st.from, 1, st.p.length / 2); back.push(st); }
+    for (const msg of anChunks(an, back)) broadcast(room, msg);
   } else if (a === 'l') { if (!can) return; if (m.p === null) return out({ a: 'l', p: null }); if (Array.isArray(m.p) && m.p.length === 2 && m.p.every(pt)) out({ a: 'l', p: m.p, ...(typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? { c: m.c } : {}) }); }
-  else if (a === 'perm') { if (!owner) return; an.allow = m.allow !== false && !!m.allow; broadcast(room, anInfo(an)); }
-  else if (a === 'close') { if (owner && an.kind === 'board') anEnd(room); }
+  else if (a === 'perm') { if (!mod) return; an.allow = m.allow !== false && !!m.allow; broadcast(room, anInfo(an)); }
+  else if (a === 'close') { if (mod && an.kind === 'board') anEnd(room); }
 }
 
 function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a reload, or the grace period is over)
@@ -300,7 +376,7 @@ function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, { type: 'peer-left', id: pid });
   if (room.peers.size) { anSync(room); sfuShrink(room); return fixHost(room); }
-  room.an = null; rooms.delete(roomId); if (keepRoom) return;
+  clearTimeout(room.anT); room.an = null; rooms.delete(roomId); if (keepRoom) return;
   const guarded = room.approve || room.locked || room.hash || room.allowed; // a protected room never lets a waiting stranger in just because everyone stepped away
   for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); if (k.ws.readyState !== 1) continue; k.ws.pendingRoom = null; if (guarded) send(k.ws, { type: 'denied', reason: 'locked' }); else k.ws.joinNow(k.m); } // nobody is left to answer the knock
 }
@@ -327,14 +403,14 @@ wss.on('connection', (ws, req) => {
     if (m.type === 'ping') return send(ws, { type: 'pong' }); // app-level heartbeat (browsers hide protocol pings from the page); answered before 'join' too
     if (m.type === 'join') {
       if (roomId) return;
-      const id = cleanRoom(m.room); const pid = String(m.id || '').slice(0, 36); const name = String(m.name || 'Guest').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || 'Guest';
+      const id = cleanRoom(m.room); const pid = String(m.id || '').slice(0, 36); const name = cleanNick(m.name) || 'Guest';
       const token = String(m.token || '').slice(0, 64); const pass = typeof m.pass === 'string' ? m.pass.slice(0, 128) : ''; const v = Number.isInteger(m.v) && m.v > 0 && m.v < 100 ? m.v : 0;
       let room = rooms.get(id); const fresh = !room; const existing = room?.peers.get(pid); const mine = !!existing && !!existing.token && existing.token === token;
       // taking the own seat back is cheap and may happen in quick succession on a flaky link: it has its own, wider limit
       if (!(mine && m.resume ? rateOk(ip, 'resume', 120, 60000) : rateOk(ip, 'join', 40, 60000))) return send(ws, { type: 'denied', reason: 'too-many' });
       if (!id || !pid) return;
       if (fresh) {
-        room = { peers: new Map(), host: pid, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: 0, seq: 0, recent: new Map() };
+        room = { peers: new Map(), host: pid, creatorTok: null, hash: null, salt: crypto.randomBytes(16), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: 0, seq: 0, recent: new Map() };
         if (pass) room.hash = hashPass(pass, room.salt);
       }
       let trusted = false;
@@ -344,8 +420,9 @@ wss.on('connection', (ws, req) => {
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
           clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.terminate(); } catch {}
           const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1 }); roomId = id; peerId = pid; ws.pendingRoom = null;
-          const flip = sfuFlip(room); fixHost(room); // someone who was gone for a while counts again
-          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, build: BUILD }); send(ws, info(room)); anSend(ws, room);
+          const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
+          fixHost(room); // someone else who was gone for a while counts again
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, build: BUILD, annot: ANNOT_ON }); send(ws, info(room)); anSend(ws, room); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
           for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
           if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
           if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -355,6 +432,7 @@ wss.on('connection', (ws, req) => {
         try { existing.ws?.terminate(); } catch {} removePeer(id, pid, true); // a reload: drop the old seat, then join normally
         if (!rooms.has(id)) { room = { ...room, peers: new Map(), host: pid, sfu: false, backT: null, an: null }; } else room = rooms.get(id);
       } else { const r = room.recent.get(token); if (r && r.pid === pid && r.until > Date.now()) { trusted = true; room.recent.delete(token); } } // was here a moment ago (see removePeer)
+      if (!trusted && token && token === room.creatorTok) trusted = true; // the creator's secret token: a returning creator is not a stranger (locked room, guest list, waiting room)
       if (!fresh && !trusted) {
         if (room.locked) return send(ws, { type: 'denied', reason: 'locked' });
         if (room.allowed && !room.allowed.has(name.toLowerCase())) return send(ws, { type: 'denied', reason: 'not-allowed' });
@@ -378,13 +456,15 @@ wss.on('connection', (ws, req) => {
       const peers = roster(room), newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
       room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1 }); rooms.set(id, room); roomId = id; peerId = pid; peerIndex.set(newToken, id);
       if (!room.peers.has(room.host)) room.host = pid;
+      let reclaim = false; if (!room.creatorTok) room.creatorTok = newToken; else if (token && token === room.creatorTok) { room.creatorTok = newToken; if (room.host !== pid) { room.host = pid; reclaim = true; } } // creator-bound host: the token rotates with the seat
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
-      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD }); send(ws, info(room));
+      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON }); send(ws, info(room));
       if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1)) }); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
+      if (reclaim) { broadcast(room, { type: 'host', id: pid }, pid); knocks(room, ws); anSync(room); }
       fixHost(room);
       return;
     }
@@ -399,7 +479,7 @@ wss.on('connection', (ws, req) => {
       q.push({ from: peerId, desc, s }); let bytes = 0; for (const e of q) bytes += e.s.length; while (q.length > 64 || bytes > 131072) bytes -= q.shift().s.length;
     }
     else if (m.type === 'meta') {
-      if (typeof m.name === 'string' && m.name.trim()) me.name = m.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || me.name;
+      if (typeof m.name === 'string' && m.name.trim()) me.name = cleanNick(m.name) || me.name;
       me.state = cleanState(m.state); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId); anSync(room);
     } else if (m.type === 'chat') { // kept in memory only (last HIST_MAX per room, gone with the room) so that someone who joins later sees the conversation; never written anywhere, never logged
       // text, or one image (bytes, compressed by the client), or one file card (metadata only). The `text` of an image / file message is a readable line made HERE, so that an older client shows something sensible.
@@ -446,6 +526,7 @@ wss.on('connection', (ws, req) => {
       const olds = (h ? [prev, now].filter(Boolean) : [e]).map((x) => JSON.stringify({ type: 'chat-react', from: peerId, name: me.name, id: +id, emoji: x }));
       for (const [, p] of room.peers) if (!p.gone && p.ws?.readyState === 1) { if (p.rx1) p.ws.send(nw); else for (const om of olds) p.ws.send(om); }
     } else if (m.type === 'an') { // drawing: see the notes above anOp
+      if (!ANNOT_ON) return; // the kill switch
       if (m.a === 'open') { if (!room.an) anStart(room, 'board', peerId, Number.isFinite(m.ar) ? Math.max(100, Math.min(180, Math.round(m.ar))) : 160); /* ar = the board's aspect ratio x100, the opener's choice */ else if (room.an.kind === 'board') anSend(ws, room); }
       else anOp(room, peerId, m);
     } else if (m.type === 'react') {

@@ -40,5 +40,15 @@ try {
   const p = await fetch(`http://localhost:${PORT}/api/sfu/sessions/new`, { method: 'POST', headers: { 'x-peer': tokA } }); check(p.status === 503 || p.status === 403, `SFU proxy refuses without SFU room/token (${p.status})`);
   const e1 = await fetch(`http://localhost:${PORT}/`, { headers: { 'if-none-match': r.headers.get('etag') } }); check(e1.status === 304, 'ETag revalidation returns 304');
   check((await fetch(`http://localhost:${PORT}/..%2f..%2fserver.js`)).status !== 200, 'path traversal attempt is not served');
+  // 8. the client address behind the proxy (X-Forwarded-For): the RIGHT-most entry is the one the proxy wrote; whatever the client sent sits to its left and cannot pick its own limit bucket
+  const spawnSrv = async (port, env) => { const sv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port, ...env }, stdio: 'ignore' }); await wait(800); return sv; };
+  const ice = async (port, xff) => (await fetch(`http://localhost:${port}/api/ice`, { headers: xff ? { 'x-forwarded-for': xff } : {} })).status;
+  const burst = async (port, mk) => { const codes = []; for (let i = 0; i < 36; i++) codes.push(await ice(port, mk(i))); return codes.filter((c) => c === 429).length; };
+  const s1 = await spawnSrv(PORT + 1, { ADMIN_TOKEN: 'a-long-enough-admin-token-1234' }); const s0 = await spawnSrv(PORT + 2, { TRUST_PROXY_HOPS: '0' });
+  check((await burst(PORT + 1, (i) => `10.${i}.0.1, 203.0.113.9`)) >= 5, 'one trusted hop: a client that varies the LEFT part of X-Forwarded-For still hits the same limit (the right-most entry is its bucket)');
+  check((await burst(PORT + 1, (i) => `198.51.100.${i + 20}`)) === 0, 'one trusted hop: distinct right-most addresses (what the proxy would write for distinct clients) have distinct buckets');
+  check((await burst(PORT + 2, (i) => `198.51.100.${i + 20}`)) >= 5, 'TRUST_PROXY_HOPS=0: the header is ignored altogether, the socket address is the bucket');
+  const me = await (await fetch(`http://localhost:${PORT + 1}/admin/annot`, { headers: { authorization: 'Bearer a-long-enough-admin-token-1234', 'x-forwarded-for': '1.2.3.4, 5.6.7.8' } })).json(); check(me.you?.ip === '5.6.7.8' && me.you?.hops === 1, 'the admin echo shows which address the server takes as yours (' + me.you?.ip + ')');
+  s1.kill(); s0.kill();
 } catch (e) { console.error(e); ok = false; }
 srv.kill(); console.log(ok ? 'SECURITY OK' : 'SECURITY FAILED'); process.exit(ok ? 0 : 1);
