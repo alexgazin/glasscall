@@ -1044,6 +1044,9 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   #morePop{max-height:min(60dvh,520px)}
   .menu-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
   .menu-scroll::-webkit-scrollbar{display:none}
+  .menu-scroll.can-up{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px);mask-image:linear-gradient(to bottom,transparent 0,#000 34px)}
+  .menu-scroll.can-down{-webkit-mask-image:linear-gradient(to top,transparent 0,#000 34px);mask-image:linear-gradient(to top,transparent 0,#000 34px)}
+  .menu-scroll.can-up.can-down{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
   .panel-head{padding:4px 12px 8px 24px}
   .panel-body{padding:4px 24px 24px}
   .pop.sheetable .row{min-height:44px;font-size:var(--t-16);padding:0 12px;gap:14px}

@@ -1609,6 +1609,7 @@ function placePop(el, trigger) {
 }
 const focusables = (el) => $$('button, a[href], input, textarea, select, [tabindex="0"]', el).filter((b) => !b.hidden && !b.disabled && b.offsetParent !== null);
 const panelFlipSet = () => flowEls().concat([$('#roomWrap'), $('.top-actions')]);
+function moreEdges(ms) { ms.classList.toggle('can-up', ms.scrollTop > 4); ms.classList.toggle('can-down', ms.scrollTop + ms.clientHeight < ms.scrollHeight - 4); }
 function openOverlay(name, trigger, byKey) {
   const el = $(OVER[name]); if (!el) return;
   if (open && open.el === el) { closeOverlay(); return; }
@@ -1624,7 +1625,7 @@ function openOverlay(name, trigger, byKey) {
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
   open = { el, name, trigger, kind, byKey: !!byKey };
   wakeUI(); hideTip();
-  if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = ms.scrollHeight; } // the frequent rows are the ones next to the hand
+  if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = ms.scrollHeight; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // the frequent rows are the ones next to the hand; a soft edge shows that rows (Settings, Connection and quality, Recording) wait above
   if (name === 'chat') { chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
   else if (byKey || kind === 'sheet') { const f = focusables(el)[0]; if (f && (byKey || !isTouch())) f.focus({ preventScroll: true }); } // focus moves into what opened
   if (name === 'fx') { placeInk(true); refreshFxLive(); }
