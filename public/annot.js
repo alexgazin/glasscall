@@ -62,6 +62,22 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   const V = (sf) => sf.view || (sf.view = { k: 1, x: 0, y: 0 });
   const fromEv = (sf, e) => { const b = sf.box.getBoundingClientRect(), v = V(sf), lx = (e.clientX - b.left - v.x) / v.k, ly = (e.clientY - b.top - v.y) / v.k; return [clampI(((lx - sf.rect.x) / sf.rect.w) * MAXC), clampI(((ly - sf.rect.y) / sf.rect.h) * MAXC)]; };
 
+  // ---------- a new page ----------
+  // The ink is pinned to the frame, not to the document. When the shape of the shared picture changes (another window, another document, a rotated page) the old ink would sit on the new picture: it is never cleared silently.
+  // Whoever moderates is asked once ("Новая страница": clear / keep); A.pageKeep and A.pageClear are the two answers.
+  const vAr = (sf) => (sf.video && sf.video.videoWidth > 0 && sf.video.videoHeight > 0 ? sf.video.videoWidth / sf.video.videoHeight : 0);
+  function arWatch(sf) {
+    if (!sf.video) return; const ar = vAr(sf); if (!ar) return; if (!sf.baseAr) { sf.baseAr = ar; return; }
+    if (Math.abs(ar / sf.baseAr - 1) <= 0.08) { clearTimeout(sf.arT); return; }
+    clearTimeout(sf.arT); sf.arT = setTimeout(() => { // (a window being dragged larger changes the shape for a moment: only a shape that stays is a new page)
+      const now = vAr(sf); if (!now || Math.abs(now / sf.baseAr - 1) <= 0.08) return;
+      if (A.sess?.kind === 'share' && A.count() > 0 && A.isMod() && performance.now() > (A.quiet || 0)) { A.quiet = performance.now() + 4000; env.pageChanged?.({ ar: now, was: sf.baseAr }); } else sf.baseAr = now; // (one question per change: while it is open or just answered, a shape that settles is learned silently)
+    }, 1000);
+  }
+  A.pageKeep = () => { A.quiet = performance.now() + 4000; for (const sf of A.surfaces) { const a = vAr(sf); if (a) sf.baseAr = a; } };
+  A.pageClear = () => { A.pageKeep(); const n = A.clear(true); if (n) env.cleared?.({ all: true, n }); return n; };
+  A.askPage = () => { if (A.sess?.kind === 'share' && A.count() > 0 && A.isMod() && performance.now() > (A.quiet || 0)) { A.quiet = performance.now() + 4000; env.pageChanged?.({ ar: 0, was: 0 }); } }; // (the presenter chose another window: the shape may be the same, the page is not)
+
   // ---------- the viewer's view: zoom and pan of the picture ----------
   // Pinch / two-finger pan, a double tap (1x <-> 2.5x), a "1x" chip. The ink goes with the picture: the video is moved by CSS, the canvas draws with the same transform, strokes stay in frame units.
   function viewFit(sf, inPaint) { // keep the picture covering the box (an axis the picture does not fill stays centred), wear the view, show or hide the chip
@@ -179,10 +195,10 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     }
     const cv = document.createElement('canvas'); cv.className = 'an-cv'; const fl = document.createElement('div'); fl.className = 'an-flags'; opt.box.append(cv, fl);
     const sf = { ...opt, cv, ctx: cv.getContext('2d'), flagsEl: fl, fl: new Map(), live: true, rect: { x: 0, y: 0, w: 1, h: 1 } };
-    sf.ro = new ResizeObserver(() => dirty()); sf.ro.observe(opt.box); if (opt.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) opt.video.addEventListener(ev, dirty);
+    sf.ro = new ResizeObserver(() => dirty()); sf.ro.observe(opt.box); sf.onVid = () => { dirty(); arWatch(sf); }; if (opt.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) opt.video.addEventListener(ev, sf.onVid);
     bindView(sf); bindPointer(sf); A.surfaces.add(sf); applyMode(sf); dirty(); return sf;
   };
-  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; A.resetView(sf); sf.zchip?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, dirty); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
+  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; A.resetView(sf); sf.zchip?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, sf.onVid); clearTimeout(sf.arT); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
   A.detachAll = () => { for (const sf of [...A.surfaces]) A.detach(sf); };
   const applyMode = (sf) => { const on = A.drawing && A.canDraw(); sf.cv.classList.toggle('on', on); sf.cv.style.touchAction = on ? 'none' : ''; sf.cv.dataset.tool = A.tool; sf.host?.classList.toggle('an-open', on); sf.host?.classList.toggle('an-eraser', on && A.tool === 'x'); sf.box.classList.toggle('an-live', on); buildUI(sf); };
   A.refresh = () => { if (A.drawing && !A.canDraw()) A.drawing = false; for (const sf of A.surfaces) applyMode(sf); dirty(); };

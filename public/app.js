@@ -87,7 +87,7 @@ const I18N = {
     anColor: 'Цвет', anColorN: 'Цвет {n}', anWidth: 'Толщина', anWidthN: 'Толщина {n}', anUndo: 'Отменить', anClear: 'Стереть мои линии', anClearAll: 'Стереть всё', anPerm: 'Все могут рисовать', anPermTip: 'Все могут рисовать', anDone: 'Готово',
     anEraseAll: 'Ластик: стирает любые линии', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.',
     anCleared: 'Ваши линии стёрты', anClearedAll: 'Всё стёрто', anRestore: 'Вернуть', anRestoreFail: 'Вернуть не получилось: прошло слишком много времени или нет связи.',
-    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
+    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', pageNew: 'Новая страница', pageClear: 'Стереть пометки', pageKeep: 'Оставить', pageAria: 'Показ сменился. Стереть пометки или оставить?', dmNew: 'Новая страница: стереть пометки', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
     anPermOn: 'Теперь рисовать могут все.', anPermOff: 'Теперь рисует только ведущий.', anOldHost: 'У ведущего старая версия страницы: ваши рисунки он не увидит.', anOldViewer: '{names}: старая версия страницы, рисунки не видны.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Показ', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
@@ -232,7 +232,7 @@ const I18N = {
     anColor: 'Colour', anColorN: 'Colour {n}', anWidth: 'Thickness', anWidthN: 'Thickness {n}', anUndo: 'Undo', anClear: 'Clear my strokes', anClearAll: 'Clear everything', anPerm: 'Everyone can draw', anPermTip: 'Everyone can draw', anDone: 'Done',
     anEraseAll: 'Eraser: removes any stroke', anClearAsk: 'Clear everything?', anClearAskMine: 'Clear mine?', anClearLine: 'Clear everything? Tap again.', anClearLineMine: 'Clear your strokes? Tap again.',
     anCleared: 'Your strokes are cleared', anClearedAll: 'Everything is cleared', anRestore: 'Undo', anRestoreFail: 'Could not bring them back: too much time has passed, or there is no connection.',
-    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
+    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', pageNew: 'New page', pageClear: 'Clear marks', pageKeep: 'Keep', pageAria: 'The shared picture changed. Clear the marks or keep them?', dmNew: 'New page: clear the marks', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
     anPermOn: 'Everyone can draw now.', anPermOff: 'Only the presenter draws now.', anOldHost: 'The presenter has an old version of the page: they will not see your drawings.', anOldViewer: '{names}: old version of the page, drawings are not shown.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Sharing', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
@@ -1087,6 +1087,7 @@ function deskMenuSync() {
   const m = $('#deskMenu'); if (!m) return; const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, owner = presenter || (board && AN.isMod());
   const surf = S.screenTrack?.getSettings?.().displaySurface, who = peers.get(AN?.sess?.owner)?.name || '';
   $('#deskMenuHead').textContent = presenter ? t(surf === 'monitor' ? 'dkMon' : surf === 'browser' ? 'dkTab' : 'dkWin') : board ? t('dkBoard') : t('dkWatch', { name: who });
+  $('#dmNew').hidden = !(AN?.sess?.kind === 'share' && AN.isMod() && AN.count() > 0);
   $('#dmStop').hidden = !presenter; $('#dmOther').hidden = !presenter; $('#dmPic').hidden = !presenter; $('#dmSave').hidden = false; $('#dmFull').hidden = !document.documentElement.requestFullscreen; $('#dmSep1').hidden = !presenter;
   $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
   $('#dmFoldL').textContent = t(S.fold ? 'unfoldPanel' : 'foldPanel'); void owner;
@@ -1095,6 +1096,7 @@ function deskMenuSync() {
 $('#dmStop').onclick = () => { closeOverlay(true); stopShareAsk(); };
 $('#dmOther').onclick = () => { closeOverlay(true); startShare(); };
 $('#dmPic').onclick = () => { closeOverlay(true); S.pvOff = !S.pvOff; layout(); };
+$('#dmNew').onclick = () => { closeOverlay(true); anPageDone(); AN?.pageClear(); };
 $('#dmSave').onclick = () => savePage(); $('#dmFull').onclick = () => deskFull(); $('#dmFold').onclick = () => { closeOverlay(true); deskFold(); };
 $('#dmFaces').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) { setFaces(b.dataset.f); } });
 async function savePage() { // the shared page with everybody's ink as one PNG. Never says "saved" unless the browser took the file.
@@ -1181,6 +1183,15 @@ function dispName(id) { // the name over a pen: no two look alike (the later sea
 function anCleared(info) { // a clear is never final for a few seconds: "Вернуть" brings the strokes back for everybody (the server keeps them for 12 s)
   const it = toast({ icon: 'reset', text: t(info.all ? 'anClearedAll' : 'anCleared'), dwell: 9000, actions: [{ label: t('anRestore'), primary: true, run: () => { if (!AN?.restore()) toast({ kind: 'err', icon: 'alert', text: t('anRestoreFail'), dwell: 3500 }); } }] }); S.clearToast = it;
 }
+function anPage() { // the shared picture changed shape (or the presenter picked another window) with ink on it: ask, never clear silently
+  if (!AN?.sess || !AN.isMod()) return; let c = $('#pageChip'); const host = (deskMode && deskPlateInfo()?.plate) || $('.tile.share') || grid();
+  if (!c) { c = document.createElement('div'); c.id = 'pageChip'; c.className = 'dk-page'; c.setAttribute('role', 'group'); c.innerHTML = '<span class="dk-pg-t"></span><button type="button" class="dk-pg-b" data-a="clear"></button><button type="button" class="dk-pg-b is-keep" data-a="keep"></button>';
+    c.onclick = (e) => { const b = e.target.closest('button[data-a]'); if (!b) return; if (b.dataset.a === 'clear') AN.pageClear(); else AN.pageKeep(); anPageDone(); }; }
+  if (c.parentElement !== host) host.appendChild(c);
+  $('.dk-pg-t', c).textContent = t('pageNew'); $('[data-a="clear"]', c).textContent = t('pageClear'); $('[data-a="keep"]', c).textContent = t('pageKeep'); c.setAttribute('aria-label', t('pageAria')); c.hidden = false; live(t('pageAria'));
+  clearTimeout(S.pageT); S.pageT = setTimeout(() => { AN?.pageKeep(); anPageDone(); }, 45000); // (nobody answered: the ink stays, which is never a loss)
+}
+function anPageDone() { clearTimeout(S.pageT); const c = $('#pageChip'); if (c) c.hidden = true; }
 function anWarn() { toast({ icon: 'alert', text: t('anQuota'), dwell: 6000 }); }
 function anEvicted() { const now = Date.now(); if (now - (S.evAt || 0) < 30000) return; S.evAt = now; toast({ icon: 'alert', text: t('anEvicted'), dwell: 5000 }); }
 function annotCaps(on) { // the kill switch (server flag): off = no drawing, no board row, the engine is not even fetched; on again = the row is back
@@ -1189,7 +1200,7 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
   return anP ||= import('/annot.js?v=6').then((m) => {
-    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, changed: () => {}, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, changed: () => {}, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
 }
@@ -2651,11 +2662,11 @@ async function startShare() {
   S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
   S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio || hadAudio) sendShare(S.shareAudio);
   dropShareEl(); S.shareEl = document.createElement('video'); S.shareEl.muted = true; S.shareEl.playsInline = true; S.shareEl.srcObject = new MediaStream([S.screenTrack]); S.shareEl.play().catch(() => {}); // for the recording only: never on screen
-  if (!again) { S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) AN.clear(true); // another window: the old ink belongs to the old picture
+  if (!again) { S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout(); if (!again) live(t('liveSharing')); wakeUI(); // (the camera is not touched: only the screen line and, for an older page, its one video line change)
 }
 async function stopShare(skipRestore) {
-  if (!S.sharing) return; S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
+  if (!S.sharing) return; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();
   if (!RM.matches) flowEls().forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, delay: i ? 40 : 0, easing: EASE_OUT, fill: 'backwards' }));

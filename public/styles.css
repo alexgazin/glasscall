@@ -1536,3 +1536,12 @@ video.media{display:block;background:transparent}
 .dk-chip,.dk-stop,.dk-row{position:relative}
 .dk-chip::after,.dk-stop::after{content:"";position:absolute;inset:-2px 0}   /* a 44 px hit area behind the 40 px face */
 #grid[data-desk="bottom"] .dk-row{align-self:start;height:44px}
+
+/* "New page": the shared picture changed shape with ink on it: clear or keep (never cleared silently) */
+.dk-page{position:absolute;left:50%;top:10px;translate:-50% 0;z-index:9;display:flex;align-items:center;gap:6px;padding:5px 5px 5px 14px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float);max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center}
+.dk-page[hidden]{display:none}
+.dk-pg-t{font:500 var(--t-13)/1 var(--sans);white-space:nowrap}
+.dk-pg-b{position:relative;height:34px;padding:0 14px;border-radius:var(--r-pill);background:var(--ivory);color:var(--onyx-0);font:500 var(--t-13)/1 var(--sans);white-space:nowrap}
+.dk-pg-b.is-keep{background:rgba(241,235,222,.12);color:var(--ivory)}
+.dk-pg-b::after{content:"";position:absolute;inset:-5px -2px}
+.dk-pg-b:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
