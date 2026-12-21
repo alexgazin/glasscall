@@ -1846,7 +1846,7 @@ video.media{display:block;background:transparent}
 /* ───────── the simple view: three large keys with words ───────── */
 .kw{display:none}
 body:not(.simple) .simple-only{display:none!important}
-.simple #dock :is(#bFlip,#bShare,#bReact,#bChat,#bMore,.dock-sep,.dock-glide),.simple #topbar,.simple #lobbyRows,.simple .lobby-stage .dock-mini,.simple .meter-row,.simple #lobbyLang,.simple #lobbyLeave,.simple .linkrow,.simple #endedHome,.simple .an-fab,.simple .an-bar,.simple .an-off,.simple .plate-cap .chip-btn,.simple .plate-cap .hint{display:none!important}
+.simple #dock :is(#bFlip,#bShare,#bReact,#bChat,#bMore,.dock-sep,.dock-glide),.simple #topbar,.simple #lobbyRows,.simple .lobby-stage .dock-mini,.simple .meter-row,.simple #lobbyLang,.simple-link #lobbyLeave,.simple .linkrow,.simple-link #endedHome,.simple .an-fab,.simple .an-bar,.simple .an-off,.simple .plate-cap .chip-btn,.simple .plate-cap .hint{display:none!important}
 .simple .dock-group:not(:has(#bMic)){display:none}
 body.simple{--dock-h:96px}
 .simple .grid .tile{pointer-events:none}.simple .grid .tile .vc-retry{pointer-events:auto} /* a touch on a picture does nothing: no pin, no menu, no swap */
@@ -1896,3 +1896,14 @@ body.simple{--dock-h:96px}
   .lobby-face .join-bar{position:sticky;bottom:-4px;z-index:6;padding:12px 0 8px;background:linear-gradient(rgba(12,9,6,0),var(--onyx-0) 14px)}
 }
 @media (max-width:699.98px){ .lobby.scrolled .lobby-face{background:var(--onyx-0);box-shadow:0 0 12px 14px var(--onyx-0)} } /* scrolled up over the light, the words bring their own ground */
+
+/* ───────── the Home Screen app: from the start picture (scripts/splash.mjs) to the page without a blink, and like an app under a held finger ───────── */
+@media (display-mode:standalone),(display-mode:fullscreen){
+  html:not(.js) body::before{content:"Glass";position:absolute;top:calc(max(20px,var(--safe-t)) + 4px);left:max(var(--gutter),var(--safe-l));padding:8px 0;font:400 1.625rem/1 var(--serif);letter-spacing:-.008em;color:var(--ivory)}
+}
+@media (display-mode:standalone) and (max-height:480px) and (orientation:landscape){ html:not(.js) body::before{top:calc(max(10px,var(--safe-t)) + 2px)} }
+.js.installed.enter .masthead{animation:none}
+.installed body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.installed :is(input,textarea,[contenteditable],.url,.room-url,.chat-log .txt){-webkit-user-select:text;user-select:text}
+.installed .chat-log a{-webkit-touch-callout:default}
+@media (hover:none) and (pointer:coarse){ .fx-search .input{font-size:var(--t-16);height:44px} } /* under 16 px iOS zooms the page into the field */

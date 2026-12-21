@@ -3947,7 +3947,7 @@ $('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S
 // ---------------- the simple view: three large keys with words, nothing to press by accident. By a link (?simple=1, for this visit) or by the switch in Settings (kept on this device). The way back is asked twice.
 S.simple = false; S.simpleLink = false;
 function simpleSync() {
-  const micOn = S.live ? S.micOn && !!S.audioTrack : S.micOn, camOn = S.live ? !!S.videoTrack : S.camOn; document.body.classList.toggle('simple', S.simple); if (!S.simple) return;
+  const micOn = S.live ? S.micOn && !!S.audioTrack : S.micOn, camOn = S.live ? !!S.videoTrack : S.camOn; document.body.classList.toggle('simple', S.simple); document.body.classList.toggle('simple-link', S.simple && S.simpleLink); if (!S.simple) return;
   $('#kwMic').textContent = t(micOn ? 'kwMic' : 'kwMicOff'); $('#kwCam').textContent = t(camOn ? 'kwCam' : 'kwCamOff'); $('#kwLeave').textContent = t('kwLeave'); if (!$('#lobby').hidden) $('#lobbyRoom').textContent = roomLabel(S.room) === S.room ? t('simpleTitle') : roomLabel(S.room);
 }
 function setSimple(on, link) {
@@ -4141,7 +4141,7 @@ async function pollStats() {
 }
 
 // ---------------- boot ----------------
-function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i); if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else startHome(); }
+function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i); if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); } } // (?new=1: the app icon's own shortcut on Android)
 addEventListener('popstate', () => { if (S.live) return; boot(); });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
