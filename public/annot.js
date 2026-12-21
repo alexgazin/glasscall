@@ -355,7 +355,8 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   A.removeMarks = (who) => { if (!A.isMod() || !who || who === me().id) return 0; let n = 0; for (const [k, st] of [...A.strokes]) if (st.from === who) { A.strokes.delete(k); n++; } for (const [k, o] of [...A.objs]) if (o.from === who) { A.O.onClear(false, who); n++; break; } emit({ a: 'rm', who }); dirty(); bars(); env.changed?.(); return n; }; // every mark of one person, taken back with 'Вернуть' like a clear
   A.outbox = () => ({ strokes: A.pend.size, erased: A.pendDel.size, objects: A.pendO.size + A.pendDelO.size, clear: A.pendCl ? 1 : 0, n: A.pend.size + A.pendDel.size + A.pendO.size + A.pendDelO.size + (A.pendCl ? 1 : 0) });
   // the page as a picture: the video frame (or the paper of a board) with everybody's ink on it, at the size of the frame
-  A.exportImage = ({ video, ar, paper, maxW = 2560, type = 'image/png', q } = {}) => {
+  A.exportImage = async (o) => (await A.exportSheet(o))?.blob || null;
+  A.exportSheet = ({ video, ar, paper, maxW = 2560, type = 'image/png', q } = {}) => {
     const bg = paper ? A.P.img() : null; if (bg) video = { videoWidth: bg.naturalWidth, videoHeight: bg.naturalHeight }; const vw = video?.videoWidth || 0, vh = video?.videoHeight || 0, a = vw && vh ? vw / vh : ar || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
     let W = vw && vh ? vw : 1600, H = vw && vh ? vh : Math.round(1600 / a); const k = Math.min(1, maxW / W); W = Math.round(W * k); H = Math.round(H * k);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');

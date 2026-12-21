@@ -68,6 +68,13 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
   await V.waitForSelector('#boardCard'); await V.waitForTimeout(400); await shot(V, `draw-${vk}-board-guest`); await audit(V, `draw-${vk}-board-guest`);
 }
 
+// the notebook: the offer on an empty board, the chooser, the page keys, the list, a student looking at another page (laptop, phone, phone on its side, tablet)
+VPS.tablet = { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+for (const k of ['desktop', 'phone', 'land', 'tablet']) {
+  const room = `/r/design-book-${k}`, P = await mk(k, 'Mia', room), V = await mk(k, 'Ben', room); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(1500); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#bookStart'); await P.waitForTimeout(600); await shot(P, `book-${k}-empty`); await audit(P, `book-${k}-empty`);
+  const pdf = fs.readFileSync(new URL('./fixtures/textbook.pdf', import.meta.url)).toString('base64'); await P.evaluate((d) => window.__glass.openOnBoard([new File([Uint8Array.from(atob(d), (c) => c.charCodeAt(0))], 'a.pdf', { type: 'application/pdf' })]), pdf); await P.waitForSelector('#imGrid .im-th canvas'); await P.waitForTimeout(700); await shot(P, `book-${k}-choose`); await audit(P, `book-${k}-choose`); await P.click('#pgImport [data-i="add"]');
+  await V.waitForFunction(() => window.__glass.an().order.length === 6, null, { timeout: 30000 }); await P.waitForTimeout(3600); await shot(P, `book-${k}-leader`); await audit(P, `book-${k}-leader`); await P.click('#bookBar [data-b="a"]'); await P.waitForTimeout(900); await shot(P, `book-${k}-list`); await audit(P, `book-${k}-list`); await P.keyboard.press('Escape'); await V.click('#bookBar [data-b="n"]'); await V.waitForTimeout(900); await shot(V, `book-${k}-away`); await audit(V, `book-${k}-away`); await P.context().close(); await V.context().close();
+}
 // wave 1: the map of marks and the list (whole screen), the page chip, the phone's zoom chip, the phone board stage, the share menu with its new rows
 {
   const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);

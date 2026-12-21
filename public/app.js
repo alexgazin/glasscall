@@ -1267,7 +1267,7 @@ async function savePage() { // the shared page with everybody's ink as one PNG. 
   closeOverlay(true); if (!AN) await anLoad(); if (!AN?.sess) return;
   const board = AN.sess.kind === 'board', lead = grid().querySelector(':scope > .tile.lead'), vt = lead ? [...screens.values(), ...tiles.values()].find((x) => x.el === lead) : null;
   const video = board ? null : S.sharing ? S.shareEl : vt?.video; if (!board && !(video?.videoWidth > 0)) { toast({ icon: 'alert', text: t('imgNoFrame'), dwell: 3500 }); return; }
-  const blob = (await AN.exportImage({ video, paper: board ? '#f1ebde' : null, ar: board ? (AN.sess.ar || 160) / 100 : 0 }))?.blob;
+  const blob = await AN.exportImage({ video, paper: board ? '#f1ebde' : null, ar: board ? (AN.sess.ar || 160) / 100 : 0 });
   if (!blob) { toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); return; }
   saveOut(blob, `glass-${board ? 'board' : 'page'}-${stampName()}.png`);
 }
