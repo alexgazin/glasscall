@@ -413,6 +413,15 @@ body[data-scene="alone"] .call{background:transparent}
 .tile-veil .ic{width:22px;height:22px}
 .tile[data-link="reconnecting"] .tile-veil.v-re,.tile[data-link="paused"] .tile-veil.v-pause{display:grid}
 .tile[data-link="reconnecting"] .v-re .ic{animation:spin 1s linear infinite}
+/* a first connection that has not formed: "Подключаем…" after ~8 s, the likely cause and a Retry after ~20 s */
+.v-conn{align-content:center}
+.v-conn .vc-t{max-width:34ch;text-wrap:balance}
+.v-conn .vc-retry{margin-top:4px;min-height:44px;padding:0 16px}
+.v-conn .vc-retry[hidden]{display:none}
+.tile[data-link="connecting"] .tile-veil.v-conn,.tile[data-link="noconn"] .tile-veil.v-conn{display:grid}
+.tile[data-link="connecting"] .tile-veil.v-conn::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2,rgba(241,235,222,.3));border-top-color:var(--champagne);animation:spin 1s linear infinite}
+@container tile (max-width:200px){ .v-conn .vc-t{font-size:var(--t-12,12px)} }
+@container tile (max-width:128px){ .tile-veil.v-conn span.vc-t{display:block} .v-conn .vc-retry span{display:none} .v-conn .vc-retry{padding:0 12px} }
 @container tile (max-width:200px){ .tile-veil{font-size:var(--t-13);padding:8px 8px 34px} .tile-veil small{display:none} }
 @container tile (max-width:128px){ .tile-veil span{display:none} }      /* a very small tile keeps the glyph; the words stay in its accessible name */
 /* everything a tile says lives along its lower edge: who (left), state (beside the name), its one key (right) */
@@ -1655,6 +1664,18 @@ video.media{display:block;background:transparent}
 .dm-pb:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
 .dm-none{margin:0;padding:8px 4px;font:400 var(--t-13)/1.3 var(--sans);color:var(--stone)}
 .dm-seg .dm-sl{display:flex;align-items:center;gap:8px}
+/* labelled rows: what it is, one line of how it works, then the keys (never bare numbers) */
+.dm-seg.dm-seg-w{flex-wrap:wrap;align-items:flex-start;row-gap:4px;padding:8px 10px 8px 10px}
+.dm-seg-w .dm-sl{flex:1 1 100%;color:var(--ivory);font-weight:600;font-size:var(--t-14)}
+.dm-seg-w .dm-ex{flex:1 1 100%;margin:0;font:400 var(--t-12,12px)/1.35 var(--sans);color:var(--stone)}
+.dm-seg-w .dm-bt{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
+.dm-seg-w .dm-bt button{flex:1 1 auto;min-width:0;padding:0 8px;height:40px;white-space:nowrap}
+@media (hover:none) and (pointer:coarse){.dm-seg-w .dm-bt button{height:44px}}
+/* a student's poll: a caption, big keys, a way to fold it away */
+.dk-poll.is-ans{display:grid;gap:6px;padding:6px 6px 8px 12px;min-width:min(236px,100%)}
+.dk-poll.is-ans .dk-pl{flex:1;min-width:0;white-space:normal;line-height:1.25}
+.dk-pa{padding-right:6px;gap:6px}
+.dk-pfold{gap:8px;padding:0 14px 0 12px;min-height:44px;cursor:pointer;font:600 var(--t-14) var(--sans)}
 
 /* the object's bar sits under the lesson chips when there are any (both live in the top left corner of the picture) */
 .desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:52px}

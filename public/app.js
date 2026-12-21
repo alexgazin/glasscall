@@ -75,7 +75,7 @@ const I18N = {
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
-    reconnecting: 'Переподключение…', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось',
+    reconnecting: 'Переподключение…', connWait: 'Подключаем…', connFail: 'Не удаётся подключиться: выключите VPN или переключите Wi-Fi/мобильную сеть', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
@@ -97,8 +97,8 @@ const I18N = {
     anText: 'Надпись: напечатать текст', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anTextAria: 'Текст надписи', anTextPh: 'Напишите здесь', anTextEdit: 'Правка надписи', anTextDel: 'Удалить надпись',
     anObjBar: 'Выбранная надпись или наклейка', anObjEdit: 'Править текст', anObjSmaller: 'Меньше', anObjBigger: 'Больше', anObjRotL: 'Повернуть влево', anObjRotR: 'Повернуть вправо', anObjDel: 'Удалить', anObjClose: 'Снять выбор', anObjDeleted: 'Удалено',
     anSelText: 'Выбрана надпись: {t}', anSelStick: 'Выбрана наклейка: {n}', anCanvasAria: 'Пометки на странице: линий {n}, надписей {t}, наклеек {s}', anTextsAria: 'Надписи на странице',
-    anTimer: 'Таймер, мин', anTimerBtn: '{n} мин', anTimerStarted: 'Таймер запущен: {t}', anTimerMin: 'мин', anTimerStop: 'Остановить таймер', anTimerEnd: 'Время вышло', anTimerAria: 'Таймер, осталось {t}', anTimerStopX: 'Остановить таймер',
-    anPoll: 'Опрос', anPollN: 'Опрос, вариантов', anPollStartAria: 'Начать опрос', anPollN2: 'Опрос: 2 варианта', anPollN3: 'Опрос: 3 варианта', anPollN4: 'Опрос: 4 варианта', anPollAnswered: 'Ответили {n} из {m}', anPollHintLead: 'Задайте вопрос голосом: ученики ответят кнопками', anPollAnswer: 'Ответьте:', anPollMineL: 'Ваш ответ:', anPollMine: 'Ваш ответ: {l}', anPollClosed: 'Опрос закрыт', anPollStartedLead: 'Опрос начался. Задайте вопрос голосом', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итоги опроса', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
+    anTimer: 'Таймер', anTimerEx: 'Нажмите: у всех на экране пойдёт обратный отсчёт', anPollEx: 'Нажмите: у учеников появятся кнопки А, Б, В. Вопрос задайте голосом', anPollOpt: '{n} варианта', anPollCap: 'Ответьте на вопрос учителя', anPollFold: 'Свернуть опрос', anPollUnfold: 'Открыть опрос', anPollFoldT: 'Опрос: ответить', anPollFoldA: 'Опрос: ваш ответ {l}', anTimerBtn: '{n} мин', anTimerStarted: 'Таймер запущен: {t}', anTimerMin: 'мин', anTimerStop: 'Остановить таймер', anTimerEnd: 'Время вышло', anTimerAria: 'Таймер, осталось {t}', anTimerStopX: 'Остановить таймер',
+    anPoll: 'Опрос', anPollN: 'Быстрый опрос', anPollStartAria: 'Начать опрос', anPollN2: 'Опрос: 2 варианта', anPollN3: 'Опрос: 3 варианта', anPollN4: 'Опрос: 4 варианта', anPollAnswered: 'Ответили {n} из {m}', anPollHintLead: 'Задайте вопрос голосом: ученики ответят кнопками', anPollAnswer: 'Ответьте:', anPollMineL: 'Ваш ответ:', anPollMine: 'Ваш ответ: {l}', anPollClosed: 'Опрос закрыт', anPollStartedLead: 'Опрос начался. Задайте вопрос голосом', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итоги опроса', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
     anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть пометки: {name}', anMarksOf: 'Стёрты пометки: {name}', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
@@ -132,7 +132,7 @@ const I18N = {
     qHintUltra: '4K, если камера умеет, до~14~Мбит/с. Для одного‑двух собеседников и~быстрого интернета.',
     qHintMax: 'Лучшая картинка и~звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и~мобильного интернета.',
     sharp: 'Максимальная чёткость', sharpHint: 'Резкость важнее плавности: для разговора лицом к~лицу.',
-    sounds: 'Звуки', soundsHint: 'Тихие сигналы: вход и выход участников, стук в~комнату, новое сообщение, поднятая рука. И сигнал таймера.',
+    sounds: 'Звуки', soundsHint: 'Тихие сигналы: вход и выход участников, стук в~комнату, новое сообщение, поднятая рука.',
     shareOver: '{name} уже показывает экран. Ваш показ заменит его у всех. Показать свой экран?', shareOverYes: 'Показать свой', shareOverNo: 'Отмена', sessTaken: 'Теперь экран показывает {name}', sessTakenMe: 'Теперь все видят ваш экран', sessLost: 'Теперь показывает {name}: ваш показ больше не главный',
     glow: 'Свечение вокруг кадра', glowHint: 'Мягкий отсвет картинки по~краям, когда кадр показан целиком.',
     audioSec: 'Звук', denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и~улицу. Голос остаётся.',
@@ -229,7 +229,7 @@ const I18N = {
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
-    reconnecting: 'Reconnecting…', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped',
+    reconnecting: 'Reconnecting…', connWait: 'Connecting…', connFail: 'Cannot connect: turn off VPN or switch Wi-Fi/mobile data', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
@@ -251,8 +251,8 @@ const I18N = {
     anText: 'Text: type on the picture', anStickers: 'Stickers', anStickStar: 'Star', anStickTick: 'Tick', anStickCross: 'Cross', anTextAria: 'Text of the label', anTextPh: 'Type here', anTextEdit: 'Editing a label', anTextDel: 'Delete the label',
     anObjBar: 'Selected label or sticker', anObjEdit: 'Edit text', anObjSmaller: 'Smaller', anObjBigger: 'Bigger', anObjRotL: 'Turn left', anObjRotR: 'Turn right', anObjDel: 'Delete', anObjClose: 'Deselect', anObjDeleted: 'Deleted',
     anSelText: 'Label selected: {t}', anSelStick: 'Sticker selected: {n}', anCanvasAria: 'Marks on the page: {n} lines, {t} labels, {s} stickers', anTextsAria: 'Labels on the page',
-    anTimer: 'Timer, min', anTimerBtn: '{n} min', anTimerStarted: 'Timer started: {t}', anTimerMin: 'min', anTimerStop: 'Stop the timer', anTimerEnd: 'Time is up', anTimerAria: 'Timer, {t} left', anTimerStopX: 'Stop the timer',
-    anPoll: 'Poll', anPollN: 'Poll, options', anPollStartAria: 'Start a poll', anPollN2: 'Poll: 2 options', anPollN3: 'Poll: 3 options', anPollN4: 'Poll: 4 options', anPollAnswered: 'Answered {n} of {m}', anPollHintLead: 'Ask your question aloud: students answer with the buttons', anPollAnswer: 'Answer:', anPollMineL: 'Your answer:', anPollMine: 'Your answer: {l}', anPollClosed: 'Poll closed', anPollStartedLead: 'The poll has started. Ask your question aloud', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Poll results', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
+    anTimer: 'Timer', anTimerEx: 'Tap: a countdown starts on everyone\'s screen', anPollEx: 'Tap: students get buttons A, B, C. Ask the question aloud', anPollOpt: '{n} options', anPollCap: 'Answer the teacher\'s question', anPollFold: 'Collapse the poll', anPollUnfold: 'Open the poll', anPollFoldT: 'Poll: answer', anPollFoldA: 'Poll: your answer {l}', anTimerBtn: '{n} min', anTimerStarted: 'Timer started: {t}', anTimerMin: 'min', anTimerStop: 'Stop the timer', anTimerEnd: 'Time is up', anTimerAria: 'Timer, {t} left', anTimerStopX: 'Stop the timer',
+    anPoll: 'Poll', anPollN: 'Quick poll', anPollStartAria: 'Start a poll', anPollN2: 'Poll: 2 options', anPollN3: 'Poll: 3 options', anPollN4: 'Poll: 4 options', anPollAnswered: 'Answered {n} of {m}', anPollHintLead: 'Ask your question aloud: students answer with the buttons', anPollAnswer: 'Answer:', anPollMineL: 'Your answer:', anPollMine: 'Your answer: {l}', anPollClosed: 'Poll closed', anPollStartedLead: 'The poll has started. Ask your question aloud', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Poll results', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
     anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase marks: {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
@@ -286,7 +286,7 @@ const I18N = {
     qHintUltra: '4K if the camera can, up to 14 Mbps. For one or two people on fast internet.',
     qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'A good picture with half the data.', qHintSave: 'For weak or mobile connections.',
     sharp: 'Maximum sharpness', sharpHint: 'Sharpness before smoothness: for talking face to face.',
-    sounds: 'Sounds', soundsHint: 'Quiet cues: someone joins or leaves, knocks at the door, writes or raises a hand. And the timer chime.',
+    sounds: 'Sounds', soundsHint: 'Quiet cues: someone joins or leaves, knocks at the door, writes or raises a hand.',
     shareOver: '{name} is already presenting. Your share will replace it for everyone. Share your screen?', shareOverYes: 'Share mine', shareOverNo: 'Cancel', sessTaken: '{name} is now presenting', sessTakenMe: 'Everyone now sees your screen', sessLost: '{name} is now presenting: your share is no longer the main one',
     glow: 'Glow around the picture', glowHint: 'A soft reflection of the picture at the edges when it is shown whole.',
     audioSec: 'Sound', denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise. Your voice stays.',
@@ -919,10 +919,12 @@ function makeTile(id, name, isSelf) {
   el.innerHTML = `<div class="tile-media"><video class="media${isSelf && S.facing === 'user' ? ' mirror' : ''}" playsinline autoplay ${isSelf ? 'muted' : ''}></video></div>
     <div class="tile-off" data-hue="${hueOf(isSelf ? S.id : id)}"><span class="monogram"><span></span></span></div>
     <div class="tile-veil v-re awaychip">${svg('spin')}<span>${esc(t('reconnecting'))}</span></div>
+    <div class="tile-veil v-conn" role="status"><span class="vc-t"></span><button class="chip chip-btn vc-retry" type="button" hidden>${svg('reset', 'ic-s')}<span>${esc(t('connRetry'))}</span></button></div>
     <div class="tile-veil v-pause pausechip">${svg('pause')}<span class="vp-t">${esc(t('paused'))}</span><small>${esc(t('pausedSub'))}</small></div>
     <i class="ring"></i>
     <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<button class="chip chip-sm chip-btn zmode" type="button" data-zoomopen hidden></button>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
+  el.querySelector('.vc-retry').onclick = (e) => { e.stopPropagation(); const p = peers.get(id); if (p) retryPeer(p); };
   el.addEventListener('click', (e) => { // a tile in a group is itself the pin control
     if (swallowTileClick) { swallowTileClick = false; return; }
     if (e.target.closest('button') || el.classList.contains('pip') || el.classList.contains('share') || !canPin()) return; togglePin(id);
@@ -1148,7 +1150,7 @@ function deskMenuSync() {
   lessonMenuSync();
 }
 function lessonMenuSync() { // the leader's helpers: a timer, a poll, who may draw. Only a moderator of a share or a board sees them, and only inside this menu (which exists only while one is on).
-  const mod = !!AN?.sess && AN.isMod(); for (const id of ['#dmSep2', '#dmTimer', '#dmPeople']) $(id).hidden = !mod; $('#dmPoll').hidden = !mod || !!AN.pl; $('#dmPollEnd').hidden = !mod || !AN.pl; $$('#dmTimer button').forEach((b) => b.setAttribute('aria-label', t('anTimerBtn', { n: +b.dataset.s / 60 })));
+  const mod = !!AN?.sess && AN.isMod(); for (const id of ['#dmSep2', '#dmTimer', '#dmPeople']) $(id).hidden = !mod; $('#dmPoll').hidden = !mod || !!AN.pl; $('#dmPollEnd').hidden = !mod || !AN.pl; $$('#dmTimer button').forEach((b) => { const tx = t('anTimerBtn', { n: +b.dataset.s / 60 }); b.setAttribute('aria-label', tx); b.textContent = tx; }); $$('#dmPoll button').forEach((b) => { b.textContent = t('anPollOpt', { n: +b.dataset.n }); });
   const tm = mod ? AN.tm : null; $('#dmTimerStop').hidden = !(mod && tm && !tm.done); $$('#dmTimer button').forEach((b) => b.setAttribute('aria-checked', String(!!tm && !tm.done && +b.dataset.s === tm.d)));
   if (!mod) { $('#dmPeopleList').hidden = true; $('#dmPeople').setAttribute('aria-expanded', 'false'); return; }
   const list = $('#dmPeopleList'), open2 = $('#dmPeople').getAttribute('aria-expanded') === 'true'; list.hidden = !open2; if (open2) peopleRender();
@@ -1303,10 +1305,10 @@ function anLesson() {
   const tm = A?.tm, pl = A?.pl, last = A?.plLast && performance.now() - A.plLast.at < 14000 ? A.plLast : null; clearTimeout(S.lastT);
   if (A?.plLast && last) S.lastT = setTimeout(anLesson, 14100 - (performance.now() - A.plLast.at));
   if (!plate || !(tm || pl || last)) { if (box) box.remove(); const sn = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 }); if (!pl) sn.q = 0; if (!tm) sn.tm = 0; return; }
-  if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } }; }
+  if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } else if (k === 'pfold' || k === 'punfold') { S.plFold = k === 'pfold' ? AN.pl?.q : null; box.dataset.s = ''; anLesson(); } }; }
   if (box.parentElement !== plate) plate.appendChild(box); box.setAttribute('aria-label', t('anLessonAria'));
   const mod = A.isMod(), L = POLL_L, M = pollPool(), ans = (n) => t('anPollAnswered', { n, m: Math.max(M, n) });
-  const sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n + ':' + pl.o : '', last ? 'L' + (last.c || []).join(',') + ':' + last.n + ':' + last.v : '', mod ? 1 : 0, M, lang].join('|');
+  const sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + (S.plFold === pl.q ? 'F' : '') + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n + ':' + pl.o : '', last ? 'L' + (last.c || []).join(',') + ':' + last.n + ':' + last.v : '', mod ? 1 : 0, M, lang].join('|');
   if (box.dataset.s !== sig) {
     box.dataset.s = sig; let h = ''; const seen = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 });
     const counts = (c, o) => Array.from({ length: o }, (_, i) => `<span class="dk-pc"><b>${L[i]}</b><i class="tnum">${c?.[i] ?? 0}</i></span>`).join('');
@@ -1315,7 +1317,9 @@ function anLesson() {
       if (mod) {
         h += `<div class="dk-lc dk-poll is-lead" id="lcPoll" role="group" aria-label="${t('anPoll')}"><div class="dk-ph"><b class="dk-pt1">${t('anPoll')}</b><span class="dk-pn tnum">${esc(ans(pl.n))}</span><button type="button" class="dk-lcx" data-l="pend" aria-label="${t('anPollEnd')}" data-tip="anPollEnd">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(pl.c, pl.o)}</div>${pl.n ? '' : `<p class="dk-hint">${esc(t('anPollHintLead'))}</p>`}</div>`;
       } else {
-        h += `<div class="dk-lc dk-poll is-ans" id="lcPoll" role="group" aria-label="${t('anPollAria')}"><span class="dk-pl">${t(pl.v >= 0 ? 'anPollMineL' : 'anPollAnswer')}</span>` + Array.from({ length: pl.o }, (_, i) => `<button type="button" class="dk-pv" data-l="pv" data-v="${i}" aria-pressed="${pl.v === i}" aria-label="${t('anPollLetter', { l: L[i] })}">${L[i]}</button>`).join('') + '</div>';
+        const fold = S.plFold === pl.q;
+        h += fold ? `<button type="button" class="dk-lc dk-poll dk-pfold" id="lcPoll" data-l="punfold" aria-expanded="false" aria-label="${esc(t('anPollUnfold'))}">${svg('poll', 'ic-s')}<span>${esc(pl.v >= 0 ? t('anPollFoldA', { l: L[pl.v] }) : t('anPollFoldT'))}</span></button>`
+          : `<div class="dk-lc dk-poll is-ans" id="lcPoll" role="group" aria-label="${t('anPollAria')}"><div class="dk-ph"><span class="dk-pl">${t(pl.v >= 0 ? 'anPollMineL' : 'anPollCap')}</span><button type="button" class="dk-lcx" data-l="pfold" aria-expanded="true" aria-label="${esc(t('anPollFold'))}" data-tip="anPollFold">${svg('chev-down', 'ic-s')}</button></div><div class="dk-pr dk-pa">` + Array.from({ length: pl.o }, (_, i) => `<button type="button" class="dk-pv" data-l="pv" data-v="${i}" aria-pressed="${pl.v === i}" aria-label="${t('anPollLetter', { l: L[i] })}">${L[i]}</button>`).join('') + '</div></div>';
       }
     } else if (last) {
       h += last.c ? `<div class="dk-lc dk-poll is-lead is-last" role="group" aria-label="${t('anPollResult')}"><div class="dk-ph"><b class="dk-pt1">${t('anPollResult')}</b><span class="dk-pn tnum">${esc(ans(last.n))}</span><button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(last.c, last.o)}</div></div>`
@@ -1690,7 +1694,7 @@ function openOverlay(name, trigger, byKey) {
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
   open = { el, name, trigger, kind, byKey: !!byKey };
   wakeUI(); hideTip();
-  if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = ms.scrollHeight; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // the frequent rows are the ones next to the hand; a soft edge shows that rows (Settings, Connection and quality, Recording) wait above
+  if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = kind === 'sheet' ? 0 : ms.scrollHeight; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // a sheet (phone, tablet) opens at the top: Settings, Connection and quality and Recording are the first rows; the soft edge at its foot shows that more waits below. The popover (mouse) keeps the rows next to the hand in reach
   if (name === 'chat') { chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
   else if (byKey || kind === 'sheet') { const f = focusables(el)[0]; if (f && (byKey || !isTouch())) f.focus({ preventScroll: true }); } // focus moves into what opened
   if (name === 'fx') { placeInk(true); refreshFxLive(); }
@@ -2145,8 +2149,20 @@ function renderPeerState(p) {
   // Their camera is on but no picture comes: they paused it for lack of bandwidth and told us so (vp), or frames simply stopped while the sound goes on. Say so on the frozen frame.
   const rh = p.rxh, paused = camOn(p) && ((!!p.vp && !rh?.flow) || !!rh?.stalled); p.vpShown = paused;
   tl.el.classList.toggle('vpaused', paused); if (paused) tl.el.querySelector('.vp-t').textContent = t(p.vp ? 'paused' : 'vStalled');
-  setLink(tl, away ? 'reconnecting' : paused ? 'paused' : ''); tileAria(tl); updateControls();
+  if (p.pc && pcUp(p.pc)) p.everUp = true;
+  const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { vc.textContent = t(cs === 'fail' ? 'connFail' : 'connWait'); tl.el.querySelector('.vc-retry').hidden = cs !== 'fail'; }
+  setLink(tl, away ? 'reconnecting' : cs ? (cs === 'fail' ? 'noconn' : 'connecting') : paused ? 'paused' : ''); tileAria(tl); updateControls();
 }
+// A first connection that never forms: nothing shows for ~8 s (normal connects take 1-3 s), then "Connecting…", after ~20 s the likely cause with a Retry. Never for someone who is simply alone (no peer, no tile),
+// for a person whose socket is away, on the group server, while our own signalling is down, or in a background tab (timers are throttled there: the clock restarts when the tab comes back).
+const CONN_WAIT = 8000, CONN_FAIL = 20000;
+function connStage(p) {
+  if (!p.pc || p.sfuMode || p.everUp || p.gone || p.away || !S.live || S.ws?.readyState !== 1 || document.hidden || pcUp(p.pc)) return '';
+  const age = performance.now() - (p.t0 || (p.t0 = performance.now())); return age >= CONN_FAIL ? 'fail' : age >= CONN_WAIT ? 'wait' : '';
+}
+setInterval(() => { for (const p of peers.values()) if (p.pc && (connStage(p) || '') !== (p.connShown || '')) renderPeerState(p); }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const p of peers.values()) if (!p.everUp) { p.t0 = performance.now(); renderPeerState(p); } });
+function retryPeer(p) { p.t0 = performance.now(); p.resetNext = 0; p.rsNext = 0; if (p.v >= 2) resetPeer(p); else { p.needRestart = true; iceRestart(p); } renderPeerState(peers.get(p.id) || p); }
 function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(me, { hand: S.hand, rec: !!S.rec }); }
 // ---------------- Peer connections (perfect negotiation) ----------------
 // Hardware H.264 (VideoToolbox / NVENC / QuickSync / MediaCodec) keeps 1080p30 smooth with ~0% CPU; software VP9 makes the browser drop resolution under load.
@@ -2256,7 +2272,7 @@ function createPeer(id, name, gen = 0, v = 0, state = null) { // v = the protoco
   if (peers.has(id)) return peers.get(id);
   const pc = newPc();
   // gen: which incarnation of this pair's connection this is (see resetPeer). downAt: since when we have been waiting for it to connect (0 = it is up).
-  const peer = { id, name, pc, gen, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], outbox: [], state: state || { mic: true, cam: true }, stream: new MediaStream(), shStream: new MediaStream(), restartTimer: null, stats: {}, audioCount: 0, v, dual: false, downAt: performance.now(), offerAt: 0, iceAt: S.iceAt };
+  const peer = { id, name, pc, gen, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], outbox: [], state: state || { mic: true, cam: true }, stream: new MediaStream(), shStream: new MediaStream(), restartTimer: null, stats: {}, audioCount: 0, v, dual: false, downAt: performance.now(), t0: performance.now(), everUp: false, offerAt: 0, iceAt: S.iceAt };
   peers.set(id, peer); peer.startK = Math.round(Math.min(START_K, (capFor(peer) / 1000) * 0.75)); // never above what this preset may send at all (whatever codec gets negotiated)
   const tile = tiles.get(id) || makeTile(id, name, false); tile.video.srcObject = peer.stream;
   // Only one side (the impolite one) creates the m-lines and offers; the other attaches its senders to the transceivers the offer created.
@@ -2354,7 +2370,7 @@ function iceRestart(p) { // the one door for ICE restarts: never into a dead soc
 }
 // Last resort (DTLS broke, or ICE restarts got nowhere): a brand-new connection. Only the impolite side creates the m-lines, so one side alone must never rebuild:
 // the generation number travels in every signal, and whoever sees a higher one throws its connection away too. The tile stays.
-function rebuildPeer(old, gen) { const { id, name, resets, resetNext } = old, seat = seatOf(old); closePeer(id, true); const p = Object.assign(createPeer(id, name, gen, old.v || 0, seat.state), seat, { resets, resetNext }); renderPeerState(p); return p; }
+function rebuildPeer(old, gen) { const { id, name, resets, resetNext, t0, everUp } = old, seat = seatOf(old); closePeer(id, true); const p = Object.assign(createPeer(id, name, gen, old.v || 0, seat.state), seat, { resets, resetNext, t0, everUp }); renderPeerState(p); return p; }
 function resetPeer(p) {
   const now = performance.now(); if (S.ws?.readyState !== 1 || now < (p.resetNext || 0)) return; if (!(p.v >= 2)) return iceRestart(p); // a tab on the old protocol would not follow
   const np = rebuildPeer(p, p.gen + 1); np.resets = (p.resets || 0) + 1; np.resetNext = now + 15000 * 2 ** Math.min(np.resets, 2); sendSignal(np.id, { reset: 1 });
@@ -2782,7 +2798,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
   closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; dropShareEl(); presentCard(); AN?.destroy(); boardCard();
+  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
@@ -2863,7 +2879,7 @@ async function shareCapDown(why) {
   try { await tr.applyConstraints({ width: { max: 1920 }, height: { max: 1080 } }); S.shareStep = { why, at: Date.now() }; applyQuality(); } catch { /* a source that cannot be changed stays as it is: the send ladder still works */ }
 }
 async function startShare() {
-  let ds; try { ds = await navigator.mediaDevices.getDisplayMedia(displayOpts()); } catch { return; /* cancelled */ }
+  let ds; try { ds = await navigator.mediaDevices.getDisplayMedia(displayOpts()); } catch { shHintOff(); return; /* cancelled */ }
   const again = S.sharing, hadAudio = !!S.shareAudio;
   if (again) { if (S.screenTrack) S.screenTrack.onended = null; S.screenTrack?.stop(); S.shareAudio?.stop(); }
   S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); S.shareCap = 0; for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
@@ -2873,7 +2889,7 @@ async function startShare() {
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout(); if (!again) live(t('liveSharing')); wakeUI(); if (!again) S.monNote = false; wholeScreenNote(); // (the camera is not touched: only the screen line and, for an older page, its one video line change)
 }
 async function stopShare(skipRestore) {
-  if (!S.sharing) return; S.shareOver = false; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
+  shHintOff(); if (!S.sharing) return; S.shareOver = false; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();
   if (!RM.matches) flowEls().forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, delay: i ? 40 : 0, easing: EASE_OUT, fill: 'backwards' }));
@@ -2887,9 +2903,10 @@ function stopShareAsk(after) { // a share with ink on it is not ended by one str
 }
 async function openBoard() { if (!(await anLoad())) return; const g = grid(); const narrow = g.clientWidth < 700; AN.openBoard(Math.round(100 * Math.max(narrow ? 0.6 : 1, Math.min(1.8, narrow ? g.clientWidth / Math.max(1, g.clientHeight - 96) : g.clientWidth / Math.max(1, g.clientHeight))))); }
 // What a teacher is told while she starts a share (only then, and only in the share flow: a plain call never shows these): choose a window or a tab; the whiteboard is one tap away
+const shHintOff = () => { if (S.shHintT && pile.includes(S.shHintT)) dismiss(S.shHintT, true); S.shHintT = null; }; // the hint belongs to the moment a share starts: gone when it stops, is cancelled, or the call ends
 function shareHint() {
   let n = 0; try { n = +localStorage.getItem('gc-shh') || 0; localStorage.setItem('gc-shh', String(n + 1)); } catch {} if (n >= 4 || !S.annotOn) return; // (the first four times)
-  toast({ icon: 'share', text: t('shHint'), dwell: 8000, actions: [{ label: t('shBoard'), run: () => { if (S.sharing) stopShareAsk(openBoard); else openBoard(); } }] });
+  S.shHintT = toast({ icon: 'share', text: t('shHint'), dwell: 8000, actions: [{ label: t('shBoard'), run: () => { if (S.sharing) stopShareAsk(openBoard); else openBoard(); } }] });
 }
 function wholeScreenNote() { if (S.shareOver) return; const surf = S.screenTrack?.getSettings?.().displaySurface; if (surf !== 'monitor' || S.monNote) return; S.monNote = true; toast({ icon: 'alert', text: t('shMon'), dwell: 9000, actions: [{ label: t('shOther'), primary: true, run: () => startShare() }] }); }
 function otherPresenter() { // somebody else is presenting a lesson page or a board right now: their name, else ''
@@ -3252,6 +3269,7 @@ chatIn.addEventListener('input', () => {
   syncComposer(); mentionScan();
   if (chatIn.value.trim() && !chat.edit && Date.now() - chat.typedAt > 2500) { chat.typedAt = Date.now(); wsSend({ type: 'typing' }); }
 });
+chatIn.enterKeyHint = isTouch() ? 'enter' : 'send'; // on a phone Return is a new line (the arrow sends): the key must not say "Send"
 chatIn.addEventListener('click', mentionScan); chatIn.addEventListener('keyup', (e) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) mentionScan(); });
 chatIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== chatIn && !mList.contains(document.activeElement)) mentionClose(); }, 150));
 chatIn.addEventListener('keydown', (e) => {
@@ -3893,7 +3911,7 @@ async function pollStats() {
     const outMbps = o.out ? mbps(o.out.bytesSent, st.sent) : 0, inMbps = o.in ? mbps(o.in.bytesReceived, st.recv) : 0; st.t = now; st.sent = o.out?.bytesSent; st.recv = o.in?.bytesReceived;
     const rtt = pair?.currentRoundTripTime != null ? Math.round(pair.currentRoundTripTime * 1000) : null;
     let loss = 0; if (o.in) { const tot = o.in.packetsReceived + o.in.packetsLost; loss = tot ? (o.in.packetsLost / tot) * 100 : 0; const dl = o.in.packetsLost - (st.lost ?? o.in.packetsLost); st.lost = o.in.packetsLost; st.recentLoss = dl; }
-    const type = pair ? locals[pair.localCandidateId]?.candidateType : null;
+    const type = pair ? locals[pair.localCandidateId]?.candidateType : null; const ctypes = new Set(Object.values(locals).map((l) => l.candidateType).filter(Boolean)); const rtypes = new Set(); rep.forEach((r) => { if (r.type === 'remote-candidate' && r.candidateType) rtypes.add(r.candidateType); });
     // "Weak" is about what you SEE (stutter, lost packets), not about distance: a friend on another continent has 300 ms of delay on a perfect 1080p picture, and that is physics, not a bad line.
     const choppy = !!o.in?.frameHeight && camOn(p) && (o.in.framesPerSecond || 0) > 0 && o.in.framesPerSecond < 12;
     const level = rtt == null ? '' : (st.recentLoss || 0) > 30 || choppy || rtt > 1000 ? 'poor' : rtt > 150 || (st.recentLoss || 0) > 8 ? 'fair' : 'good';
@@ -3920,7 +3938,7 @@ async function pollStats() {
     if (o.out && !mine) mine = fact('picture', res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond)) + fact('stream', mbpsTxt(outMbps)) + fact('codec', esc((codecs[o.out.codecId] || '—') + (o.out.powerEfficientEncoder === false ? ' · ' + t('swEnc') : '')));
     if (o.shOut && !mineSh) mineSh = fact('picture', res(o.shOut.frameWidth, o.shOut.frameHeight, o.shOut.framesPerSecond)) + fact('stream', mbpsTxt(shMbps)) + fact('codec', esc(codecs[o.shOut.codecId] || '—')) + (p.shn?.lvl ? fact('shLevel', esc(t('shLv' + Math.min(p.shn.lvl, 4)))) : '');
     theirs += `<section class="sec"><h3 class="sec-h">${esc(p.name)}</h3><dl class="facts">` + fact('picture', o.in ? res(o.in.frameWidth, o.in.frameHeight, o.in.framesPerSecond) : '—') + fact('stream', mbpsTxt(inMbps)) +
-      fact('delay', rtt != null ? `${rtt}\u00a0${t('ms')}` : '—') + fact('loss', `${num(loss)}\u00a0%`) + fact('path', esc(t(type === 'relay' ? 'relay' : 'direct'))) + (o.shIn && p.state.sharing ? fact('theirScreen', res(o.shIn.frameWidth, o.shIn.frameHeight, o.shIn.framesPerSecond) + ` · ${mbpsTxt(shIn)}`) : '') + '</dl></section>';
+      fact('delay', rtt != null ? `${rtt}\u00a0${t('ms')}` : '—') + fact('loss', `${num(loss)}\u00a0%`) + fact('path', esc(t(type === 'relay' ? 'relay' : 'direct'))) + fact('cands', esc(`${[...ctypes].sort().join('/') || '—'} ⇄ ${[...rtypes].sort().join('/') || '—'}`)) + (o.shIn && p.state.sharing ? fact('theirScreen', res(o.shIn.frameWidth, o.shIn.frameHeight, o.shIn.framesPerSecond) + ` · ${mbpsTxt(shIn)}`) : '') + '</dl></section>';
   }
   netState(weak);
   const c = S.rawVideo ? S.rawVideo.getSettings() : null, camLine = c ? fact('dCam', res(c.width, c.height, c.frameRate)) : '';
