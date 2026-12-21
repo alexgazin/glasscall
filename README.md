@@ -114,7 +114,7 @@ node test/run.mjs --list                          # все наборы и ли�
 node test/run.mjs smoke security chat             # названные, один за другим, с лимитом на каждый; в конце итог PASS/FAIL/TIMEOUT
 PORT=3400 node test/run.mjs signal                # PORT берётся из окружения (и следующие за ним порты)
 TIMEOUT=300 RETRY=1 node test/run.mjs features    # свой лимит (с) и один повтор упавшего набора (на слабой машине браузерные наборы бывают нестабильны)
-node test/run.mjs --quick                         # быстрые серверные наборы
+node test/run.mjs --quick                         # быстрые серверные наборы (их же запускает `npm test`); --all — все, кроме ручных; FLAKY — прошёл только со второй попытки (RETRY=1)
 ```
 Перед выкаткой: `node --check server.js`, затем smoke, security, final-b-server, swarm-fix1, swarm-fix1-ui, features, signal (~6 мин), resilience, lifecycle, chat, lessonui, lesson2, annot; `design` (axe, ~9 мин) один раз в конце, если менялся интерфейс. CI нет, всё запускается вручную.
 
