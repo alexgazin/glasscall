@@ -175,8 +175,8 @@ export function installPages(A, X) {
     const N = Math.ceil(e.n / RC), u = new Uint8Array(e.n), need = new Set(Array.from({ length: N }, (_, i) => i)), R = (rly = { peer, e, u, need, wake: null, no: false }); let miss = 0; P.relayN = (P.relayN || 0) + 1; J.stop = () => R.wake?.();
     while (need.size && !J.dead && !R.no) {
       const i = need.values().next().value; let c = 1; while (c < 8 && need.has(i + c)) c++; const before = need.size; if (!env.relay(peer, { t: 'rq', h: e.h, i, c })) { miss++; await sleep(800); if (miss > 5) break; continue; }
-      const goal = before - c; await new Promise((r) => { let last = need.size; const iv = setInterval(() => { if (need.size === last) r(); last = need.size; }, 2500); R.wake = () => { if (need.size <= goal || J.dead || R.no) { r(); } }; J.iv = iv; }); clearInterval(J.iv); R.wake = null;
-      if (need.size === before) { if (++miss > 3) break; } else miss = 0;
+      const goal = before - c; await new Promise((r) => { let last = need.size; const iv = setInterval(() => { if (need.size === last) r(); last = need.size; }, 2000); R.wake = () => { if (need.size <= goal || J.dead || R.no) { r(); } }; J.iv = iv; }); clearInterval(J.iv); R.wake = null;
+      if (need.size === before) { if (++miss > 2) break; } else miss = 0;
     }
     if (rly === R) rly = null; J.stop = null; return R.no ? 'no' : need.size || J.dead ? null : u;
   }

@@ -8,9 +8,9 @@
 @media (hover:hover) and (pointer:fine){.bk-k:not([aria-disabled="true"]):hover,.bk-n:hover{background:rgba(241,235,222,.08)}}
 .bk-bar button:focus-visible,.bk-start:focus-visible,.bk-pop button:focus-visible,.bk-dlg button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
 /* a tablet: a fourth row of the first column */
-#grid[data-desk="bottom"][data-book] > .dk-rail{grid-template-rows:40px 40px 44px minmax(0,1fr);grid-template-areas:"head faces card vk" "stop faces card vk" "book faces card vk" "perm faces card vk"}
-#grid[data-desk="bottom"][data-book]{grid-template-rows:minmax(0,1fr) 192px}
+#grid[data-desk="bottom"][data-book] > .dk-rail{row-gap:4px;grid-template-rows:40px 40px 44px minmax(0,1fr);grid-template-areas:"head faces card vk" "stop faces card vk" "book faces card vk" "perm faces card vk"}
 #grid[data-desk="bottom"] .bk-bar{grid-area:book}
+#grid[data-desk="bottom"][data-book] .dk-row{height:40px}
 #grid[data-desk="bottom"] .is-viewer .bk-bar{grid-area:stop}
 /* the folded panel: the keys stand one over another */
 #grid[data-rail="fold"] .bk-bar{grid-template-columns:44px;height:auto;width:44px;border-radius:22px}
