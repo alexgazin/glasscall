@@ -758,6 +758,12 @@ wss.on('connection', (ws, req) => {
       const a = String(m.a || ''), target = room.peers.get(String(m.id || ''));
       if (a === 'muteall') { if (hasCreator(room) && !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'muteall' }); for (const [id, p] of room.peers) if (id !== peerId && !p.gone) send(p.ws, { type: 'mod', a: 'mute', from: peerId, name: me.name, all: 1 }); }
       else if (a === 'mute') { if (target && target !== me && !target.gone) send(target.ws, { type: 'mod', a: 'mute', from: peerId, name: me.name }); }
+      else if (a === 'give') { // the creator hands the room over (to the person who will lead): they become the creator and the host; the old creator keeps an ordinary seat
+        if (!isCreatorSeat(room, me) || !room.creatorTok) return send(ws, { type: 'mod-denied', what: 'protect' });
+        const tid = String(m.id || ''); if (!target || target === me || target.gone || target.soft) return;
+        room.creatorTok = target.token; room.ctHash = null; room.host = tid; tombDirty = true;
+        send(target.ws, { type: 'cr', on: true }); send(ws, { type: 'cr', on: false }); broadcast(room, { type: 'host', id: tid }); knocks(room, target.ws); anSync(room);
+      }
       else if (a === 'kick') { // out of the call, and not back in: the seat token and the browser's own id are banned for this room (kept with the room's protection, so they outlive an empty room). The creator cannot be removed.
         if (room.creatorTok ? me.token !== room.creatorTok : !!room.ctHash) return send(ws, { type: 'mod-denied', what: 'kick' });
         if (!target || target === me || (room.creatorTok && target.token === room.creatorTok)) return;

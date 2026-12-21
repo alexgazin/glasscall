@@ -130,7 +130,7 @@ const I18N = {
     modMutedMe: 'Ведущий ({name}) выключил ваш микрофон. Включите его, когда будете говорить.', modMutedAll: 'Ведущий выключил микрофоны. Включите свой, когда будете говорить.',
     kickAsk: 'Убрать «{name}» из звонка? Вернуться в~эту комнату этот человек не сможет.', kickYes: 'Убрать', kickDone: '{name} убран из звонка', deniedRemoved: 'Ведущий убрал вас из этого звонка. В~эту комнату вернуться нельзя.', deniedWeak: 'Пароль слишком короткий: нужно не меньше 6 символов.',
     modNoProtect: 'Защиту комнаты меняет только тот, кто её создал.', modNoKick: 'Убирать из звонка может только тот, кто создал комнату.', passShort: 'Пароль: не меньше 6 символов.',
-    hostNote: 'Ведущий в~этой комнате — {name}. Он управляет доступом и может убирать участников. Если вы ведёте урок, создайте для него новую ссылку.',
+    notOwner: 'Вы не владелец комнаты.', newLink: 'Новая ссылка', newLinkCopied: 'Новая комната создана, ссылка скопирована. Отправьте её ученикам и войдите.', newLinkNo: 'Новая комната создана. Ссылка: {url}', hostNote: 'Ведущий здесь — {name}: он управляет доступом и может убирать участников. Чтобы вести урок самому, создайте новую ссылку.',
     szB: 'Б', szK: 'КБ', szM: 'МБ',
     searchOpen: 'Поиск по чату', searchClose: 'Закрыть поиск', searchPh: 'Найти в~чате', searchOf: '{i} из {n}', searchNone: 'Ничего нет', searchPrev: 'Предыдущее совпадение', searchNext: 'Следующее совпадение',
     settings: 'Настройки', devicesSec: 'Устройства', quality: 'Качество видео', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
@@ -165,7 +165,7 @@ const I18N = {
     netPause: 'Очень слабая связь: видео на~паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не~принял наш порядок кодеков: работает его собственный выбор.',
     protect: 'Защита комнаты', protPassPh: 'Без~пароля', protPassHelp: 'Не короче 6 символов. Оставьте пустым, чтобы входить без~пароля.',
     protNames: 'Кого впускать', protNamesPh: 'Маша, Дима, Алекс', protNamesHelp: 'Имена через запятую. Пусто~— впускать всех.',
-    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
+    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', presBackHost: 'Учитель переподключается…', presBack: '{name} переподключается…', reshareAsk: 'Вы показывали экран, пока страница не обновилась.', reshare: 'Показать снова', modGive: 'Передать ведущего…', giveAsk: 'Передать {name} управление комнатой? Вы останетесь в звонке обычным участником.', giveYes: 'Передать', giveGot: 'Вам передали управление комнатой.', giveDone: 'Управление комнатой передано.', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
     lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не~войдёт, пока вы её не~откроете.',
     protSave: 'Сохранить защиту', protSaved: 'Защита сохранена',
     notifications: 'Уведомления', panelsAria: 'Меню и панели', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
@@ -289,7 +289,7 @@ const I18N = {
     modMutedMe: 'The host ({name}) turned your microphone off. Turn it on when you speak.', modMutedAll: 'The host turned the microphones off. Turn yours on when you speak.',
     kickAsk: 'Remove “{name}” from the call? They will not be able to come back to this room.', kickYes: 'Remove', kickDone: '{name} was removed from the call', deniedRemoved: 'The host removed you from this call. You cannot come back to this room.', deniedWeak: 'The password is too short: at least 6 characters.',
     modNoProtect: 'Only the person who created the room can change its protection.', modNoKick: 'Only the person who created the room can remove people.', passShort: 'Password: at least 6 characters.',
-    hostNote: 'The host of this room is {name}. They control access and can remove people. If you are leading a lesson, create a new link for it.',
+    notOwner: 'You do not own this room.', newLink: 'New link', newLinkCopied: 'New room created and its link copied. Send it to your students and join.', newLinkNo: 'New room created. Link: {url}', hostNote: 'The host here is {name}: they control access and can remove people. To lead the lesson yourself, create a new link.',
     szB: 'B', szK: 'KB', szM: 'MB',
     searchOpen: 'Search the chat', searchClose: 'Close search', searchPh: 'Search the chat', searchOf: '{i} of {n}', searchNone: 'Nothing found', searchPrev: 'Previous match', searchNext: 'Next match',
     settings: 'Settings', devicesSec: 'Devices', quality: 'Video quality', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
@@ -324,7 +324,7 @@ const I18N = {
     netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.',
     protect: 'Room protection', protPassPh: 'No password', protPassHelp: 'At least 6 characters. Leave empty to let people in without a password.',
     protNames: 'Who may come in', protNamesPh: 'Masha, Dima, Alex', protNamesHelp: 'Names separated by commas. Empty: everyone.',
-    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
+    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', presBackHost: 'The teacher is reconnecting…', presBack: '{name} is reconnecting…', reshareAsk: 'You were sharing your screen when the page reloaded.', reshare: 'Share again', modGive: 'Make host…', giveAsk: 'Hand the room over to {name}? You stay in the call as an ordinary member.', giveYes: 'Hand over', giveGot: 'You now manage this room.', giveDone: 'The room has been handed over.', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
     lockRoom: 'Close the room', lockHint: 'Nobody new comes in until you open it.',
     protSave: 'Save protection', protSaved: 'Protection saved',
     notifications: 'Notifications', panelsAria: 'Menus and panels', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
@@ -1426,7 +1426,8 @@ function anSession(sess, was) {
 }
 function anHint(sess) { // once per browser: a share has started and drawing is allowed. Calm, one line, one key; never again.
   if (!AN?.canDraw() || localStorage.getItem('gc-anhint')) return; try { localStorage.setItem('gc-anhint', '1'); } catch {}
-  S.hintToast = toast({ icon: 'share', text: t(isTouch() ? 'anHintTouch' : 'anHint'), dwell: 7000, actions: [{ label: t('anDraw'), primary: true, run: () => { AN?.setDrawing(true); } }] });
+  const show = () => { S.hintToast = toast({ icon: 'share', text: t(isTouch() ? 'anHintTouch' : 'anHint'), dwell: 7000, actions: [{ label: t('anDraw'), primary: true, run: () => { AN?.setDrawing(true); } }] }); };
+  if ((S.hostNoteUntil || 0) > Date.now()) afterHostNote(() => AN?.canDraw() && show()); else show(); // (behind the host note, never on top of it)
 }
 function anHintDrop() { if (S.hintToast) { dismiss(S.hintToast, true); S.hintToast = null; } } // drawing has begun, or the picture is gone: the hint (and its Draw key) has nothing left to offer
 function titleFlash(from) { // the presenter looks at her document, Glass is in another tab or window: the tab title says somebody is drawing (until she comes back)
@@ -1791,7 +1792,7 @@ function openTileMenu(tl, trigger, byKey) {
   $('#tilePop [data-tile="fit"]').setAttribute('aria-checked', String(tl.el.classList.contains('contain')));
   $('#tilePop [data-tile="fit"]').hidden = (tl.isSelf && !tl.el.classList.contains('selfview')) || tl.el.classList.contains('share');
   const mod = S.hostId === S.id && !tl.isSelf && !tl.isScreen && !!peers.get(tl.id); // only the host sees these, and only on somebody else's face
-  for (const a of ['mute', 'kick']) $(`#tilePop [data-tile="${a}"]`).hidden = !mod; $('#tilePop .mod-sep').hidden = !mod;
+  for (const a of ['mute', 'kick']) $(`#tilePop [data-tile="${a}"]`).hidden = !mod; $('#tilePop [data-tile="give"]').hidden = !(mod && S.cr); $('#tilePop .mod-sep').hidden = !mod;
   openOverlay('tile', trigger || tl.el, byKey);
 }
 function tileAct(a, tl) {
@@ -1802,6 +1803,7 @@ function tileAct(a, tl) {
   if (a === 'snap') takeSnapshot(tl.id);
   if (a === 'mute') modMute(tl.id);
   if (a === 'kick') modKick(tl.id);
+  if (a === 'give') modGive(tl.id);
 }
 (() => { // long press, by finger only
   let lp = null; const g = grid();
@@ -1946,20 +1948,21 @@ function onWS(m) {
     const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
     const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } xfPeerBack(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
-  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); refreshTileNames(); xfPeerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
+  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); refreshTileNames(); xfPeerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
-    const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; renderPeerState(p); if (!p.away && p.pc) heal(true, p);
+    const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; if (p.away) presenterGone(p); renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
   else if (m.type === 'signal') { if (m.data && typeof m.data === 'object' && m.data.xf) onXf(String(m.from), m.data.xf); else onSignal(m.from, m.data); }
   else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); p.busy = new Set(); p.wait?.clear(); p.tries = 0; } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
   else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); refreshTileNames(); }
-    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); } if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
+    if (m.state) { const prev = p.state; p.state = m.state; if (m.state.sharing) presenterBack(p); renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); } if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'chat-rx') onChatRx(m); else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'chat-edit') onChatEdit(m); else if (m.type === 'chat-del') onChatDel(m); else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
+  else if (m.type === 'cr') { S.cr = !!m.on; updateHost(); toast({ icon: 'check', text: t(m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); if (m.id === S.id) protCheck(true); }
   else if (m.type === 'room-info') { S.roomInfo = m; layout(); protCheck(); }
   else if (m.type === 'protect-state') { if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
@@ -2718,6 +2721,7 @@ function enterCall() {
   const pvr = $('#preview').getBoundingClientRect(); S.entered = true; S.startedAt = Date.now(); $('#timer').textContent = '00:00';
   clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   show('call'); document.title = `${S.room} — Glass`; layout(); renderSelf(); updateControls(); wakeUI();
+  try { const rs = JSON.parse(sessionStorage.getItem('gc-reshare') || 'null'); sessionStorage.removeItem('gc-reshare'); if (rs && rs.room === S.room && Date.now() - rs.at < 10 * 60e3 && navigator.mediaDevices?.getDisplayMedia) setTimeout(() => S.live && !S.sharing && toast({ icon: 'share', text: t('reshareAsk'), dwell: 25000, actions: [{ label: t('reshare'), primary: true, run: () => startShare() }, { label: t('gotIt') }] }), 1800); } catch {} // (a reload during a share: one tap brings it back)
   if (RM.matches) return;
   const pip = pipEl(); if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], { duration: 640, easing: EASE_DRAWER }); }
   if (!$('#waiting').hidden) $('#waiting').animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { duration: 700, delay: 180, easing: EASE_OUT, fill: 'backwards' });
@@ -2848,7 +2852,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
 });
 function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
-  const wasIn = S.entered, ms = wasIn ? Date.now() - S.startedAt : 0, met = [...S.met]; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
+  try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered, ms = wasIn ? Date.now() - S.startedAt : 0, met = [...S.met]; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
   S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
@@ -2940,11 +2944,11 @@ async function startShare() {
   S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); S.shareCap = 0; for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
   S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio || hadAudio) sendShare(S.shareAudio);
   dropShareEl(); S.shareEl = document.createElement('video'); S.shareEl.muted = true; S.shareEl.playsInline = true; S.shareEl.srcObject = new MediaStream([S.screenTrack]); S.shareEl.play().catch(() => {}); // for the recording only: never on screen
-  if (!again) { S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; S.marks = []; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
+  if (!again) { try { sessionStorage.setItem('gc-reshare', JSON.stringify({ room: S.room, at: Date.now() })); } catch {} S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; S.marks = []; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout(); if (!again) live(t('liveSharing')); wakeUI(); if (!again) S.monNote = false; wholeScreenNote(); // (the camera is not touched: only the screen line and, for an older page, its one video line change)
 }
 async function stopShare(skipRestore) {
-  shHintOff(); if (!S.sharing) return; S.shareOver = false; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
+  shHintOff(); try { sessionStorage.removeItem('gc-reshare'); } catch {} if (!S.sharing) return; S.shareOver = false; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();
   if (!RM.matches) flowEls().forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, delay: i ? 40 : 0, easing: EASE_OUT, fill: 'backwards' }));
@@ -2963,7 +2967,7 @@ function shareHint() {
   let n = 0; try { n = +localStorage.getItem('gc-shh') || 0; localStorage.setItem('gc-shh', String(n + 1)); } catch {} if (n >= 4 || !S.annotOn) return; // (the first four times)
   S.shHintT = toast({ icon: 'share', text: t('shHint'), dwell: 8000, actions: [{ label: t('shBoard'), run: () => { if (S.sharing) stopShareAsk(openBoard); else openBoard(); } }] });
 }
-function wholeScreenNote() { if (S.shareOver) return; const surf = S.screenTrack?.getSettings?.().displaySurface; if (surf !== 'monitor' || S.monNote) return; S.monNote = true; toast({ icon: 'alert', text: t('shMon'), dwell: 9000, actions: [{ label: t('shOther'), primary: true, run: () => startShare() }] }); }
+function wholeScreenNote() { if (S.shareOver) return; const surf = S.screenTrack?.getSettings?.().displaySurface; if (surf !== 'monitor' || S.monNote) return; S.monNote = true; afterHostNote(() => S.sharing && toast({ icon: 'alert', text: t('shMon'), dwell: 9000, actions: [{ label: t('shOther'), primary: true, run: () => startShare() }] })); }
 function otherPresenter() { // somebody else is presenting a lesson page or a board right now: their name, else ''
   const own = AN?.sess?.owner; if (AN?.sess && own && own !== S.id) return dispName(own) || peers.get(own)?.name || '?';
   const sh = [...peers.values()].find((p) => !p.gone && shReal(p)); return sh ? dispName(sh.id) || sh.name || '?' : '';
@@ -2973,8 +2977,17 @@ function shareAsk(who) { // a second share over a lesson never replaces it silen
   S.shareAsk = toast({ icon: 'alert', text: t('shareOver', { name: who }), dwell: 10000, actions: [{ label: t('shareOverYes'), primary: true, run: () => { S.shareAsk = null; S.shareOver = true; startShare(); } }, { label: t('shareOverNo'), run: () => { S.shareAsk = null; } }] });
 }
 // Somebody who starts a share or a board without being the host (the room was opened by somebody else before them) hears once who the host is: they cannot protect the room or remove people. A plain call never shows this.
-function hostNote() { if (S.hostNoted || !S.hostId || S.hostId === S.id || !peers.get(S.hostId)) return; S.hostNoted = true; toast({ icon: 'alert', text: t('hostNote', { name: dispName(S.hostId) || peers.get(S.hostId).name }), dwell: 12000 }); }
-$('#bShare').onclick = () => { if (S.sharing) return stopShareAsk(); const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; shareHint(); hostNote(); startShare(); };
+function hostNote() { // once: "you do not own this room", with the way out (a new link). It is shown ALONE: the other first-share notices wait for it (see afterHostNote)
+  if (S.hostNoted || !S.hostId || S.hostId === S.id || S.cr || !peers.get(S.hostId)) return null; S.hostNoted = true; S.hostNoteUntil = Date.now() + 14000;
+  return toast({ icon: 'alert', html: `<b>${esc(t('notOwner'))}</b> ${esc(t('hostNote', { name: dispName(S.hostId) || peers.get(S.hostId).name }))}`, dwell: 14000, actions: [{ label: t('newLink'), primary: true, run: newLinkMove }, { label: t('gotIt') }] });
+}
+const afterHostNote = (fn) => { const w = (S.hostNoteUntil || 0) - Date.now(); if (w > 0) setTimeout(fn, w + 400); else fn(); }; // first-share notices queue behind the host note instead of stacking over it
+async function newLinkMove() { // a fresh room for the person who leads: the link is copied, they leave this room and wait in the new one's lobby (whoever opens it first owns it)
+  const room = newRoomId(), url = roomLink(room); let copied = false; try { await navigator.clipboard.writeText(url); copied = true; } catch {}
+  const go = () => { leave(false); goRoom(room); toast({ icon: copied ? 'check' : 'alert', text: t(copied ? 'newLinkCopied' : 'newLinkNo', { url }), dwell: 14000, ...(copied ? {} : { sticky: true, actions: [{ label: t('gotIt') }] }) }); };
+  if (S.sharing) stopShareAsk(go); else go();
+}
+$('#bShare').onclick = () => { if (S.sharing) return stopShareAsk(); const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; hostNote(); afterHostNote(shareHint); startShare(); };
 $('#bLeave').onclick = () => leave(); // one tap; the ended screen ignores input for 600 ms, so a double tap cannot fall through
 async function copyLink(btn, share) {
   const url = roomLink(S.room);
@@ -3906,6 +3919,15 @@ function onMod(m) {
   } else if (m.a === 'removed') { const nm = S.kickName || ''; S.kickName = ''; if (nm) toast({ icon: 'check', text: t('kickDone', { name: nm }), dwell: 4000 }); }
 }
 function modMute(id) { const p = peers.get(id); if (!p || S.hostId !== S.id) return; wsSend({ type: 'mod', a: 'mute', id }); toast({ icon: 'mic-off', text: t('modMuteAsked', { name: p.name }), dwell: 3000 }); }
+function presenterGone(p) { // somebody who was presenting a screen to us lost their connection (a reload, a drop): say so, instead of letting the lesson picture vanish without a word. The lesson comes back by itself when their share returns.
+  if (S.sharing || !p?.state?.sharing || (S.tgItem && pile.includes(S.tgItem))) return; S.tgFor = p.id;
+  S.tgItem = toast({ icon: 'spin', text: p.id === S.hostId ? t('presBackHost') : t('presBack', { name: dispName(p.id) || p.name }), dwell: 45000 });
+}
+function presenterBack(p) { if (S.tgFor === p?.id && S.tgItem) { dismiss(S.tgItem); S.tgItem = null; S.tgFor = null; } }
+function modGive(id) { // the creator hands the room over to the person who will lead it
+  const p = peers.get(id); if (!p || S.hostId !== S.id || !S.cr) return; S.kickAsk && dismiss(S.kickAsk, true);
+  S.kickAsk = toast({ icon: 'alert', text: t('giveAsk', { name: p.name }), dwell: 9000, actions: [{ label: t('giveYes'), primary: true, run: () => { S.kickAsk = null; wsSend({ type: 'mod', a: 'give', id }); } }, { label: t('cancel') }] });
+}
 function modKick(id) {
   const p = peers.get(id); if (!p || S.hostId !== S.id) return;
   S.kickAsk && dismiss(S.kickAsk, true);
