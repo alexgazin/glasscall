@@ -20,7 +20,7 @@ const frame = (p, crop) => p.evaluate((crop) => { const c = window.__glass.Fx.de
 const stats = (a, b) => { let m = 0, d = 0, n = a.px.length / 4; for (let i = 0; i < a.px.length; i += 4) { m += a.px[i] + a.px[i + 1] + a.px[i + 2]; } m /= n * 3; let v = 0; for (let i = 0; i < a.px.length; i += 4) { const l = (a.px[i] + a.px[i + 1] + a.px[i + 2]) / 3; v += (l - m) ** 2; d += Math.abs(a.px[i] - b.px[i]) + Math.abs(a.px[i + 1] - b.px[i + 1]) + Math.abs(a.px[i + 2] - b.px[i + 2]); } return { sd: Math.sqrt(v / n), diff: d / n / 3 }; };
 const report = {}; let total = 0;
 await session(FACE, async (p, warns) => {
-  const cats = await p.evaluate(() => Object.fromEntries(Object.entries(window.__glass.Fx.CATALOG).map(([k, v]) => [k, v.map((i) => i.id)])));
+  const cats = await p.evaluate(async () => { await window.__glass.Fx.ensureLib(); return Object.fromEntries(Object.entries(window.__glass.Fx.CATALOG).map(([k, v]) => [k, v.map((i) => i.id)])); });
   await p.evaluate(() => { window.__glass.Fx.debug.bs = { jaw: 0.8, browDown: 0.7, smile: 0.5, browUp: 0.0, puff: 0.3 }; window.__glass.Fx.debug.open = 0.1; });
   await set(p, {}); await p.waitForTimeout(700); const crop = [0.3, 0.05, 0.4, 0.7]; const base = await frame(p, crop);
   for (const cat of (process.argv[3] ? process.argv[3].split(',') : ['bg', 'face', 'mask', 'filter'])) {

@@ -1735,3 +1735,7 @@ video.media{display:block;background:transparent}
 .toast:not(.knock):has(.t-acts){flex-wrap:wrap;row-gap:4px}
 .toast:not(.knock):has(.t-acts) .t-body{flex:1 1 22ch}
 .toast:not(.knock):has(.t-acts) .t-acts{margin-left:auto}
+
+/* host moderation rows (tile menu): the destructive one reads as such */
+.pop .row.danger{color:var(--rouge-text)}
+.pop .menu-group.mod-sep{margin-top:6px}

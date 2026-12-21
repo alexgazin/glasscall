@@ -17,7 +17,15 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
-<link rel="stylesheet" href="/styles.css?v=46">
+<link rel="stylesheet" href="/styles.css?v=47">
+<!-- the page's code and its static imports are fetched side by side, not one level after another (the URLs match the imports exactly, the server puts the build id into every ?v=) -->
+<link rel="modulepreload" href="/app.js?v=54">
+<link rel="modulepreload" href="/fx.js">
+<link rel="modulepreload" href="/audio.js">
+<link rel="modulepreload" href="/sfu.js">
+<link rel="modulepreload" href="/ambient.js?v=1">
+<link rel="modulepreload" href="/fxlib/funcat.js">
+<link rel="modulepreload" href="/fxlib/track.js">
 </head>
 <body data-view="home">
 
@@ -325,6 +333,7 @@
     <div class="menu-scroll">
       <div class="menu-group">
         <button class="row" role="menuitem" type="button" id="mProtect" hidden><svg class="ic ic-m"><use href="#i-lock"/></svg><span class="row-l" data-i18n="protectDots">Защита комнаты…</span></button>
+        <button class="row" role="menuitem" type="button" id="mMuteAll" hidden><svg class="ic ic-m"><use href="#i-mic-off"/></svg><span class="row-l" data-i18n="modMuteAll">Заглушить всех</span></button>
         <button class="row" role="menuitem" type="button" id="mSettings"><svg class="ic ic-m"><use href="#i-sliders"/></svg><span class="row-l" data-i18n="settingsDots">Настройки…</span></button>
         <button class="row" role="menuitem" type="button" id="mStats"><svg class="ic ic-m"><use href="#i-pulse"/></svg><span class="row-l" data-i18n="stats">Связь и качество</span><span class="row-v" id="mStatsV" data-i18n="statsGood">Хорошая</span></button>
         <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mRec"><svg class="ic ic-m"><use href="#i-rec"/></svg><span class="row-l" data-i18n="rec">Запись звонка</span><span class="switch" aria-hidden="true"></span></button>
@@ -394,6 +403,10 @@
       <button class="row" role="menuitem" type="button" data-tile="pin"><svg class="ic ic-m"><use href="#i-pin"/></svg><span class="row-l" id="tPinL"></span></button>
       <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" data-tile="fit"><svg class="ic ic-m"><use href="#i-fit"/></svg><span class="row-l" data-i18n="fit">Кадр целиком</span><span class="switch" aria-hidden="true"></span></button>
       <button class="row snapbtn" role="menuitem" type="button" data-tile="snap"><svg class="ic ic-m"><use href="#i-snap"/></svg><span class="row-l" data-i18n="snap">Сделать снимок</span></button>
+    </div>
+    <div class="menu-group mod-sep" hidden>
+      <button class="row" role="menuitem" type="button" data-tile="mute" hidden><svg class="ic ic-m"><use href="#i-mic-off"/></svg><span class="row-l" data-i18n="modMute">Попросить выключить микрофон</span></button>
+      <button class="row danger" role="menuitem" type="button" data-tile="kick" hidden><svg class="ic ic-m"><use href="#i-hangup"/></svg><span class="row-l" data-i18n="modKick">Убрать из звонка…</span></button>
     </div>
   </div>
 
@@ -562,6 +575,6 @@
 <div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="sr" id="live" aria-live="polite"></div>
-<script type="module" src="/app.js?v=53"></script>
+<script type="module" src="/app.js?v=54"></script>
 </body>
 </html>

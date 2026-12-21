@@ -4,8 +4,6 @@
 
 import { FACE_ITEMS, MASK_ITEMS, FACE_GROUPS, MASK_GROUPS, ITEMS } from './fxlib/funcat.js';
 import { makeTracker } from './fxlib/track.js';
-import { build as buildBgLib } from './fxlib/bg.js';
-import { build as buildFilterLib } from './fxlib/filter.js';
 
 export const CATALOG = {
   bg: [
@@ -51,6 +49,7 @@ export const zoomActive = () => zoom.z > 1.001 || zshow.z > 1.001; // still show
 export const isActive = () => zoomActive() || cfg.bg !== 'none' || cfg.face !== 'none' || cfg.mask !== 'none' || cfg.filter !== 'none' || !!cfg.frame || !!cfg.light;
 export let status = 'idle'; // idle | loading | ready | error
 export const onStatus = { cb: null };
+export const onLib = { cb: null }; // the extra background / filter libraries arrived: the effects panel draws its lists again
 const setStatus = (s) => { status = s; onStatus.cb?.(s); };
 
 let bgImage = null;
@@ -77,6 +76,7 @@ async function createTask(cls, asset, extra) {
   return null;
 }
 export async function ensureModels() {
+  ensureLib(); // (the lists of the effects panel; a running effect waits for it in start)
   const needFace = needsFace(), needSeg = cfg.bg !== 'none';
   if (wantsFun()) loadFun();
   if (!needFace && !needSeg) return;
@@ -218,21 +218,30 @@ function applyFilter(ctx, w, h, now) {
 
 // ---------- extra libraries (bg / face / mask / filter) ----------
 const KIT = { cv, keep, blurInto, bulge, emoji, inFace, featherPoly, skinMasks, tintSkin, smoothSkin, faceGeom, OVAL, EYE_R, EYE_L, LIPS, BROW_R, BROW_L, EMOJI_FONT };
-const LIB = { bg: buildBgLib(KIT), filter: buildFilterLib(KIT) };
+// The background and filter libraries (~100 KB of code) are not part of the page's first download: nobody needs them until an effect is on or the effects panel opens.
+let LIB = { bg: { defs: {}, list: [], groups: {} }, filter: { defs: {}, list: [], groups: {} } }, libP = null;
+export function ensureLib() {
+  return (libP ||= Promise.all([import('./fxlib/bg.js?v=1'), import('./fxlib/filter.js?v=1')]).then(([b, fl]) => {
+    LIB = { bg: b.build(KIT), filter: fl.build(KIT) }; mergeLib(); try { onLib.cb?.(); } catch {} return LIB;
+  }).catch((e) => { console.warn('fx libraries', e); libP = null; try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/bg.js?v=1' })); } catch {} return null; }));
+}
 async function loadFun() { // heavy face-effect engine (WebGL warp, props, particles): fetched only when such an effect is first chosen
-  if (FUN.eng) return FUN.eng; if (!FUN.loading) FUN.loading = import('./fxlib/fun.js').then((m) => (FUN.eng = m.create(KIT))).catch((e) => { console.warn('fx engine', e); FUN.loading = null; return null; }); return FUN.loading;
+  if (FUN.eng) return FUN.eng; if (!FUN.loading) FUN.loading = import('./fxlib/fun.js?v=1').then((m) => (FUN.eng = m.create(KIT))).catch((e) => { console.warn('fx engine', e); FUN.loading = null; try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/fun.js?v=1' })); } catch {} return null; }); return FUN.loading;
 }
 const wantsFun = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || cfg.face === 'comic';
 let glOk = null; // asked once: every probe creates a WebGL context, and browsers only keep ~16 alive
 export const funSupported = () => { if (glOk === null) { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); glOk = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { glOk = false; } } return glOk; };
 CATALOG.enh = [{ id: 'frame', e: '🎯', ru: 'Автокадр', en: 'Auto-frame', g: 'classic' }, { id: 'light', e: '💡', ru: 'Студийный свет', en: 'Studio light', g: 'classic' }];
 export const GROUPS = {};
-for (const k of ['bg', 'filter']) {
-  const have = new Set(CATALOG[k].map((i) => i.id));
-  CATALOG[k].forEach((i) => (i.g ||= 'classic'));
-  CATALOG[k].push(...LIB[k].list.filter((i) => !have.has(i.id)));
-  GROUPS[k] = { classic: ['Классика', 'Classic'], ...LIB[k].groups };
+function mergeLib() { // the classic entries first, then what the libraries add
+  for (const k of ['bg', 'filter']) {
+    const have = new Set(CATALOG[k].map((i) => i.id));
+    CATALOG[k].forEach((i) => (i.g ||= 'classic'));
+    CATALOG[k].push(...LIB[k].list.filter((i) => !have.has(i.id)));
+    GROUPS[k] = { classic: ['Классика', 'Classic'], ...LIB[k].groups };
+  }
 }
+mergeLib();
 GROUPS.face = FACE_GROUPS; GROUPS.mask = MASK_GROUPS;
 export const zoomShown = () => ({ ...zshow });
 export const debugCanvas = () => st?.out || null;
@@ -245,7 +254,7 @@ export const faceFound = () => !!st && performance.now() - (st.faceAt || 0) < 15
 export const track = () => st?.track || null;
 
 export async function start(rawTrack, { maxW = 1920 } = {}) {
-  stop(); ensureModels();
+  stop(); ensureModels(); await ensureLib(); // (an effect that is on may be one of the library's)
   const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.srcObject = new MediaStream([rawTrack]);
   await video.play().catch(() => {});
   if (!video.videoWidth) await new Promise((r) => { video.onloadedmetadata = r; setTimeout(r, 1500); });

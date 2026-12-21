@@ -1,5 +1,5 @@
 // Moderation, abuse hardening, version pinning (server side, no browser): remove/ban, mute requests, creator-only protection, password rules and limits, /api/ice token, image dimensions, seats per address, tombstone eviction, build pinning, startup warnings.
-import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import WebSocket from 'ws';
+import { spawn } from 'node:child_process'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import WebSocket from 'ws';
 const PORT = Number(process.env.PORT) || 3321; let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const servers = []; const start = async (port, env = {}, quiet = true) => { const out = []; const sv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); sv.out = out; sv.stdout.on('data', (d) => out.push(String(d))); sv.stderr.on('data', (d) => out.push(String(d))); servers.push(sv); await wait(900); return sv; };
@@ -8,6 +8,7 @@ const J = (w, o) => w.send(JSON.stringify(o)); const last = (w, t) => [...w.msgs
 const until = async (fn, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(40); } return false; };
 const join = async (port, room, id, extra = {}, xff) => { const w = await conn(port, xff); J(w, { type: 'join', room, id, name: id, v: 5, ...extra }); await until(() => w.msgs.some((m) => ['joined', 'denied', 'need-pass', 'full', 'waiting'].includes(m.type)), 3000); return w; };
 const denied = (w) => last(w, 'denied')?.reason;
+const rawGet = (port, u, ae) => new Promise((res, rej) => http.get({ host: '127.0.0.1', port, path: u, headers: { 'accept-encoding': ae } }, (r) => { let n = 0; r.on('data', (d) => (n += d.length)); r.on('end', () => res({ e: r.headers['content-encoding'] || '', n })); }).on('error', rej)); // raw bytes on the wire (fetch would decode them)
 const BT = (n) => 'browser-id-' + String(n).padStart(8, '0');
 try {
   const P = PORT; await start(P, { GRACE_MS: 12000, ROOM_SWEEP_MS: 500 });
@@ -137,9 +138,17 @@ try {
   // ---------- P2-12: compressing a big file does not block the loop
   {
     await start(P + 4, {}); const Q = P + 4; let max = 0, stop = false; const probe = (async () => { while (!stop) { const t0 = performance.now(); await fetch(`http://localhost:${Q}/healthz`); max = Math.max(max, performance.now() - t0); await wait(5); } })();
-    const t0 = performance.now(); const r = await fetch(`http://localhost:${Q}/vendor/mediapipe/wasm/vision_wasm_internal.wasm`, { headers: { 'accept-encoding': 'gzip' } }); const buf = Buffer.from(await r.arrayBuffer()); stop = true; await probe;
-    check(r.headers.get('content-encoding') === 'gzip' && +r.headers.get('content-length') < 8e6 && buf.length > 1e7, `the 15 MB wasm arrives gzipped (${Math.round(r.headers.get('content-length') / 1e6)} MB on the wire, in ${Math.round(performance.now() - t0)} ms)`);
+    const t0 = performance.now(); const r = await rawGet(Q, '/vendor/mediapipe/wasm/vision_wasm_internal.wasm', 'gzip'); stop = true; await probe;
+    check(r.e === 'gzip' && r.n < 8e6 && r.n > 1e6, `the 15 MB wasm arrives gzipped (${Math.round(r.n / 1e6 * 10) / 10} MB on the wire, in ${Math.round(performance.now() - t0)} ms)`);
     check(max < 120, `while it is being compressed /healthz never waited more than ${Math.round(max)} ms`);
+  }
+  // ---------- P2-12: brotli for the page's own files (smaller first download), gzip until it is ready
+  {
+    const Q = P + 4, enc = (ae, u = '/app.js') => rawGet(Q, u, ae);
+    const g = await enc('gzip'); check(g.e === 'gzip', 'gzip is always available'); let b = null; const t0 = Date.now(); while (Date.now() - t0 < 60000) { const r = await enc('br, gzip'); if (r.e === 'br') { b = r; break; } await wait(1000); }
+    check(!!b && b.n < g.n * 0.95, `brotli is served once it is ready: ${b ? Math.round(b.n / 1024) : '?'} KB against ${Math.round(g.n / 1024)} KB gzip (${Math.round((Date.now() - t0) / 1000)} s after the first ask)`);
+    const c = await enc('br, gzip', '/styles.css'); check(c.e === 'br' || c.e === 'gzip', 'the stylesheet is served compressed');
+    const s2 = await enc('identity'); check(!s2.e && s2.n > 300000, 'no compression is sent to a client that did not ask');
   }
   // ---------- startup warnings
   {
