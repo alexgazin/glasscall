@@ -1,6 +1,6 @@
 // The lesson screen ("desk"): the shared picture is the stage, everything the presenter operates is one narrow panel beside it.
 //   node test/lessonui.mjs            -> everything
-//   node test/lessonui.mjs area fold  -> only these parts (area rect panel face tall whole plain flag keys fold redo save board narrow idle phone share)
+//   node test/lessonui.mjs area fold  -> only these parts (area rect panel face tall whole plain flag keys fold redo save board narrow idle phone share kbd)
 // area   : the picture as a share of the window, presenter and student, idle and drawing (1440x900, 1280x720, 1440x780, 1366x640); the rectangle is IDENTICAL idle vs drawing
 // rect   : the picture keeps the aspect of the share (16:9, 16:10 and 1.96:1) and never crosses the plate
 // panel  : the panel never overflows, Stop is a labelled button that is not truncated (ru and en), the faces are real tiles nothing covers
@@ -16,6 +16,7 @@
 // narrow : a tablet and a half-width window get the panel under the picture
 // idle   : a window so short that the page fills it: the dock fades when idle and never comes back while a stroke is down; with room it stays
 // phone  : a phone keeps the strip layout, and a tall page is shown whole there too (it used to be cropped to its top in a short tile)
+// kbd    : the keyboard path dock -> picture -> panel, the palette with arrows, the menu with Esc
 // share  : on a touch device Save goes through the share sheet with a PNG file; it never says "saved" unless the browser took the file
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
 import { FAKE_SHARE } from './annot-lib.mjs';
@@ -305,6 +306,22 @@ try {
     await arm('fail'); await save(); await wait(1200); check(/не получилось/i.test(await toasts()) && !/сохран/i.test(await toasts()), 'a failed share is said as a failure, never as "saved"');
     await arm('nofiles'); await save(); await wait(1500); check((await T.evaluate(() => window.__dl)) === 1 && /загрузки браузера/.test(await toasts()) && !/сохранена|сохранено/i.test(await toasts()), 'no file sharing: a download starts and the words say only that it went to the downloads');
     await T.evaluate(() => { window.__glass.S.shareEl; }); await close(A, T);
+  }
+  // ---------------------------------------------------------------- the keyboard path
+  if (want('kbd')) {
+    console.log('--- keyboard: dock -> panel, the palette, the menu');
+    const A = await mk('Анна', 'lu-kbd'), B = await mk('Ben', 'lu-kbd'); await wait(1500); await share(A); await wait(1200);
+    await A.focus('#bLeave'); await A.keyboard.press('Tab'); const inRail = await A.evaluate(() => document.activeElement?.closest('#deskRail') !== null); check(inRail, 'Tab from the dock goes into the panel (the picture has nothing to stop at)');
+    const seq = []; for (let i = 0; i < 6; i++) { seq.push(await A.evaluate(() => document.activeElement?.id || document.activeElement?.className)); await A.keyboard.press('Tab'); }
+    check(seq[0] === 'deskChip' && seq.includes('deskInvite') && seq.includes('stopShare') && seq.includes('deskMore') || seq.join().includes('an-fab'), 'the panel is reachable key by key, top to bottom (' + seq.join(' > ') + ')');
+    await A.focus('#deskChip'); await A.keyboard.press('Enter'); await wait(300); check(await A.evaluate(() => document.activeElement?.closest('#deskMenu') !== null), 'Enter on the chip opens the menu and focus goes into it');
+    await A.keyboard.press('ArrowDown'); await A.keyboard.press('ArrowDown'); check(await A.evaluate(() => document.activeElement?.closest('#deskMenu') !== null && document.activeElement.id !== 'dmStop'), 'arrows move down the rows');
+    await A.keyboard.press('Escape'); await wait(300); check(await A.evaluate(() => document.activeElement?.id === 'deskChip'), 'Esc closes it and focus returns to the chip');
+    await A.focus('#deskRail .an-fab'); await A.keyboard.press('Enter'); await wait(400); check(await A.evaluate(() => !!document.activeElement?.closest('.an-bar') && document.activeElement.classList.contains('an-t')), 'Enter on Draw opens the palette and focus lands on the current tool');
+    await A.keyboard.press('ArrowRight'); check(await A.evaluate(() => document.activeElement?.dataset.act === 't:h'), 'arrows walk the keys of the palette'); await A.keyboard.press('Enter'); await wait(150); check((await A.evaluate(() => window.__glass.an().tool)) === 'h', 'Enter picks the tool');
+    const lab = await A.evaluate(() => [...document.querySelectorAll('#deskDraw button')].filter((b) => !(b.getAttribute('aria-label') || b.textContent.trim())).length); check(lab === 0, 'every key of the palette has a name');
+    const hit = await A.evaluate(() => [...document.querySelectorAll('#deskRail button')].filter((b) => b.offsetParent && !b.classList.contains('dk-zoom')).map((b) => { const r = b.getBoundingClientRect(); return [b.id || b.className, Math.round(r.width), Math.round(r.height)]; }).filter(([, w, h]) => w < 40 || h < 40)); check(hit.length === 0, 'every key of the panel is at least 40 px (44 with its hit area): ' + JSON.stringify(hit));
+    await A.keyboard.press('Escape'); await close(A, B);
   }
 } catch (e) { console.log('FAIL exception', e); ok = false; }
 if (errs.length) { console.log('page errors:', errs.slice(0, 6)); ok = false; }

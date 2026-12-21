@@ -1074,7 +1074,7 @@ function deskMenuSync() {
   const surf = S.screenTrack?.getSettings?.().displaySurface, who = peers.get(AN?.sess?.owner)?.name || '';
   $('#deskMenuHead').textContent = presenter ? t(surf === 'monitor' ? 'dkMon' : surf === 'browser' ? 'dkTab' : 'dkWin') : board ? t('dkBoard') : t('dkWatch', { name: who });
   $('#dmStop').hidden = !presenter; $('#dmOther').hidden = !presenter; $('#dmPic').hidden = !presenter; $('#dmSave').hidden = false; $('#dmFull').hidden = !document.documentElement.requestFullscreen; $('#dmSep1').hidden = !presenter;
-  $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
+  $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
   $('#dmFoldL').textContent = t(S.fold ? 'unfoldPanel' : 'foldPanel'); void owner;
 }
 $('#dmStop').onclick = () => { closeOverlay(true); stopShare(); };
@@ -1139,7 +1139,7 @@ function anPerm() { // the presenter's (or the board opener's) switch: "Everyone
   if (!deskMode) return anPermLegacy();
   const b = $('#deskRail #anPerm'); if (!b) return; const show = !!AN?.sess && AN.isOwner();
   b.hidden = !show; if (!show) return; if (!b._bound) { b._bound = true; b.onclick = () => AN.setAllow(!AN.sess.allow); }
-  $('.dk-l', b).textContent = t('anPerm'); b.setAttribute('aria-checked', String(!!AN.sess.allow));
+  $('.dk-l', b).textContent = t('anPerm'); b.setAttribute('aria-label', t('anPerm')); b.setAttribute('aria-checked', String(!!AN.sess.allow));
 }
 function anSurfaces() {
   if (!deskMode) return anSurfacesLegacy();
