@@ -75,7 +75,7 @@ const I18N = {
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
-    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFail: 'Не удаётся подключиться: выключите VPN или переключите Wi-Fi/мобильную сеть', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось',
+    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFail: 'Не удаётся подключиться: выключите VPN или переключите Wi-Fi/мобильную сеть', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
@@ -234,7 +234,7 @@ const I18N = {
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
-    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFail: 'Cannot connect: turn off VPN or switch Wi-Fi/mobile data', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped',
+    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFail: 'Cannot connect: turn off VPN or switch Wi-Fi/mobile data', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
@@ -2190,8 +2190,8 @@ function renderPeerState(p) {
   const away = p.pc ? !pcUp(p.pc) && (!!p.away || pcLost(p.pc)) : !!p.away; // "reconnecting…": the server lost that person's socket, or our media connection to them broke. The tile stays.
   tl.el.classList.toggle('away', away);
   // Their camera is on but no picture comes: they paused it for lack of bandwidth and told us so (vp), or frames simply stopped while the sound goes on. Say so on the frozen frame.
-  const rh = p.rxh, paused = camOn(p) && ((!!p.vp && !rh?.flow) || !!rh?.stalled); p.vpShown = paused;
-  tl.el.classList.toggle('vpaused', paused); if (paused) tl.el.querySelector('.vp-t').textContent = t(p.vp ? 'paused' : 'vStalled');
+  const rh = p.rxh, paused = camOn(p) && ((!!p.vp && !rh?.flow) || !!rh?.stalled || !!rh?.decStuck); p.vpShown = paused;
+  tl.el.classList.toggle('vpaused', paused); if (paused) tl.el.querySelector('.vp-t').textContent = t(rh?.decStuck ? 'vNoDecode0' : p.vp ? 'paused' : 'vStalled');
   if (p.pc && pcUp(p.pc)) p.everUp = true;
   anRelease();
   const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { vc.textContent = t(cs === 'fail' ? 'connFail' : 'connWait'); tl.el.querySelector('.vc-retry').hidden = cs !== 'fail'; }
@@ -2204,7 +2204,7 @@ function connStage(p) {
   if (!p.pc || p.sfuMode || p.everUp || p.gone || p.away || !S.live || S.ws?.readyState !== 1 || document.hidden || pcUp(p.pc)) return '';
   const age = performance.now() - (p.t0 || (p.t0 = performance.now())); return age >= CONN_FAIL ? 'fail' : age >= CONN_WAIT ? 'wait' : '';
 }
-setInterval(() => { for (const p of peers.values()) if (p.pc && (connStage(p) || '') !== (p.connShown || '')) renderPeerState(p); }, 1000);
+setInterval(() => { for (const p of peers.values()) if (p.pc) { const cs = connStage(p) || ''; if (cs === 'fail' && !p.autoReset) { p.autoReset = 1; resetPeer(p); } if (cs !== (p.connShown || '')) renderPeerState(peers.get(p.id) || p); } }, 1000); // (the failure text and Retry at ~20 s; and one automatic fresh start of that connection)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const p of peers.values()) if (!p.everUp) { p.t0 = performance.now(); renderPeerState(p); } });
 function retryPeer(p) { p.t0 = performance.now(); p.resetNext = 0; p.rsNext = 0; if (p.v >= 2) resetPeer(p); else { p.needRestart = true; iceRestart(p); } renderPeerState(peers.get(p.id) || p); }
 function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(me, { hand: S.hand, rec: !!S.rec }); }
@@ -2213,8 +2213,9 @@ function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(
 const IS_LINUX_DESKTOP = /Linux/.test(UA) && !/Android/.test(UA);
 // HEVC (H.265) is what FaceTime uses: ~30-40% better quality per bit. Browsers expose it only when the hardware encoder exists; otherwise negotiation falls back to H.264.
 const codecOrder = () => (IS_LINUX_DESKTOP ? ['video/VP9', 'video/H264', 'video/VP8', 'video/AV1'] : ['video/H265', 'video/H264', 'video/VP9', 'video/VP8', 'video/AV1']);
-function setCodecPrefs(tr) { // the order is what we want to RECEIVE, so the list has to come from the receiver's capabilities (an entry outside them makes Chrome throw and every preference is lost)
+function setCodecPrefs(tr, noHevc) { // the order is what we want to RECEIVE, so the list has to come from the receiver's capabilities (an entry outside them makes Chrome throw and every preference is lost)
   let list; try { list = (RTCRtpReceiver.getCapabilities?.('video') || RTCRtpSender.getCapabilities('video'))?.codecs; } catch {} if (!list?.length || !tr.setCodecPreferences) return;
+  if (noHevc) list = list.filter((c) => c.mimeType !== 'video/H265'); // a person whose picture never decoded here: no HEVC for this pair
   const order = codecOrder(); const rank = (c) => { const i = order.indexOf(c.mimeType); if (i < 0) return 999; if (c.mimeType !== 'video/H264') return i * 10; const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || '', pm = /packetization-mode=1/.test(f) ? 0 : 5, lvl = parseInt(prof.slice(4), 16) || 0; return i * 10 + pm + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 1 : 2) + (1 - Math.min(lvl, 255) / 256) * 0.9; }; // High > Main > Baseline, then HIGHER LEVEL first (3.1 = 720p cap, 4.x/5.x = 1080p+)
   try { tr.setCodecPreferences([...list].sort((a, b) => rank(a) - rank(b))); }
   catch (e) { console.warn('codec prefs', e); S.codecErr = true; try { tr.setCodecPreferences(list); } catch {} } // refused: the browser's own order (all codecs stay) and a line in the stats panel
@@ -2346,8 +2347,8 @@ function createPeer(id, name, gen = 0, v = 0, state = null) { // v = the protoco
 }
 function attachSenders(peer, [at, vt, st, sv]) {
   if (peer.attached) return; peer.attached = true; peer.dual = sv?.receiver?.track?.kind === 'video'; for (const tr of [at, vt, st, ...(peer.dual ? [sv] : [])]) tr.direction = 'sendrecv';
-  peer.aTr = at; peer.aSender = at.sender; peer.vSender = vt.sender; peer.sSender = st.sender; setCodecPrefs(vt);
-  if (peer.dual) { peer.shSender = sv.sender; peer.shTr = sv; setCodecPrefs(sv); }
+  peer.aTr = at; peer.aSender = at.sender; peer.vSender = vt.sender; peer.sSender = st.sender; const nh = S.noHevc?.has(peer.id); setCodecPrefs(vt, nh);
+  if (peer.dual) { peer.shSender = sv.sender; peer.shTr = sv; setCodecPrefs(sv, nh); }
   if (S.audioTrack) at.sender.replaceTrack(S.audioTrack).catch(() => {});
   const vtr = camTrackFor(peer); if (vtr) vt.sender.replaceTrack(vtr).catch(() => {});
   if (peer.dual && S.sharing && S.screenTrack) sv.sender.replaceTrack(S.screenTrack).catch(() => {});
@@ -2415,7 +2416,7 @@ function iceRestart(p) { // the one door for ICE restarts: never into a dead soc
 }
 // Last resort (DTLS broke, or ICE restarts got nowhere): a brand-new connection. Only the impolite side creates the m-lines, so one side alone must never rebuild:
 // the generation number travels in every signal, and whoever sees a higher one throws its connection away too. The tile stays.
-function rebuildPeer(old, gen) { const { id, name, resets, resetNext, t0, everUp } = old, seat = seatOf(old); closePeer(id, true); const p = Object.assign(createPeer(id, name, gen, old.v || 0, seat.state), seat, { resets, resetNext, t0, everUp }); renderPeerState(p); return p; }
+function rebuildPeer(old, gen) { const { id, name, resets, resetNext, t0, everUp, autoReset } = old, seat = seatOf(old); closePeer(id, true); const p = Object.assign(createPeer(id, name, gen, old.v || 0, seat.state), seat, { resets, resetNext, t0, everUp, autoReset }); renderPeerState(p); return p; }
 function resetPeer(p) {
   const now = performance.now(); if (S.ws?.readyState !== 1 || now < (p.resetNext || 0)) return; if (!(p.v >= 2)) return iceRestart(p); // a tab on the old protocol would not follow
   const np = rebuildPeer(p, p.gen + 1); np.resets = (p.resets || 0) + 1; np.resetNext = now + 15000 * 2 ** Math.min(np.resets, 2); sendSignal(np.id, { reset: 1 });
@@ -2466,6 +2467,10 @@ function rxHealth(p, iv, pair, now, alive) {
   const dR = Math.max(0, c.recv - pv.recv - Math.max(0, c.rtx - pv.rtx)), dL = Math.max(0, c.lost - pv.lost), dF = c.dec - pv.dec, fps = (dF * 1000) / (now - pv.t); // (repair and padding packets are counted as received too: under loss they are half of all packets and would hide it)
   h.loss = dR + dL >= 5 ? h.loss * 0.7 + (dL / (dR + dL)) * 0.3 : h.loss * 0.85; // loss of this second, smoothed
   h.frz.push(Math.max(0, c.frz - pv.frz)); if (h.frz.length > 5) h.frz.shift(); const frz = h.frz.reduce((a, b) => a + b, 0); // seconds frozen within the last five
+  // Packets arrive but no frame was ever decoded (an HEVC the browser accepted in the offer and cannot decode, a broken decoder): after 6 s say so, and take HEVC out of this pair (a new negotiation); if that does not help, offer Retry.
+  if (camOn(p) && !p.away && c.dec === 0 && dR >= 5) h.noDec = (h.noDec || 0) + (now - pv.t) / 1000; else if (c.dec > 0 || !camOn(p)) h.noDec = 0;
+  if (h.noDec >= 6 && !h.decStuck) decStuck(p, h);
+  if (h.decStuck && c.dec > 0) { h.decStuck = false; renderPeerState(p); }
   const live = camOn(p) && c.dec > 0; // a picture is expected (a shared screen that does not change sends next to nothing, rightly)
   h.flow = dF > 0; h.still = live && !p.vp && alive && dF === 0 ? h.still + 1 : 0; h.stalled = h.still >= 5; // the connection lives, the sound goes on, the picture does not
   const fl = !live || p.vp ? 0 : fps < 6 ? 2 : fps < 10 ? 1 : 0, zl = frz >= 1.5 ? 2 : frz >= 0.4 ? 1 : 0, ll = h.loss >= 0.1 ? 1 : 0;
@@ -2478,7 +2483,13 @@ function rxHealth(p, iv, pair, now, alive) {
     if (h.loss >= 0.04 && (h.rtt || 0) >= 120) { h.clean = h.near = 0; h.lossy = Math.min(h.lossy + 1, 12); const tgt = Math.min(800, Math.round((2 * h.rtt + 100) / 50) * 50); if (h.lossy >= 10 && (h.jb == null || Math.abs(tgt - h.jb) >= 100)) set(tgt); } // about ten bad seconds: the burst of loss and delay when a link suddenly narrows is not this case (the ladder deals with that one)
     else { h.lossy = Math.max(0, h.lossy - 2); if (h.jb != null) { h.clean = h.loss < 0.015 ? h.clean + 1 : 0; h.near = (h.rtt || 0) < 80 ? (h.near || 0) + 1 : 0; if (h.clean >= 30 || h.near >= 10) set(null); } } // clean for half a minute, or the round trip is short again (then retransmission copes by itself)
   }
-  if (p.vpShown !== (camOn(p) && ((!!p.vp && !h.flow) || h.stalled))) renderPeerState(p);
+  if (p.vpShown !== (camOn(p) && ((!!p.vp && !h.flow) || h.stalled || h.decStuck))) renderPeerState(p);
+}
+function decStuck(p, h) {
+  h.decStuck = true; let hevc = false; try { hevc = (p.vRecv?.getParameters?.().codecs || []).some((c) => /H265|HEVC/i.test(c.mimeType)); } catch {}
+  const first = !((S.noHevc ||= new Set()).has(p.id)) && hevc; // the fallback is tried once per person, and only when HEVC could be the cause
+  if (first) { S.noHevc.add(p.id); const tr = p.pc.getTransceivers().find((x) => x.receiver === p.vRecv); if (tr) { setCodecPrefs(tr, true); renegotiate(p); } h.noDec = 0; h.decStuck = false; h.tries = (h.tries || 0) + 1; return; }
+  renderPeerState(p); if (!p.decToast) { p.decToast = 1; toast({ icon: 'alert', text: t('vNoDecode', { name: p.name }), dwell: 8000, actions: [{ label: t('connRetry'), primary: true, run: () => retryPeer(p) }] }); }
 }
 function wantShort(p) { // short side (px) of the picture this screen can really show for that person: tile size x pixel density, cropped or letterboxed as the tile does it
   const tl = tiles.get(p.id), v = tl?.video, w = tl?.el.clientWidth, h = tl?.el.clientHeight; if (!v?.videoWidth || !v.videoHeight || !w || !h) return 0;
@@ -2572,7 +2583,7 @@ const needFor = (h, codec) => interp(/AV1/i.test(codec) ? NEED.av1 : /H265|VP9/i
 const rungFps = (h, top) => (h >= top ? 30 : sharpNow() ? (h >= 500 ? 20 : 15) : h >= 500 ? 30 : h >= 340 ? 24 : h >= 250 ? 20 : 15); // small pictures: fewer frames, more bits each
 const rungAbove = (h) => { let r = Infinity; for (const x of RUNGS) if (x >= h) r = x; return r; }; // the smallest standard size that is not below h
 const trackShort = (p) => { const s = p.vSender?.track?.getSettings?.() || {}; return Math.min(s.width || 0, s.height || 0) || 0; }; // the track really on the wire (camera or effects canvas)
-const pcUp = (pc) => pc.connectionState === 'connected' || ['connected', 'completed'].includes(pc.iceConnectionState); // iceConnectionState alone can stay 'new' on the answering side
+const pcUp = (pc) => (typeof pc.connectionState === 'string' ? pc.connectionState === 'connected' : ['connected', 'completed'].includes(pc.iceConnectionState)); // up = ICE AND DTLS are done (connectionState). ICE alone is not enough: 'connected' with a DTLS handshake that never completes (a path that drops big packets) carries nothing. Only a browser without connectionState falls back to the ICE state
 // The ladder of one peer: the full picture this preset sends (source / preset scale, and never more than the other side can show: hint.cap), then the standard sizes clearly below it.
 function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity, S.sharing && p.dual ? (p.shn?.lvl > 0 ? 180 : peers.size > 1 ? 360 : FACE_TOP) : Infinity); return { src, top, hs: [top, ...RUNGS.filter((h) => h <= top * 0.8)] }; }
 // Voice bitrate by state of the link: fine, weak, very weak, video paused. With redundant audio every frame is sent twice, so the frame itself gets fewer bits (Opus speech is still clean there).
