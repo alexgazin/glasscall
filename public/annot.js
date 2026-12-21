@@ -3,7 +3,7 @@
 // whatever its tile size, aspect or fit. The canvas covers the tile's media box; the picture sits inside it with object-fit:contain, and that rectangle is recomputed on resize / rotation /
 // layout change / change of the share's own resolution. Plain 2D canvas: it repaints only on change (rAF), the laser and the remote easing use rAF only while they are active.
 import { installObjects, STICKERS } from './annot-obj.js?v=2';
-import { installLesson } from './annot-lesson.js?v=1';
+import { installLesson } from './annot-lesson.js?v=2';
 export const PAL = ['#e5484d', '#3b8cff', '#f5a524', '#a66cff', '#1fa98a', '#14100d', '#ffffff']; // red blue amber violet teal ink white: the first five are the default colours of the first five seats. Chosen to stay apart for the common kinds of colour blindness: red (the teacher) is never next to a green of its own lightness, the green is a blue-green and comes last
 export const WIDTHS = [20, 38, 70]; // 1/10000 of the frame width: ~4, 7, 13 px on a 1920 px share (never under 1.6 px on screen)
 const HL = 4.5, LASER_MS = 1500, FLAG_MS = 1400, MAXC = 10000, SHAPES = 'orna', ZMAX = 6, ZTAP = 2.5; // ZMAX / ZTAP: the most a viewer can zoom the picture, and what a double tap zooms to

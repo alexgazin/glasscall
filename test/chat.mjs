@@ -27,7 +27,7 @@ try {
   // names, presence, enter / shift+enter, multi-line
   await A.fill('#chatInput', 'привет'); await A.press('#chatInput', 'Enter'); await B.waitForFunction(() => document.querySelector('#chatLog .msg'));
   check((await B.innerText('#chatLog .msg .who b')) === 'Алекс' && (await A.innerText('#chatLog .msg .who b')) === 'Вы', 'author name on the message (others see the name, you see "Вы")');
-  check((await log(A)).includes('Маша вошёл'), 'presence line: "Маша вошёл"');
+  check((await log(A)).replace(/\u00a0/g, ' ').includes('Участник Маша в звонке'), 'presence line: "Участник Маша в звонке" (no gendered verb)');
   await A.fill('#chatInput', ''); await A.type('#chatInput', 'строка1'); await A.press('#chatInput', 'Shift+Enter'); await A.type('#chatInput', 'строка2');
   check((await A.inputValue('#chatInput')).includes('\n') && (await A.evaluate(() => document.querySelector('#chatInput').offsetHeight)) > 44, 'Shift+Enter makes a new line and the field grows'); await A.press('#chatInput', 'Enter');
   await B.waitForFunction(() => document.querySelectorAll('#chatLog .msg').length >= 2); check((await B.innerText('#chatLog .msg:last-of-type .txt')).includes('строка1\nстрока2'), 'multi-line message delivered');

@@ -55,7 +55,7 @@ try {
   await AN(T, (a) => a.startTimer(90)); const Lj = await mk('lap', 'Оля', 'l2-1'); await until(() => chip(Lj, '.dk-tmr').then(Boolean), 8000); const cl = await chip(Lj, '.dk-tmr'); check(cl && /1:|0:[3-9]/.test(cl.text), `a late joiner sees the running timer with the right time (${cl && cl.text})`); await Lj.context().close(); await AN(T, (a) => a.stopTimer());
 
   // ---------- the poll
-  await menu(T); await T.click('#dmPoll'); await wait(600);
+  await menu(T); await T.click('#dmPoll [data-n="3"]'); await wait(600);
   check(await S.locator('.dk-pv').count() === 3 && await P.locator('.dk-pv').count() === 3 && (await S.locator('.dk-pv').allInnerTexts()).join('') === 'АБВ', 'a poll: three keys А Б В on every student\'s screen');
   const pb = await P.evaluate(() => [...document.querySelectorAll('.dk-pv')].map((k) => { const r = k.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })); check(pb.every(([w, h]) => w >= 34 && h >= 34), `and they are big enough for a finger (${pb.map((x) => x.join('x')).join(' ')})`);
   check((await T.locator('.dk-pc').count()) === 3 && (await T.locator('.dk-pv').count()) === 0, 'the presenter sees the three counts (no keys to answer)');
@@ -64,7 +64,7 @@ try {
   check((await S.getAttribute('.dk-pv[data-v="0"]', 'aria-pressed')) === 'true' && (await S.locator('.dk-pc').count()) === 0, 'a student sees which one they chose and no counts at all');
   await S.click('.dk-pv[data-v="1"]'); await wait(400); check((await T.locator('.dk-pc').allInnerTexts()).map((x) => x.replace(/\s/g, '')).join(',') === 'А0,Б1,В1', 'changing the answer moves the count (А0 Б1 В1)');
   await shot(T, 'l-poll-desktop'); await shot(S, 'l-poll-laptop-student');
-  await T.click('.dk-poll [data-l="pend"]'); await wait(500); check((await S.locator('.dk-poll').count()) === 0 && (await T.locator('.dk-poll.is-last').count()) === 1 && /Итог/.test(await T.locator('.dk-poll.is-last').innerText()), 'the leader closes it: students lose it, the leader keeps the result for a moment');
+  await T.click('.dk-poll [data-l="pend"]'); await wait(500); check((await S.locator('.dk-poll:not(.is-last)').count()) === 0 && (await T.locator('.dk-poll.is-last').count()) === 1 && /Итог/.test(await T.locator('.dk-poll.is-last').innerText()), 'the leader closes it: students lose it, the leader keeps the result for a moment');
   await T.click('.dk-poll.is-last [data-l="pclose"]'); await wait(300); check((await T.locator('#lessonChips').count()) === 0, 'and can close the result');
 
   // ---------- moderation: drawing off for one person, remove one person's marks
@@ -83,8 +83,8 @@ try {
   const nS0 = await AN(T, (a) => a.strokes.size); await S.evaluate(() => { const a = window.__glass.an(); a.drawing = true; a.setTool('p'); }); await wait(200); check(!(await AN(S, (a) => a.drawing && a.canDraw())), 'forcing it from the console does not give the right back (canDraw is false)');
   check((await AN(T, (a) => a.strokes.size)) === nS0, 'nothing from the muted student arrives');
   await menu(T); if ((await T.getAttribute('#dmPeople', 'aria-expanded')) !== 'true') await T.click('#dmPeople'); await wait(300); await T.click('#dmPeopleList [aria-label="Включить рисование: Миша"]'); await wait(600); check(!(await AN(S, (a) => a.muted())) && (await S.locator('.an-fab').count()) === 1, 'switched on again: the student has the Draw key back');
-  await T.click('#dmPeopleList [aria-label="Стереть всё от Миша"]'); await wait(700); check(JSON.stringify(await marks(T)) === '{"lines":0,"objs":0}' && JSON.stringify(await marks(P)) === '{"lines":0,"objs":0}' && JSON.stringify(await marks(S)) === '{"lines":0,"objs":0}', 'every mark of that student is removed on all screens (line and star)');
-  check(await T.locator('.toast', { hasText: 'Пометки от Миша стёрты' }).count() === 1, 'with a toast and a way back'); await T.evaluate(() => [...document.querySelectorAll('.toast .btn')].find((x) => x.textContent.includes('Вернуть'))?.click()); await wait(700);
+  await T.click('#dmPeopleList [aria-label="Стереть пометки: Миша"]'); await wait(700); check(JSON.stringify(await marks(T)) === '{"lines":0,"objs":0}' && JSON.stringify(await marks(P)) === '{"lines":0,"objs":0}' && JSON.stringify(await marks(S)) === '{"lines":0,"objs":0}', 'every mark of that student is removed on all screens (line and star)');
+  check(await T.locator('.toast', { hasText: 'Стёрты пометки: Миша' }).count() === 1, 'with a toast and a way back'); await T.evaluate(() => [...document.querySelectorAll('.toast .btn')].find((x) => x.textContent.includes('Вернуть'))?.click()); await wait(700);
   check(JSON.stringify(await marks(T)) === '{"lines":1,"objs":1}' && JSON.stringify(await marks(S)) === '{"lines":1,"objs":1}', '"Вернуть" brings them back for everybody'); await closeMenu(T);
 
   // ---------- the outbox: a socket gap, a sticker made during it, the pending count, then everything arrives

@@ -25,7 +25,7 @@ export function installLesson(A, X) {
   A.onLessonMsg = (m) => {
     if (m.a === 'tm') { if (!m.d || !m.rem) { A.tm = null; } else A.tm = { d: m.d, end: performance.now() + m.rem * 1000, done: 0 }; if (A.tm) loop(); pulse(); return true; }
     if (m.a === 'pl') {
-      if (!m.o) { const was = A.pl; A.pl = null; if (was && m.c) A.plLast = { c: m.c, n: m.n || 0, o: was.o, at: performance.now() }; else A.plLast = null; pulse(); return true; }
+      if (!m.o) { const was = A.pl; A.pl = null; A.plLast = was ? { c: m.c || null, n: m.n || 0, o: was.o, v: was.v, at: performance.now() } : null; pulse(); return true; } // (the leader gets the counts; an answerer gets a short "closed" with their own answer)
       A.plLast = null; A.pl = { o: m.o, q: m.q, v: -1, c: null, n: 0 }; pulse(); return true;
     }
     if (m.a === 'pc') { if (A.pl) { A.pl.c = m.c; A.pl.n = m.n || 0; pulse(); } return true; }

@@ -97,9 +97,9 @@ const I18N = {
     anText: 'Надпись: напечатать текст', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anTextAria: 'Текст надписи', anTextPh: 'Напишите здесь', anTextEdit: 'Правка надписи', anTextDel: 'Удалить надпись',
     anObjBar: 'Выбранная надпись или наклейка', anObjEdit: 'Править текст', anObjSmaller: 'Меньше', anObjBigger: 'Больше', anObjRotL: 'Повернуть влево', anObjRotR: 'Повернуть вправо', anObjDel: 'Удалить', anObjClose: 'Снять выбор', anObjDeleted: 'Удалено',
     anSelText: 'Выбрана надпись: {t}', anSelStick: 'Выбрана наклейка: {n}', anCanvasAria: 'Пометки на странице: линий {n}, надписей {t}, наклеек {s}', anTextsAria: 'Надписи на странице',
-    anTimer: 'Таймер', anTimerMin: 'мин', anTimerStop: 'Остановить таймер', anTimerEnd: 'Время вышло', anTimerAria: 'Таймер, осталось {t}', anTimerStopX: 'Остановить таймер',
-    anPoll: 'Опрос А / Б / В', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итог', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
-    anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть всё от {name}', anMarksOf: 'Пометки от {name} стёрты', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
+    anTimer: 'Таймер, мин', anTimerBtn: '{n} мин', anTimerStarted: 'Таймер запущен: {t}', anTimerMin: 'мин', anTimerStop: 'Остановить таймер', anTimerEnd: 'Время вышло', anTimerAria: 'Таймер, осталось {t}', anTimerStopX: 'Остановить таймер',
+    anPoll: 'Опрос', anPollN: 'Опрос, вариантов', anPollStartAria: 'Начать опрос', anPollN2: 'Опрос: 2 варианта', anPollN3: 'Опрос: 3 варианта', anPollN4: 'Опрос: 4 варианта', anPollAnswered: 'Ответили {n} из {m}', anPollHintLead: 'Задайте вопрос голосом: ученики ответят кнопками', anPollAnswer: 'Ответьте:', anPollMine: 'Ваш ответ: {l}', anPollClosed: 'Опрос закрыт', anPollStartedLead: 'Опрос начался. Задайте вопрос голосом', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итоги опроса', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
+    anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть пометки: {name}', anMarksOf: 'Стёрты пометки: {name}', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
@@ -114,7 +114,7 @@ const I18N = {
     edited: 'изменено', msgDeleted: 'Сообщение удалено', msgMenu: 'Действия с~сообщением', actReply: 'Ответить', actCopy: 'Копировать', actEdit: 'Изменить', actDel: 'Удалить', actDelSure: 'Удалить у~всех?',
     rxMore: 'Другие реакции', quoteGo: 'К~исходному сообщению', replyTo: 'Ответ: {name}', editing: 'Редактирование', ctxCancel: 'Отменить', emoji: 'Эмодзи',
     typing1: '{a} печатает…', typingN: '{a} печатают…', typingMany: 'Несколько человек печатают…', mentionPick: 'Упомянуть', mentionToast: '{name} упоминает вас',
-    unreadDiv: 'Непрочитанные сообщения', chatJoined: '{name} вошёл', chatLeft: '{name} вышел', charsLeft: 'Осталось символов: {n}',
+    unreadDiv: 'Непрочитанные сообщения', chatJoined: 'Участник {name} в~звонке', chatLeft: 'Участник {name} вышел', charsLeft: 'Осталось символов: {n}',
     attach: 'Прикрепить', attPhoto: 'Фото', attFile: 'Файл', attAsFile: 'Как файл', attAsFileLong: 'Отправить как файл, без сжатия', attRemove: 'Убрать вложение', attImg: 'Изображение', attPrep: 'Готовлю фото…', attDrop: 'Отпустите, чтобы прикрепить',
     attBig: 'Файл больше 200~МБ: его нельзя отправить.', attEmpty: 'Файл пустой.', attGif: 'GIF уходит файлом, чтобы не потерять анимацию.', attImgFail: 'Фото не удалось сжать: оно уйдёт файлом.', attNoConn: 'Нет связи: вложение не отправлено.', attFlood: 'Слишком много вложений подряд.',
     imgFrom: 'Изображение от {name}', imgGone: 'изображение больше недоступно', imgOpen: 'Открыть изображение', imgView: 'Просмотр изображения', actSave: 'Сохранить',
@@ -132,6 +132,8 @@ const I18N = {
     qHintUltra: '4K, если камера умеет, до~14~Мбит/с. Для одного‑двух собеседников и~быстрого интернета.',
     qHintMax: 'Лучшая картинка и~звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и~мобильного интернета.',
     sharp: 'Максимальная чёткость', sharpHint: 'Резкость важнее плавности: для разговора лицом к~лицу.',
+    sounds: 'Звуки', soundsHint: 'Тихие сигналы: кто-то вошёл или вышел, стучится в~комнату, написал или поднял руку. И сигнал таймера.',
+    shareOver: '{name} уже показывает экран. Ваш показ заменит его у всех. Показать свой экран?', shareOverYes: 'Показать свой', shareOverNo: 'Отмена', sessTaken: 'Теперь экран показывает {name}', sessTakenMe: 'Теперь все видят ваш экран', sessLost: 'Теперь показывает {name}: ваш показ больше не главный',
     glow: 'Свечение вокруг кадра', glowHint: 'Мягкий отсвет картинки по~краям, когда кадр показан целиком.',
     audioSec: 'Звук', denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и~улицу. Голос остаётся.',
     spatial: 'Пространственный звук', spatialHint: 'Голос слышен с~той стороны, где человек на~экране. Лучше в~наушниках.',
@@ -173,7 +175,7 @@ const I18N = {
     tapRestore: 'Звук или видео остановились. Коснитесь, чтобы вернуть.', restore: 'Вернуть', camBack: 'Камера снова работает.', micBack: 'Микрофон снова работает.', camLost: 'Камера отключилась: её заняло другое приложение или она пропала.', micLost: 'Микрофон отключился: его заняло другое приложение или он пропал.',
     sfuOn: 'Большая комната: подключён общий сервер.', sfuOff: 'Снова напрямую между участниками.', sfuFail: 'Сервер для групп недоступен: переходим на~прямые соединения.',
     endedTitle: 'Звонок окончен.', endedLede: 'Вы говорили {dur} с~{names}. Комната открыта, пока в~ней кто‑то есть.',
-    endedLedeWith: 'Вы говорили {dur}. В~звонке: {names}. Комната открыта, пока в~ней кто‑то есть.',
+    endedLedeWith: 'Вы говорили {dur}. Участники: {names}. Комната открыта, пока в~ней кто‑то есть.', endedUnderMin: 'меньше минуты',
     endedLedeAlone: 'Комната открыта, пока в~ней кто‑то есть.',
     min_one: '{n}~минуту', min_few: '{n}~минуты', min_many: '{n}~минут', min_other: '{n}~минуты',
     rejoin: 'Вернуться в~звонок', toHome: 'На~главную', guest: 'Гость',
@@ -249,9 +251,9 @@ const I18N = {
     anText: 'Text: type on the picture', anStickers: 'Stickers', anStickStar: 'Star', anStickTick: 'Tick', anStickCross: 'Cross', anTextAria: 'Text of the label', anTextPh: 'Type here', anTextEdit: 'Editing a label', anTextDel: 'Delete the label',
     anObjBar: 'Selected label or sticker', anObjEdit: 'Edit text', anObjSmaller: 'Smaller', anObjBigger: 'Bigger', anObjRotL: 'Turn left', anObjRotR: 'Turn right', anObjDel: 'Delete', anObjClose: 'Deselect', anObjDeleted: 'Deleted',
     anSelText: 'Label selected: {t}', anSelStick: 'Sticker selected: {n}', anCanvasAria: 'Marks on the page: {n} lines, {t} labels, {s} stickers', anTextsAria: 'Labels on the page',
-    anTimer: 'Timer', anTimerMin: 'min', anTimerStop: 'Stop the timer', anTimerEnd: 'Time is up', anTimerAria: 'Timer, {t} left', anTimerStopX: 'Stop the timer',
-    anPoll: 'Poll A / B / C', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Result', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
-    anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase everything by {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
+    anTimer: 'Timer, min', anTimerBtn: '{n} min', anTimerStarted: 'Timer started: {t}', anTimerMin: 'min', anTimerStop: 'Stop the timer', anTimerEnd: 'Time is up', anTimerAria: 'Timer, {t} left', anTimerStopX: 'Stop the timer',
+    anPoll: 'Poll', anPollN: 'Poll, options', anPollStartAria: 'Start a poll', anPollN2: 'Poll: 2 options', anPollN3: 'Poll: 3 options', anPollN4: 'Poll: 4 options', anPollAnswered: 'Answered {n} of {m}', anPollHintLead: 'Ask your question aloud: students answer with the buttons', anPollAnswer: 'Answer:', anPollMine: 'Your answer: {l}', anPollClosed: 'Poll closed', anPollStartedLead: 'The poll has started. Ask your question aloud', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Poll results', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
+    anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase marks: {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
@@ -284,6 +286,8 @@ const I18N = {
     qHintUltra: '4K if the camera can, up to 14 Mbps. For one or two people on fast internet.',
     qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'A good picture with half the data.', qHintSave: 'For weak or mobile connections.',
     sharp: 'Maximum sharpness', sharpHint: 'Sharpness before smoothness: for talking face to face.',
+    sounds: 'Sounds', soundsHint: 'Quiet cues: someone joins or leaves, knocks at the door, writes or raises a hand. And the timer chime.',
+    shareOver: '{name} is already presenting. Your share will replace it for everyone. Share your screen?', shareOverYes: 'Share mine', shareOverNo: 'Cancel', sessTaken: '{name} is now presenting', sessTakenMe: 'Everyone now sees your screen', sessLost: '{name} is now presenting: your share is no longer the main one',
     glow: 'Glow around the picture', glowHint: 'A soft reflection of the picture at the edges when it is shown whole.',
     audioSec: 'Sound', denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise. Your voice stays.',
     spatial: 'Spatial sound', spatialHint: 'A voice comes from the side where the person is on screen. Best with headphones.',
@@ -326,7 +330,7 @@ const I18N = {
     sfuOn: 'Big room: the group server is on.', sfuOff: 'Back to direct connections.', sfuFail: 'The group server is unreachable: switching to direct connections.',
     endedTitle: 'The call has ended.', endedLede: 'You talked for {dur} with {names}. The room stays open while someone is in it.',
     endedLedeWith: 'You talked for {dur} with {names}. The room stays open while someone is in it.',
-    endedLedeAlone: 'The room stays open while someone is in it.',
+    endedLedeAlone: 'The room stays open while someone is in it.', endedUnderMin: 'less than a minute',
     min_one: '{n} minute', min_other: '{n} minutes',
     rejoin: 'Return to the call', toHome: 'Home', guest: 'Guest',
   },
@@ -382,11 +386,17 @@ function toast(o, ms) {
   el.innerHTML = (o.icon ? svg(o.icon, 'ic-m') : '') + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"></i>`);
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
-  box.prepend(el); pile.unshift(item);
+  toastFit(); box.prepend(el); pile.unshift(item);
   while (pile.length > 3) { const old = pile.slice().reverse().find((p) => !p.o.knock) || pile[pile.length - 1]; dismiss(old, true); }
   layoutPile(); void el.offsetWidth; el.classList.remove('pre');
   if (!o.sticky && !document.hidden && !box.classList.contains('fan')) arm(item);
   bindSwipe(item); return item;
+}
+function toastFit() { // the pile lives bottom-left and the dock may sit anywhere along the bottom (under a lesson picture it is not centred): what is left beside the dock decides the width; with no room the pile rises above the dock
+  const box = $('#toasts'), dk = $('#dock'); box.classList.remove('above'); box.style.removeProperty('--tw'); box.style.removeProperty('--tb');
+  if (!dk || dk.offsetWidth === 0 || box.getBoundingClientRect().top < innerHeight / 2) return; // (a phone: the pile is at the top)
+  const d = dk.getBoundingClientRect(), left = box.getBoundingClientRect().left, room = d.left - left - 14;
+  if (room >= 250) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); else if (d.top > 0) { box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - d.top + 12) + 'px'); }
 }
 function arm(item) { if (item.o.sticky) return; item.t0 = performance.now(); clearTimeout(item.timer); item.timer = setTimeout(() => dismiss(item), item.left); }
 function hold(item) { if (item.o.sticky || !item.t0) return; clearTimeout(item.timer); item.left = Math.max(600, item.left - (performance.now() - item.t0)); item.t0 = 0; }
@@ -439,7 +449,7 @@ const S = {
 };
 sessionStorage.setItem('gc-id', S.id);
 const peers = new Map();
-S.glow = localStorage.getItem('gc-glow') !== '0'; S.met = new Set(); S.live = false; S.entered = false; // live: from "join" until leaving (the socket and timers run); entered: the call view is on screen
+S.glow = localStorage.getItem('gc-glow') !== '0'; S.sounds = localStorage.getItem('gc-sounds') !== '0'; S.met = new Set(); S.live = false; S.entered = false; // live: from "join" until leaving (the socket and timers run); entered: the call view is on screen
 
 // ---------------- media capture ----------------
 // ---------------- media capture ----------------
@@ -1109,6 +1119,7 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
   let rt = ''; if (deskMode === 'side' && !S.fold && !d.small && d.ar < 0.9 && d.box) rt = Math.round(Math.max(railBasePx(), Math.min(340, g.clientWidth - 24 - pw - 16))) + 'px';
   if ((g.dataset.tall || '') !== (rt ? '1' : '')) g.dataset.tall = rt ? '1' : ''; if (rt) g.style.setProperty('--rail-tall', rt); else g.style.removeProperty('--rail-tall');
   if (deskMode === 'side') { const r = d.plate.getBoundingClientRect(); call.style.setProperty('--desk-cx', Math.round(r.left + r.width / 2) + 'px'); } else call.style.removeProperty('--desk-cx');
+  if (pile.length) requestAnimationFrame(toastFit); // (the dock has moved under the picture: the toasts keep clear of it)
 }
 function deskFrame(g) { // data on the grid that the CSS reads
   g.dataset.desk = deskMode; const mode = S.sharing ? pvMode() : 'big';
@@ -1137,9 +1148,9 @@ function deskMenuSync() {
   lessonMenuSync();
 }
 function lessonMenuSync() { // the leader's helpers: a timer, a poll, who may draw. Only a moderator of a share or a board sees them, and only inside this menu (which exists only while one is on).
-  const mod = !!AN?.sess && AN.isMod(); for (const id of ['#dmSep2', '#dmTimer', '#dmPoll', '#dmPeople']) $(id).hidden = !mod;
+  const mod = !!AN?.sess && AN.isMod(); for (const id of ['#dmSep2', '#dmTimer', '#dmPeople']) $(id).hidden = !mod; $('#dmPoll').hidden = !mod || !!AN.pl; $('#dmPollEnd').hidden = !mod || !AN.pl; $$('#dmTimer button').forEach((b) => b.setAttribute('aria-label', t('anTimerBtn', { n: +b.dataset.s / 60 })));
   const tm = mod ? AN.tm : null; $('#dmTimerStop').hidden = !(mod && tm && !tm.done); $$('#dmTimer button').forEach((b) => b.setAttribute('aria-checked', String(!!tm && !tm.done && +b.dataset.s === tm.d)));
-  $('#dmPollL').textContent = t(mod && AN.pl ? 'anPollEnd' : 'anPoll'); if (!mod) { $('#dmPeopleList').hidden = true; $('#dmPeople').setAttribute('aria-expanded', 'false'); return; }
+  if (!mod) { $('#dmPeopleList').hidden = true; $('#dmPeople').setAttribute('aria-expanded', 'false'); return; }
   const list = $('#dmPeopleList'), open2 = $('#dmPeople').getAttribute('aria-expanded') === 'true'; list.hidden = !open2; if (open2) peopleRender();
 }
 function peopleRender() {
@@ -1156,7 +1167,8 @@ function peopleRender() {
 }
 $('#dmTimer').addEventListener('click', (e) => { const b = e.target.closest('button[data-s]'); if (!b) return; closeOverlay(true); AN?.startTimer(+b.dataset.s); });
 $('#dmTimerStop').onclick = () => { closeOverlay(true); AN?.stopTimer(); };
-$('#dmPoll').onclick = () => { closeOverlay(true); if (!AN) return; if (AN.pl) AN.endPoll(); else AN.startPoll(3); };
+$('#dmPoll').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (!b) return; closeOverlay(true); AN?.startPoll(+b.dataset.n); });
+$('#dmPollEnd').onclick = () => { closeOverlay(true); AN?.endPoll(); };
 $('#dmPeople').onclick = () => { const b = $('#dmPeople'), on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); $('#dmPeopleList').dataset.s = ''; lessonMenuSync(); };
 $('#dmPeopleList').addEventListener('click', (e) => {
   const m = e.target.closest('button[data-mu]'), w = e.target.closest('button[data-wipe]'); if (!AN?.sess) return;
@@ -1263,29 +1275,58 @@ function anPage() { // the shared picture changed shape (or the presenter picked
 
 // ---- lesson helpers: a countdown and a quick poll. They exist only on a share or a board (the drawing session carries them); a plain call never sees a trace of them.
 function anChime() { // two soft notes, nothing sharp: the end of an exercise
-  S.chimeN = (S.chimeN || 0) + 1;
+  S.chimeN = (S.chimeN || 0) + 1; if (!S.sounds) return;
   try { const ctx = ensureAudioCtx(), t0 = ctx.currentTime + 0.02; [[0, 660], [0.24, 880]].forEach(([d, f]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(0.06, t0 + d + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 1.1); o.connect(g); g.connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + 1.2); }); } catch {}
 }
+// ---- small sounds (WebAudio, no files): someone joins / leaves, someone knocks, a message while the chat is closed, a raised hand. Quiet, never for your own actions,
+// never while the room is being restored (the first roster, a resume, the chat history), at most one every 0.4 s (a knock always gets through). The Sounds switch in Settings turns all of them off, the timer chime too.
+const SND = { last: 0, prio: 0, tones: { join: [[523.25, 0, 0.5], [783.99, 0.11, 0.55]], leave: [[783.99, 0, 0.5], [523.25, 0.11, 0.55]], hand: [[698.46, 0, 0.7]], chat: [[1318.5, 0, 0.16]], knock: [[880, 0, 0.7], [1174.7, 0.16, 0.8], [880, 0.5, 0.7], [1174.7, 0.66, 0.8]] }, pri: { chat: 0, hand: 1, join: 2, leave: 2, knock: 3 }, vol: { join: 0.045, leave: 0.04, hand: 0.04, chat: 0.025, knock: 0.085 } };
+function snd(kind, force) {
+  if (!S.sounds || !SND.tones[kind]) return false; const now = performance.now();
+  if (!force && (!S.live || !S.entered || S.leaving || now < (S.quietUntil || 0))) return false; // (the call is not on screen, or the room is still being restored)
+  if (!force && now - SND.last < 400 && SND.pri[kind] <= SND.prio) return false; SND.last = now; SND.prio = SND.pri[kind]; S.sndN = (S.sndN || 0) + 1;
+  try { const ctx = ensureAudioCtx(), t0 = ctx.currentTime + 0.02, v = SND.vol[kind]; for (const [f, d, len] of SND.tones[kind]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = kind === 'knock' ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(v, t0 + d + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + (kind === 'chat' ? 0.07 : len * 0.5)); o.connect(g); g.connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + len * 0.5 + 0.05); } } catch {}
+  return true;
+}
 const mmss = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+const pollPool = () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId && !(AN?.sess?.kind === 'board' && p.id === AN.sess.owner)).length; // who can answer: everybody but the leader (the host, or who opened the board)
+function lessonPlace(box, plate) { // the chips take a free band above (else below) the picture; only when there is none do they lie on the picture, in its top corner
+  const d = deskPlateInfo(); const pic = d?.plate === plate ? d.box : null; if (!pic || pic.hidden) { box.style.removeProperty('--lt'); return; }
+  const pr = plate.getBoundingClientRect(), br = pic.getBoundingClientRect(), h = box.offsetHeight, above = br.top - pr.top, below = pr.bottom - br.bottom;
+  if (!h || !br.height) return;
+  if (above >= h + 12) box.style.setProperty('--lt', Math.round(Math.max(6, (above - h) / 2)) + 'px');
+  else if (below >= h + 56) box.style.setProperty('--lt', Math.round(br.bottom - pr.top + 8) + 'px'); // (56: the caption of the share sits at the very bottom of the plate)
+  else box.style.removeProperty('--lt');
+}
 function anLesson() {
   const A = AN; const plate = A?.sess ? (deskMode ? deskPlateInfo()?.plate : null) || $('.tile.share') || null : null; let box = $('#lessonChips');
-  const tm = A?.tm, pl = A?.pl, last = A?.plLast && performance.now() - A.plLast.at < 14000 ? A.plLast : null;
-  if (!plate || !(tm || pl || last)) { box?.remove(); return; }
+  const tm = A?.tm, pl = A?.pl, last = A?.plLast && performance.now() - A.plLast.at < 14000 ? A.plLast : null; clearTimeout(S.lastT);
+  if (A?.plLast && last) S.lastT = setTimeout(anLesson, 14100 - (performance.now() - A.plLast.at));
+  if (!plate || !(tm || pl || last)) { if (box) box.remove(); const sn = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 }); if (!pl) sn.q = 0; if (!tm) sn.tm = 0; return; }
   if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } }; }
   if (box.parentElement !== plate) plate.appendChild(box); box.setAttribute('aria-label', t('anLessonAria'));
-  const mod = A.isMod(), L = POLL_L, sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n : '', last ? 'L' + last.c.join(',') : '', mod ? 1 : 0, lang].join('|');
+  const mod = A.isMod(), L = POLL_L, M = pollPool(), ans = (n) => t('anPollAnswered', { n, m: Math.max(M, n) });
+  const sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n + ':' + pl.o : '', last ? 'L' + (last.c || []).join(',') + ':' + last.n + ':' + last.v : '', mod ? 1 : 0, M, lang].join('|');
   if (box.dataset.s !== sig) {
-    box.dataset.s = sig; let h = '';
+    box.dataset.s = sig; let h = ''; const seen = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 });
+    const counts = (c, o) => Array.from({ length: o }, (_, i) => `<span class="dk-pc"><b>${L[i]}</b><i class="tnum">${c?.[i] ?? 0}</i></span>`).join('');
     if (tm) h += `<div class="dk-lc dk-tmr${tm.done ? ' is-done' : ''}" id="lcTimer" role="timer" aria-label="${t('anTimerAria', { t: '' })}">${svg('clock', 'ic-s')}<b class="tnum" id="lcTime"></b>${mod ? `<button type="button" class="dk-lcx" data-l="tstop" aria-label="${t('anTimerStop')}" data-tip="anTimerStop">${svg('x', 'ic-s')}</button>` : ''}</div>`;
     if (pl) {
-      h += `<div class="dk-lc dk-poll" id="lcPoll" role="group" aria-label="${t(mod ? 'anPollCounts' : 'anPollAria')}">`;
-      if (!mod) h += `<span class="dk-pl" aria-hidden="true">${t('anPollAsk')}</span>`;
-      for (let i = 0; i < pl.o; i++) h += mod ? `<span class="dk-pc"><b>${L[i]}</b><i class="tnum">${pl.c?.[i] ?? 0}</i></span>` : `<button type="button" class="dk-pv" data-l="pv" data-v="${i}" aria-pressed="${pl.v === i}" aria-label="${t('anPollLetter', { l: L[i] })}">${L[i]}</button>`;
-      h += mod ? `<span class="dk-pn tnum" aria-hidden="true">${pl.n}</span><button type="button" class="dk-lcx" data-l="pend" aria-label="${t('anPollEnd')}" data-tip="anPollEnd">${svg('x', 'ic-s')}</button>` : '';
-      h += '</div>';
-    } else if (last) { h += `<div class="dk-lc dk-poll is-last" role="group" aria-label="${t('anPollResult')}"><span class="dk-pl">${t('anPollResult')}</span>` + last.c.map((n, i) => `<span class="dk-pc"><b>${L[i]}</b><i class="tnum">${n}</i></span>`).join('') + `<button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div>`; }
+      if (mod) {
+        h += `<div class="dk-lc dk-poll is-lead" id="lcPoll" role="group" aria-label="${t('anPoll')}"><div class="dk-ph"><b class="dk-pt1">${t('anPoll')}</b><span class="dk-pn tnum">${esc(ans(pl.n))}</span><button type="button" class="dk-lcx" data-l="pend" aria-label="${t('anPollEnd')}" data-tip="anPollEnd">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(pl.c, pl.o)}</div>${pl.n ? '' : `<p class="dk-hint">${esc(t('anPollHintLead'))}</p>`}</div>`;
+      } else {
+        h += `<div class="dk-lc dk-poll is-ans" id="lcPoll" role="group" aria-label="${t('anPollAria')}"><span class="dk-pl">${t('anPollAnswer')}</span>` + Array.from({ length: pl.o }, (_, i) => `<button type="button" class="dk-pv" data-l="pv" data-v="${i}" aria-pressed="${pl.v === i}" aria-label="${t('anPollLetter', { l: L[i] })}">${L[i]}</button>`).join('') + (pl.v >= 0 ? `<span class="dk-pk">${esc(t('anPollMine', { l: L[pl.v] }))}</span>` : '') + '</div>';
+      }
+    } else if (last) {
+      h += last.c ? `<div class="dk-lc dk-poll is-lead is-last" role="group" aria-label="${t('anPollResult')}"><div class="dk-ph"><b class="dk-pt1">${t('anPollResult')}</b><span class="dk-pn tnum">${esc(ans(last.n))}</span><button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(last.c, last.o)}</div></div>`
+        : `<div class="dk-lc dk-poll is-last" role="group" aria-label="${t('anPollClosed')}"><span class="dk-pl">${t('anPollClosed')}</span>${last.v >= 0 ? `<span class="dk-pk">${esc(t('anPollMine', { l: L[last.v] }))}</span>` : ''}<button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div>`;
+    }
     box.innerHTML = h;
+    // for a screen reader: the poll and the timer start, the answers come in, the answer is taken
+    if (pl) { if (seen.q !== pl.q) { seen.q = pl.q; seen.n = pl.n; seen.v = pl.v; live(t(mod ? 'anPollStartedLead' : 'anPollAria')); } else if (mod && pl.n !== seen.n) { seen.n = pl.n; live(ans(pl.n)); } else if (!mod && pl.v !== seen.v) { seen.v = pl.v; if (pl.v >= 0) live(t('anPollMine', { l: L[pl.v] })); } } else seen.q = 0;
+    if (tm && !tm.done) { if (!seen.tm) { seen.tm = 1; live(t('anTimerStarted', { t: mmss(A.tmLeft()) })); } } else seen.tm = 0;
   }
+  lessonPlace(box, plate);
   const el = $('#lcTime', box); if (el && tm) { const left = A.tmLeft(); const v = tm.done ? '0:00' : mmss(left); if (el.textContent !== v) el.textContent = v; $('#lcTimer', box).setAttribute('aria-label', t('anTimerAria', { t: mmss(left) })); $('#lcTimer', box).classList.toggle('is-low', !tm.done && left <= 10); }
 }
 const POLL_L = ['А', 'Б', 'В', 'Г'];
@@ -1334,27 +1375,32 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 }
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
-  return anP ||= import('/annot.js?v=10').then((m) => {
-    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (deskMode) deskSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+  return anP ||= import('/annot.js?v=11').then((m) => {
+    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
 }
 function onAn(m) { if (!S.annotOn) return; if (AN) return AN.onMsg(m); if (m.a === 'sess' || anQ.length) { if (anQ.push(m) > 5000) anQ.shift(); anLoad(); } }
 function anSession(sess, was) {
+  if (!sess) anHintDrop();
+  const po = Date.now() - (S.prevOwnerAt || 0) < 20000 ? S.prevOwner : ''; if (sess || was) { S.prevOwner = (sess || was).owner; S.prevOwnerAt = Date.now(); }
   if (sess && was && sess.s === was.s) { const m1 = !!sess.mu?.includes(S.id), m0 = !!was.mu?.includes(S.id); if (m1 !== m0) { const txt = t(m1 ? 'anMutedOn' : 'anUnmutedOn'); live(txt); toast({ icon: 'share', text: txt, dwell: 4000 }); } }
   if (sess && (!was || was.s !== sess.s)) {
     const own = sess.owner === S.id, who = peers.get(sess.owner)?.name || '';
     if (sess.kind === 'board') { if (own) AN.setDrawing(true); else toast({ icon: 'share', text: t('boardOpened', { name: who }), dwell: 3500 }); }
     else if (!own && !(peers.get(sess.owner)?.v >= 4)) toast({ icon: 'alert', text: t('anOldHost'), dwell: 5000 });
-    if (sess.kind === 'share') anHint(sess);
+    const prev = was?.owner || po; // the lesson changed hands (the presenter stopped and a viewer's own share took over, or one started over another): everybody is told, never silently
+    if (sess.kind === 'share' && prev && prev !== sess.owner) { const msg = own ? t('sessTakenMe') : prev === S.id ? t('sessLost', { name: who }) : t('sessTaken', { name: who }); live(msg); toast({ icon: 'share', text: msg, dwell: 5000 }); }
+    else if (sess.kind === 'share') anHint(sess);
   } else if (sess && was && was.allow !== sess.allow) { const txt = t(sess.allow ? 'anPermOn' : 'anPermOff'); live(txt); if (!AN.isMod()) toast({ icon: 'share', text: txt, dwell: 3500 }); } // everybody hears the state of the room; the one who holds the switch sees it on the switch
   else if (!sess && was?.kind === 'board') toast({ icon: 'share', text: t('boardEnded'), dwell: 3000 });
   layout(); // (layout puts the drawing layers where they belong, see anSurfaces)
 }
 function anHint(sess) { // once per browser: a share has started and drawing is allowed. Calm, one line, one key; never again.
   if (!AN?.canDraw() || localStorage.getItem('gc-anhint')) return; try { localStorage.setItem('gc-anhint', '1'); } catch {}
-  toast({ icon: 'share', text: t(isTouch() ? 'anHintTouch' : 'anHint'), dwell: 9000, actions: [{ label: t('anDraw'), primary: true, run: () => { AN?.setDrawing(true); } }] });
+  S.hintToast = toast({ icon: 'share', text: t(isTouch() ? 'anHintTouch' : 'anHint'), dwell: 7000, actions: [{ label: t('anDraw'), primary: true, run: () => { AN?.setDrawing(true); } }] });
 }
+function anHintDrop() { if (S.hintToast) { dismiss(S.hintToast, true); S.hintToast = null; } } // drawing has begun, or the picture is gone: the hint (and its Draw key) has nothing left to offer
 function titleFlash(from) { // the presenter looks at her document, Glass is in another tab or window: the tab title says somebody is drawing (until she comes back)
   if (S.flashT) { S.flashName = dispName(from); return; } S.flashName = dispName(from); const base = document.title; let on = false;
   const stop = () => { clearInterval(S.flashT); S.flashT = 0; document.title = base; document.removeEventListener('visibilitychange', back); removeEventListener('focus', back); };
@@ -1458,7 +1504,7 @@ function layout() {
   $('#mFit').hidden = lay !== 'solo'; if (main && lay === 'solo') $('#mFit').setAttribute('aria-checked', String(main.el.classList.contains('contain')));
   if (S.entered && !$('#call').hidden) setAmbient(lay === 'alone' && !S.sharing ? 'alone' : null);
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
-  layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (deskMode) { deskSync(); fitStage(); }
+  layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); document.body.classList.toggle('on-stage', !!(AN?.sess || S.sharing || sharer)); if (pile.length) toastFit(); // (a lesson page, a board or a share is on: a phone's chat sheet stays short) if (deskMode) { deskSync(); fitStage(); }
 }
 addEventListener('resize', () => { layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); }, 120); });
 addEventListener('orientationchange', () => setTimeout(layout, 200));
@@ -1823,7 +1869,7 @@ const ver = { seen: '', mine: (document.querySelector('meta[name="glass-build"]'
 function verSeen(b) {
   if (typeof b !== 'string' || !b) return; ver.seen = b; if (!ver.mine) { ver.mine = b; return; } // a page that does not know its own build takes the first one it hears as its own
   if (b === ver.mine || (ver.item && pile.includes(ver.item))) return;
-  ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}</b> ${esc(t('verHint'))}`, sticky: true, actions: [{ label: t('verGo'), primary: true, run: () => location.reload() }] });
+  ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}.</b> ${esc(t('verHint'))}`, sticky: true, actions: [{ label: t('verGo'), primary: true, run: () => location.reload() }] });
 }
 async function verCheck() { ver.at = Date.now(); try { const r = await fetch('/api/version', { cache: 'no-store' }); if (r.ok) verSeen((await r.json()).build); } catch {} }
 setInterval(() => { if (!document.hidden) verCheck(); }, 5 * 60e3);
@@ -1833,7 +1879,7 @@ const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // wha
 function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
-    verSeen(m.build); S.hostId = m.host; if (m.n) S.seatN = m.n; updateHost(); annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
+    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; if (m.n) S.seatN = m.n; updateHost(); annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     S.protCheck = true; if (!S.prot && !m.resumed && m.host === S.id && !m.peers.length && S.pass) S.prot = { pass: S.pass, locked: false, approve: false, allowed: [] }; // the creator's own password is part of the protection it may have to restore
     S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
@@ -1855,9 +1901,9 @@ function onWS(m) {
   else if (m.type === 'caps') annotCaps(m.annot !== false);
   else if (m.type === 'peer-joined') {
     const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
-    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) sysLine(t('chatJoined', { name: m.name })); xfPeerBack(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } xfPeerBack(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
-  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); refreshTileNames(); xfPeerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
+  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); refreshTileNames(); xfPeerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
@@ -1866,7 +1912,7 @@ function onWS(m) {
   else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); refreshTileNames(); }
-    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) live(t('liveHandOther', { name: p.name })); if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
+    if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); } if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'chat-rx') onChatRx(m); else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'chat-edit') onChatEdit(m); else if (m.type === 'chat-del') onChatDel(m); else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
@@ -2006,7 +2052,7 @@ function addKnock(id, name) {
   if (pile.some((p) => p.o.knock && String(p.o.id) === String(id))) return;
   toast({ knock: true, sticky: true, id, icon: 'user', html: `<b>${esc(name)}</b><span>${esc(t('wantsIn'))}</span>`,
     actions: [{ label: t('deny'), run: () => wsSend({ type: 'admit', id, ok: false }) }, { label: t('admit'), primary: true, run: () => wsSend({ type: 'admit', id, ok: true }) }] });
-  wakeUI();
+  wakeUI(); snd('knock');
 }
 // ---- snapshots (like FaceTime Live Photos: saved locally, the other person is told) ----
 function takeSnapshot(id) {
@@ -2745,8 +2791,8 @@ function leave(toHome, note) {
 }
 function showEnded(ms, names) {
   show('ended'); setAmbient('ended'); document.title = t('titleEnded');
-  const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)); $('#endedFigure').textContent = fmtTime(s);
-  $('#endedLede').textContent = names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur: plural('min', mins), names: listNames(names) }) : t('endedLedeAlone');
+  const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
+  $('#endedLede').textContent = names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing
   if (!RM.matches) $('.ended-body').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: 0.22 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE_OUT });
 }
@@ -2827,7 +2873,7 @@ async function startShare() {
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout(); if (!again) live(t('liveSharing')); wakeUI(); if (!again) S.monNote = false; wholeScreenNote(); // (the camera is not touched: only the screen line and, for an older page, its one video line change)
 }
 async function stopShare(skipRestore) {
-  if (!S.sharing) return; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
+  if (!S.sharing) return; S.shareOver = false; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();
   if (!RM.matches) flowEls().forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, delay: i ? 40 : 0, easing: EASE_OUT, fill: 'backwards' }));
@@ -2845,8 +2891,16 @@ function shareHint() {
   let n = 0; try { n = +localStorage.getItem('gc-shh') || 0; localStorage.setItem('gc-shh', String(n + 1)); } catch {} if (n >= 4 || !S.annotOn) return; // (the first four times)
   toast({ icon: 'share', text: t('shHint'), dwell: 8000, actions: [{ label: t('shBoard'), run: () => { if (S.sharing) stopShareAsk(openBoard); else openBoard(); } }] });
 }
-function wholeScreenNote() { const surf = S.screenTrack?.getSettings?.().displaySurface; if (surf !== 'monitor' || S.monNote) return; S.monNote = true; toast({ icon: 'alert', text: t('shMon'), dwell: 9000, actions: [{ label: t('shOther'), primary: true, run: () => startShare() }] }); }
-$('#bShare').onclick = () => { if (S.sharing) return stopShareAsk(); shareHint(); startShare(); };
+function wholeScreenNote() { if (S.shareOver) return; const surf = S.screenTrack?.getSettings?.().displaySurface; if (surf !== 'monitor' || S.monNote) return; S.monNote = true; toast({ icon: 'alert', text: t('shMon'), dwell: 9000, actions: [{ label: t('shOther'), primary: true, run: () => startShare() }] }); }
+function otherPresenter() { // somebody else is presenting a lesson page or a board right now: their name, else ''
+  const own = AN?.sess?.owner; if (AN?.sess && own && own !== S.id) return dispName(own) || peers.get(own)?.name || '?';
+  const sh = [...peers.values()].find((p) => !p.gone && p.state?.sharing); return sh ? dispName(sh.id) || sh.name || '?' : '';
+}
+function shareAsk(who) { // a second share over a lesson never replaces it silently: say so, and let them choose
+  S.shareAsk && dismiss(S.shareAsk, true);
+  S.shareAsk = toast({ icon: 'alert', text: t('shareOver', { name: who }), dwell: 10000, actions: [{ label: t('shareOverYes'), primary: true, run: () => { S.shareAsk = null; S.shareOver = true; startShare(); } }, { label: t('shareOverNo'), run: () => { S.shareAsk = null; } }] });
+}
+$('#bShare').onclick = () => { if (S.sharing) return stopShareAsk(); const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; shareHint(); startShare(); };
 $('#bLeave').onclick = () => leave(); // one tap; the ended screen ignores input for 600 ms, so a double tap cannot fall through
 async function copyLink(btn, share) {
   const url = roomLink(S.room);
@@ -2949,6 +3003,17 @@ const plainOf = (m) => (m.file ? '📎 ' + m.file.name : m.img ? '📷 ' + t('at
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const mentionsMe = (text) => !!S.name && new RegExp('(^|[^\\p{L}\\p{N}_])@' + reEsc(S.name) + '(?![\\p{L}\\p{N}_])', 'iu').test(text);
 const URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
+// a link is shown the way a person reads it: Cyrillic path and query instead of %D0%.., a Russian domain instead of xn--..; the href stays the exact address. A name that mixes alphabets (a look-alike trick) keeps its xn-- form.
+function punyDecode(inp) {
+  const out = [], base = 36; let n = 128, i = 0, bias = 72; let b = inp.lastIndexOf('-'); if (b < 0) b = 0; for (let j = 0; j < b; j++) out.push(inp.charCodeAt(j));
+  const adapt = (d, np, first) => { d = first ? Math.floor(d / 700) : d >> 1; d += Math.floor(d / np); let k = 0; for (; d > 455; k += base) d = Math.floor(d / 35); return k + Math.floor(36 * d / (d + 38)); };
+  for (let idx = b > 0 ? b + 1 : 0; idx < inp.length;) { const oi = i; for (let w = 1, k = base; ; k += base) { if (idx >= inp.length) throw new Error('p'); const c = inp.charCodeAt(idx++), dg = c - 48 < 10 ? c - 22 : c - 65 < 26 ? c - 65 : c - 97 < 26 ? c - 97 : base; if (dg >= base) throw new Error('p'); i += dg * w; const tt = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias; if (dg < tt) break; w *= base - tt; } const len = out.length + 1; bias = adapt(i - oi, len, oi === 0); n += Math.floor(i / len); i %= len; out.splice(i++, 0, n); }
+  return String.fromCodePoint(...out);
+}
+function niceHost(h) {
+  try { return h.split('.').map((l) => { if (!/^xn--/i.test(l)) return l; const d = punyDecode(l.slice(4).toLowerCase()); return /\p{Script=Latin}/u.test(d) && /\p{Script=Cyrillic}/u.test(d) ? l : d; }).join('.'); } catch { return h; }
+}
+function niceTail(x) { return x.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { const d = decodeURIComponent(m); return /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\/?#&=%+]/.test(d) ? m : d; } catch { return m; } }); } // (only plain letters and spaces are decoded: an escaped / ? # & = stays escaped, and so does a broken sequence)
 function richText(box, text) { // plain text, links and @mentions, all built as text nodes: nothing here is ever parsed as HTML
   box.textContent = '';
   const names = [...new Set([S.name, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => b.length - a.length);
@@ -2962,14 +3027,14 @@ function richText(box, text) { // plain text, links and @mentions, all built as 
   for (const mm of text.matchAll(URL_RE)) {
     let raw = mm[0]; while (/[.,;:!?'"»”’\]}]$/.test(raw) || (raw.endsWith(')') && raw.split(')').length > raw.split('(').length)) raw = raw.slice(0, -1);
     let u; try { u = new URL(raw); } catch { continue; } if (u.protocol !== 'http:' && u.protocol !== 'https:' || !u.hostname) continue;
-    const a = document.createElement('a'), shown = u.host + (u.pathname + u.search + u.hash).replace(/^\/$/, '');
+    const a = document.createElement('a'), shown = niceHost(u.host) + niceTail((u.pathname + u.search + u.hash).replace(/^\/$/, ''));
     a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = shown.length > 40 ? shown.slice(0, 39) + '…' : shown; a.title = u.href;
     plain(text.slice(i, mm.index)); box.append(a); i = mm.index + raw.length;
   }
   plain(text.slice(i));
 }
 function quoteEl(m) { // the quoted message above a reply; a tap jumps to the original
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'quote'; b.dataset.re = m.re; b.append(document.createElement('b'), document.createElement('span')); b.setAttribute('aria-label', t('quoteGo')); paintQuote(b, m); return b;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'quote'; b.dataset.re = m.re; b.append(document.createElement('b'), document.createElement('span')); b.lastChild.dir = 'auto'; b.setAttribute('aria-label', t('quoteGo')); paintQuote(b, m); return b;
 }
 function paintQuote(b, m) {
   const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.textContent = o ? (o.del ? t('msgDeleted') : firstLine(plainOf(o))) : rq.t || '';
@@ -2980,14 +3045,14 @@ function msgEl(m, mine, failed) {
   el.innerHTML = `<span class="who"><b${mine ? '' : ` style="--who:var(--p-${hueOf(m.from)})"`}>${esc((mine ? t('you') : m.name) || '')}</b>${failed ? '' : `<time>${hhmm(m.ts)}</time><i class="ed" hidden>${esc(t('edited'))}</i>`}</span>` + (failed ? '<span class="line"><span class="txt"></span></span>' : '<span class="line"><span class="txt"></span><button type="button" class="mk" aria-expanded="false"></button></span><span class="rxs"></span>');
   el.querySelector('.txt').textContent = m.text;
   if (failed) { el.dataset.text = m.text; if (m.re) el.dataset.re = m.re; el.insertAdjacentHTML('beforeend', `<span class="fail" role="alert">${esc(t('msgFailed'))}<button type="button" data-retry="1">${esc(t('msgRetry'))}</button></span>`); return el; }
-  el.dataset.mid = m.id; el.querySelector('.mk').innerHTML = svg('dots-v', 'ic-s'); if (m.img || m.file) el.classList.add('media'); if (m.re) el.querySelector('.who').after(quoteEl(m));
+  el.dataset.mid = m.id; el.querySelector('.mk').innerHTML = svg('dots-v', 'ic-s'); if (m.img || m.file) el.classList.add('mmedia'); if (m.re) el.querySelector('.who').after(quoteEl(m));
   paintMsg(el); return el;
 }
 function paintMsg(el) { // text, edited flag, deleted state: everything that can change after the message arrived
   if (typeof el === 'number') el = chatLog.querySelector(`.msg[data-mid="${el}"]`); const m = el && chatMsgs.get(+el.dataset.mid); if (!m) return;
-  const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'), media = !m.del && !!(m.img || m.file); el.classList.toggle('deleted', m.del); el.classList.toggle('media', media); el.classList.toggle('mentioned', m.from !== S.id && !m.del && !media && mentionsMe(m.text));
-  if (m.del) { tx.className = 'txt'; delete tx.dataset.built; tx.removeAttribute('style'); tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
-  else { if (m.file) paintFile(tx, m); else if (m.img) paintImg(tx, m); else richText(tx, m.text); mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
+  const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'), media = !m.del && !!(m.img || m.file); el.classList.toggle('deleted', m.del); el.classList.toggle('mmedia', media); el.classList.toggle('mentioned', m.from !== S.id && !m.del && !media && mentionsMe(m.text));
+  if (m.del) { tx.className = 'txt'; delete tx.dataset.built; tx.removeAttribute('style'); tx.removeAttribute('dir'); tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
+  else { if (m.file) paintFile(tx, m); else if (m.img) paintImg(tx, m); else { tx.dir = 'auto'; richText(tx, m.text); } mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
   el.querySelector('.ed').hidden = !m.ed || m.del;
 }
 function paintQuotes(id) { for (const b of $$(`.quote[data-re="${id}"]`, chatLog)) paintQuote(b, chatMsgs.get(+b.closest('.msg').dataset.mid) || {}); }
@@ -3101,9 +3166,9 @@ function addChat(m, quiet) {
   if (chatTyping.delete(m.from)) paintTyping();
   showLog(); const el = msgEl(m, mine); appendLog(el, m); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
   const ment = !mine && !m.img && !m.file && mentionsMe(m.text), preview = firstLine(plainOf(m).replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
-  const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: [openIt] });
+  const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: [openIt], chatNote: true });
   if (isOpen) { if (atEnd || mine) chatLog.scrollTop = chatLog.scrollHeight; else { $('#chatNew').hidden = false; if (ment) { setUnread(S.unread + 1); note(); } } }
-  else { chatLog.scrollTop = chatLog.scrollHeight; if (!mine) { chat.firstUnread ||= el; setUnread(S.unread + 1); note(); } }
+  else { chatLog.scrollTop = chatLog.scrollHeight; if (!mine) { chat.firstUnread ||= el; setUnread(S.unread + 1); note(); snd('chat'); } }
   searchSoon();
 }
 function onChatHistory(m) { // what was said before we came (or before a seat was taken again); no badge, no toast
@@ -3121,6 +3186,7 @@ function onChatDel(m) { const h = chatMsgs.get(+m.id); if (!h || h.del) return; 
 function sysLine(text) { chatLog.appendChild(sysEl(text)); chat.last = null; if (!chatLog.hidden && chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80) chatLog.scrollTop = chatLog.scrollHeight; } // someone came or went (not for a socket that blinks: that is 'peer-away')
 function chatReset() { closeViewer(true); searchClose(true); attClear(); xfReset(); for (const h of chatMsgs.values()) imgFree(h); chatLog.innerHTML = ''; chatMsgs.clear(); chatRx.clear(); chatTyping.clear(); Object.assign(chat, { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, mention: null }); chatIn.value = ''; $('#chatCtx').hidden = true; mentionClose(); emoClose(); paintTyping(); syncComposer(); chatLog.hidden = true; $('#chatEmpty').hidden = false; }
 function chatOpened() { // unread line at the first message that arrived while the chat was closed
+  for (const it of pile.slice()) if (it.o.chatNote) dismiss(it, true); // (the "new message" toast has nothing left to say: the chat is open)
   setUnread(0); $$('.sys.unread', chatLog).forEach((x) => x.remove()); const fu = chat.firstUnread; chat.firstUnread = null;
   if (fu?.isConnected) { fu.classList.remove('grp'); const d = sysEl(t('unreadDiv'), 'unread'); d.setAttribute('role', 'separator'); fu.before(d); chatLog.scrollTop += d.getBoundingClientRect().top - chatLog.getBoundingClientRect().top - 12; }
   else chatLog.scrollTop = chatLog.scrollHeight;
@@ -3235,11 +3301,14 @@ function imgBudget(keepId) { // this page keeps at most IMG_KEEP bytes of images
   let total = 0; for (const h of chatMsgs.values()) total += h.img?.n && h.img.url ? h.img.n : 0;
   for (const h of chatMsgs.values()) { if (total <= IMG_KEEP) break; if (!h.img?.url || h.id === keepId || h.id === viewer.id) continue; total -= h.img.n; imgFree(h); h.img = { gone: true, w: h.img.w, h: h.img.h }; paintMsg(h.id); }
 }
+function imgDims(im, minW) { // the box of a chat picture: its own shape, but never thinner than 1:3 or wider than 3:1 (a panorama or a long screenshot is cropped to a sensible tile; the viewer shows all of it)
+  const r = Math.max(0.4, Math.min(3, im.w / im.h)), eh = im.w / r, sc = Math.min(1, 260 / im.w, 320 / eh); return { w: Math.max(minW, Math.round(im.w * sc)), ar: +r.toFixed(4) };
+}
 function paintImg(tx, m) {
   const im = m.img, sig = im.url ? 'iu' : 'ig'; if (tx.dataset.built === sig) return; tx.dataset.built = sig; tx.textContent = '';
   const who = (m.from === S.id ? S.name : m.name) || '';
   if (!im.url) { tx.className = 'txt imgbox gone'; tx.removeAttribute('style'); tx.insertAdjacentHTML('afterbegin', svg('image', 'ic-s')); tx.append(t('imgGone')); return; }
-  tx.className = 'txt imgbox'; const sc = Math.min(1, 260 / im.w, 320 / im.h); tx.style.setProperty('--w', Math.max(96, Math.round(im.w * sc)) + 'px'); tx.style.setProperty('--ar', im.w + ' / ' + im.h); // the box has its final size before the picture is decoded: nothing jumps
+  tx.className = 'txt imgbox'; const dm = imgDims(im, 96); tx.style.setProperty('--w', dm.w + 'px'); tx.style.setProperty('--ar', String(dm.ar)); // the box has its final size before the picture is decoded: nothing jumps
   const b = mkEl('button', 'img-btn'); b.type = 'button'; b.setAttribute('aria-label', t('imgOpen') + ': ' + t('imgFrom', { name: who }));
   const i = new Image(); i.alt = t('imgFrom', { name: who }); i.decoding = 'async'; i.draggable = false; i.src = im.url; b.append(i); tx.append(b);
 }
@@ -3393,12 +3462,12 @@ function xfEnd(tx, why) { // why: done | cancel (this side) | remote (the other 
   if (tx.role === 'recv') {
     if (why !== 'done') Promise.resolve(tx.sink?.abort?.()).catch(() => {});
     if (why === 'cancel') xfRes.delete(tx.fid); else xfRes.set(tx.fid, { state: why === 'done' ? 'done' : 'fail', why, saved: why === 'done' && !!tx.confirmed });
-    if (why === 'done') live((tx.confirmed ? t('fileDone') : t('fileGot')) + ': ' + tx.name); else if (why !== 'cancel') live(xfFailText(why, tx.peer));
+    if (why === 'done') live((tx.confirmed ? t('fileDone') : t('fileGot')) + ': ' + tx.name); else if (why !== 'cancel') live(xfFailText(why, tx.peer, [...chatMsgs.values()].find((c) => c.file?.id === tx.fid)?.name));
   }
   setTimeout(() => { try { tx.dc?.close(); } catch {} try { tx.pc?.close(); } catch {} }, why === 'done' ? 1500 : 250); // the last message (the receipt, the cancel notice) leaves first
   xfPaint(tx.fid);
 }
-function xfFailText(why, peer) { const nm = peers.get(peer)?.name || ''; return why === 'busy' ? t('fileBusy') : why === 'cut' ? t('fileCut') : why === 'gone' || why === 'unavail' ? t('fileGone', { name: nm }) : t('fileFail'); }
+function xfFailText(why, peer, name) { const nm = peers.get(peer)?.name || name || ''; return why === 'busy' ? t('fileBusy') : why === 'cut' ? t('fileCut') : why === 'gone' || why === 'unavail' ? t('fileGone', { name: nm }) : t('fileFail'); }
 function xfWire(tx) { // connection state of the data-only connection
   tx.pc.onconnectionstatechange = () => { if (tx.pc.connectionState === 'failed') xfEnd(tx, 'fail'); };
 }
@@ -3557,7 +3626,7 @@ function paintFile(tx, m) { // a file card; with a preview (a picture sent "as a
     const bar = mkEl('span', 'fbar'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.append(mkEl('i')); bar.hidden = true;
     const fact = mkEl('span', 'fact'); btn = mkEl('button', 'fbtn'); btn.type = 'button'; const btn2 = mkEl('button', 'fbtn alt'); btn2.type = 'button'; btn2.hidden = true; fact.append(btn, btn2);
     if (pv) {
-      const im = m.img, who = (m.from === S.id ? S.name : m.name) || '', sc = Math.min(1, 260 / im.w, 320 / im.h); tx.style.setProperty('--w', Math.max(200, Math.round(im.w * sc)) + 'px'); tx.style.setProperty('--ar', im.w + ' / ' + im.h);
+      const im = m.img, who = (m.from === S.id ? S.name : m.name) || '', dm = imgDims(im, 200); tx.style.setProperty('--w', dm.w + 'px'); tx.style.setProperty('--ar', String(dm.ar));
       const ib = mkEl('button', 'img-btn'); ib.type = 'button'; ib.setAttribute('aria-label', t('imgOpen') + ': ' + t('imgFrom', { name: who }));
       const i = new Image(); i.alt = t('imgFrom', { name: who }); i.decoding = 'async'; i.draggable = false; i.src = m.img.url; ib.append(i);
       const meta = mkEl('span', 'fmeta'); meta.append(nm, sub, mkEl('span', 'fnote'), mkEl('span', 'fhint'), bar, fact); tx.append(ib, meta);
@@ -3584,7 +3653,7 @@ function paintFile(tx, m) { // a file card; with a preview (a picture sent "as a
         } else if (here) { act = 'get'; label = t('fileAgain'); }
       }
     }
-    else if (res?.state === 'fail') { text = xfFailText(res.why, m.from); err = true; if (here) { act = 'retry'; label = t('fileRetry'); } }
+    else if (res?.state === 'fail') { text = xfFailText(res.why, m.from, m.name); err = true; if (here) { act = 'retry'; label = t('fileRetry'); } }
     else if (!here) text = t('fileGone', { name: m.name });
     else { text = t('fileAvail', { name: m.name }); act = 'get'; label = getLabel; }
   }
@@ -3687,7 +3756,7 @@ async function openSheet() {
 }
 function renderQuality() { $$('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality))); $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]); }
 function setOtherMon(on) { S.otherMon = !!on; try { localStorage.setItem('glass.mon2', on ? '1' : '0'); } catch {} renderSwitches(); if (S.sharing) layout(); live(t('monT')); }
-function renderSwitches() { $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['ambBtn', !amb?.paused()]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
+function renderSwitches() { $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['soundsBtn', S.sounds], ['ambBtn', !amb?.paused()]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
 function placeThumbs(instant) { // one gliding thumb, moved by transform
   $$('.seg').forEach((seg) => {
     const on = seg.querySelector('[aria-checked="true"]'), th = seg.querySelector('.seg-thumb'); if (!on || !seg.offsetWidth) return;
@@ -3701,6 +3770,7 @@ $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sh
 $('#spatialBtn').onclick = () => { if (!window.StereoPannerNode) return toast(t('capNo')); S.spatial = !S.spatial; localStorage.setItem('gc-spatial', S.spatial ? '1' : '0'); renderSwitches(); applySpatial(); };
 $('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; localStorage.setItem('gc-autohide', S.autoHide ? '1' : '0'); renderSwitches(); wakeUI(); };
 $('#monBtn').onclick = () => setOtherMon(!S.otherMon);
+$('#soundsBtn').onclick = () => { S.sounds = !S.sounds; try { localStorage.setItem('gc-sounds', S.sounds ? '1' : '0'); } catch {} renderSwitches(); if (S.sounds) snd('hand', true); };
 $('#glowBtn').onclick = () => { S.glow = !S.glow; localStorage.setItem('gc-glow', S.glow ? '1' : '0'); renderSwitches(); glowSync(); };
 $('#ambBtn').onclick = () => { setAmbMotion(!!amb?.paused()); renderSwitches(); };
 $('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };
@@ -3785,10 +3855,10 @@ function netState(weak) { // the words that say it: the top chip, the More row, 
   $('#netFlag').hidden = !weak; $('#roomWrap').classList.toggle('has-net', weak); $('#mStatsV').textContent = t(weak ? 'statsWeak' : 'statsGood');
 }
 async function pollStatsSfu() {
-  const panel = $('#stats'); if (!S.sfu?.pc) return; let rep; try { rep = await S.sfu.pc.getStats(); } catch { return; }
+  const panel = $('#stats'), sfu = S.sfu; if (!sfu?.pc) return; let rep; try { rep = await sfu.pc.getStats(); } catch { return; } if (S.sfu !== sfu) return; // (the call may have ended while the report was on its way)
   const st = (S.sfuStats ||= { t: 0, sent: null, recv: {} }); const now = performance.now(); const dt = st.t ? (now - st.t) / 1000 : 0; st.t = now; const codecs = {}; let out; const ins = [];
   const outs = []; rep.forEach((r) => { if (r.type === 'codec') codecs[r.id] = r.mimeType?.replace('video/', ''); if (r.type === 'outbound-rtp' && r.kind === 'video') outs.push(r); if (r.type === 'inbound-rtp' && r.kind === 'video') ins.push(r); });
-  const outSh = S.sfu.senders?.sharev?.track ? senderStats(rep, S.sfu.senders.sharev).out : null; out = senderStats(rep, S.sfu.senders?.cam).out || outs.find((r) => r !== outSh);
+  const outSh = sfu.senders?.sharev?.track ? senderStats(rep, sfu.senders.sharev).out : null; out = senderStats(rep, sfu.senders?.cam).out || outs.find((r) => r !== outSh);
   const mbps = (cur, prev) => (dt && prev != null ? ((cur - prev) * 8) / dt / 1e6 : 0);
   const dg = []; let html = ''; let weak = false;
   if (out) {
@@ -3798,7 +3868,7 @@ async function pollStatsSfu() {
   }
   if (outSh) { const sent = mbps(outSh.bytesSent, st.sentSh); st.sentSh = outSh.bytesSent; html += `<section class="sec"><h3 class="sec-h">${esc(t('youSendScreen'))}</h3><dl class="facts">` + fact('picture', res(outSh.frameWidth, outSh.frameHeight, outSh.framesPerSecond)) + fact('stream', mbpsTxt(sent)) + fact('codec', esc(codecs[outSh.codecId] || '—')) + '</dl></section>'; if (outSh.qualityLimitationReason === 'bandwidth') { dg.push(t('dBw')); weak = true; } }
   for (const r of ins) {
-    const who = S.sfu.midMap.get(r.mid); const p = who && peers.get(who.owner); if (!p) continue; const m = mbps(r.bytesReceived, st.recv[r.mid]); st.recv[r.mid] = r.bytesReceived;
+    const who = sfu.midMap.get(r.mid); const p = who && peers.get(who.owner); if (!p) continue; const m = mbps(r.bytesReceived, st.recv[r.mid]); st.recv[r.mid] = r.bytesReceived;
     if (who.name === 'sharev') { html += `<section class="sec"><h3 class="sec-h">${esc(t('sharesScreen', { name: p.name }))}</h3><dl class="facts">` + fact('picture', res(r.frameWidth, r.frameHeight, r.framesPerSecond)) + fact('stream', mbpsTxt(m)) + '</dl></section>'; continue; }
     const tl = tiles.get(p.id), bad = (r.framesPerSecond || 0) <= 12 && camOn(p) && !!r.frameHeight; if (tl) setState(tl, 'weak', bad && !tl.isSelf); weak ||= bad;
     html += `<section class="sec"><h3 class="sec-h">${esc(p.name)}</h3><dl class="facts">` + fact('picture', res(r.frameWidth, r.frameHeight, r.framesPerSecond)) + fact('stream', mbpsTxt(m)) + '</dl></section>';
@@ -3866,7 +3936,7 @@ addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { cleanRoom, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby') setAmbient('lobby', true); });

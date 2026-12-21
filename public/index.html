@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
-<link rel="stylesheet" href="/styles.css?v=43">
+<link rel="stylesheet" href="/styles.css?v=44">
 </head>
 <body data-view="home">
 
@@ -366,7 +366,8 @@
       <i class="dm-sep" id="dmSep2" aria-hidden="true" hidden></i>
       <div class="dm-seg" id="dmTimer" role="group" data-i18n-attr="aria-label:anTimer" hidden><span class="dm-sl"><svg class="ic ic-m"><use href="#i-clock"/></svg><span data-i18n="anTimer">Таймер</span></span><button type="button" role="menuitemradio" aria-checked="false" data-s="60">1</button><button type="button" role="menuitemradio" aria-checked="false" data-s="180">3</button><button type="button" role="menuitemradio" aria-checked="false" data-s="300">5</button><button type="button" role="menuitemradio" aria-checked="false" data-s="600">10</button></div>
       <button class="row" role="menuitem" type="button" id="dmTimerStop" hidden><svg class="ic ic-m"><use href="#i-x"/></svg><span class="row-l" data-i18n="anTimerStop">Остановить таймер</span></button>
-      <button class="row" role="menuitem" type="button" id="dmPoll" hidden><svg class="ic ic-m"><use href="#i-poll"/></svg><span class="row-l" id="dmPollL"></span></button>
+      <div class="dm-seg" id="dmPoll" role="group" data-i18n-attr="aria-label:anPollStartAria" hidden><span class="dm-sl"><svg class="ic ic-m"><use href="#i-poll"/></svg><span data-i18n="anPollN">Опрос, вариантов</span></span><button type="button" role="menuitem" data-n="2" data-i18n-attr="aria-label:anPollN2">2</button><button type="button" role="menuitem" data-n="3" data-i18n-attr="aria-label:anPollN3">3</button><button type="button" role="menuitem" data-n="4" data-i18n-attr="aria-label:anPollN4">4</button></div>
+      <button class="row" role="menuitem" type="button" id="dmPollEnd" hidden><svg class="ic ic-m"><use href="#i-poll"/></svg><span class="row-l" data-i18n="anPollEnd">Закрыть опрос</span></button>
       <button class="row" role="menuitem" type="button" id="dmPeople" aria-expanded="false" aria-controls="dmPeopleList" hidden><svg class="ic ic-m"><use href="#i-users"/></svg><span class="row-l" data-i18n="anPeople">Кто рисует</span></button>
       <div class="dm-people" id="dmPeopleList" role="group" data-i18n-attr="aria-label:anPeople" hidden></div>
       <button class="row" role="menuitem" type="button" id="dmFull" aria-keyshortcuts="F"><svg class="ic ic-m"><use href="#i-expand"/></svg><span class="row-l" data-i18n="dmFull">Картинка на весь экран</span><kbd class="kbd only-fine">F</kbd></button>
@@ -436,7 +437,7 @@
       <button class="ib ib-quiet" type="button" id="chatAttach" aria-expanded="false" aria-controls="attMenu" data-i18n-attr="aria-label:attach"><svg class="ic"><use href="#i-clip"/></svg></button>
       <button class="ib ib-quiet" type="button" id="chatEmo" aria-expanded="false" aria-controls="emoGrid" data-i18n-attr="aria-label:emoji"><svg class="ic"><use href="#i-smile"/></svg></button>
       <label class="sr" for="chatInput" data-i18n="typeMsg">Сообщение</label>
-      <textarea class="input input-pill" id="chatInput" rows="1" maxlength="1000" data-i18n-attr="placeholder:typeMsg" enterkeyhint="send" autocapitalize="sentences" aria-autocomplete="list"></textarea>
+      <textarea class="input input-pill" id="chatInput" dir="auto" rows="1" maxlength="1000" data-i18n-attr="placeholder:typeMsg" enterkeyhint="send" autocapitalize="sentences" aria-autocomplete="list"></textarea>
       <button class="ib ib-send" type="submit" id="chatSend" data-i18n-attr="aria-label:send" aria-disabled="true"><svg class="ic"><use href="#i-send"/></svg></button>
       <span class="count tnum" id="chatCount" hidden></span>
     </form>
@@ -475,6 +476,7 @@
       <section class="sec">
         <h3 class="sec-h" data-i18n="audioSec">Звук</h3>
         <div class="rows">
+          <button class="row row-switch" type="button" role="switch" aria-checked="true" id="soundsBtn"><span class="row-l"><b data-i18n="sounds"></b><small data-i18n="soundsHint"></small></span><span class="switch" aria-hidden="true"></span></button>
           <button class="row row-switch" type="button" role="switch" aria-checked="false" id="denoiseBtn"><span class="row-l"><b data-i18n="denoise"></b><small data-i18n="denoiseHint"></small></span><span class="switch" aria-hidden="true"></span></button>
           <button class="row row-switch" type="button" role="switch" aria-checked="false" id="spatialBtn"><span class="row-l"><b data-i18n="spatial"></b><small data-i18n="spatialHint"></small></span><span class="switch" aria-hidden="true"></span></button>
           <button class="row row-switch" type="button" role="switch" aria-checked="false" id="studioBtn"><span class="row-l"><b data-i18n="studio"></b><small data-i18n="studioHint"></small></span><span class="switch" aria-hidden="true"></span></button>
@@ -560,6 +562,6 @@
 <div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="sr" id="live" aria-live="polite"></div>
-<script type="module" src="/app.js?v=50"></script>
+<script type="module" src="/app.js?v=51"></script>
 </body>
 </html>

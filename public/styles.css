@@ -832,7 +832,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .viewer-cap{position:absolute;left:16px;right:16px;bottom:max(20px,var(--safe-b));text-align:center;font-size:var(--t-13);color:var(--stone)}
 @keyframes vfade{from{opacity:0}to{opacity:1}}
 @media (hover:none) and (pointer:coarse){
-  .msg.media .mk{position:relative;width:36px;height:36px;overflow:visible;clip-path:none;pointer-events:auto;opacity:.75}
+  .msg.mmedia .mk{position:relative;width:36px;height:36px;overflow:visible;clip-path:none;pointer-events:auto;opacity:.75}
   .fbtn{height:44px}.tray .chip{height:36px}.chat-search .input{font-size:var(--t-16);height:44px}.chat-search .ib{--key:44px}
 }
 @media (prefers-reduced-motion:reduce){.viewer{animation:none}}
@@ -911,7 +911,8 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 
 /* ───────── Toasts and requests: one pile, newest in front; failures and things you cannot otherwise see ─────────
    Wide screens: lower left (above the name chip in 1:1, in the dock's band in a group). Phones: the top bar's own band. Never on a face. */
-.toasts{position:fixed;z-index:var(--z-toast);--dir:-1;left:max(16px,var(--safe-l));bottom:calc(max(16px,var(--safe-b)) + 44px);width:min(420px,calc(50vw - var(--dock-w,372px) / 2 - 32px));min-width:280px;height:0}
+.toasts{position:fixed;z-index:var(--z-toast);--dir:-1;left:max(16px,var(--safe-l));bottom:calc(max(16px,var(--safe-b)) + 44px);width:var(--tw,min(420px,calc(50vw - var(--dock-w,372px) / 2 - 32px)));min-width:min(280px,calc(100vw - 32px));height:0}
+.toasts.above,body[data-scene] .toasts.above{bottom:var(--tb,84px)}
 body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-scene="watching"] .toasts{bottom:max(14px,var(--safe-b))}
 .toast{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 8px 8px 14px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float);font-size:var(--t-15);line-height:1.4;color:var(--ivory);overflow:hidden;
   transform:translateY(calc(var(--peek,0px) * var(--dir))) scale(calc(1 - var(--i,0) * .05));opacity:calc(1 - var(--i,0) * .14);z-index:calc(10 - var(--i,0));transform-origin:50% 0;
@@ -1046,6 +1047,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition-duration:var(--d-sheet-out);transform:translateY(100%);opacity:1}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
   #chat{height:calc(72dvh - var(--kb))}#fxWrap{height:82dvh}#sheet{height:86dvh}
+  body.on-stage #chat{height:max(calc(46dvh - var(--kb)),220px);max-height:calc(100dvh - var(--kb) - 140px)} /* a lesson page or a board is on: the chat is a short sheet under it, never the whole page */
   #morePop,#tilePop,#zoomPop{width:auto;padding:0 12px max(12px,var(--safe-b))}
   #morePop{max-height:min(60dvh,520px)}
   .menu-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
@@ -1618,7 +1620,7 @@ video.media{display:block;background:transparent}
 @media (max-width:380px){.an-compact .an-k,.an-compact .an-cdot{width:min(44px,calc((100vw - 24px)/8))}.an-compact .an-fly .an-sw,.an-compact .an-fly .an-wd{width:min(44px,calc((100vw - 40px)/8))}}
 @media (max-height:480px) and (orientation:landscape){.an-osel{top:6px;left:64px;max-width:calc(100% - 132px)}}
 /* the lesson helpers: small chips in a corner of the picture, only on a share or a board */
-.dk-lesson{position:absolute;left:10px;top:10px;z-index:9;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;max-width:calc(100% - 76px);pointer-events:none}
+.dk-lesson{position:absolute;left:10px;top:var(--lt,10px);z-index:9;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;max-width:calc(100% - 76px);pointer-events:none}
 .dk-lc{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:3px 4px 3px 12px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float);font:600 var(--t-15)/1 var(--sans)}
 .dk-tmr b{font-weight:600;font-variant-numeric:tabular-nums;min-width:2.6ch;text-align:center}
 .dk-tmr.is-low{background:rgba(199,44,58,.9)}
@@ -1627,14 +1629,21 @@ video.media{display:block;background:transparent}
 .dk-lcx{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:inherit;background:rgba(241,235,222,.1)}
 .dk-lcx::after{content:"";position:absolute;inset:-6px}
 .dk-lcx:focus-visible,.dk-pv:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
-.dk-poll{padding-left:6px}
-.dk-pl{padding:0 6px 0 6px;font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2)}
-.dk-pv{position:relative;min-width:40px;height:36px;padding:0 10px;border-radius:var(--r-pill);background:rgba(241,235,222,.12);color:var(--ivory);font:600 var(--t-15)/1 var(--sans);box-shadow:inset 0 0 0 1px var(--line-2)}
-.dk-pv::after{content:"";position:absolute;inset:-4px -2px}
+/* the poll: a small labelled card. The leader's: "Опрос · Ответили N из M", the counts, one line of how to ask; an answerer's: "Ответьте:" with big keys and their own choice */
+.dk-poll{flex-wrap:wrap;row-gap:6px;border-radius:20px;padding:6px 8px 6px 12px;max-width:100%}
+.dk-poll.is-lead{display:grid;gap:4px;padding:6px 6px 8px 12px;min-width:min(236px,100%)}
+.dk-ph{display:flex;align-items:center;gap:10px}
+.dk-pt1{font-weight:600;font-size:var(--t-15)}
+.dk-pn{flex:1;min-width:0;padding:0 2px;font:500 var(--t-13)/1.2 var(--sans);color:var(--ivory-2);white-space:nowrap}
+.dk-pr{display:flex;flex-wrap:wrap;gap:4px 10px;padding-right:6px}
+.dk-hint{margin:0;max-width:30ch;padding-right:8px;font:400 var(--t-13)/1.35 var(--sans);color:var(--ivory-2)}
+.dk-pl{padding:0 4px 0 0;font:600 var(--t-15)/1 var(--sans);color:var(--ivory)}
+.dk-pk{padding:0 6px 0 2px;font:500 var(--t-13)/1.2 var(--sans);color:var(--champagne);white-space:nowrap}
+.dk-pv{position:relative;min-width:44px;height:44px;padding:0 12px;border-radius:var(--r-pill);background:rgba(241,235,222,.12);color:var(--ivory);font:600 var(--t-17,17px)/1 var(--sans);box-shadow:inset 0 0 0 1px var(--line-2)}
+.dk-pv::after{content:"";position:absolute;inset:-2px}
 .dk-pv[aria-pressed="true"]{background:var(--champagne);color:var(--onyx-0);box-shadow:none}
-.dk-pc{display:inline-flex;align-items:baseline;gap:4px;padding:0 6px}.dk-pc b{font-weight:600}.dk-pc i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--champagne)}
-.dk-pn{padding:0 4px;font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2)}.dk-pn::before{content:"Σ ";opacity:.7}
-@media (max-width:430px){.dk-lesson{left:6px;top:6px;max-width:calc(100% - 64px)}.dk-lc{min-height:34px}.dk-pv{min-width:36px;height:34px;padding:0 8px}}
+.dk-pc{display:inline-flex;align-items:baseline;gap:5px;padding:0 2px}.dk-pc b{font-weight:600}.dk-pc i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--champagne)}
+@media (max-width:430px){.dk-lesson{left:6px;top:var(--lt,6px);max-width:calc(100% - 64px)}.dk-lc{min-height:34px}.dk-pv{min-width:44px;height:44px;padding:0 10px}}
 /* who may draw: inside the share menu */
 .dm-people{display:flex;flex-direction:column;gap:2px;padding:2px 6px 6px 10px}
 .dm-people[hidden]{display:none}
