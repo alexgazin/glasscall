@@ -1055,6 +1055,8 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .call.has-panel .dock{left:50vw}
   .panel,.pop.sheetable{position:fixed;z-index:var(--z-sheet);left:0;right:0;top:auto;bottom:var(--kb);width:auto;max-height:calc(86dvh - var(--kb));border-radius:var(--r-28) var(--r-28) 0 0;background:var(--onyx-1);box-shadow:var(--edge),var(--toplight),0 -20px 60px -20px rgba(6,4,2,.9);opacity:1;transform:translateY(100%);transform-origin:50% 100%;transition:transform var(--d-sheet) var(--ease-drawer);padding:0 0 max(12px,var(--safe-b));display:flex;flex-direction:column;overflow:hidden;will-change:transform}
   .panel[data-open="true"],.pop.sheetable[data-open="true"]{transform:none}
+  /* iPhone, opened from the Home Screen: the window is reported shorter than the screen by the status bar, so a sheet would end above the real bottom edge. A solid shadow carries it down. */
+  @media (display-mode:standalone){ .panel,.pop.sheetable{box-shadow:var(--toplight),0 90px 0 0 var(--onyx-1),0 -20px 60px -20px rgba(6,4,2,.9)} }
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition-duration:var(--d-sheet-out);transform:translateY(100%);opacity:1}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
   #chat{height:calc(72dvh - var(--kb))}#fxWrap{height:82dvh}#sheet{height:86dvh}
