@@ -287,7 +287,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     });
     const up = (e) => {
       if (A.og && A.O.pointer(sf, e, 'up')) return; const c = A.cur; if (!c || (e.pointerId != null && e.pointerId !== c.pid)) return; A.cur = null; A.down = false; env.stroke?.(false); clearTimeout(c.timer);
-      if (c.erase) return; if (c.laser) { emit({ a: 'l', p: null }); return; }
+      if (c.erase) { if (A.erased?.length) { A.mine.push({ er: A.erased }); A.redoSt = []; bars(); } A.erased = null; return; } if (c.laser) { emit({ a: 'l', p: null }); return; }
       sendPts(c); const st = c.st;
       if (SHAPES.includes(st.t) && Math.abs(st.p[2] - st.p[0]) < 25 && Math.abs(st.p[3] - st.p[1]) < 25) { A.strokes.delete(key(st.from, st.id)); A.mine.pop(); A.pend.delete(st.id); emit({ a: 'u', id: st.id }); dirty(); return; } // a tap with a shape tool is no shape
       st.done = true; stamp(st); emit({ a: 'e', id: st.id, ...(SHAPES.includes(st.t) ? { p: st.p.slice(2, 4) } : {}) }); dirty(); bars(); env.changed?.();
@@ -308,13 +308,27 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   }
   function erase(sf, p) { // whole strokes: your own; for a moderator (the presenter, the board's opener, the host) anybody's
     const [x, y] = toPx(sf, p[0], p[1]); const tol = Math.max(8, sf.W < 520 ? 11 : 8) / Math.max(1, V(sf).k * 0.7); let gone = false, mod = A.isMod();
-    for (const [k, st] of [...A.strokes]) { const mine = st.from === me().id; if ((mine || mod) && hit(sf, st, x, y, tol)) { A.strokes.delete(k); if (mine) A.mine = A.mine.filter((i) => i !== st.id); emit({ a: 'u', id: st.id, ...(mine ? {} : { who: st.from }) }); gone = true; } }
-    if (A.O.eraseAt(sf, [x, y])) gone = true;
+    for (const [k, st] of [...A.strokes]) { const mine = st.from === me().id; if ((mine || mod) && hit(sf, st, x, y, tol)) { A.strokes.delete(k); if (mine) { A.mine = A.mine.filter((i) => i !== st.id); (A.erased || (A.erased = [])).push({ st }); } emit({ a: 'u', id: st.id, ...(mine ? {} : { who: st.from }) }); gone = true; } }
+    const eo = A.O.eraseAt(sf, [x, y]); if (eo) { gone = true; if (eo.from === me().id) (A.erased || (A.erased = [])).push({ o: eo }); }
     if (gone) { dirty(); bars(); env.changed?.(); }
   }
-  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(); if (typeof id === 'string' && id.startsWith('o:')) { if (A.O.undoObj(id.slice(2))) { if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true; } continue; } const k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
+  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(); if (id && id.er) { if (A.unerase(id.er)) return true; continue; } if (typeof id === 'string' && id.startsWith('o:')) { if (A.O.undoObj(id.slice(2))) { if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true; } continue; } const k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
+  A.unerase = (items) => { // the eraser is undone like a stroke: what one sweep took away (your own strokes and objects) comes back, and the sweep itself waits on the redo stack
+    let n = 0; for (const it of items) {
+      if (it.st) { const st = it.st, k = key(me().id, st.id); if (A.strokes.has(k)) continue; st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); A.mine.push(st.id); resend(st, false); n++; }
+      else if (it.o && A.O.redoObj({ ...it.o })) n++;
+    }
+    if (!n) return false; A.redoSt.push({ reErase: items }); if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true;
+  };
+  A.reerase = (items) => {
+    const again = []; for (const it of items) {
+      if (it.st) { const k = key(me().id, it.st.id); if (A.strokes.delete(k)) { A.mine = A.mine.filter((i) => i !== it.st.id); emit({ a: 'u', id: it.st.id }); again.push(it); } }
+      else if (it.o) { const o = A.objs.get(key(me().id, it.o.id)); if (o) { const c = { ...o, _l: null }; A.O.remove(o); again.push({ o: c }); } }
+    }
+    if (!again.length) return false; A.mine.push({ er: again }); dirty(); bars(); env.changed?.(); return true;
+  };
   A.redo = () => { // the stroke you took back comes again, to everybody, as a fresh stroke with the same id (the server forgot it when it was undone)
-    const st = A.redoSt.pop(); if (!st || !A.sess) return false; if (st.objUndo) { const ok = A.O.redoObj(st.objUndo); bars(); env.changed?.(); return ok; } const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
+    const st = A.redoSt.pop(); if (!st || !A.sess) return false; if (st.reErase) return A.reerase(st.reErase); if (st.objUndo) { const ok = A.O.redoObj(st.objUndo); bars(); env.changed?.(); return ok; } const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
     st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); A.mine.push(st.id); resend(st, false);
     dirty(); bars(); env.changed?.(); return true;
   };

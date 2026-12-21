@@ -19,6 +19,15 @@ const mk = async (name, room, { viewport = { width: 1280, height: 800 }, touch =
 };
 const shot = (p, n) => OUT && p.screenshot({ path: `${OUT}/${n}.png` });
 const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
+
+const pos = (p, nx, ny) => AN(p, (a, [nx, ny]) => { const sf = [...a.surfaces][0]; a.measure(sf); const v = sf.view || { k: 1, x: 0, y: 0 }, bb = sf.box.getBoundingClientRect(); return { x: bb.left + v.k * (sf.rect.x + nx * sf.rect.w) + v.x, y: bb.top + v.k * (sf.rect.y + ny * sf.rect.h) + v.y }; }, [nx, ny]);
+const drawing = async (p, on = true) => { if ((await AN(p, (a) => a.drawing)) !== on) { await p.keyboard.press('KeyD'); await until(async () => (await AN(p, (a) => a.drawing)) === on, 2000); } };
+const mclick = async (p, sel) => { const r = await p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, sel); if (!r) throw new Error('no ' + sel); await p.mouse.click(r[0], r[1]); };
+const tool = (p, id) => mclick(p, `.an-bar [data-act="t:${id}"]`);
+const stroke = async (p, pts, t = 'p') => { await drawing(p); await tool(p, t); const P = []; for (const q of pts) P.push(await pos(p, q[0], q[1])); await p.mouse.move(P[0].x, P[0].y); await p.mouse.down(); for (let i = 1; i < P.length; i++) await p.mouse.move(P[i].x, P[i].y, { steps: 6 }); await p.mouse.up(); };
+const share = async (room, va = { width: 1440, height: 900 }, vb = { width: 1280, height: 720 }) => { const A = await mk('Маша', room, { viewport: va }), B = await mk('Петя', room, { viewport: vb }); await wait(1200); await A.click('#bShare'); await until(async () => (await AN(B, (a) => a?.surfaces.size)) === 1, 10000); await wait(1200); return [A, B]; };
+const objs = (p) => AN(p, (a) => [...a.objs.values()].map((o) => ({ from: o.from, id: o.id, k: o.k, x: o.x, y: o.y, w: o.w, fs: o.fs, t: o.t })));
+const OBJH = (p) => AN(p, (a) => { const sf = [...a.surfaces][0]; a.measure(sf); return [...a.objs.values()].map((o) => { const g = a.O.geom(sf, o); return { t: o.t, x: o.x, y: o.y, w: o.w, wPx: g.W, hPx: g.H, hUnit: (g.H / sf.rect.h) * 10000, wUnit: (g.W / sf.rect.w) * 10000 }; }); });
 const VPS = { p390x844: [390, 844], p375x667: [375, 667], p360x740: [360, 740], p320x568: [320, 568], l844x390: [844, 390] };
 
 try {
@@ -65,6 +74,33 @@ try {
       if (w > h) { const z = await p.evaluate(() => { return parseFloat(getComputedStyle(document.querySelector('#zoomPop')).paddingTop); }); check(z >= 6, `B17 ${k}: the zoom popover has top padding (${Math.round(z)}px)`); }
       await p.context().close();
     }
+  }
+  if (!ONLY || ONLY === 'draw') {
+    // ---- B19: the eraser is undone like a stroke
+    { const [A, B] = await share('f2-erase'); const n = (p) => AN(p, (a) => a.count(true));
+      await stroke(B, [[.1, .2], [.4, .25]]); await stroke(B, [[.1, .4], [.4, .45]]); await stroke(B, [[.1, .6], [.4, .65]]); await wait(300);
+      check((await n(B)) === 3, 'B19: three strokes drawn');
+      await tool(B, 'x'); const q = await pos(B, .25, .425); await B.mouse.move(q.x - 30, q.y); await B.mouse.down(); await B.mouse.move(q.x + 30, q.y, { steps: 8 }); await B.mouse.up(); await wait(300);
+      check((await n(B)) === 2, 'B19: the eraser removed the middle stroke');
+      await B.keyboard.press('Control+KeyZ'); await wait(400);
+      check((await n(B)) === 3, 'B19: Ctrl+Z restores the erased stroke (' + (await n(B)) + ')'); check((await AN(A, (a) => a.count())) === 3, 'B19: and the other side sees it again');
+      await B.keyboard.press('Control+Shift+KeyZ'); await wait(400); check((await n(B)) === 2, 'B19: redo erases it again');
+      await B.keyboard.press('Control+KeyZ'); await wait(300); await B.keyboard.press('Control+KeyZ'); await wait(300);
+      check((await n(B)) === 2, 'B19: the next undo takes the last drawn stroke (' + (await n(B)) + ')');
+      await A.context().close(); await B.context().close(); }
+    // ---- B6: text near the right / bottom edge stays inside the picture, when typed, committed and moved
+    { const [A, B] = await share('f2-text');
+      for (const [nx, ny, txt] of [[0.92, 0.5, 'Длинная надпись у правого края картинки'], [0.5, 0.95, 'Низ картинки и ещё слова'], [0.97, 0.12, 'Угол угол угол угол']]) {
+        await drawing(B); await tool(B, 't'); const q = await pos(B, nx, ny); await B.mouse.click(q.x, q.y); await wait(300); await B.keyboard.type(txt, { delay: 5 }); await wait(200);
+        const live = await B.evaluate(() => { const ta = document.querySelector('.an-ta'), a = window.__glass.an(), sf = [...a.surfaces][0], bb = sf.box.getBoundingClientRect(), r = ta?.getBoundingClientRect(); return r && { l: r.left - bb.left - sf.rect.x, rt: r.right - bb.left - sf.rect.x - sf.rect.w, tp: r.top - bb.top - sf.rect.y, bt: r.bottom - bb.top - sf.rect.y - sf.rect.h }; });
+        check(live && live.l >= -1.5 && live.rt <= 1.5 && live.tp >= -1.5 && live.bt <= 1.5, `B6: the textarea stays inside the picture at ${nx},${ny} (${JSON.stringify(live)})`);
+        await B.keyboard.press('Control+Enter'); await wait(500); }
+      for (const side of [A, B]) { const o = await OBJH(side); check(o.length === 3 && o.every((q) => q.x - q.wUnit / 2 >= -30 && q.x + q.wUnit / 2 <= 10030 && q.y - q.hUnit / 2 >= -30 && q.y + q.hUnit / 2 <= 10030 && q.w <= 10000), `B6 ${side.nm}: committed texts fit the picture (${JSON.stringify(o.map((q) => [Math.round(q.x), Math.round(q.y), Math.round(q.w)]))})`); }
+      // move one to the corner by dragging
+      const g = await AN(B, (a) => { const sf = [...a.surfaces][0], o = [...a.objs.values()][0]; return a.O.geom(sf, o).centre; });
+      await B.keyboard.press('Escape'); await tool(B, 'p'); await tool(B, 't'); await B.mouse.move(g[0], g[1]); await B.mouse.down(); const far = await pos(B, 1.2, 1.2); await B.mouse.move(far.x, far.y, { steps: 8 }); await B.mouse.up(); await wait(400);
+      const o2 = await OBJH(B); check(o2.every((q) => q.x + q.wUnit / 2 <= 10030 && q.y + q.hUnit / 2 <= 10030 && q.x - q.wUnit / 2 >= -30), 'B6: a dragged text cannot leave the picture (' + JSON.stringify(o2.map((q) => [Math.round(q.x), Math.round(q.y)])) + ')');
+      await shot(B, 'b6-edge'); await A.context().close(); await B.context().close(); }
   }
 } catch (e) { console.log('FAIL exception', e); ok = false; }
 if (errs.length) { console.log('PAGE ERRORS', errs); ok = false; }
