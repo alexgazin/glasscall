@@ -2,9 +2,9 @@
 // Strokes live in a coordinate space of their own: integers 0..10000 across the SHARED FRAME (the picture, not the tile), so every screen puts them on the same spot of the picture
 // whatever its tile size, aspect or fit. The canvas covers the tile's media box; the picture sits inside it with object-fit:contain, and that rectangle is recomputed on resize / rotation /
 // layout change / change of the share's own resolution. Plain 2D canvas: it repaints only on change (rAF), the laser and the remote easing use rAF only while they are active.
-export const PAL = ['#e5484d', '#3b8cff', '#2fb36d', '#f5a524', '#a66cff', '#14100d', '#ffffff']; // red blue green amber violet ink white: the first five are the default colours of the first five seats
+export const PAL = ['#e5484d', '#3b8cff', '#f5a524', '#a66cff', '#1fa98a', '#14100d', '#ffffff']; // red blue amber violet teal ink white: the first five are the default colours of the first five seats. Chosen to stay apart for the common kinds of colour blindness: red (the teacher) is never next to a green of its own lightness, the green is a blue-green and comes last
 export const WIDTHS = [20, 38, 70]; // 1/10000 of the frame width: ~4, 7, 13 px on a 1920 px share (never under 1.6 px on screen)
-const HL = 4.5, LASER_MS = 1500, FLAG_MS = 1400, MAXC = 10000, SHAPES = 'orna';
+const HL = 4.5, LASER_MS = 1500, FLAG_MS = 1400, MAXC = 10000, SHAPES = 'orna', ZMAX = 6, ZTAP = 2.5; // ZMAX / ZTAP: the most a viewer can zoom the picture, and what a double tap zooms to
 const IC = {
   pen: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z"/><path d="M14 7l3 3"/>',
   hl: '<path d="M4 20h7"/><path d="M9.5 15.5l6.8-6.8 3 3-6.8 6.8H9.5z"/><path d="M14 11l3 3" />',
@@ -25,7 +25,7 @@ const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
   const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0,
     cur: null, snap: null, pend: new Set(), pendDel: new Set(), pendCl: null, armAt: 0 }; // cur = the stroke in your hand; pend / pendDel / pendCl = what the server has not seen (socket gap): sent again when the picture is rebuilt
-  const FB = { anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий' }; // (a page that is a version behind has no words for the newer keys)
+  const FB = { anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×' }; // (a page that is a version behind has no words for the newer keys)
   const tr = (k, v) => { const r = env.t(k, v); return r && r !== k ? r : FB[k] || r; };
   const key = (from, id) => from + ':' + id;
   const me = () => env.me();
@@ -51,8 +51,70 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     sf.W = w; sf.H = h; sf.dpr = dpr; sf.rect = { x: (w - rw) / 2, y: (h - rh) / 2, w: rw, h: rh }; sf.ar = ar; sf.left = b.left; sf.top = b.top; return sf;
   }
   const toPx = (sf, x, y) => [sf.rect.x + (x / MAXC) * sf.rect.w, sf.rect.y + (y / MAXC) * sf.rect.h];
-  const wPx = (sf, w) => Math.max(1.6, (w / MAXC) * sf.rect.w);
-  const fromEv = (sf, e) => { const b = sf.box.getBoundingClientRect(); return [clampI(((e.clientX - b.left - sf.rect.x) / sf.rect.w) * MAXC), clampI(((e.clientY - b.top - sf.rect.y) / sf.rect.h) * MAXC)]; };
+  // Readability. A thin pen on a big page, drawn on a small screen, would be a hairline: every width has a floor in screen pixels (a touch screen a little more than a mouse), and every line has a thin halo of the opposite lightness so ink reads on a dark page and on a light one.
+const coarse = typeof matchMedia === 'function' ? matchMedia('(pointer:coarse)') : { matches: false };
+const FLOOR_T = [2.5, 4, 7], FLOOR_M = [2, 3, 5], FLOOR_H = [9, 13, 18]; // thin / middle / thick: a pen, the touch set, the mouse set, and the marker
+const floorPx = (w) => { const i = w >= 85 ? (w >= 300 ? 2 : w >= 160 ? 1 : 0) : w >= 60 ? 2 : w >= 30 ? 1 : 0; return w >= 85 ? FLOOR_H[i] : (coarse.matches ? FLOOR_T : FLOOR_M)[i]; };
+const wPx = (sf, w) => Math.max(floorPx(w), (w / MAXC) * sf.rect.w);
+const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.62)');
+  // The view (a viewer's zoom and pan of the picture) is a transform of the box: layout px -> screen px = k * p + (x, y). Strokes never see it: they stay in 0..10000 of the frame; fromEv undoes the view, the canvas and the video wear it.
+  const V = (sf) => sf.view || (sf.view = { k: 1, x: 0, y: 0 });
+  const fromEv = (sf, e) => { const b = sf.box.getBoundingClientRect(), v = V(sf), lx = (e.clientX - b.left - v.x) / v.k, ly = (e.clientY - b.top - v.y) / v.k; return [clampI(((lx - sf.rect.x) / sf.rect.w) * MAXC), clampI(((ly - sf.rect.y) / sf.rect.h) * MAXC)]; };
+
+  // ---------- the viewer's view: zoom and pan of the picture ----------
+  // Pinch / two-finger pan, a double tap (1x <-> 2.5x), a "1x" chip. The ink goes with the picture: the video is moved by CSS, the canvas draws with the same transform, strokes stay in frame units.
+  function viewFit(sf, inPaint) { // keep the picture covering the box (an axis the picture does not fill stays centred), wear the view, show or hide the chip
+    const v = V(sf); v.k = Math.max(1, Math.min(ZMAX, v.k)); const r = sf.rect, W = sf.W || 1, H = sf.H || 1;
+    const axis = (t, size, a, len) => (len * v.k <= size + 0.5 ? size / 2 - (a + len / 2) * v.k : Math.max(size - (a + len) * v.k, Math.min(-a * v.k, t)));
+    if (v.k <= 1.001) { v.k = 1; v.x = v.y = 0; } else { v.x = axis(v.x, W, r.x, r.w); v.y = axis(v.y, H, r.y, r.h); }
+    const sig = v.k.toFixed(3) + ',' + v.x.toFixed(1) + ',' + v.y.toFixed(1); if (sf.viewSig === sig) return; sf.viewSig = sig;
+    const on = v.k > 1; sf.box.classList.toggle('an-zoomed', on);
+    if (sf.video) { sf.video.style.transformOrigin = '0 0'; sf.video.style.transform = on ? `translate(${v.x.toFixed(2)}px,${v.y.toFixed(2)}px) scale(${v.k.toFixed(4)})` : ''; sf.video.style.willChange = on ? 'transform' : ''; }
+    if (on && !sf.zchip) { const b = document.createElement('button'); b.type = 'button'; b.className = 'an-zchip'; b.textContent = '1×'; b.setAttribute('aria-label', tr('anZoomReset')); b.dataset.tip = 'anZoomReset';
+      let armed = false; b.addEventListener('pointerdown', (e) => { e.stopPropagation(); armed = true; }); b.addEventListener('pointerup', (e) => { e.stopPropagation(); if (armed) { armed = false; A.resetView(sf); } }); b.addEventListener('pointercancel', () => { armed = false; }); b.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) A.resetView(sf); }); sf.box.appendChild(b); sf.zchip = b; }
+    else if (!on && sf.zchip) { sf.zchip.remove(); sf.zchip = null; }
+    if (sf.zchip) sf.zchip.setAttribute('aria-label', tr('anZoomReset'));
+    if (!inPaint) dirty();
+  }
+  A.setView = (sf, k, x, y) => { const v = V(sf); measure(sf); v.k = k; v.x = x; v.y = y; viewFit(sf); };
+  A.resetView = (sf) => { const list = sf ? [sf] : [...A.surfaces]; for (const o of list) { const v = V(o); if (v.k === 1 && !v.x && !v.y) continue; v.k = 1; v.x = v.y = 0; o.viewSig = ''; viewFit(o); } };
+  A.zoomed = () => [...A.surfaces].some((o) => V(o).k > 1);
+  function bindView(sf) { // touch only: a mouse and a pencil draw (or do nothing), they never pan
+    const box = sf.box, ptr = new Map(); let g = null, tap = { t: 0, x: 0, y: 0 }, swallow = 0;
+    const loc = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const two = () => { const [a, b] = [...ptr.values()]; return { c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])) }; };
+    const begin = () => { measure(sf); const v = V(sf); if (ptr.size >= 2) { const m = two(); g = { mode: 2, k0: v.k, c0: m.c, d0: m.d, x0: v.x, y0: v.y, moved: true }; } else if (ptr.size === 1) { const [p] = [...ptr.values()]; g = { mode: 1, s: p.slice(), last: p.slice(), moved: false }; } else g = null; };
+    const mine = (e) => e.pointerType === 'touch';
+    box.addEventListener('pointerdown', (e) => {
+      if (!mine(e) || e.target.closest?.('button, a')) return; ptr.set(e.pointerId, loc(e)); begin();
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!ptr.has(e.pointerId) || !g) return; ptr.set(e.pointerId, loc(e)); const v = V(sf);
+      if (g.mode === 2 && ptr.size >= 2) {
+        const m = two(), k = Math.max(1, Math.min(ZMAX, g.k0 * (m.d / g.d0))), f = k / g.k0; // the point under the centre of the fingers stays under it
+        v.k = k; v.x = m.c[0] - (g.c0[0] - g.x0) * f; v.y = m.c[1] - (g.c0[1] - g.y0) * f; viewFit(sf); e.preventDefault(); swallow = performance.now() + 400; return;
+      }
+      if (g.mode === 1 && ptr.size === 1) { // one finger pans only when the picture is zoomed, and not while it is the pen of a drawing
+        const p = ptr.get(e.pointerId); if (A.drawing && A.canDraw()) return; if (v.k <= 1) return;
+        if (!g.moved && Math.hypot(p[0] - g.s[0], p[1] - g.s[1]) < 7) return; g.moved = true; v.x += p[0] - g.last[0]; v.y += p[1] - g.last[1]; g.last = p.slice(); viewFit(sf); e.preventDefault(); swallow = performance.now() + 400;
+      }
+    });
+    const end = (e) => {
+      if (!ptr.has(e.pointerId)) return; const was = g, wasN = ptr.size; ptr.delete(e.pointerId);
+      if (ptr.size) { begin(); if (g) g.moved = true; return; } // one finger stays after a pinch: it pans from where it is
+      g = null; if (e.type === 'pointercancel' || !was) return;
+      if (was.mode === 1 && !was.moved && wasN === 1 && !(A.drawing && A.canDraw())) { // a tap; two within 300 ms and 30 px are a double tap
+        const now = performance.now(), [x, y] = loc(e), v = V(sf);
+        if (now - tap.t < 300 && Math.hypot(x - tap.x, y - tap.y) < 30) { tap.t = 0; measure(sf); const k = v.k > 1.05 ? 1 : ZTAP, f = k / v.k; v.x = x - (x - v.x) * f; v.y = y - (y - v.y) * f; v.k = k; viewFit(sf); swallow = now + 400; }
+        else tap = { t: now, x, y };
+      }
+    };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    box.addEventListener('click', (e) => { if (swallow > performance.now() && !e.target.closest?.('button')) { e.stopPropagation(); e.preventDefault(); } }, true); // the tap that ended a pan or a zoom is not a tap on the tile
+    for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) box.addEventListener(ev, (e) => e.preventDefault()); // (Safari's own page zoom)
+    box.addEventListener('dblclick', (e) => { if (e.pointerType === 'touch') e.preventDefault(); });
+    box.style.touchAction = 'none'; // the picture is handled here: the browser must not pan or zoom the page under the fingers
+  }
 
   // ---------- painting ----------
   function path(ctx, sf, st, n) { // quadratic smoothing through the midpoints
@@ -70,17 +132,18 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   }
   function drawStroke(ctx, sf, st) {
     const n = st.vis != null && st.vis < st.p.length / 2 ? Math.max(1, Math.floor(st.vis)) : null; ctx.beginPath(); path(ctx, sf, st, n);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = wPx(sf, st.w); ctx.strokeStyle = st.c; ctx.globalAlpha = st.t === 'h' ? 0.38 : 1; if (st.t === 'h') ctx.lineCap = 'butt';
-    if (st.p.length === 4 && (st.t === 'p' || st.t === 'h') ) { /* a dot */ }
+    const lw = wPx(sf, st.w); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (st.t !== 'h') { ctx.lineWidth = lw + Math.max(2, lw * 0.5); ctx.strokeStyle = haloOf(st.c); ctx.stroke(); } // the halo: a thin edge of the opposite lightness (not on the marker, which is see-through)
+    ctx.lineWidth = lw; ctx.strokeStyle = st.c; ctx.globalAlpha = st.t === 'h' ? 0.38 : 1; if (st.t === 'h') ctx.lineCap = 'butt';
     ctx.stroke(); ctx.globalAlpha = 1;
   }
   function paint(sf, now) {
-    measure(sf); const ctx = sf.ctx; ctx.setTransform(sf.dpr, 0, 0, sf.dpr, 0, 0); ctx.clearRect(0, 0, sf.W, sf.H);
+    measure(sf); const ctx = sf.ctx, v = V(sf); if (v.k > 1 || v.x || v.y) viewFit(sf, true); ctx.setTransform(sf.dpr, 0, 0, sf.dpr, 0, 0); ctx.clearRect(0, 0, sf.W, sf.H); ctx.setTransform(sf.dpr * v.k, 0, 0, sf.dpr * v.k, sf.dpr * v.x, sf.dpr * v.y);
     if (sf.paper) { ctx.fillStyle = sf.paper; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h, 6) : ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.clip(); }
     for (const st of A.strokes.values()) drawStroke(ctx, sf, st);
     for (const [who, L] of A.lasers) { // the laser: a dot and a short tail that fade within LASER_MS of the last position
       const pts = L.pts.filter((q) => now - q.t < LASER_MS); L.pts = pts; if (!pts.length) continue;
-      for (let i = 0; i < pts.length; i++) { const q = pts[i], a = 1 - (now - q.t) / LASER_MS, [x, y] = toPx(sf, q.x, q.y), last = i === pts.length - 1; ctx.beginPath(); ctx.arc(x, y, last ? 7 : 3 + 3 * a, 0, 6.3); ctx.fillStyle = L.c; ctx.globalAlpha = Math.max(0, a) * (last ? 0.95 : 0.5); ctx.fill(); if (last) { ctx.beginPath(); ctx.arc(x, y, 13, 0, 6.3); ctx.globalAlpha = a * 0.28; ctx.fill(); } }
+      for (let i = 0; i < pts.length; i++) { const q = pts[i], a = 1 - (now - q.t) / LASER_MS, [x, y] = toPx(sf, q.x, q.y), last = i === pts.length - 1; const iz = 1 / v.k; ctx.beginPath(); ctx.arc(x, y, (last ? 7 : 3 + 3 * a) * iz, 0, 6.3); ctx.fillStyle = L.c; ctx.globalAlpha = Math.max(0, a) * (last ? 0.95 : 0.5); ctx.fill(); if (last) { ctx.beginPath(); ctx.arc(x, y, 13 * iz, 0, 6.3); ctx.globalAlpha = a * 0.28; ctx.fill(); } }
       ctx.globalAlpha = 1;
     }
     if (sf.paper) ctx.restore();
@@ -90,7 +153,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     const seen = new Set();
     for (const [who, F] of A.flags) { if (who === me().id) continue; const age = now - F.t; if (age > FLAG_MS) continue; seen.add(who);
       let el = sf.fl.get(who); if (!el) { el = document.createElement('span'); el.className = 'an-flag'; el.textContent = env.nameOf(who); sf.flagsEl.appendChild(el); sf.fl.set(who, el); }
-      const [x, y] = toPx(sf, F.x, F.y); el.style.setProperty('--c', F.c); el.style.setProperty('--ink', flagInk(F.c)); el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; el.style.opacity = age > FLAG_MS - 300 ? String((FLAG_MS - age) / 300) : '1';
+      const [lx, ly] = toPx(sf, F.x, F.y), vw = V(sf), x = lx * vw.k + vw.x, y = ly * vw.k + vw.y; el.style.setProperty('--c', F.c); el.style.setProperty('--ink', flagInk(F.c)); el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; el.style.opacity = age > FLAG_MS - 300 ? String((FLAG_MS - age) / 300) : '1';
       if (el.textContent !== env.nameOf(who)) el.textContent = env.nameOf(who);
       const bx = sf.W - 6; el.classList.toggle('flip', x > bx - 110); el.classList.toggle('below', y < 26); }
     for (const [who, el] of sf.fl) if (!seen.has(who)) { el.remove(); sf.fl.delete(who); }
@@ -116,9 +179,9 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     const cv = document.createElement('canvas'); cv.className = 'an-cv'; const fl = document.createElement('div'); fl.className = 'an-flags'; opt.box.append(cv, fl);
     const sf = { ...opt, cv, ctx: cv.getContext('2d'), flagsEl: fl, fl: new Map(), live: true, rect: { x: 0, y: 0, w: 1, h: 1 } };
     sf.ro = new ResizeObserver(() => dirty()); sf.ro.observe(opt.box); if (opt.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) opt.video.addEventListener(ev, dirty);
-    bindPointer(sf); A.surfaces.add(sf); applyMode(sf); dirty(); return sf;
+    bindView(sf); bindPointer(sf); A.surfaces.add(sf); applyMode(sf); dirty(); return sf;
   };
-  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, dirty); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
+  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; A.resetView(sf); sf.zchip?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, dirty); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
   A.detachAll = () => { for (const sf of [...A.surfaces]) A.detach(sf); };
   const applyMode = (sf) => { const on = A.drawing && A.canDraw(); sf.cv.classList.toggle('on', on); sf.cv.style.touchAction = on ? 'none' : ''; sf.cv.dataset.tool = A.tool; sf.host?.classList.toggle('an-open', on); sf.host?.classList.toggle('an-eraser', on && A.tool === 'x'); sf.box.classList.toggle('an-live', on); buildUI(sf); };
   A.refresh = () => { if (A.drawing && !A.canDraw()) A.drawing = false; for (const sf of A.surfaces) applyMode(sf); dirty(); };
@@ -196,7 +259,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     const cx = (a + c) / 2, cy = (b + d) / 2, rx = Math.abs(c - a) / 2, ry = Math.abs(d - b) / 2; let px = cx + rx, py = cy; for (let i = 1; i <= 48; i++) { const t = (i / 48) * Math.PI * 2, qx = cx + rx * Math.cos(t), qy = cy + ry * Math.sin(t); if (dist2seg(x, y, px, py, qx, qy) <= r) return true; px = qx; py = qy; } return false;
   }
   function erase(sf, p) { // whole strokes: your own; for a moderator (the presenter, the board's opener, the host) anybody's
-    const [x, y] = toPx(sf, p[0], p[1]); const tol = Math.max(8, sf.W < 520 ? 11 : 8); let gone = false, mod = A.isMod();
+    const [x, y] = toPx(sf, p[0], p[1]); const tol = Math.max(8, sf.W < 520 ? 11 : 8) / Math.max(1, V(sf).k * 0.7); let gone = false, mod = A.isMod();
     for (const [k, st] of [...A.strokes]) { const mine = st.from === me().id; if ((mine || mod) && hit(sf, st, x, y, tol)) { A.strokes.delete(k); if (mine) A.mine = A.mine.filter((i) => i !== st.id); emit({ a: 'u', id: st.id, ...(mine ? {} : { who: st.from }) }); gone = true; } }
     if (gone) { dirty(); bars(); env.changed?.(); }
   }
