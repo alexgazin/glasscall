@@ -975,13 +975,13 @@ function deskRail() {
     `<div class="dk-faces" id="deskFaces"><button class="chip chip-sm chip-btn dk-zoom" type="button" data-zoomopen hidden>${svg('zoom', 'ic-s')}<span></span></button></div>` +
     `<div class="dk-card" id="deskCard"><div class="d-idle" id="deskIdle"><p class="dk-note" id="deskNote" hidden></p></div><div class="d-draw" id="deskDraw"></div></div>` +
     `<button class="dk-row" id="anPerm" type="button" role="switch" aria-checked="true" hidden>${svg('users', 'ic-m dk-ri')}<span class="dk-l"></span><span class="switch" aria-hidden="true"></span></button>` +
-    `<div class="dk-vk" id="deskKeys"><button class="dk-key" id="deskSave" type="button">${svg('save', 'ic-m')}</button><button class="dk-key" id="deskFull" type="button" aria-keyshortcuts="F">${svg('expand', 'ic-m')}</button><button class="dk-key" id="deskFold" type="button" aria-keyshortcuts="B">${svg('rail', 'ic-m')}</button><button class="dk-key" id="deskMore" type="button" aria-haspopup="menu" aria-expanded="false">${svg('more', 'ic-m')}</button></div>`;
+    `<div class="dk-vk" id="deskKeys"><button class="dk-key" id="deskSave" type="button" data-tip="dmSave">${svg('save', 'ic-m')}</button><button class="dk-key" id="deskFull" type="button" aria-keyshortcuts="F" data-tip="dmFull" data-key="F">${svg('expand', 'ic-m')}</button><button class="dk-key" id="deskFold" type="button" aria-keyshortcuts="B" data-key="B">${svg('rail', 'ic-m')}</button><button class="dk-key" id="deskMore" type="button" aria-haspopup="menu" aria-expanded="false">${svg('more', 'ic-m')}</button></div>`;
   grid().appendChild(r);
   $('#stopShare', r).onclick = () => stopShare(); $('#boardClose', r).onclick = () => AN?.closeBoard();
   $('#deskChip', r).onclick = (e) => openOverlay('desk', e.currentTarget, e.detail === 0); $('#deskMore', r).onclick = (e) => openOverlay('desk', e.currentTarget, e.detail === 0);
   $('#deskInvite', r).onclick = async (e) => { await copyLink(e.currentTarget, isTouch()); };
   $('#deskSave', r).onclick = () => savePage(); $('#deskFull', r).onclick = () => deskFull(); $('#deskFold', r).onclick = () => deskFold();
-  const nm = new MutationObserver(() => deskFlags()); for (const id of ['#recFlag', '#netFlag']) nm.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  r._mo = new MutationObserver(() => deskFlags()); for (const id of ['#recFlag', '#netFlag']) r._mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   return r;
 }
 function deskFlags() { const f = $('#deskFlags'); if (!f) return; const rec = !$('#recFlag').hidden, weak = !$('#netFlag').hidden, sig = `${rec}${weak}`; if (f.dataset.s === sig) return; f.dataset.s = sig; f.innerHTML = (rec ? svg('rec', 'ic-s dk-rec') : '') + (weak ? svg('signal-low', 'ic-s') : ''); f.hidden = !rec && !weak; $('#deskChip')?.setAttribute('data-rec', rec ? '1' : ''); }
@@ -992,7 +992,7 @@ function deskSync() { // words and states of the panel (cheap: called by every l
   $('span', st).textContent = t('shareStop'); $('span', bc).textContent = t('boardClose'); st.setAttribute('aria-label', t('shareStop'));
   const chipL = presenter ? t('deskChipShare') : board ? t('deskChipBoard') : t('deskChipWatch'); const chip = $('#deskChip', r);
   chip.setAttribute('aria-label', `${chipL}, ${$('#deskTime').textContent}. ${t('deskMenuT')}`);
-  const inv = $('#deskInvite', r); inv.setAttribute('aria-label', t('deskInvite')); inv.dataset.tip = 'invite';
+  const inv = $('#deskInvite', r); inv.setAttribute('aria-label', t('deskInvite')); inv.dataset.tip = 'inviteTip';
   const hasVid = !!tiles.get('self')?.video; void hasVid;
   const fold = S.fold; const fk = $('#deskFold', r); fk.setAttribute('aria-label', t(fold ? 'unfoldPanel' : 'foldPanel')); fk.setAttribute('aria-pressed', String(fold)); fk.dataset.tip = fold ? 'unfoldPanel' : 'foldPanel';
   const sv = $('#deskSave', r); sv.setAttribute('aria-label', t('dmSave')); sv.hidden = !(presenter || board); const fu = $('#deskFull', r); fu.setAttribute('aria-label', t('dmFull')); fu.hidden = presenter || board || !document.documentElement.requestFullscreen;
@@ -1021,7 +1021,7 @@ function deskOff() { // a plain call again: the faces go back to the grid, the p
   for (const x of tiles.values()) { x.el.classList.remove('inset'); if (x.el.parentElement !== g) { g.appendChild(x.el); requestAnimationFrame(() => { if (x.video.paused && x.video.srcObject) playTile(x); }); } }
   for (const sc of screens.values()) { const tm = $('.tile-media', sc.el); if (tm) tm.removeAttribute('style'); }
   for (const x of tiles.values()) { const tm = $('.tile-media', x.el); if (tm?.style.width) tm.removeAttribute('style'); }
-  r.remove(); $('#inkNote')?.remove(); deskRO?.disconnect(); deskRO = deskROel = null; S.deskTight = false; $('#call').style.removeProperty('--desk-cx');
+  r._mo?.disconnect(); r.remove(); $('#inkNote')?.remove(); deskRO?.disconnect(); deskRO = deskROel = null; S.deskTight = false; $('#call').style.removeProperty('--desk-cx');
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
 function deskPlateInfo() { // what is on the stage: { plate, box, ar, small }
