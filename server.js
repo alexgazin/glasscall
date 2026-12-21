@@ -65,7 +65,8 @@ async function adminAnnot(req, res, url, headers) { // GET = state, POST {"on":t
     setAnnot(/^(1|true|on)$/i.test(on));
   } else if (req.method !== 'GET') return out(405, { error: 'GET or POST' });
   let sessions = 0; for (const r of rooms.values()) if (r.an) sessions++;
-  out(200, { annot: ANNOT_ON, rooms: rooms.size, sessions, you: { ip, xff: String(req.headers['x-forwarded-for'] || ''), hops: TRUST_HOPS } }); // (what this server takes your address to be: a way to check the proxy chain)
+  let objs = 0, texts = 0, strokes = 0, polls = 0, timers = 0; for (const r of rooms.values()) if (r.an) { strokes += r.an.strokes.size; objs += r.an.objs.size; for (const o of r.an.objs.values()) if (o.k === 't') texts++; if (r.an.poll) polls++; if (r.an.timer) timers++; }
+  out(200, { annot: ANNOT_ON, rooms: rooms.size, sessions, now: { strokes, objects: objs, texts, polls, timers }, stats: { ...ANSTAT }, you: { ip, xff: String(req.headers['x-forwarded-for'] || ''), hops: TRUST_HOPS } }); // (what this server takes your address to be: a way to check the proxy chain)
 }
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -271,13 +272,15 @@ function cleanState(s) { // peers relay each other's state: only booleans and sm
 // Authority: the OWNER (the presenter, or who opened the board) and the HOST of the room (creator-bound, see 'join') are moderators: they switch drawing on and off for everybody, clear everything, close a board and erase anybody's stroke.
 const AN_STROKE_PTS = 2000, AN_STROKES = 300, AN_TOTAL_PTS = 60000, AN_MAXC = 10000, AN_TOOLS = 'phorna'; // p pen, h highlighter, o ellipse, r rectangle, a arrow, n line (the laser pointer is only relayed, never kept)
 const AN_AUTHOR_STROKES = 80, AN_AUTHOR_PTS = 12000; // what ONE person may keep: past that the oldest of their OWN go, never somebody else's
+const AN_OBJ_AUTHOR = 20, AN_OBJ_ROOM = 80, AN_TEXT_MAX = 200, AN_TEXT_LINES = 8, AN_TIMER_MAX = 3600, AN_POLL_MAX = 4; // text and stickers ("objects"): what one person keeps, what a room keeps, how long a text is; a timer up to an hour; a poll of 2..4 answers
+const ANSTAT = { sessions: 0, strokes: 0, objects: 0, texts: 0, stickers: 0, objEdits: 0, objDeleted: 0, objEvicted: 0, objRejected: 0, objLimited: 0, rejected: 0, evicted: 0, mutes: 0, removes: 0, timers: 0, polls: 0, votes: 0 }; // counters since the start of the server (numbers only: nothing a person wrote or drew), shown by GET /admin/annot
 const AN_CLAIM_MS = 5000, AN_UNDO_MS = 12000; // a change of presenter by a claim at most once per 5 s; a clear can be taken back for 12 s
-const anInfo = (an) => ({ type: 'an', a: 'sess', s: an.s, kind: an.kind, owner: an.owner, allow: an.allow, ...(an.ar ? { ar: an.ar } : {}) });
+const anInfo = (an) => ({ type: 'an', a: 'sess', s: an.s, kind: an.kind, owner: an.owner, allow: an.allow, ...(an.ar ? { ar: an.ar } : {}), ...(an.mu.size ? { mu: [...an.mu] } : {}) });
 function anStart(room, kind, owner, ar) {
   if (!ANNOT_ON) return; room.anAt = Date.now(); room.anLast = owner;
-  room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: true, strokes: new Map(), pts: 0, ar: ar || 0, by: new Map(), undo: null, warned: new Set() }; broadcast(room, anInfo(room.an));
+  room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: true, strokes: new Map(), objs: new Map(), mu: new Set(), timer: null, poll: null, pts: 0, ar: ar || 0, by: new Map(), undo: null, warned: new Set() }; ANSTAT.sessions++; broadcast(room, anInfo(room.an));
 }
-function anEnd(room) { if (!room.an) return; room.an = null; broadcast(room, { type: 'an', a: 'off' }); }
+function anEnd(room) { if (!room.an) return; clearTimeout(room.an.timer?.t); room.an = null; broadcast(room, { type: 'an', a: 'off' }); }
 function anOwn(room, owner) { const an = room.an; if (!an || an.owner === owner) return; an.owner = owner; room.anAt = Date.now(); room.anLast = owner; broadcast(room, anInfo(an)); } // the ink stays, the authority moves
 function setAnnot(on) { // the kill switch: read by every message; flipping it ends every session at once (and tells every page what it may show)
   ANNOT_ON = !!on;
@@ -304,14 +307,23 @@ function anChunks(an, list) { // strokes as messages well under the frame limit
   for (const st of list) { chunk.push({ from: st.from, id: st.id, t: st.t, c: st.c, w: st.w, p: st.p, ...(st.done ? { d: 1 } : {}) }); size += st.p.length * 6 + 80; if (size > 20000) flush(); }
   flush(); return out;
 }
+const anObjOut = (o) => ({ from: o.from, id: o.id, k: o.k, x: o.x, y: o.y, w: o.w, r: o.r, c: o.c, ...(o.k === 't' ? { t: o.t, fs: o.fs } : { st: o.st }) });
+function anObjChunks(an, list) { const out = []; let chunk = []; for (const o of list) { chunk.push(anObjOut(o)); if (chunk.length >= 30) { out.push({ type: 'an', a: 'obulk', s: an.s, objs: chunk }); chunk = []; } } if (chunk.length) out.push({ type: 'an', a: 'obulk', s: an.s, objs: chunk }); return out; }
+const anCounts = (an) => { const c = Array(an.poll.o).fill(0); for (const v of an.poll.votes.values()) c[v]++; return c; };
+const anIsMod = (room, an, pid) => an.owner === pid || room.host === pid;
+function anLeft(an) { return an.timer ? Math.max(0, Math.round((an.timer.end - Date.now()) / 1000)) : 0; }
 function anSend(ws, room) { // everything a (re)joining member needs: the session, then the strokes in chunks, then a mark that the picture is complete
   const an = room.an; if (!an) return send(ws, { type: 'an', a: 'off', snap: 1 });
-  send(ws, { ...anInfo(an), snap: 1 }); for (const m of anChunks(an, an.strokes.values())) send(ws, m); send(ws, { type: 'an', a: 'snapEnd', s: an.s });
+  send(ws, { ...anInfo(an), snap: 1 }); for (const m of anChunks(an, an.strokes.values())) send(ws, m); for (const m of anObjChunks(an, an.objs.values())) send(ws, m);
+  const pid = [...room.peers].find(([, p]) => p.ws === ws)?.[0];
+  if (an.timer && anLeft(an) > 0) send(ws, { type: 'an', a: 'tm', s: an.s, d: an.timer.d, rem: anLeft(an) });
+  if (an.poll) { send(ws, { type: 'an', a: 'pl', s: an.s, o: an.poll.o, q: an.poll.q }); if (pid && anIsMod(room, an, pid)) send(ws, { type: 'an', a: 'pc', s: an.s, c: anCounts(an), n: an.poll.votes.size }); else if (pid && an.poll.votes.has(pid)) send(ws, { type: 'an', a: 'pm', s: an.s, v: an.poll.votes.get(pid) }); }
+  send(ws, { type: 'an', a: 'snapEnd', s: an.s });
 }
 const anBy = (an, who) => { let b = an.by.get(who); if (!b) an.by.set(who, (b = { n: 0, pts: 0 })); return b; };
 const anAdd = (an, who, dn, dp) => { an.pts += dp; const b = anBy(an, who); b.n += dn; b.pts += dp; if (b.n <= 0 && b.pts <= 0) an.by.delete(who); };
 function anDel(an, key) { const st = an.strokes.get(key); if (!st) return null; an.strokes.delete(key); anAdd(an, st.from, -1, -st.p.length / 2); return st; }
-function anEvict(room, an, key) { const st = anDel(an, key); if (st) broadcast(room, { type: 'an', a: 'u', from: st.from, id: st.id, ev: 1 }); return st; } // everybody is told, the author too (ev: it is the server's doing, not an echo)
+function anEvict(room, an, key) { const st = anDel(an, key); if (st) ANSTAT.evicted++; if (st) broadcast(room, { type: 'an', a: 'u', from: st.from, id: st.id, ev: 1 }); return st; } // everybody is told, the author too (ev: it is the server's doing, not an echo)
 function anMakeRoom(room, an, pid, nStr, nPts, keep) { // room for nStr more strokes and nPts more points by pid: first out of THEIR OWN oldest, then (room caps) out of whoever holds most, moderators last
   const own = (k) => an.strokes.get(k).from === pid && k !== keep;
   for (let g = 0; (anBy(an, pid).n + nStr > AN_AUTHOR_STROKES || anBy(an, pid).pts + nPts > AN_AUTHOR_PTS); g++) { const k = [...an.strokes.keys()].find(own); if (k === undefined || g > 400) return false; anEvict(room, an, k); }
@@ -325,17 +337,39 @@ function anMakeRoom(room, an, pid, nStr, nPts, keep) { // room for nStr more str
 function anWarn(room, an, pid) { // ~80% of the personal quota: told once, to the author only
   const b = an.by.get(pid); if (!b || an.warned.has(pid) || (b.n < AN_AUTHOR_STROKES * 0.8 && b.pts < AN_AUTHOR_PTS * 0.8)) return; an.warned.add(pid); send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'quota' });
 }
+const AN_OBJ_COLOR = /^#[0-9a-f]{6}$/;
+function anCleanText(v) { // what a text may hold: printable characters, line breaks, at most 200 characters and 8 lines (the invisible direction marks that can disguise a line are dropped)
+  let s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '');
+  s = [...s].slice(0, AN_TEXT_MAX).join(''); s = s.split('\n').slice(0, AN_TEXT_LINES).join('\n'); return s.replace(/\s+$/, '');
+}
+function anObj(room, an, pid, m, mod, can, id) { // a text or a sticker: create it, or change it (move, resize, turn, recolour, new words): the whole object each time, so a lost message never leaves it half
+  if (!id) return; const peer = room.peers.get(pid); if (!peer) return; const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id, old = an.objs.get(k);
+  const rejO = () => { ANSTAT.objRejected++; send(peer.ws, { type: 'an', a: 'orej', s: an.s, id }); };
+  if (!can) return rejO(); if (who === pid && !old && !can) return rejO();
+  if (!take(peer, 'anob', 40, 1000)) { ANSTAT.objLimited++; return; } // 40 at once, 40 a second: a drag is ~15 a second
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, kind = m.k === 't' || m.k === 's' ? m.k : '';
+  if (!kind || (old && old.k !== kind) || !int(m.x, 0, AN_MAXC) || !int(m.y, 0, AN_MAXC) || !int(m.w, 40, AN_MAXC) || !int(m.r, 0, 359) || typeof m.c !== 'string' || !AN_OBJ_COLOR.test(m.c)) return rejO();
+  const o = { from: who, id, k: kind, x: m.x, y: m.y, w: m.w, r: m.r, c: m.c, mt: Date.now() };
+  if (kind === 't') { const text = anCleanText(m.t); if (!text.trim() || !int(m.fs, 40, 2000)) return rejO(); o.t = text; o.fs = m.fs; }
+  else { if (typeof m.st !== 'string' || m.st.length !== 1 || !'sck'.includes(m.st)) return rejO(); o.st = m.st; }
+  if (!old) { // room for one more: first out of THEIR OWN oldest, then (a full room) out of whoever holds most
+    const own = [...an.objs.values()].filter((x) => x.from === who); if (own.length >= AN_OBJ_AUTHOR) { const v = own[0]; an.objs.delete(v.from + ':' + v.id); ANSTAT.objEvicted++; broadcast(room, { type: 'an', a: 'od', from: v.from, id: v.id, ev: 1 }); }
+    if (an.objs.size >= AN_OBJ_ROOM) { const cnt = new Map(); for (const x of an.objs.values()) cnt.set(x.from, (cnt.get(x.from) || 0) + 1); let top = null; for (const [w2, n] of cnt) if (!top || n > top[1]) top = [w2, n]; const v = top && [...an.objs.values()].find((x) => x.from === top[0]); if (!v) return rejO(); an.objs.delete(v.from + ':' + v.id); ANSTAT.objEvicted++; broadcast(room, { type: 'an', a: 'od', from: v.from, id: v.id, ev: 1 }); }
+    ANSTAT.objects++; if (kind === 't') ANSTAT.texts++; else ANSTAT.stickers++;
+  } else ANSTAT.objEdits++;
+  an.objs.set(k, o); broadcast(room, { type: 'an', a: 'ob', ...anObjOut(o), ...(who !== pid ? { by: pid } : {}) }, pid);
+}
 function anOp(room, pid, m) {
   const an = room.an; if (!ANNOT_ON || !an || m.s !== an.s) return;
-  const a = m.a, owner = an.owner === pid, mod = owner || room.host === pid, can = mod || an.allow, id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
+  const a = m.a, owner = an.owner === pid, mod = owner || room.host === pid, can = mod || (an.allow && !an.mu.has(pid)), id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
   const pt = (v) => Number.isInteger(v) && v >= 0 && v <= AN_MAXC;
   const out = (o) => broadcast(room, { type: 'an', from: pid, ...o }, pid);
-  const rej = () => { if (id) send(room.peers.get(pid)?.ws, { type: 'an', a: 'rej', s: an.s, id }); }; // "that was not taken": the author drops it too instead of seeing what nobody else sees
+  const rej = () => { ANSTAT.rejected++; if (id) send(room.peers.get(pid)?.ws, { type: 'an', a: 'rej', s: an.s, id }); }; // "that was not taken": the author drops it too instead of seeing what nobody else sees
   if (a === 'b') {
     if (!id || an.strokes.has(key) || !Array.isArray(m.p) || m.p.length !== 2 || !m.p.every(pt)) return; if (!can) return rej();
     const t = String(m.t || ''), c = typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? m.c : null, w = Number.isInteger(m.w) ? Math.max(1, Math.min(600, m.w)) : 0; if (t.length !== 1 || !AN_TOOLS.includes(t) || !c || !w) return;
     if (!anMakeRoom(room, an, pid, 1, 1)) return rej();
-    an.strokes.set(key, { from: pid, id, t, c, w, p: [m.p[0], m.p[1]], done: false }); anAdd(an, pid, 1, 1); out({ a: 'b', id, t, c, w, p: m.p }); anWarn(room, an, pid);
+    an.strokes.set(key, { from: pid, id, t, c, w, p: [m.p[0], m.p[1]], done: false }); ANSTAT.strokes++; anAdd(an, pid, 1, 1); out({ a: 'b', id, t, c, w, p: m.p }); anWarn(room, an, pid);
   } else if (a === 'p') {
     const st = an.strokes.get(key); if (!st || st.done || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 160 || m.p.length % 2) return; if (!can) return rej();
     if (st.t !== 'p' && st.t !== 'h') return;
@@ -356,14 +390,45 @@ function anOp(room, pid, m) {
   }
   else if (a === 'cl') {
     const all = m.all === true && mod, gone = [];
-    if (all) { for (const st of an.strokes.values()) gone.push(st); an.strokes.clear(); an.pts = 0; an.by.clear(); an.warned.clear(); out({ a: 'cl', all: 1 }); }
-    else { for (const [k, st] of [...an.strokes]) if (st.from === pid) { gone.push(st); anDel(an, k); } an.warned.delete(pid); out({ a: 'cl' }); }
-    if (gone.length) an.undo = { by: pid, at: Date.now(), strokes: gone };
+    const gobj = [];
+    if (all) { for (const st of an.strokes.values()) gone.push(st); for (const o of an.objs.values()) gobj.push(o); an.strokes.clear(); an.objs.clear(); an.pts = 0; an.by.clear(); an.warned.clear(); out({ a: 'cl', all: 1 }); }
+    else { for (const [k, st] of [...an.strokes]) if (st.from === pid) { gone.push(st); anDel(an, k); } for (const [k, o] of [...an.objs]) if (o.from === pid) { gobj.push(o); an.objs.delete(k); } an.warned.delete(pid); out({ a: 'cl' }); }
+    if (gone.length || gobj.length) an.undo = { by: pid, at: Date.now(), strokes: gone, objs: gobj };
   } else if (a === 'rs') { // take the last clear back (only who made it, within AN_UNDO_MS): the strokes come again, with their own authors, to everybody
     const u = an.undo; if (!u || u.by !== pid || Date.now() - u.at > AN_UNDO_MS) return; an.undo = null; const back = [];
     for (const st of u.strokes) { const k = st.from + ':' + st.id; if (an.strokes.has(k) || an.strokes.size >= AN_STROKES || an.pts + st.p.length / 2 > AN_TOTAL_PTS) continue; an.strokes.set(k, st); anAdd(an, st.from, 1, st.p.length / 2); back.push(st); }
     for (const msg of anChunks(an, back)) broadcast(room, msg);
+    const bo = []; for (const o of u.objs || []) { const k = o.from + ':' + o.id; if (an.objs.has(k) || an.objs.size >= AN_OBJ_ROOM) continue; an.objs.set(k, o); bo.push(o); } for (const msg of anObjChunks(an, bo)) broadcast(room, msg);
   } else if (a === 'l') { if (!can) return; if (m.p === null) return out({ a: 'l', p: null }); if (Array.isArray(m.p) && m.p.length === 2 && m.p.every(pt)) out({ a: 'l', p: m.p, ...(typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? { c: m.c } : {}) }); }
+  else if (a === 'ob') anObj(room, an, pid, m, mod, can, id);
+  else if (a === 'od') {
+    const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id;
+    if (id && an.objs.delete(k)) { ANSTAT.objDeleted++; broadcast(room, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid); }
+  }
+  else if (a === 'rm') { // a moderator takes away every mark of one person (lines, texts, stickers); it can be taken back for a few seconds like a clear
+    if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || who === pid) return; const gone = [], gobj = [];
+    for (const [k, st] of [...an.strokes]) if (st.from === who) { gone.push(st); anDel(an, k); } for (const [k, o] of [...an.objs]) if (o.from === who) { gobj.push(o); an.objs.delete(k); } an.warned.delete(who);
+    ANSTAT.removes++; broadcast(room, { type: 'an', a: 'rm', from: pid, who }, pid); if (gone.length || gobj.length) an.undo = { by: pid, at: Date.now(), strokes: gone, objs: gobj };
+  }
+  else if (a === 'mu') { // a moderator switches drawing off (or on) for ONE person; the owner and the host are never muted
+    if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || !room.peers.has(who) || who === an.owner || who === room.host || who === pid) return;
+    const on = m.on !== false && !!m.on; if (on === an.mu.has(who)) return; if (on) { if (an.mu.size >= 40) return; an.mu.add(who); ANSTAT.mutes++; } else an.mu.delete(who); broadcast(room, anInfo(an));
+  }
+  else if (a === 'tm') { // the exercise timer: only a moderator; every page counts down by itself from the seconds left
+    if (!mod) return; const d = Number.isInteger(m.d) ? m.d : 0; clearTimeout(an.timer?.t);
+    if (d >= 5 && d <= AN_TIMER_MAX) { const t = setTimeout(() => { if (room.an === an && an.timer?.t === t) an.timer = null; }, d * 1000 + 500); t.unref?.(); an.timer = { d, end: Date.now() + d * 1000, t }; ANSTAT.timers++; broadcast(room, { type: 'an', a: 'tm', s: an.s, d, rem: d }); }
+    else { an.timer = null; broadcast(room, { type: 'an', a: 'tm', s: an.s, d: 0, rem: 0 }); }
+  }
+  else if (a === 'pl') { // a quick poll: 2..4 answers (А Б В Г); only a moderator starts or ends it
+    if (!mod) return; const o = Number.isInteger(m.o) ? m.o : 0;
+    if (o >= 2 && o <= AN_POLL_MAX) { an.poll = { o, q: (an.pq = (an.pq || 0) + 1), votes: new Map() }; ANSTAT.polls++; broadcast(room, { type: 'an', a: 'pl', s: an.s, o, q: an.poll.q }); for (const [id2, p] of room.peers) if (anIsMod(room, an, id2)) send(p.ws, { type: 'an', a: 'pc', s: an.s, c: anCounts(an), n: 0 }); }
+    else if (an.poll) { const c = anCounts(an), n = an.poll.votes.size; an.poll = null; for (const [id2, p] of room.peers) send(p.ws, { type: 'an', a: 'pl', s: an.s, o: 0, ...(anIsMod(room, an, id2) ? { c, n } : {}) }); }
+  }
+  else if (a === 'pv') {
+    const pl = an.poll; if (!pl || mod || !Number.isInteger(m.v) || m.v < 0 || m.v >= pl.o) return; if (!take(room.peers.get(pid) || {}, 'anpv', 6, 10000)) return;
+    if (!pl.votes.has(pid)) ANSTAT.votes++; pl.votes.set(pid, m.v); send(room.peers.get(pid)?.ws, { type: 'an', a: 'pm', s: an.s, v: m.v }); const c = anCounts(an);
+    for (const [id2, p] of room.peers) if (anIsMod(room, an, id2)) send(p.ws, { type: 'an', a: 'pc', s: an.s, c, n: pl.votes.size });
+  }
   else if (a === 'perm') { if (!mod) return; an.allow = m.allow !== false && !!m.allow; broadcast(room, anInfo(an)); }
   else if (a === 'close') { if (mod && an.kind === 'board') anEnd(room); }
 }
