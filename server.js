@@ -254,12 +254,19 @@ const IP_SEATS_MAX = Number(process.env.IP_SEATS_MAX) || Math.max(2, MAX_PEERS_S
 const IP_ROOMS_MAX = 25, IP_SOCKETS_MAX = 80, PENDING_ROOM_MAX = 20, PENDING_IP_MAX = 6, ROOM_IDLE_MS = Number(process.env.ROOM_IDLE_MS) || 8 * 3600e3; // per address: rooms it opened, sockets it holds open; knocks it may have waiting in one room
 // Room protection outlives the room. When a room empties (or the server restarts, with TOMB_FILE set) a tombstone keeps the password hash, the guest list, the lock, the waiting-room switch and the HASH of the creator's secret token for a while:
 // whoever opens the same room again meets the same protection, and the creator (the token) walks in without the password and gets the host role back. Nothing else (no chat, no drawing) is kept.
+const OWN_TTL_MS = 30 * 24 * 3600e3; // the protection of a permanent room (while this process, or TOMB_FILE, remembers it)
 const PROT_TTL_MS = Number(process.env.PROT_TTL_MS) || 12 * 3600e3, BARE_TTL_MS = Number(process.env.BARE_TTL_MS) || 15 * 60e3; // protected room / room with only a creator
 const TOMB_FILE = process.env.TOMB_FILE || ''; // optional: where tombstones survive a restart (hashes only, mode 0600)
 const tombs = new Map(); let tombDirty = false; const TOMB_MAX = Number(process.env.TOMB_MAX) || 5000;
 const tokHash = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+// Permanent rooms ("Мои комнаты"). Their creator's right does not depend on what this server remembers: the code itself is a promise about a secret key that never leaves the creator's device except to this server when they join
+// (<word>-<word>-r + 16 letters = the first 80 bits of SHA-256('glass-room:' + key)). Whoever shows the key is the creator, after any restart and any length of time; nobody else ever becomes it, whoever opens the link first.
+const OWNED_RE = /^[a-z]+-[a-z]+-r([a-z2-7]{16})$/, B32 = 'abcdefghijklmnopqrstuvwxyz234567';
+const roomTag = (key) => { const h = crypto.createHash('sha256').update('glass-room:' + key).digest(); let bits = 0, acc = 0, out = ''; for (let i = 0; i < 10; i++) { acc = (acc << 8) | h[i]; bits += 8; while (bits >= 5) { bits -= 5; out += B32[(acc >> bits) & 31]; } acc &= (1 << bits) - 1; } return out; };
+const isOwned = (id) => OWNED_RE.test(id);
+const ownsRoom = (id, key) => typeof key === 'string' && /^[\w-]{22,64}$/.test(key) && OWNED_RE.exec(id)?.[1] === roomTag(key);
 const guardedRoom = (r) => !!(r.approve || r.locked || r.hash || r.allowed || r.bans?.size);
-const tombOf = (r, ttl) => ({ hash: r.hash ? r.hash.toString('hex') : null, salt: r.salt.toString('hex'), allowed: r.allowed ? [...r.allowed] : null, locked: !!r.locked, approve: !!r.approve, ct: r.creatorTok ? tokHash(r.creatorTok) : r.ctHash || null, bn: r.bans?.size ? [...r.bans] : undefined, until: Date.now() + (ttl ?? (guardedRoom(r) ? PROT_TTL_MS : BARE_TTL_MS)) });
+const tombOf = (r, ttl) => ({ hash: r.hash ? r.hash.toString('hex') : null, salt: r.salt.toString('hex'), allowed: r.allowed ? [...r.allowed] : null, locked: !!r.locked, approve: !!r.approve, ct: r.creatorTok ? tokHash(r.creatorTok) : r.ctHash || null, bn: r.bans?.size ? [...r.bans] : undefined, until: Date.now() + (ttl ?? (guardedRoom(r) ? (r.own ? Math.max(OWN_TTL_MS, PROT_TTL_MS) : PROT_TTL_MS) : BARE_TTL_MS)) });
 const tombBare = (t) => !t.hash && !t.allowed && !t.locked && !t.approve && !(t.bn && t.bn.length); // only a creator, no protection
 function tombEvict() { for (const [k, t] of tombs) if (tombBare(t)) return void tombs.delete(k); tombs.delete(tombs.keys().next().value); } // a table that is full gives up a room with nothing but a creator first, protected rooms last
 function tombSave(id, r) { if (!r.creatorTok && !r.ctHash && !guardedRoom(r)) return; tombs.set(id, tombOf(r)); tombDirty = true; if (tombs.size > TOMB_MAX) tombEvict(); }
@@ -588,16 +595,17 @@ wss.on('connection', (ws, req) => {
       if (!id || !pid) return;
       if (fresh) {
         let mineRooms = 0; for (const r of rooms.values()) if (r.ip === ip) mineRooms++; if (mineRooms >= IP_ROOMS_MAX) return send(ws, { type: 'denied', reason: 'too-many' }); // one address cannot fill the room table
-        room = { peers: new Map(), host: pid, creatorTok: null, ctHash: null, fromTomb: false, hash: null, salt: pre?.salt || crypto.randomBytes(16), bans: new Set(), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: 0, seq: 0, recent: new Map(), ip, last: Date.now() };
+        room = { peers: new Map(), host: pid, own: isOwned(id), creatorTok: null, ctHash: null, fromTomb: false, hash: null, salt: pre?.salt || crypto.randomBytes(16), bans: new Set(), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: 0, seq: 0, recent: new Map(), ip, last: Date.now() };
         const tb = tombs.get(id);
         if (tb && tb.until > Date.now()) { // the room was here a moment ago (or before a restart): its protection and its creator are still known
           try { room.salt = Buffer.from(tb.salt, 'hex'); room.hash = tb.hash ? Buffer.from(tb.hash, 'hex') : null; room.allowed = Array.isArray(tb.allowed) && tb.allowed.length ? new Set(tb.allowed) : null; room.locked = !!tb.locked; room.approve = !!tb.approve; room.ctHash = typeof tb.ct === 'string' ? tb.ct : null; room.bans = new Set(Array.isArray(tb.bn) ? tb.bn.filter((x) => typeof x === 'string').slice(0, 100) : []); room.fromTomb = true; tombDirty = true; } catch { room.fromTomb = false; }
-        } else if (pass) { // the first person sets a password: too short is refused, the hash is made off the event loop
+        } else if (pass && (!room.own || ownsRoom(id, m.own))) { // the first person sets a password: too short is refused, the hash is made off the event loop
           if (pass.length < PASS_MIN) return send(ws, { type: 'denied', reason: 'weak-pass' });
           if (pre?.hash) room.hash = pre.hash; else { const salt = room.salt; return joinAsync(m, approved, async () => ({ salt, hash: await hashPass(pass, salt) })); }
         }
       }
-      const isCreator = !!token && (token === room.creatorTok || (!!room.ctHash && tokHash(token) === room.ctHash)); // the creator's secret token: lock, guest list, waiting room and password do not apply to them
+      if (room.own && !room.creatorTok && !room.ctHash) room.ctHash = 'owned'; // a permanent room always has a creator, also while they are away: the first guest gets no rights over it
+      const isCreator = room.own && ownsRoom(id, m.own) || !!token && (token === room.creatorTok || (!!room.ctHash && tokHash(token) === room.ctHash)); // the creator's secret token: lock, guest list, waiting room and password do not apply to them
       const guarded = !fresh || room.fromTomb && !isCreator; // a room that comes back from a tombstone is checked like any other, except for its creator
       if (!isCreator && room.bans?.size && (room.bans.has('t:' + tokHash(token)) || (bt && room.bans.has('b:' + tokHash(id + '|' + bt))))) return send(ws, { type: 'denied', reason: 'removed' }); // taken out of this room by its host: the same browser (or seat token) does not get back in
       let trusted = false;

@@ -93,6 +93,17 @@
   --z-stage:0; --z-self:8; --z-chrome:20; --z-panel:30; --z-scrim:90; --z-sheet:100; --z-toast:500; --z-tip:600;
 }
 /* by finger: 44 visible, 48 × 52 hit area */
+/* The Home Screen app on an iPhone (black-translucent status bar + viewport-fit=cover): WebKit lays the window out one status bar too short (59-62 pt; webkit.org/b/254868, 313800), so everything fixed to the
+   bottom ends above the real edge; the missing strip is usually given back about a second after the start, after a turn of the phone, or never. Inside it 100lvh is the real height and 100dvh the reported one, so the
+   difference IS the strip: --vgap. The rule: PICTURES (the light, the call video, the dim, a sheet's ground) are painted down through the strip; CONTROLS stay inside the reported window, where a finger always reaches them,
+   and drop the bottom safe area that the strip already covers. A root as tall as the real screen is what makes WebKit widen the window. Where the height is right (every browser tab, Android, a fixed iOS) --vgap is 0 and nothing changes. */
+:root{--vgap:0px;--vpaint:0px}
+@supports (height:100lvh){
+  @media (display-mode:standalone),(display-mode:fullscreen){
+    :root{--vgap:clamp(0px,100lvh - 100dvh,90px);--vpaint:90px;--safe-b:max(0px,env(safe-area-inset-bottom,0px) - var(--vgap))}
+    html{height:100vh;height:100lvh}
+  }
+}
 @media (hover:none) and (pointer:coarse){ :root{ --key:44px; --dock-h:52px; } }
 @media (prefers-reduced-transparency:reduce){ :root{ --chip:#0c0906; --veil:rgba(12,9,6,.88); } }
 @media (prefers-contrast:more){ :root{ --line:rgba(241,235,222,.3); --line-2:rgba(241,235,222,.45); --chip:#0c0906; --stone:#cac3b9; --line-field:#a49d95; } }
@@ -132,7 +143,7 @@ img,canvas{display:block;-webkit-user-drag:none;-webkit-user-select:none;user-se
 @media (max-width:699.98px),(max-height:480px) and (orientation:landscape){ .only-wide{display:none!important} }
 
 /* ───────── The light ───────── */
-.ambient{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--onyx-0);opacity:1;transition:opacity 600ms var(--ease-out)}
+.ambient{position:fixed;inset:0 0 calc(-1 * var(--vgap));z-index:0;pointer-events:none;background:var(--onyx-0);opacity:1;transition:opacity 600ms var(--ease-out)}
 .ambient canvas{width:100%;height:100%}
 body[data-ambient="off"] .ambient{opacity:0}
 /* no WebGL, a failed compile or a lost context: the same light as a baked still, placed like the live pane */
@@ -142,10 +153,12 @@ body[data-amb="alone"] .ambient.no-gl{background:radial-gradient(60% 46% at 26% 
 @media (max-width:699.98px){
   .ambient.no-gl{background-image:url("/img/still-tall.jpg")}
   body[data-amb="lobby"] .ambient.no-gl{background:linear-gradient(rgba(12,9,6,.3),rgba(12,9,6,.3)) 0 9%/100% 46% no-repeat,url("/img/still-plate.jpg") 50% 9%/100% 46% no-repeat,var(--onyx-0)}
+  html.installed body:is([data-amb="home"],[data-amb="ended"]) .ambient.no-gl{background-size:auto 112%;background-position:50% 0;background-position:50% -11vh}
   body[data-amb="alone"] .ambient.no-gl{background:radial-gradient(90% 26% at 50% 52%,rgba(12,9,6,.92),rgba(12,9,6,0) 100%),var(--onyx-0) url("/img/still-plate.jpg") center/cover no-repeat}
 }
 #app{position:relative;z-index:1}
 .view{position:fixed;inset:0;height:100dvh;overflow:hidden}
+.view.call{height:calc(100dvh + var(--vgap));bottom:auto}
 
 /* ───────── Typography: the serif speaks, the sans operates ─────────
    Display sizes (32 px and up) are Light; anything the serif sets smaller than that uses Regular, so no stroke falls under a device pixel. */
@@ -391,8 +404,10 @@ details.adv[open] > summary{border-bottom-color:transparent}
 /* ───────── CALL: the stage and its tiles ───────── */
 .call{background:var(--onyx-0)}
 body[data-scene="alone"] .call{background:transparent}
-.call-main{position:absolute;inset:0}
+.call-main{position:absolute;inset:0 0 var(--vgap)}
 .grid{position:absolute;inset:0;--gap:8px}
+.grid[data-layout="solo"]{bottom:calc(-1 * var(--vgap))} /* the 1:1 picture fills the real screen; its caption and the small window keep to the reported one (pipSlots) */
+.grid[data-layout="solo"] > .tile.main > .tile-foot{margin-bottom:var(--vgap)}
 .tile{position:relative;overflow:hidden;border-radius:var(--r-20);background:var(--onyx-1);min-width:0;min-height:0;isolation:isolate;container:tile/size;margin:0}
 .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;outline:var(--picture-edge);outline-offset:-1px;pointer-events:none;z-index:6}
 .tile-media{position:absolute;inset:0;background:var(--onyx-0)}
@@ -838,7 +853,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .s-n{flex:none;min-width:3.4em;padding:0 6px;text-align:right;font-size:var(--t-13);color:var(--stone);white-space:nowrap}
 .chat-log mark{background:var(--champagne-tint);color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--champagne-line)}
 .chat-log mark.cur{background:var(--champagne);color:var(--champagne-ink);box-shadow:none}
-.viewer{position:fixed;inset:0;z-index:calc(var(--z-sheet) + 20);display:grid;place-items:center;background:rgba(14,12,10,.98);overscroll-behavior:contain;touch-action:none;animation:vfade 180ms var(--ease-out) both}
+.viewer{position:fixed;inset:0;z-index:calc(var(--z-sheet) + 20);display:grid;place-items:center;background:rgba(14,12,10,.98);box-shadow:0 var(--vpaint) 0 0 rgba(14,12,10,.98);overscroll-behavior:contain;touch-action:none;animation:vfade 180ms var(--ease-out) both}
 .viewer img{max-width:100vw;max-height:calc(100dvh - 128px);object-fit:contain;border-radius:var(--r-10);translate:0 var(--dy,0px);cursor:zoom-out;user-select:none;-webkit-user-drag:none}
 .viewer-x{position:absolute;top:max(12px,var(--safe-t));right:max(12px,var(--safe-r));z-index:1;--key:44px}
 .viewer-cap{position:absolute;left:16px;right:16px;bottom:max(20px,var(--safe-b));text-align:center;font-size:var(--t-13);color:var(--stone)}
@@ -916,7 +931,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 /* the dim behind a sheet: flat, opacity only. No backdrop-filter exists anywhere in the product. */
 .layer{position:fixed;inset:0;z-index:40;pointer-events:none}
 .layer > *{pointer-events:auto}
-.scrim{position:fixed;inset:0;z-index:var(--z-scrim);background:var(--dim);opacity:0;transition:opacity 300ms var(--ease-out)}
+.scrim{position:fixed;inset:0 0 calc(-1 * var(--vpaint));z-index:var(--z-scrim);background:var(--dim);opacity:0;transition:opacity 300ms var(--ease-out)}
 .scrim[data-open="true"]{opacity:1}
 .grab{display:grid;place-items:center;height:20px;flex:none;touch-action:none;cursor:grab}
 .grab i{width:36px;height:4px;border-radius:2px;background:rgba(241,235,222,.28)}
@@ -981,7 +996,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .face-code .field{flex:1 1 100%}
   .face-code .btn{flex:1;width:auto}
   .colophon{left:var(--gutter);right:var(--gutter);bottom:max(16px,var(--safe-b));max-width:none}
-  .amb-toggle{top:calc(max(20px,var(--safe-t)) + 62px);bottom:auto;right:12px}
+  .amb-toggle{top:calc(max(20px,var(--safe-t)) + 62px);bottom:auto;right:max(var(--gutter),var(--safe-r))}
   .ended-body{bottom:calc(max(20px,var(--safe-b)) + 16px)}
   .ended-actions{width:100%}.ended-actions .btn{flex:1 1 100%}
 
@@ -1056,8 +1071,8 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .call.has-panel .dock{left:50vw}
   .panel,.pop.sheetable{position:fixed;z-index:var(--z-sheet);left:0;right:0;top:auto;bottom:var(--kb);width:auto;max-height:calc(86dvh - var(--kb));border-radius:var(--r-28) var(--r-28) 0 0;background:var(--onyx-1);box-shadow:var(--edge),var(--toplight),0 -20px 60px -20px rgba(6,4,2,.9);opacity:1;transform:translateY(100%);transform-origin:50% 100%;transition:transform var(--d-sheet) var(--ease-drawer);padding:0 0 max(12px,var(--safe-b));display:flex;flex-direction:column;overflow:hidden;will-change:transform}
   .panel[data-open="true"],.pop.sheetable[data-open="true"]{transform:none}
-  /* iPhone, opened from the Home Screen: the window is reported shorter than the screen by the status bar, so a sheet would end above the real bottom edge. A solid shadow carries it down. */
-  @media (display-mode:standalone){ .panel,.pop.sheetable{box-shadow:var(--toplight),0 90px 0 0 var(--onyx-1),0 -20px 60px -20px rgba(6,4,2,.9)} }
+  /* the Home Screen app (see --vgap): a solid shadow carries the sheet's ground down to the real bottom edge, also where the strip cannot be measured */
+  @media (display-mode:standalone),(display-mode:fullscreen){ .panel,.pop.sheetable{box-shadow:var(--toplight),0 var(--vpaint) 0 0 var(--onyx-1),0 -20px 60px -20px rgba(6,4,2,.9)} }
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition-duration:var(--d-sheet-out);transform:translateY(100%);opacity:1}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
   #chat{height:calc(72dvh - var(--kb))}#fxWrap{height:82dvh}#sheet{height:86dvh}

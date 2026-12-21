@@ -22,6 +22,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const svg = (id, cls) => `<svg class="ic ${cls || ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const live = (text) => { const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = text; }, 30); }; // the one polite live region
 document.documentElement.classList.add('js');
+const INSTALLED = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // opened from the Home Screen (iPhone calls it standalone or fullscreen, depending on the version)
+if (INSTALLED) { document.documentElement.classList.add('installed'); // the root is as tall as the real screen there (see --vgap in styles.css): it must never stay scrolled after the keyboard goes
+  addEventListener('focusout', () => setTimeout(() => { if (scrollY && !document.activeElement?.matches?.('input, textarea')) scrollTo(0, 0); }, 120)); }
 
 // ---------------- i18n ----------------
 // «~» stands for a non-breaking space; {name} are placeholders. Verbs about other people are in the present tense, so nobody is given a gender.
@@ -750,13 +753,17 @@ function ambScene(name) {
       : wide ? { pane: [0.54, 0, 1, 1], focus: [0.80, 0.46], calm: [0, 0, 0, 0], gain: 0.7, flute: 26, scale: 1 }
         : { pane: [0, 0.09, 1, 0.372], focus: [0.42, 0.22], calm: [0, 0, 0, 0], gain: 0.7, flute: 17, scale: 0.5 },
   };
-  const sc = S2[name];
+  const sc = S2[name], H = $('#ambient').clientHeight || innerHeight; // the pane is told in shares of the light's own height: in the Home Screen app it runs under the reported window to the real edge (--vgap)
+  if ((name === 'home' || name === 'ended') && !wide && !short) {
+    if (name === 'home') { const r = $('#homeTitle').getBoundingClientRect(); if (r.height) sc.pane[3] = r.top > H * 0.26 ? Math.min(0.372, (r.top - 8) / H) : Math.min(0.44, (r.bottom + 10) / H); } // its lower edge stands above the headline, or, on a small phone, under it: never through the words
+    if (INSTALLED) { sc.pane[1] = -0.02; sc.focus[1] -= 0.02; } // the light runs up behind the status bar instead of starting with a line through the wordmark
+  }
   if (name === 'lobby') { // the pane is placed from the layout: never a near-tangent, never under the words
     const a = $('#preview'), b = $('#lobbySide');
     if (a && a.offsetWidth) {
       const ar = a.getBoundingClientRect();
       if (wide || short) sc.pane[2] = ((ar.right + b.getBoundingClientRect().left) / 2) / innerWidth;
-      else { sc.pane[1] = Math.max(0, (ar.top - 12) / innerHeight); sc.pane[3] = (ar.bottom - 56) / innerHeight; sc.focus[1] = (ar.top + 10) / innerHeight; }
+      else { sc.pane[1] = Math.max(0, (ar.top - 12) / H); sc.pane[3] = (ar.bottom - 56) / H; sc.focus[1] = (ar.top + 10) / H; }
     }
   }
   return sc;
@@ -790,7 +797,7 @@ function homeFace(which) {
   if (which === 'code' && !isTouch()) setTimeout(() => $('#joinCode').focus(), 120);
 }
 function startHome(note) {
-  show('home'); setAmbient('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); document.title = t('titleHome');
+  show('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); setAmbient('home'); document.title = t('titleHome');
   if (!entered && !RM.matches) { entered = true; const h = document.documentElement; h.classList.add('enter'); setTimeout(() => h.classList.remove('enter'), 1700); }
   entered = true;
 }
@@ -1641,8 +1648,8 @@ function selfView(on, byKey) {
 function pipSlots(pip) {
   const r = grid().getBoundingClientRect(), w = pip.offsetWidth, h = pip.offsetHeight, m = mNarrow.matches || mShort.matches ? 12 : 16;
   const tb = $('#topbar').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), vertical = dk.height > dk.width;
-  const top = Math.max(m, tb.bottom - r.top + 8), right = vertical ? r.right - dk.left + 10 : m;
-  const lowL = !vertical && dk.left < r.left + m + w + 16 ? r.bottom - dk.top + 12 : m, lowR = !vertical && dk.right > r.right - m - w - 16 ? r.bottom - dk.top + 12 : m; // clear the dock when it would sit under the window
+  const mb = m + Math.max(0, r.bottom - innerHeight), top = Math.max(m, tb.bottom - r.top + 8), right = vertical ? r.right - dk.left + 10 : m;
+  const lowL = !vertical && dk.left < r.left + m + w + 16 ? r.bottom - dk.top + 12 : mb, lowR = !vertical && dk.right > r.right - m - w - 16 ? r.bottom - dk.top + 12 : mb; // (mb: never in the strip under the reported window) clear the dock when it would sit under the window
   return { tl: [m, top], tr: [r.width - w - right, top], bl: [m, r.height - h - lowL], br: [r.width - w - right, r.height - h - lowR] };
 }
 function setPip(pip, x, y, s) { pipState.x = x; pipState.y = y; pip.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)` + (s ? ` scale(${s})` : ''); }
@@ -4074,4 +4081,4 @@ try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener
 window.__glass = { addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 boot();
-if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby') setAmbient('lobby', true); });
+if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });
