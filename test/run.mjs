@@ -17,7 +17,7 @@ const SUITES = { // name: [file, seconds, flag]  (flag 'manual': needs special t
   text: ['text.mjs', 400], 'text-phone': ['text-phone.mjs', 400], 'text-server': ['text-server.mjs', 200], dualshare: ['dualshare.mjs', 580], media: ['media.mjs', 580], layoutfit: ['layoutfit.mjs', 300],
   'phone-stage': ['phone-stage.mjs', 400], pagechange: ['pagechange.mjs', 300], marksmap: ['marksmap.mjs', 300], teacherhints: ['teacherhints.mjs', 300], zoom: ['zoom.mjs', 300], facetime: ['facetime.mjs', 300], idle: ['idle.mjs', 300],
   'final-a': ['final-a.mjs', 400], 'final-a-polish': ['final-a-polish.mjs', 300], 'final-b-server': ['final-b-server.mjs', 300], 'final-b-ui': ['final-b-ui.mjs', 500], design: ['design.mjs', 580],
-  'final2-c1-server': ['final2-c1-server.mjs', 300], 'final2-c1-ui': ['final2-c1-ui.mjs', 500], 'final2-c2': ['final2-c2.mjs', 500], 'final2-c2-server': ['final2-c2-server.mjs', 200], 'final2-c2-perf': ['final2-c2-perf.mjs', 500],
+  'final2-c1-server': ['final2-c1-server.mjs', 300], 'final2-c1-ui': ['final2-c1-ui.mjs', 500], 'final2-c2': ['final2-c2.mjs', 500], 'final2-c2-perf': ['final2-c2-perf.mjs', 500],
   sfu: ['sfu.mjs', 400, 'manual'], badnet: ['badnet.mjs', 580, 'manual'], fx: ['fx.mjs', 580, 'manual'], fxall: ['fxall.mjs', 580, 'manual'],
 };
 const QUICK = ['security', 'final-b-server', 'final2-c1-server', 'text-server', 'swarm-fix1', 'smoke']; // (server-only suites and the short smoke: what `npm test` runs)

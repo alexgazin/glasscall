@@ -90,7 +90,7 @@ const I18N = {
     anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', marksT: 'Пометки', marksNone: 'Пока ничего. Когда ученик отметит что-то на вашем экране, оно появится здесь.', marksMap: 'Карта пометок: куда ученики рисовали на вашем экране', pvHintMap: 'Вы показываете весь экран, и Glass виден на нём же, поэтому здесь не картинка, а карта: линии и список пометок.', mapPos: '{v}{h}', posT: 'вверху', posM: 'посередине', posB: 'внизу', posL: ' слева', posC: '', posR: ' справа', marksAgo: '{n} с назад', monT: 'Glass на другом мониторе', monHint: 'Если вы показываете весь экран, а Glass открыт на другом мониторе, включите: вы увидите свой показ вживую.', dmMon: 'Glass на другом мониторе', secShow: 'Показ экрана', shHint: 'Для чёткого текста выберите окно или вкладку, а не весь экран.', shBoard: 'Доска', shMon: 'Показан весь экран: на телефоне текст будет мельче. Лучше окно или вкладка.', shOther: 'Другое окно', dmBoard: 'Доска вместо показа', inkTitle: '✎ {name} рисует', pageNew: 'Новая страница', pageClear: 'Стереть пометки', pageKeep: 'Оставить', pageAria: 'Показ сменился. Стереть пометки или оставить?', dmNew: 'Новая страница: стереть пометки', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
     anPermOn: 'Теперь рисовать могут все.', anPermOff: 'Теперь рисует только ведущий.', anOldHost: 'У ведущего старая версия страницы: ваши рисунки он не увидит.', anOldViewer: '{names}: старая версия страницы, рисунки не видны.',
     // the desk (the lesson screen): one narrow panel beside the picture
-    deskAria: 'Показ', deskLbl: 'Урок', deskMenuLbl: 'Меню урока', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
+    deskAria: 'Показ', dmMotion: 'Показываю видео (плавнее)', motionOn: 'Режим «видео»: движение плавное, мелкий текст чуть мягче. Выключите, когда снова показываете текст.', motionOff: 'Режим «текст»: чёткие буквы.', deskLbl: 'Урок', deskMenuLbl: 'Меню урока', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
     dmHidePic: 'Скрыть картинку', dmShowPic: 'Показать картинку', dmSave: 'Сохранить страницу как картинку', dmFull: 'Картинка на весь экран', dmFaces: 'Лица', fLarge: 'Крупно', fNorm: 'Обычно', fHide: 'Скрыть', foldPanel: 'Свернуть панель', unfoldPanel: 'Развернуть панель',
     deskNoDraw: 'Рисует только ведущий', deskPicOff: 'Картинка скрыта: рисунки собеседников вы здесь не увидите.',
     // wave 2: text, stickers, lesson helpers, moderation
@@ -249,7 +249,7 @@ const I18N = {
     anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', marksT: 'Marks', marksNone: 'Nothing yet. When a student marks something on your screen it appears here.', marksMap: 'Map of marks: where students drew on your screen', pvHintMap: 'You share a whole screen with Glass on it, so this is not a picture but a map: the lines and a list of marks.', mapPos: '{v}{h}', posT: 'top', posM: 'middle', posB: 'bottom', posL: ' left', posC: '', posR: ' right', marksAgo: '{n} s ago', monT: 'Glass on another monitor', monHint: 'If you share a whole screen and Glass is open on another monitor, turn this on: you will see your share live.', dmMon: 'Glass on another monitor', secShow: 'Screen sharing', shHint: 'For sharp text pick a window or a tab, not the whole screen.', shBoard: 'Whiteboard', shMon: 'The whole screen is shared: text will be smaller on a phone. A window or a tab is better.', shOther: 'Another window', dmBoard: 'Whiteboard instead of sharing', inkTitle: '✎ {name} is drawing', pageNew: 'New page', pageClear: 'Clear marks', pageKeep: 'Keep', pageAria: 'The shared picture changed. Clear the marks or keep them?', dmNew: 'New page: clear the marks', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
     anPermOn: 'Everyone can draw now.', anPermOff: 'Only the presenter draws now.', anOldHost: 'The presenter has an old version of the page: they will not see your drawings.', anOldViewer: '{names}: old version of the page, drawings are not shown.',
     // the desk (the lesson screen): one narrow panel beside the picture
-    deskAria: 'Sharing', deskLbl: 'Lesson', deskMenuLbl: 'Lesson menu', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
+    deskAria: 'Sharing', dmMotion: 'I am playing a video (smoother)', motionOn: 'Video mode: motion stays smooth, small text is a little softer. Turn it off when you show text again.', motionOff: 'Text mode: sharp letters.', deskLbl: 'Lesson', deskMenuLbl: 'Lesson menu', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
     dmHidePic: 'Hide picture', dmShowPic: 'Show picture', dmSave: 'Save page as image', dmFull: 'Picture full screen', dmFaces: 'Faces', fLarge: 'Large', fNorm: 'Normal', fHide: 'Hide', foldPanel: 'Fold the panel', unfoldPanel: 'Unfold the panel',
     deskNoDraw: 'Only the presenter draws', deskPicOff: 'The picture is hidden: you will not see what others draw here.',
     // wave 2: text, stickers, lesson helpers, moderation
@@ -1156,7 +1156,7 @@ function deskMenuSync() {
   const surf = S.screenTrack?.getSettings?.().displaySurface, who = peers.get(AN?.sess?.owner)?.name || '';
   $('#deskMenuHead').textContent = presenter ? t(surf === 'monitor' ? 'dkMon' : surf === 'browser' ? 'dkTab' : 'dkWin') : board ? t('dkBoard') : t('dkWatch', { name: who });
   { const m = $('#dmMon'); m.hidden = !presenter; m.setAttribute('aria-checked', String(S.otherMon)); }
-  $('#dmBoard').hidden = !(presenter && S.annotOn);
+  $('#dmBoard').hidden = !(presenter && S.annotOn); { const mo = $('#dmMotion'); mo.hidden = !presenter; mo.setAttribute('aria-checked', String(!!S.shareMotion)); }
   $('#dmNew').hidden = !(AN?.sess?.kind === 'share' && AN.isMod() && AN.count() > 0);
   $('#dmStop').hidden = !presenter; $('#dmOther').hidden = !presenter; $('#dmPic').hidden = !presenter; $('#dmSave').hidden = false; $('#dmFull').hidden = !document.documentElement.requestFullscreen; $('#dmSep1').hidden = !presenter;
   $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
@@ -1196,6 +1196,10 @@ $('#dmStop').onclick = () => { closeOverlay(true); stopShareAsk(); };
 $('#dmOther').onclick = () => { closeOverlay(true); startShare(); };
 $('#dmPic').onclick = () => { closeOverlay(true); S.pvOff = !S.pvOff; layout(); };
 $('#dmBoard').onclick = () => { closeOverlay(true); stopShareAsk(openBoard); };
+function setShareMotion(on) { // 'Показываю видео': the frame rate holds and the picture gives way (a clip played in the shared window); off = sharp text, the default
+  S.shareMotion = !!on; if (S.screenTrack) S.screenTrack.contentHint = on ? 'motion' : 'detail'; for (const p of peers.values()) p.shn = null; applyQuality(); toast({ icon: 'share', text: t(on ? 'motionOn' : 'motionOff'), dwell: 3500 });
+}
+$('#dmMotion').onclick = () => { closeOverlay(true); setShareMotion(!S.shareMotion); };
 $('#dmMon').onclick = () => { closeOverlay(true); setOtherMon(!S.otherMon); };
 $('#dmNew').onclick = () => { closeOverlay(true); anPageDone(); AN?.pageClear(); };
 $('#dmSave').onclick = () => savePage(); $('#dmFull').onclick = () => deskFull(); $('#dmFold').onclick = () => { closeOverlay(true); deskFold(); };
@@ -2540,9 +2544,10 @@ function shareBase() { // what this screen is, as we send it: size, ceiling
   return { w, h, k0, bps: Math.min(5e6, Math.max(1.2e6, 2.6e6 * Math.pow(px / 2073600, 0.75))) * (QMUL[S.quality] || 1) };
 }
 function sharePlan(lvl, n) { // n = how many connections carry it (one uplink)
-  const b = shareBase(), L = SHARE_LV[Math.max(0, Math.min(lvl || 0, SHARE_LV.length - 1))], scale = Math.min(b.k0 * L.k, Math.max(b.k0, b.w / 1280));
-  return { fps: L.fps, scale, bps: b.bps * SHARE_GROUP[Math.min(Math.max(n, 1), 5) - 1], short: Math.min(b.w, b.h) / scale };
+  const m = !!S.shareMotion, b = shareBase(), L = (m ? SHARE_LV_M : SHARE_LV)[Math.max(0, Math.min(lvl || 0, SHARE_LV.length - 1))], scale = Math.min(b.k0 * L.k, Math.max(b.k0, b.w / (m ? 960 : 1280)));
+  return { fps: L.fps, scale, bps: (m ? Math.min(4e6, Math.max(b.bps, 3e6)) : b.bps) * SHARE_GROUP[Math.min(Math.max(n, 1), 5) - 1], short: Math.min(b.w, b.h) / scale, motion: m };
 }
+const SHARE_LV_M = [{ fps: 30, k: 1 }, { fps: 30, k: 1.3 }, { fps: 24, k: 1.6 }, { fps: 20, k: 2 }, { fps: 15, k: 2.4 }]; // the ladder in motion mode (a video clip is played in the shared window): the frame rate holds, the picture gives way first; text is a little softer
 const shareNeed = (pl) => interp(NEED.h264, pl.short) * 0.5 * (0.5 + 0.5 * pl.fps / 30); // kbit/s a readable picture of that size and rate needs
 function applyQuality() {
   if (S.sfuMode) return applySfuQuality();
@@ -2566,7 +2571,7 @@ function applyPeerQuality(p) { // one at a time per peer: overlapping getParamet
       if (p.shSender) { // the screen's line: switched off (no bits reserved) unless a screen is on it
         const hp = p.shSender.getParameters(); if (!hp.encodings?.length) hp.encodings = [{}]; const on = S.sharing && !!S.screenTrack, pl = sharePlan(p.shn?.lvl || 0, peers.size);
         Object.assign(hp.encodings[0], on ? { active: true, maxBitrate: Math.round(pl.bps * codecK(p.codec || '')), maxFramerate: pl.fps, scaleResolutionDownBy: pl.scale, priority: 'high', networkPriority: 'high' } : { active: false });
-        hp.degradationPreference = 'maintain-resolution'; await p.shSender.setParameters(hp);
+        hp.degradationPreference = pl.motion ? 'maintain-framerate' : 'maintain-resolution'; await p.shSender.setParameters(hp);
       }
     } catch { /* not negotiated yet; retried on connect */ }
   }));
@@ -2858,7 +2863,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
   closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); boardCard();
+  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
@@ -2942,14 +2947,14 @@ async function startShare() {
   let ds; try { ds = await navigator.mediaDevices.getDisplayMedia(displayOpts()); } catch { shHintOff(); return; /* cancelled */ }
   const again = S.sharing, hadAudio = !!S.shareAudio;
   if (again) { if (S.screenTrack) S.screenTrack.onended = null; S.screenTrack?.stop(); S.shareAudio?.stop(); }
-  S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); S.shareCap = 0; for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
+  S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = S.shareMotion ? 'motion' : 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); S.shareCap = 0; for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
   S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio || hadAudio) sendShare(S.shareAudio);
   dropShareEl(); S.shareEl = document.createElement('video'); S.shareEl.muted = true; S.shareEl.playsInline = true; S.shareEl.srcObject = new MediaStream([S.screenTrack]); S.shareEl.play().catch(() => {}); // for the recording only: never on screen
   if (!again) { try { sessionStorage.setItem('gc-reshare', JSON.stringify({ room: S.room, at: Date.now() })); } catch {} S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; S.marks = []; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout(); if (!again) live(t('liveSharing')); wakeUI(); if (!again) S.monNote = false; wholeScreenNote(); // (the camera is not touched: only the screen line and, for an older page, its one video line change)
 }
 async function stopShare(skipRestore) {
-  shHintOff(); try { sessionStorage.removeItem('gc-reshare'); } catch {} if (!S.sharing) return; S.shareOver = false; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
+  shHintOff(); try { sessionStorage.removeItem('gc-reshare'); } catch {} if (!S.sharing) return; S.shareOver = false; S.shareMotion = false; anPageDone(); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();
   if (!RM.matches) flowEls().forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, delay: i ? 40 : 0, easing: EASE_OUT, fill: 'backwards' }));

@@ -104,7 +104,7 @@ export class Sfu {
       }
     } catch { /* before negotiation completes */ }
     try { // the screen picture: ONE layer (a document is read, not watched: no simulcast), resolution first, the frame rate gives way. screen = null (idle) or { bps, fps, scale }
-      const sv = this.senders.sharev; if (sv) { const p = sv.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], screen ? { active: true, maxBitrate: Math.round(screen.bps), maxFramerate: screen.fps, scaleResolutionDownBy: Math.max(1, screen.scale), priority: 'high', networkPriority: 'high' } : { active: false }); p.degradationPreference = 'maintain-resolution'; await sv.setParameters(p); }
+      const sv = this.senders.sharev; if (sv) { const p = sv.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], screen ? { active: true, maxBitrate: Math.round(screen.bps), maxFramerate: screen.fps, scaleResolutionDownBy: Math.max(1, screen.scale), priority: 'high', networkPriority: 'high' } : { active: false }); p.degradationPreference = screen?.motion ? 'maintain-framerate' : 'maintain-resolution'; await sv.setParameters(p); }
     } catch {}
     try { const sh = this.senders.share; if (sh) { const p = sh.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: 128000, active: !!share }); await sh.setParameters(p); } } catch {}
     try { const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); } } catch {}

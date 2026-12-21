@@ -195,7 +195,7 @@
         <div class="lobby-face lf-form" id="formWrap">
           <div class="field field-line">
             <label for="lobbyName" data-i18n="yourName">Ваше имя</label>
-            <input id="lobbyName" class="input-line input-display sm" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
+            <input id="lobbyName" class="input-line input-display sm" data-i18n-attr="placeholder:namePh" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
           </div>
           <div class="rows" id="lobbyRows">
             <div class="only-wide" id="lobbyDevices"></div>
@@ -369,6 +369,7 @@
       <i class="dm-sep" id="dmSep1" aria-hidden="true"></i>
       <button class="row" role="menuitem" type="button" id="dmPic"><svg class="ic ic-m"><use href="#i-eyeoff"/></svg><span class="row-l" id="dmPicL"></span></button>
       <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="dmMon" hidden><svg class="ic ic-m"><use href="#i-window"/></svg><span class="row-l" data-i18n="dmMon">Glass на другом мониторе</span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="dmMotion" hidden><svg class="ic ic-m"><use href="#i-window"/></svg><span class="row-l" data-i18n="dmMotion">Показываю видео (плавнее)</span><span class="switch" aria-hidden="true"></span></button>
       <button class="row" role="menuitem" type="button" id="dmSave"><svg class="ic ic-m"><use href="#i-save"/></svg><span class="row-l" data-i18n="dmSave">Сохранить страницу как картинку</span></button>
       <button class="row" role="menuitem" type="button" id="dmNew" hidden><svg class="ic ic-m"><use href="#i-reset"/></svg><span class="row-l" data-i18n="dmNew">Новая страница: стереть пометки</span></button>
       <button class="row" role="menuitem" type="button" id="dmBoard" hidden><svg class="ic ic-m"><use href="#i-board"/></svg><span class="row-l" data-i18n="dmBoard">Доска вместо показа</span></button>

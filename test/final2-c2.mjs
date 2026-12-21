@@ -38,6 +38,26 @@ try {
   check(t2.length >= 1 && t2.every((a, i) => t2.every((c, j) => i === j || a.bot <= c.top + 1 || c.bot <= a.top + 1)), 'whole screen: the notices do not overlap ' + JSON.stringify(t2.map((x) => x.x)));
   await T.screenshot({ path: `${SHOTS}/share-toasts-1440x900.png` });
   await T.evaluate(() => { window.__surface = 'browser'; });
+  // ---- motion mode: a menu switch visible only while sharing; fps holds, the picture gives way first
+  { const R = 'c2-m', A = await mk('Анна', R), B = await mk('Ben', R, '844x390'); await wait(900); await A.evaluate(() => { localStorage.setItem('gc-shh', '9'); localStorage.setItem('gc-anhint', '1'); });
+    await A.click('#deskChip').catch(() => {}); check(!(await vis(A, '#dmMotion')), 'no share: no video switch anywhere');
+    await A.evaluate(() => document.querySelector('#bShare')?.click()); await until(async () => (await AN(A, (a) => a?.surfaces?.size)) === 1, 8000); await until(async () => (await AN(B, (a) => a?.surfaces?.size)) === 1, 8000); await wait(800);
+    await A.click('#deskChip'); await wait(300); check(await vis(A, '#dmMotion') && (await A.getAttribute('#dmMotion', 'aria-checked')) === 'false', 'while sharing the menu has "Показываю видео", off by default (sharp text stays the default)');
+    const plan = (p) => p.evaluate(() => { const g = window.__glass; return [0, 1, 2, 3].map((l) => g.sharePlan(l, 1)).map((x) => [x.fps, +x.scale.toFixed(2), Math.round(x.bps / 1000)]); });
+    const pt = await plan(A); await A.click('#dmMotion'); await wait(600);
+    const pm = await plan(A), hint = await A.evaluate(() => window.__glass.S.screenTrack.contentHint), par = await A.evaluate(async () => { const o = []; for (const p of window.__glass.peers.values()) { const q = p.shSender?.getParameters(); if (q) o.push(q.degradationPreference + ':' + q.encodings[0].maxFramerate); } return o; });
+    check(pt[2][0] <= 8 && pm[2][0] >= 24 && pm[0][0] === 30, `text mode drops to ${pt[2][0]} fps at step 3, video mode holds ${pm[2][0]} fps (steps ${JSON.stringify(pm)})`); check(hint === 'motion' && par.every((x) => /^maintain-framerate:/.test(x)) && par.length > 0, `contentHint is motion, the sender prefers frame rate (${par})`);
+    check((await A.getAttribute('#deskChip', 'aria-label')).length > 0 && (await vis(A, '.toast')), 'a short notice says what changed');
+    await A.click('#deskChip'); await wait(300); check((await A.getAttribute('#dmMotion', 'aria-checked')) === 'true', 'the switch shows on'); await A.click('#dmMotion'); await wait(500); check((await A.evaluate(() => window.__glass.S.screenTrack.contentHint)) === 'detail' && (await plan(A))[2][0] <= 8, 'switching it off returns to sharp text');
+    // ---- landscape phone: drawing palette beside the picture, not over it; 44 px keys
+    await B.evaluate(() => window.__glass.an().setDrawing(true)); await wait(900);
+    const g = await B.evaluate(() => { const r = (e) => e.getBoundingClientRect(); const bar = document.querySelector('.an-bar.an-compact'), v = document.querySelector('.tile.lead video, .tile.share video'); const ks = [...bar.querySelectorAll('.an-k, .an-cdot')].filter((e) => e.offsetWidth).map((e) => [Math.round(r(e).width), Math.round(r(e).height)]); return { barR: r(bar).right, picL: r(v).left, ks, barB: r(bar).bottom, barT: r(bar).top, vh: innerHeight }; });
+    check(g.barR <= g.picL + 1, `844x390: the palette (right ${Math.round(g.barR)}) ends before the picture (left ${Math.round(g.picL)})`); check(g.ks.length >= 6 && g.ks.every(([w, h]) => w >= 44 && h >= 44), `844x390: every palette key is at least 44 px (${JSON.stringify(g.ks.slice(0, 3))})`); check(g.barT >= 0 && g.barB <= g.vh, 'the palette fits the screen height');
+    await B.screenshot({ path: `${SHOTS}/palette-844x390.png` });
+    await B.setViewportSize({ width: 667, height: 375 }); await wait(700); const g2 = await B.evaluate(() => { const bar = document.querySelector('.an-bar.an-compact'), v = document.querySelector('.tile.lead video, .tile.share video'); return [bar.getBoundingClientRect().right <= v.getBoundingClientRect().left + 1, bar.getBoundingClientRect().bottom <= innerHeight]; }); check(g2[0] && g2[1], '667x375: the palette still clears the picture and fits'); await B.screenshot({ path: `${SHOTS}/palette-667x375.png` });
+    await A.context().close(); await B.context().close(); }
+  // ---- lobby: name field has a placeholder
+  { const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); await p.goto(`http://localhost:${PORT}/r/c2-lobby`); await p.waitForSelector('#lobbyName'); const ph = await p.getAttribute('#lobbyName', 'placeholder'); check(/Например/.test(ph || ''), `the lobby name field has a placeholder ("${ph}")`); await p.screenshot({ path: `${SHOTS}/lobby-390x844.png` }); await ctx.close(); }
   // ---- screenshots of the share at all sizes (teacher and student)
   await T.context().close(); await S.context().close();
   for (const vp of Object.keys(VPS)) { // the teacher shares from a laptop (a phone cannot share); the viewer is the size under test; and when the size is a laptop or a tablet, the teacher is at that size too
