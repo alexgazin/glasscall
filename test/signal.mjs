@@ -84,16 +84,18 @@ async function icePart() {
   const five = await Promise.all([1, 2, 3, 4, 5].map(() => mod.iceServers())); const urls = five[0].list.flatMap((s) => [].concat(s.urls));
   check(calls === 1, 'five simultaneous requests share one upstream call');
   check(JSON.stringify(five[0].list.slice(1)) === JSON.stringify([{ urls: ['turn:turn.cloudflare.com:3478', 'turns:turn.cloudflare.com:443'], username: 'user', credential: 'cred' }, { urls: ['turn:turn.cloudflare.com:80?transport=tcp'], username: 'user', credential: 'cred' }]), 'Cloudflare list is trimmed to UDP 3478 + TLS 443 without "?" plus TCP in an entry of its own: ' + urls.join(' '));
-  check(!urls.some((u) => /:53(\?|$)/.test(u)) && five[0].ttl > 86000 && five[0].ttl <= 86400, `never port 53; credentials are valid for 24 h (ttl ${five[0].ttl})`);
+  check(!urls.some((u) => /:53(\?|$)/.test(u)) && five[0].ttl > 17000 && five[0].ttl <= 18000, `never port 53; credentials are valid for 5 h (ttl ${five[0].ttl})`);
   await mod.iceServers(); check(calls === 1, 'cached for the next request');
-  mod.upCache['cloudflare turn'].at -= 11 * 60e3; mode = 'fail'; const stale = await mod.iceServers(); check(calls === 2 && stale.list.length === 3 && stale.ttl < 86400 - 600, 'upstream error after the cache ran out: the last good credentials are served, with their real remaining life');
+  mod.upCache['cloudflare turn'].at -= 11 * 60e3; mode = 'fail'; const stale = await mod.iceServers(); check(calls === 2 && stale.list.length === 3 && stale.ttl < 18000 - 600, 'upstream error after the cache ran out: the last good credentials are served, with their real remaining life');
   mode = 'hang'; const t0 = Date.now(); const hung = await mod.iceServers(); check(hung.list.length === 3 && Date.now() - t0 < 4000, `a hanging upstream is cut off after ${Date.now() - t0} ms and the last good value is served`);
   mod.upCache['cloudflare turn'].at -= 24 * 3600e3; mode = 'fail'; check((await mod.iceServers()).list.length === 1, 'credentials about to expire are not handed out any more (STUN only)');
   const one = (urls) => ({ urls, username: 'u', credential: 'c' }), mt = mod.trimTurn([{ urls: 'stun:stun.relay.example:80' }, one('turn:relay.example:80'), one('turn:relay.example:80?transport=tcp'), one('turn:relay.example:443'), one('turns:relay.example:443?transport=tcp')]);
   check(JSON.stringify(mt.map((x) => x.urls)) === '[["turn:relay.example:80","turns:relay.example:443"],["turn:relay.example:80?transport=tcp"]]' && mod.trimTurn(null).length === 0 && mod.trimTurn([{ urls: 5, username: 'u' }]).length === 0, 'a provider that sends one entry per URL is trimmed the same way; junk gives an empty list');
   const own = new Function('process', 'fetch', 'crypto', 'console', code + '; return { iceServers };')({ env: { TURN_URLS: 'turn:a.example:3478, turn:a.example:80?transport=tcp', TURN_SECRET: 's' } }, fakeFetch, await import('node:crypto'), { warn() {} });
-  const o = await own.iceServers(); check(o.list.length === 3 && o.list[1].urls[0] === 'turn:a.example:3478' && o.list[2].urls[0].includes('?') && o.ttl === 86400 && Number(o.list[1].username) > Date.now() / 1000 + 86000, "an operator's own TURN: query URLs in a separate entry, HMAC credentials valid 24 h");
-  const live = await (await fetch(`http://localhost:${PORT}/api/ice`)).json(); check(Array.isArray(live.iceServers) && live.iceServers.length === 3 && 'ttl' in live && live.maxPeers === 8, '/api/ice answers with the list, an expiry field and maxPeers');
+  const o = await own.iceServers(); check(o.list.length === 3 && o.list[1].urls[0] === 'turn:a.example:3478' && o.list[2].urls[0].includes('?') && o.ttl === 18000 && Number(o.list[1].username) > Date.now() / 1000 + 17000, "an operator's own TURN: query URLs in a separate entry, HMAC credentials valid 5 h");
+  const nobody = await fetch(`http://localhost:${PORT}/api/ice`); check(nobody.status === 403, '/api/ice refuses a request without a seat token');
+  const seat = await new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`); w.on('message', (d) => { const m = JSON.parse(d); if (m.type === 'joined') res({ w, token: m.token }); }); w.on('open', () => w.send(JSON.stringify({ type: 'join', room: 'ice-live', id: 'iceman', name: 'I' }))); w.on('error', rej); });
+  const live = await (await fetch(`http://localhost:${PORT}/api/ice`, { headers: { 'x-peer': seat.token } })).json(); seat.w.close(); check(Array.isArray(live.iceServers) && live.iceServers.length === 3 && 'ttl' in live && live.maxPeers === 8, '/api/ice answers with the list, an expiry field and maxPeers');
 }
 
 // ---------- browser helpers ----------
@@ -232,9 +234,12 @@ async function iceFetchPart() {
   const n1 = n; await A.evaluate(() => { const g = window.__glass; g.S.iceAt = Date.now() - 31 * 60e3; g.S.ice = [{ urls: 'stun:stun.cloudflare.com:3478' }]; });
   const ref = await until(async () => { const h = await hasTurn(A); return n > n1 && h.S && h.pcs.every(Boolean) && (await A.evaluate(() => Date.now() - window.__glass.S.iceAt < 20000)); }, 9000, 300);
   check(ref >= 0, `after 30 min the list is renewed during the call and applied to the connections (${ref} ms)`);
-  let m = 0; const C = await mk('C', 'ice1', { join: false, pause: 2500, route: (p) => p.route('**/api/ice', (r) => (m++ < 3 ? r.abort() : r.continue())) }); // every try of the lobby warm-up fails
-  await C.click('#joinBtn'); const cu = await until(async () => (await peersOf(C)).length === 2, 6000, 100); const hc = await hasTurn(C);
-  check(cu >= 0 && hc.S && hc.pcs.every(Boolean), 'a failed warm-up is retried at join: the relay is there from the start'); check(await flowing(C, 2), 'third person connected to both');
+  let m = 0, asked = []; const C = await mk('C', 'ice1', { join: false, pause: 800, route: async (p) => { p.on('request', (r) => { if (/\/api\/ice/.test(r.url())) asked.push(r.headers()['x-peer'] || ''); }); await p.route('**/api/ice', (r) => (m++ < 3 ? r.abort() : r.continue())); } }); // the three tries made at join all fail
+  await C.click('#joinBtn'); const cu = await until(async () => (await peersOf(C)).length === 2, 9000, 100); const hc = await hasTurn(C);
+  check(asked.length > 0 && asked.every((x) => x.length >= 30), `the credentials are only asked for after joining, with the seat token (${asked.length} tries, all with a token)`);
+  check(cu >= 0 && !hc.S, 'when every try fails the call still starts, with STUN only');
+  check(await flowing(C, 2), 'third person connected to both');
+  const heal = await until(async () => { const h = await hasTurn(C); return h.S && h.pcs.every(Boolean); }, 45000, 500); check(heal >= 0, `the heartbeat asks again and the relay is added to the live connections (${heal} ms)`);
   await close(A, B, C);
 }
 

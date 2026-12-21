@@ -135,6 +135,13 @@ async function iceServers() { // -> { list, ttl }: ttl = seconds the handed-out 
 
 const gz = new Map(); // file + etag -> Promise of the gzipped bytes. Compressing runs on the thread pool, never on the event loop (a 15 MB wasm took ~0.4 s of everybody's WebSocket time), and one request that has to wait for it shares the work with the next.
 const gzipOf = (key, data, level) => { let p = gz.get(key); if (!p) { p = new Promise((resolve, reject) => zlib.gzip(data, { level }, (e, z) => (e ? reject(e) : resolve(z)))); gz.set(key, p); p.catch(() => gz.delete(key)); } return p; };
+// Brotli: ~20 % smaller than gzip for code and styles (the first download on a slow phone is the cost that matters). Made in the background, one file at a time, at the highest level; until a file's brotli is ready the request is answered with gzip.
+const brReady = new Map(), brQ = []; let brBusy = false;
+function brotliWarm(key, data) {
+  if (brReady.has(key) || brQ.some((q) => q[0] === key)) return; brQ.push([key, data]); if (brBusy) return; brBusy = true;
+  const next = () => { const q = brQ.shift(); if (!q) { brBusy = false; return; } zlib.brotliCompress(q[1], { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_MODE]: zlib.constants.BROTLI_MODE_TEXT, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: q[1].length } }, (e, z) => { if (!e) brReady.set(q[0], z); setImmediate(next); }); };
+  next();
+}
 const GZ_EXT = ['.html', '.js', '.mjs', '.css', '.svg', '.json', '.webmanifest', '.wasm'];
 const etagOf = (st, ext, pinned) => `W/"${st.size}-${Math.round(st.mtimeMs)}${pinned ? '-' + BUILD : ''}"`;
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws: wss:; worker-src 'self' blob:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'";
@@ -193,7 +200,9 @@ const server = http.createServer(async (req, res) => {
       fs.readFile(file, (err, data) => {
         if (err) return notFound(res, headers);
         if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
-        if (GZ_EXT.includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+        const ae = String(req.headers['accept-encoding'] || '');
+        if (ext !== '.wasm' && GZ_EXT.includes(ext) && /\bbr\b/.test(ae)) { const key = 'br|' + file + tag, z = brReady.get(key); if (z) { res.writeHead(200, { ...h, 'content-encoding': 'br', vary: 'Accept-Encoding' }); return res.end(z); } brotliWarm(key, data); }
+        if (GZ_EXT.includes(ext) && /\bgzip\b/.test(ae)) {
           gzipOf(file + tag, data, ext === '.wasm' ? 6 : 9).then((z) => { res.writeHead(200, { ...h, 'content-encoding': 'gzip', vary: 'Accept-Encoding' }); res.end(z); }, () => { res.writeHead(200, h); res.end(data); });
           return;
         }
@@ -215,7 +224,7 @@ const AWAY_MS = 2500, SOFT_MS = 8000, GRACE_MS = Math.max(SOFT_MS + 1000, Number
 // the bytes go peer to peer over a data-only connection that the two sides negotiate over 'signal' (which this server just relays, with its own metering).
 const SMALL_MAX = 32 * 1024, IMG_MAX = 400 * 1024, FRAME_MAX = Math.ceil(IMG_MAX / 3) * 4 + 4096, IMG_ROOM_MAX = 3 * 1024 * 1024, FILE_MAX = 200 * 1024 * 1024;
 const IMG_GLOBAL_MAX = Number(process.env.IMG_GLOBAL_MAX) || 96 * 1024 * 1024; // all chat images of all rooms together: a hard ceiling on what strangers can make this process hold
-const IP_SEATS_MAX = Number(process.env.IP_SEATS_MAX) || 10; // seats one address may hold in ONE room
+const IP_SEATS_MAX = Number(process.env.IP_SEATS_MAX) || Math.max(2, MAX_PEERS_SFU - 1); // seats one address may hold in ONE room: a whole class behind one router fits, the last seat is always left for somebody else
 const IP_ROOMS_MAX = 25, IP_SOCKETS_MAX = 80, PENDING_ROOM_MAX = 20, PENDING_IP_MAX = 6, ROOM_IDLE_MS = Number(process.env.ROOM_IDLE_MS) || 8 * 3600e3; // per address: rooms it opened, sockets it holds open; knocks it may have waiting in one room
 // Room protection outlives the room. When a room empties (or the server restarts, with TOMB_FILE set) a tombstone keeps the password hash, the guest list, the lock, the waiting-room switch and the HASH of the creator's secret token for a while:
 // whoever opens the same room again meets the same protection, and the creator (the token) walks in without the password and gets the host role back. Nothing else (no chat, no drawing) is kept.
@@ -780,6 +789,10 @@ setTimeout(async () => {
   const dir = path.join(PUBLIC, 'vendor', 'mediapipe', 'wasm');
   try { for (const f of fs.readdirSync(dir)) { if (!f.endsWith('.wasm')) continue; const file = path.join(dir, f), st = fs.statSync(file); await gzipOf(file + etagOf(st, '.wasm', false), await fs.promises.readFile(file), 6); } } catch { /* the first request does it */ }
 }, 3000).unref();
+setTimeout(() => { // warm the brotli copies of the page's own files by asking for them (a request with "br" starts the background job)
+  const files = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'models' && e.name !== 'fonts' && e.name !== 'img') walk(f); } else if (/\.(html|js|css|svg|webmanifest)$/.test(e.name)) files.push('/' + path.relative(PUBLIC, f).split(path.sep).join('/')); } };
+  try { walk(PUBLIC); } catch { return; } for (const u of files) http.get({ host: '127.0.0.1', port: PORT, path: u, headers: { 'accept-encoding': 'br' } }, (r) => r.resume()).on('error', () => {});
+}, 1500).unref();
 server.listen(PORT, () => {
   console.log(`Glass listening on :${PORT} (build ${BUILD})`);
   // Things the owner would otherwise only find out in the middle of a lesson. Names only, never values.

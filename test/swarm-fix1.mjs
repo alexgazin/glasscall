@@ -73,7 +73,7 @@ try {
     await wait(6500); check(!(await join('cap-other2', 'z', 'Z', {}, ip)).msgs.some((m) => m.type === 'denied'), 'B11: idle rooms expire (the address has room again)');
     const socks = []; let closed = 0; for (let i = 0; i < 84; i++) { const w = await conn('10.91.0.11'); w.on('close', () => closed++); socks.push(w); } await wait(300); check(closed >= 3, 'B11: one address cannot hold unlimited sockets (' + closed + ' refused of 84)');
     for (const w of [...ws, other, ...socks]) try { w.terminate(); } catch {}
-    const IMG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(1200, 1)]).toString('base64'); const A = await join('img1', 'a', 'A', {}, '10.91.1.1'), B = await join('img2', 'b', 'B', {}, '10.91.1.2');
+    const IMG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 0, 100, 0, 100, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]), Buffer.alloc(1200, 1)]).toString('base64'); const A = await join('img1', 'a', 'A', {}, '10.91.1.1'), B = await join('img2', 'b', 'B', {}, '10.91.1.2');
     const sendImg = (w) => J(w, { type: 'chat', img: { d: IMG, n: Buffer.from(IMG, 'base64').length, w: 100, h: 100 } });
     sendImg(A); sendImg(A); await wait(250); sendImg(B); await wait(250); check(all(A, 'chat').length === 2 && all(B, 'denied-img').length === 1, 'B11: pictures of all rooms together stay under a ceiling'); A.close(); B.close(); }
   // ---- B12
