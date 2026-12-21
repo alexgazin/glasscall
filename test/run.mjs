@@ -11,9 +11,9 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const SUITES = { // name: [file, seconds]
   smoke: ['smoke.mjs', 200], security: ['security.mjs', 240], 'swarm-fix1': ['swarm-fix1.mjs', 300], 'swarm-fix1-ui': ['swarm-fix1-ui.mjs', 300], features: ['features.mjs', 400], signal: ['signal.mjs', 580],
   resilience: ['resilience.mjs', 400], lifecycle: ['lifecycle.mjs', 400], chat: ['chat.mjs', 400], chatfiles: ['chatfiles.mjs', 500], lessonui: ['lessonui.mjs', 500], lesson2: ['lesson2.mjs', 500], annot: ['annot.mjs', 500],
-  'final-b-server': ['final-b-server.mjs', 300], 'final-b-ui': ['final-b-ui.mjs', 500], design: ['design.mjs', 580],
+  'final-b-server': ['final-b-server.mjs', 300], 'final-b-ui': ['final-b-ui.mjs', 500], design: ['design.mjs', 580], 'final2-c1-server': ['final2-c1-server.mjs', 300], 'final2-c1-ui': ['final2-c1-ui.mjs', 500],
 };
-const QUICK = ['security', 'final-b-server', 'smoke'];
+const QUICK = ['security', 'final-b-server', 'final2-c1-server', 'smoke'];
 const args = process.argv.slice(2);
 if (args.includes('--list') || !args.length) { for (const [n, [f, s]] of Object.entries(SUITES)) console.log(n.padEnd(16), f.padEnd(24), s + ' s'); process.exit(args.length ? 0 : 2); }
 const names = args.includes('--quick') ? QUICK : args.filter((a) => !a.startsWith('--'));

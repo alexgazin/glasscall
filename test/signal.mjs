@@ -61,7 +61,7 @@ async function serverPart() {
   const h2 = await join('wait1', 'host'), m2 = await join('wait1', 'mate'); const tokH = last(h2, 'joined').token; J(h2, { type: 'protect', approve: true }); await wait(200); h2.terminate(); await wait(400);
   const k = await join('wait1', 'knocker'); check(!!last(k, 'waiting') && !last(k, 'denied'), 'knocking while the host is away for a moment: waiting, not refused');
   const h3 = await join('wait1', 'host', { token: tokH, resume: true }); check(last(h3, 'knock')?.id === 'knocker', 'the host sees the knock when back'); h3.terminate(); await wait(8600);
-  check(last(m2, 'host')?.id === 'mate' && last(m2, 'knock')?.id === 'knocker', 'host away for 8 s: the role (and the pending knock) moves to someone who is there');
+  check(last(m2, 'host')?.id === 'mate' && !last(m2, 'knock'), 'host away for 8 s: the role moves to someone who is there, but the pending knock stays queued for the creator (changed on purpose, round 2: a stand-in cannot admit)');
   // a full room: a seat whose owner has been gone for a while goes to someone who is really there (MAX_PEERS=3 here)
   const f1 = await join('full1', 'p1'), f2 = await join('full1', 'p2'), f3 = await join('full1', 'p3'); f3.terminate(); await wait(600);
   const f4 = await join('full1', 'p4'); check(!!last(f4, 'full'), 'room full, a seat lost a moment ago is still kept'); f4.close(); await wait(8000);

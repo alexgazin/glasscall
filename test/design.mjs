@@ -85,7 +85,8 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
   await P.evaluate(() => { window.__surface = 'browser'; window.__shareW = 1000; window.__shareH = 1300; }); await P.click('#deskChip'); await P.click('#dmOther'); await P.waitForSelector('#pageChip:not([hidden])', { timeout: 8000 }); await P.waitForTimeout(400); await shot(P, 'w1-page-chip'); await audit(P, 'w1-page-chip');
   await P.click('#pageChip [data-a="keep"]'); await P.click('#stopShare'); await P.waitForTimeout(500); await P.evaluate(() => [...document.querySelectorAll('.toast .btn')].find((x) => /Остановить|^Stop$/.test(x.textContent))?.click()); await P.waitForTimeout(1200);
   // the board on a phone: the stage, the compact keys
-  await V.click('#bMore'); await V.click('#mBoard'); await V.waitForSelector('#boardSheet'); await V.waitForTimeout(900); await shot(V, 'w1-phone-board-stage'); await audit(V, 'w1-phone-board-stage');
+  // (round 2: only the host opens a board, so the host opens it and the phone shows it)
+  await P.click('#bMore'); await P.click('#mBoard'); await V.waitForSelector('#boardSheet'); await V.waitForTimeout(900); await shot(V, 'w1-phone-board-stage'); await audit(V, 'w1-phone-board-stage');
   await V.evaluate(() => window.__glass.an().setDrawing(true)); await V.waitForTimeout(400); await shot(V, 'w1-phone-board-keys'); await audit(V, 'w1-phone-board-keys');
 }
 
