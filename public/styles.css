@@ -1730,7 +1730,7 @@ video.media{display:block;background:transparent}
 /* More sheet in a landscape phone: the two keys under the emoji share a narrow sheet; the labels shrink instead of clipping */
 @media (max-height:480px) and (orientation:landscape){ .sheet-quick .pair .btn{padding-inline:8px;gap:6px;font-size:var(--t-13)} .sheet-quick .pair .btn .ic{display:none} }
 /* the draw keys of a phone share the width of the picture: 8 keys never run past the bar (the confirm key used to hang over its edge at 375 and 360) */
-@media (min-width:341px) and (max-width:399.98px) and (orientation:portrait){ .an-compact .an-row .an-k,.an-compact .an-row .an-cdot{width:min(44px,calc((100vw - 64px)/8))} }
+@media (min-width:341px) and (max-width:389.98px) and (orientation:portrait){ .an-compact .an-row .an-k,.an-compact .an-row .an-cdot{width:min(44px,calc((100vw - 36px)/8))} }
 /* a question with answers (second share, undo erase...) never squeezes its words into a column beside the buttons: the buttons drop under them */
 .toast:not(.knock):has(.t-acts){flex-wrap:wrap;row-gap:4px}
 .toast:not(.knock):has(.t-acts) .t-body{flex:1 1 22ch}

@@ -105,11 +105,11 @@ try {
     const T = await mk('Анна', R), V = await mk('Борис', R, { phone: true, viewport: { width: 390, height: 844 } }), S = await mk('Вера', R); await wait(1500); await lesson(T, [V, S]);
     const live = (p) => p.innerText('#live'); const chip = (p) => p.evaluate(() => document.querySelector('#lessonChips .dk-poll')?.innerText.replace(/\s+/g, ' ').trim() || '');
     await T.click('#deskChip'); await T.waitForSelector('#deskMenu', { state: 'visible' });
-    check(await T.evaluate(() => [...document.querySelectorAll('#dmPoll [data-n]')].map((b) => b.textContent).join('') === '234' && /Опрос/.test(document.querySelector('#dmPoll').textContent) && document.querySelector('#dmPollEnd').hidden), 'the menu offers a poll with a choice of 2, 3 or 4 options');
+    check(await T.evaluate(() => [...document.querySelectorAll('#dmPoll [data-n]')].map((b) => b.dataset.n).join('') === '234' && /Быстрый опрос/.test(document.querySelector('#dmPoll').textContent) && /опрос/i.test(document.querySelector('#dmPoll').textContent) && document.querySelector('#dmPollEnd').hidden), 'the menu offers a poll with a choice of 2, 3 or 4 options');
     await T.click('#dmPoll [data-n="4"]'); await wait(900);
     check(await V.locator('.dk-pv').count() === 4 && await S.locator('.dk-pv').count() === 4, 'four options: four keys on each student screen');
     const t1 = await chip(T); check(/^Опрос Ответили 0 из 2/.test(t1) && /Задайте вопрос голосом: ученики ответят кнопками/.test(t1), 'the leader sees the label "Опрос", "Ответили 0 из 2" and the hint: ' + t1);
-    check(/^Ответьте:/.test(await chip(V)), 'a student sees "Ответьте:" with the keys: ' + await chip(V));
+    check(/^Ответьте на вопрос учителя/.test(await chip(V)), 'a student sees the caption "Ответьте на вопрос учителя" with the keys: ' + await chip(V));
     check((await live(T)).includes('Опрос начался') && (await live(V)).includes('Опрос: выберите ответ'), 'the start is announced to a screen reader (leader and student)');
     const keys = await V.evaluate(() => [...document.querySelectorAll('.dk-pv')].map((k) => { const r = k.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
     check(keys.every(([w, h]) => w >= 44 && h >= 44), 'B15 the answer keys are at least 44x44 on a phone: ' + JSON.stringify(keys));
