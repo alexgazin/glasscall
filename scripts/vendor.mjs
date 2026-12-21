@@ -10,5 +10,8 @@ try {
   cp(`${ns}/index.js`, `${out}/denoise/index.js`);
   cp(`${ns}/rnnoise/workletProcessor.js`, `${out}/denoise/workletProcessor.js`);
   cp(`${ns}/rnnoise.wasm`, `${out}/denoise/rnnoise.wasm`); cp(`${ns}/rnnoise_simd.wasm`, `${out}/denoise/rnnoise_simd.wasm`);
+  for (const f of ['mediapipe/vision_bundle.mjs', 'mediapipe/wasm/vision_wasm_internal.wasm', 'denoise/rnnoise.wasm', 'denoise/index.js']) if (!fs.existsSync(`${out}/${f}`)) throw new Error(`${out}/${f} is missing after the copy`);
   console.log('vendor assets ready');
-} catch (e) { console.warn('vendor copy skipped:', e.message); }
+} catch (e) { // loud on purpose: a silent failure here used to leave /healthz green with no noise suppression and no effects
+  console.error('\n!!! vendor assets NOT ready:', e.message, '\n!!! the build must fail, otherwise the site goes live without noise suppression and effects\n'); process.exit(1);
+}
