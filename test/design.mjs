@@ -31,7 +31,7 @@ for (const kind of ['desktop', 'phone']) {
   await B.setInputFiles('#fPhoto', { name: 'доска.png', mimeType: 'image/png', buffer: Buffer.from(png) }); await B.waitForFunction(() => /\d+×\d+ · /.test(document.querySelector('#traySub').textContent), null, { timeout: 10000 }); await B.click('#trayAs'); await B.click('#chatSend');
   await A.waitForSelector('#chatLog .fcard.withimg'); await A.locator('#chatLog .msg').first().locator('.txt').click(); await A.click('#chatLog .msg.sel [data-rxp="👍"]'); await A.waitForTimeout(700);
   await shot(A, `${kind}-8b-chat-files`); await audit(A, `${kind}-chat-files`);
-  await A.locator('#chatLog .fcard.withimg .fsub').click(); await A.waitForTimeout(350); await shot(A, `${kind}-8c-chat-menu`); await audit(A, `${kind}-chat-menu`); await A.keyboard.press('Escape');
+  await A.locator('#chatLog .fcard.withimg .fsub').last().click(); await A.waitForTimeout(350); await shot(A, `${kind}-8c-chat-menu`); await audit(A, `${kind}-chat-menu`); await A.keyboard.press('Escape');
   await A.click('#chatClose');
   await A.click('#bMore'); await A.click('#mFx'); await A.waitForTimeout(500); await shot(A, `${kind}-9-effects`); await audit(A, `${kind}-effects`); await A.click('#fxClose');
   await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500); await shot(A, `${kind}-10-stats`); await A.click('#statsClose');
