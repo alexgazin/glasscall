@@ -123,6 +123,13 @@ try {
   check(found > 100, `the zoomed text is drawn (${found} samples) and the canvas size did not change`);
   await P.tap('.an-zchip'); await wait(300);
 
+  // ---- the committed layer and the words for a screen reader
+  const lay = await T.evaluate(async () => { const a = window.__glass.an(), sf = [...a.surfaces][0], fr = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); a.dirty(); await fr(); const b0 = sf.layer.builds; for (let i = 0; i < 20; i++) { a.dirty(); await fr(); } const b1 = sf.layer.builds; a.setDrawing(false); await fr(); a.setDrawing(true); await fr(); return { b0, b1, now: sf.layer.builds }; });
+  check(lay.b1 === lay.b0, `20 repaints of a picture that does not change build the committed-ink layer 0 times (${lay.b0} -> ${lay.b1})`);
+  const before = lay.now; await AN(T, (a) => { const o = [...a.objs.values()].find((q) => q.k === 't'); o.x += 100; o._l = null; a.dirty(); }); await wait(200); check((await T.evaluate(() => [...window.__glass.an().surfaces][0].layer.builds)) > before - 1, 'and it is rebuilt when something does change');
+  await wait(900); const aria = await T.evaluate(() => { const sf = [...window.__glass.an().surfaces][0]; return { l: sf.cv.getAttribute('aria-label'), role: sf.cv.getAttribute('role'), list: [...sf.sr.querySelectorAll('li')].map((x) => x.textContent), live: sf.sr.getAttribute('aria-label') }; });
+  check(aria.role === 'img' && /надписей \d/.test(aria.l) && /наклеек \d/.test(aria.l) && aria.list.some((x) => /Hello, world/.test(x)) && aria.live === 'Надписи на странице', `the canvas has a name with counts and the written words are in a list for a screen reader (${aria.l}; ${aria.list.length} words)`);
+  const names = await T.evaluate(() => [...document.querySelectorAll('.an-bar button, .an-osel button')].filter((b) => !(b.getAttribute('aria-label') || b.textContent.trim())).length); check(names === 0, 'every key of the bar and of the object bar has a name');
   // ---- a plain call untouched (see test/features): no objects, no bar, no chips
   // (done in test/lesson2.mjs)
 } catch (e) { console.log('ERR', e); ok = false; } finally { await b.close(); srv.kill(); }

@@ -99,12 +99,28 @@ try {
   check(rec.n >= 2 && rec.col > 500 && rec.leak === 0, `renderInk draws the marks into the rectangle of the picture and not outside (${JSON.stringify(rec)})`);
   const rr = await T.evaluate(async () => { document.querySelector('#bMore').click(); await new Promise((r) => setTimeout(r, 300)); const m = document.querySelector('#mRec'); if (!m || m.hidden) return { skip: true }; m.click(); await new Promise((r) => setTimeout(r, 2500)); const on = !!window.__glass.S.rec; window.__glass.S.rec && document.querySelector('#mRec').click(); return { on }; });
   check(rr.skip || rr.on, 'a recording starts while a share with marks is on and does not throw');
+  const recPix = (p, pred) => p.evaluate(async (src) => { const test = new Function('r', 'g', 'b', 'return ' + src); const c = window.__recCanvas; if (!c) return -1; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (test(d[i], d[i + 1], d[i + 2])) n++; return n; }, pred);
+  await T.evaluate(() => { const o = HTMLCanvasElement.prototype.captureStream; HTMLCanvasElement.prototype.captureStream = function (...a) { window.__recCanvas = this; return o.apply(this, a); }; });
+  await T.evaluate(async () => { document.querySelector('#bMore').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('#mRec').click(); await new Promise((r) => setTimeout(r, 1800)); });
+  const inkPx = await recPix(T, 'Math.abs(r-245)<14&&Math.abs(g-165)<14&&Math.abs(b-36)<30'), bluePx = await recPix(T, 'Math.abs(r-59)<14&&Math.abs(g-140)<14&&Math.abs(b-255)<14');
+  check(inkPx > 100 && bluePx > 20, `the recording canvas carries the marks over the shared page (star ${inkPx} px, line ${bluePx} px)`);
+  await T.evaluate(() => { window.__glass.S.rec && document.querySelector('#mRec').click(); }); await wait(300);
 
-  // ---------- the 1440p request
-  const dd = await T.evaluate(() => 0); void dd;
+  // ---------- the 1440p request and its step down
+  { const X = await mk('lap', 'Тест', 'l2-q'); const o1 = await X.evaluate(() => window.__glass.displayOpts().video); await X.evaluate(() => localStorage.setItem('gc-quality', 'saver')); await X.reload(); await X.fill('#lobbyName', 'Тест'); await X.click('#joinBtn'); await X.waitForSelector('#call:not([hidden])');
+    const o2 = await X.evaluate(() => window.__glass.displayOpts().video);
+    check(o1.height.ideal === 1440 && o1.width.ideal === 2560 && o2.height.ideal === 1080, `a laptop in a small call asks for 1440p (${o1.width.ideal}x${o1.height.ideal}); the saver mode and a phone ask for 1080p (${o2.height.ideal})`);
+    const st = await X.evaluate(async () => { const g = window.__glass; const calls = []; g.S.screenTrack = { getSettings: () => ({ width: 2560, height: 1440 }), applyConstraints: async (c) => { calls.push(c); } }; await g.shareCapDown('cpu'); await g.shareCapDown('link'); return { calls, cap: g.S.shareCap, step: g.S.shareStep && g.S.shareStep.why }; });
+    check(st.calls.length === 1 && st.calls[0].width.max === 1920 && st.calls[0].height.max === 1080 && st.cap === 1080 && st.step === 'cpu', `a weak encoder or link steps the capture down to 1080p once (${JSON.stringify(st)})`);
+    const st2 = await X.evaluate(async () => { const g = window.__glass; g.S.shareCap = 0; const calls = []; g.S.screenTrack = { getSettings: () => ({ width: 1280, height: 720 }), applyConstraints: async (c) => { calls.push(c); } }; await g.shareCapDown('cpu'); return calls.length; }); check(st2 === 0, 'a capture that is already small is left alone');
+    await X.context().close(); }
   // ---------- a board: the helpers are there, nothing leaks into the plain call afterwards
   await T.evaluate(() => document.querySelector('#stopShare').click()); await wait(500); await T.evaluate(() => [...document.querySelectorAll('.toast .btn')].find((x) => /Остановить/.test(x.textContent))?.click()); await wait(1200);
   await T.click('#bMore'); await T.click('#mBoard'); await until(async () => (await AN(S, (a) => a?.sess?.kind)) === 'board'); await wait(1200); for (const p of [T, S, P]) await kill(p);
+  await AN(T, (a) => a.setDrawing(true)); await AN(T, (a) => { a.stk = 's'; a.setTool('k'); }); { const bw = await where(T, 0.5, 0.5); await T.mouse.click(bw.x, bw.y); await wait(300); await AN(T, (a) => a.setDrawing(false)); }
+  await T.evaluate(async () => { document.querySelector('#bMore').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('#mRec').click(); await new Promise((r) => setTimeout(r, 1800)); });
+  { const paper = await recPix(T, 'Math.abs(r-241)<6&&Math.abs(g-235)<6&&Math.abs(b-222)<6'), star = await recPix(T, 'Math.abs(r-245)<14&&Math.abs(g-165)<14&&Math.abs(b-36)<30'); check(paper > 50000 && star > 100, `a board is recorded as a sheet with its marks (paper ${paper} px, star ${star} px)`); }
+  await T.evaluate(() => { window.__glass.S.rec && document.querySelector('#mRec').click(); }); await wait(300);
   await AN(T, (a) => a.startTimer(60)); await AN(T, (a) => a.startPoll(3)); await wait(700); check(!!(await chip(S, '.dk-tmr')) && (await S.locator('.dk-pv').count()) === 3, 'on a board the timer and the poll work the same'); await shot(T, 'l-board-desktop'); await shot(P, 'l-board-phone');
   await T.evaluate(() => document.querySelector('#boardClose')?.click()); await wait(1200); for (const p of [T, S, P]) check(!(await p.evaluate(() => !!document.querySelector('#lessonChips, .an-fab, .an-bar, .an-osel, #deskRail'))), `${p.kind}: after the board is closed the call is plain again (no chips, keys or panel)`);
 } catch (e) { console.log('ERR', e); ok = false; } finally { await b.close(); srv.kill(); }

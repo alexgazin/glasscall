@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright'); const AXE = require.resolve('axe-core/axe.min.js');
 import { FAKE_SHARE } from './annot-lib.mjs';
-const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m'; const PORT = 3130; const OUT = process.env.OUT || 'shots/design';
+const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m'; const PORT = +process.env.PORT || 3130; const OUT = process.env.OUT || 'shots/design';
 fs.mkdirSync(OUT, { recursive: true });
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox'] });
