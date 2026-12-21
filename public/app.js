@@ -105,6 +105,7 @@ const I18N = {
     faceZoomAria: 'Увеличение камеры',
     boardTitle: 'Доска', boardOpen: 'Доска', boardCloseRow: 'Закрыть доску', boardClose: 'Закрыть доску', boardBy: 'Открыта: {name}', boardOpened: 'Доска открыта: {name}', boardEnded: 'Доска закрыта', boardSub1: 'Рисуют все', boardSub0: 'Рисует только ведущий',
     pvTag: 'Так другие видят ваш экран', pvShow: 'Показать превью', pvHide: 'Скрыть превью', pvHintBig: 'Это ваш показ вживую. Всё, что рисуют другие, видно здесь; можно рисовать и самим.', pvHintSmall: 'Показан весь экран или окно с этой страницей: превью уменьшено, чтобы картинка не повторялась сама в себе.', pvHintOff: 'Превью скрыто: рисунки собеседников вы здесь не увидите.', pvNag: '{name} рисует на вашем показе.',
+    statsAlone: 'В комнате пока только вы. Качество связи появится, когда кто-нибудь войдёт.',
     protectDots: 'Защита комнаты…', settingsDots: 'Настройки…', effectsDots: 'Эффекты…', stats: 'Связь и~качество', statsGood: 'Хорошая', statsWeak: 'Слабая',
     rec: 'Запись звонка', view: 'Вид', viewGrid: 'Сетка', viewSpeaker: 'Докладчик', pip: 'Картинка в~картинке', caps: 'Субтитры',
     hand: 'Поднять руку', handDown: 'Опустить руку',
@@ -264,6 +265,7 @@ const I18N = {
     faceZoomAria: 'Camera zoom',
     boardTitle: 'Whiteboard', boardOpen: 'Whiteboard', boardCloseRow: 'Close the whiteboard', boardClose: 'Close the whiteboard', boardBy: 'Opened by {name}', boardOpened: 'Whiteboard opened by {name}', boardEnded: 'Whiteboard closed', boardSub1: 'Everyone draws', boardSub0: 'Only the host draws',
     pvTag: 'Your screen as others see it', pvShow: 'Show preview', pvHide: 'Hide preview', pvHintBig: 'This is your share, live. Whatever others draw shows here, and you can draw too.', pvHintSmall: 'You share a whole screen or a window with this page in it: the preview is kept small so the picture does not repeat itself.', pvHintOff: 'The preview is hidden: you will not see what others draw.', pvNag: '{name} is drawing on your share.',
+    statsAlone: 'You are the only one here. Connection quality appears when somebody joins.',
     protectDots: 'Room protection…', settingsDots: 'Settings…', effectsDots: 'Effects…', stats: 'Connection and quality', statsGood: 'Good', statsWeak: 'Weak',
     rec: 'Record the call', view: 'View', viewGrid: 'Grid', viewSpeaker: 'Speaker', pip: 'Picture in picture', caps: 'Captions',
     hand: 'Raise hand', handDown: 'Lower hand',
@@ -4057,7 +4059,7 @@ async function pollStats() {
   }
   netState(weak);
   const c = S.rawVideo ? S.rawVideo.getSettings() : null, camLine = c ? fact('dCam', res(c.width, c.height, c.frameRate)) : '';
-  if (!panel.hidden) $('#statsBody').innerHTML = (peers.size ? statsVerdict(dgAll) : '') + (camLine || mine ? `<section class="sec"><h3 class="sec-h">${esc(t('youSend'))}</h3><dl class="facts">${camLine}${mine}</dl></section>` : '') + (mineSh ? `<section class="sec"><h3 class="sec-h">${esc(t('youSendScreen'))}</h3><dl class="facts">${mineSh}</dl></section>` : '') + theirs;
+  if (!panel.hidden) $('#statsBody').innerHTML = (peers.size ? statsVerdict(dgAll) : `<p class="verdict">${esc(t('statsAlone'))}</p>`) + (camLine || mine ? `<section class="sec"><h3 class="sec-h">${esc(t('youSend'))}</h3><dl class="facts">${camLine}${mine}</dl></section>` : '') + (mineSh ? `<section class="sec"><h3 class="sec-h">${esc(t('youSendScreen'))}</h3><dl class="facts">${mineSh}</dl></section>` : '') + theirs;
 }
 
 // ---------------- boot ----------------
