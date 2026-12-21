@@ -1392,6 +1392,17 @@ video.media{display:block;background:transparent}
 .in-desk .an-note{grid-column:1/-1;margin:2px 0 0;text-align:left;font-size:var(--t-12)}
 .an-bar:not(.in-desk) .an-r{display:grid}
 
+/* the bin asks before it clears: the first tap arms it for 3 s (red glyph, one line of words), the second clears */
+.an-k.armed{color:var(--rouge-text)}
+.in-desk .an-k.armed::before{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1.5px rgba(249,142,139,.55)}
+.an-bar:not(.in-desk) .an-k.armed{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1px rgba(249,142,139,.55)}
+.an-ask{flex:1 0 100%;margin:2px 4px 0;text-align:center;font:500 var(--t-13)/1.35 var(--sans);color:var(--rouge-text)}
+.in-desk .an-ask{grid-column:1/-1;margin:2px 0 0;text-align:left;font-size:var(--t-12);padding:0 4px}
+@media (max-height:480px) and (orientation:landscape){.an-ask{display:none}}
+/* a viewer who may not draw (the presenter switched it off): a quiet chip on the share, for as long as it is so */
+.an-off{position:absolute;right:8px;bottom:0;z-index:5;display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:var(--r-pill);background:var(--chip);color:var(--ivory-2);font:500 var(--t-12)/1 var(--sans);pointer-events:none}
+@media (hover:hover) and (pointer:fine){.an-off{right:42px}}
+
 /* the menu behind the chip */
 .pop-desk{width:296px}
 .pop-desk .row-l{flex:1}

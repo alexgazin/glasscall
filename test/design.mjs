@@ -47,6 +47,12 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
   const room = `/r/design-draw-${vk}`, P = await mk(pk, 'Mia', room), V = await mk(vk, 'Ben', room); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
   await P.click('#bShare'); await V.waitForSelector('#deskRail .an-fab, .tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500); await shot(P, `draw-${vk}-presenter`); await audit(P, `draw-${vk}-presenter`); await audit(V, `draw-${vk}-viewer-key`);
   await V.click('.an-fab'); await V.waitForSelector('.an-bar'); await V.waitForTimeout(500); await shot(V, `draw-${vk}-viewer-bar`); await audit(V, `draw-${vk}-viewer-bar`);
+  { // the bin asks first (armed state), then clears and offers "Вернуть"
+    const q = await V.evaluate(() => { const a = window.__glass.an(), sf = [...a.surfaces][0]; a.measure(sf); const bb = sf.box.getBoundingClientRect(); return [bb.left + sf.rect.x + sf.rect.w * 0.2, bb.top + sf.rect.y + sf.rect.h * 0.3, bb.left + sf.rect.x + sf.rect.w * 0.5, bb.top + sf.rect.y + sf.rect.h * 0.32]; });
+    await V.mouse.move(q[0], q[1]); await V.mouse.down(); await V.mouse.move(q[2], q[3], { steps: 6 }); await V.mouse.up(); await V.waitForTimeout(300);
+    await V.click('.an-bar [data-act="clear"]'); await V.waitForTimeout(250); await shot(V, `draw-${vk}-clear-asks`); await audit(V, `draw-${vk}-clear-asks`);
+    await V.click('.an-bar [data-act="clear"]'); await V.waitForTimeout(500); await shot(V, `draw-${vk}-restore-toast`); await audit(V, `draw-${vk}-restore-toast`);
+  }
   if (vk === 'desktop') { await P.click('.an-fab'); await P.waitForSelector('.an-bar'); await P.waitForTimeout(400); await audit(P, 'draw-presenter-bar'); await P.click('#anPerm'); await V.waitForTimeout(500); await shot(V, 'draw-desktop-perm-off'); await audit(V, 'draw-viewer-perm-off'); }
   if (pk === 'desktop' && vk === 'desktop') { // the lesson panel: idle, menu, folded, large faces, a viewer with the palette open
     await P.keyboard.press('Escape'); await P.waitForTimeout(300); await shot(P, 'desk-presenter-idle'); await audit(P, 'desk-presenter-idle'); await audit(V, 'desk-viewer-palette');
@@ -56,6 +62,7 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
     await P.click('#deskChip'); await P.click('#dmFaces [data-f="N"]'); await P.keyboard.press('Escape'); await P.waitForTimeout(700);
     await P.keyboard.press('KeyD'); await P.waitForTimeout(400); await audit(P, 'desk-presenter-drawing'); await P.keyboard.press('Escape'); await P.waitForTimeout(300);
   }
+  if (vk !== 'desktop') { await V.keyboard.press('Escape').catch(() => {}); await P.click('#anPerm'); await V.waitForTimeout(700); await shot(V, `draw-${vk}-viewer-off`); await audit(V, `draw-${vk}-viewer-off`); await P.click('#anPerm'); await V.waitForTimeout(400); }
   await P.click('#stopShare'); await P.waitForTimeout(800); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#deskRail .an-bar'); await P.waitForTimeout(600); await shot(P, `draw-${vk}-board-owner`); await audit(P, `draw-${vk}-board-owner`);
   await V.waitForSelector('#boardCard'); await V.waitForTimeout(400); await shot(V, `draw-${vk}-board-guest`); await audit(V, `draw-${vk}-board-guest`);
 }
