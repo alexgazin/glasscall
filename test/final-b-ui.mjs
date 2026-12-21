@@ -75,9 +75,11 @@ try {
   // ---------------- host note + stale module
   if (want('stale')) {
     const T = await mk('1280x720', 'Анна', 'fb-note'); const S = await mk('1280x720', 'Миша', 'fb-note'); await wait(1500);
-    await S.click('#bMore'); await wait(400); await S.click('#mBoard'); await wait(1200);
-    check(await hasToast(S, /Ведущий в\s+этой комнате\s+—\s+Анна/), 'a guest who opens a board hears once who the host is and to create a new link'); await shot(S, 'host-note');
-    check(!(await hasToast(T, /Ведущий в\s+этой комнате/)), 'the host never sees that note');
+    // (changed on purpose, round 2: a guest cannot open a board unless the host allows it, so the row is hidden for them; the note now comes with a share and says "Вы не владелец комнаты")
+    await S.click('#bMore'); await wait(400); check(!(await visible(S, '#mBoard')), 'a guest does not get the whiteboard row (the host has not allowed it)'); await S.keyboard.press('Escape'); await wait(300);
+    await S.click('#bShare'); await wait(1200);
+    check(await hasToast(S, /Вы не владелец комнаты[\s\S]*Ведущий здесь\s+—\s+Анна/), 'a guest who starts a share hears once that they do not own the room, who the host is, and to create a new link'); await shot(S, 'host-note');
+    check(!(await hasToast(T, /Вы не владелец комнаты/)), 'the host never sees that note');
     await T.context().close(); await S.context().close();
     const P = await mk('1280x720', 'Анна', 'fb-stale', { route: (p) => p.route('**/annot.js*', (r) => r.fulfill({ status: 409, contentType: 'text/plain', body: 'stale build' })) });
     await wait(1200); await P.click('#bMore'); await wait(400); await P.click('#mBoard');

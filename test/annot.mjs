@@ -166,6 +166,9 @@ try {
   const LBc = await boxes(C); if (!layoutOk(LBc, true)) console.log('LBc', JSON.stringify(LBc)); check(layoutOk(LBc, true), 'board on a phone: same');
   await A.screenshot({ path: SH + 'test-board.png' });
   await A.click('#boardClose'); check(await until(async () => (await sess(B)) === null && (await sess(D)) === null) && !(await B.isVisible('#boardCard')), 'closing the board closes it for everybody');
+  // (changed on purpose, round 2: only the host opens a board; a guest may once the host allows it, and not within 20 s after the host closed one)
+  await B.click('#bMore'); check(!(await B.isVisible('#mBoard')), 'a guest has no board row while the host has not allowed it'); await B.keyboard.press('Escape');
+  await A.click('#bMore'); await A.click('#mProtect'); await A.click('#protBoard'); await A.click('#protSave'); await A.waitForTimeout(21500);
   await B.click('#bMore'); await B.click('#mBoard'); await until(async () => (await sess(A))?.kind === 'board'); await B.keyboard.press('Escape'); await stroke(B, [[0.1, 0.3], [0.3, 0.3]]);
   await C.click('#bMore'); check(!(await C.isVisible('#mBoard')), 'someone else\'s board has no "open" row for an ordinary member'); await C.keyboard.press('Escape'); await A.click('#bMore'); check((await A.isVisible('#mBoard')) && (await A.innerText('#mBoard')).includes('Закрыть'), 'but the host (the creator of the room) may close it'); await A.keyboard.press('Escape');
   await B.dblclick('#bLeave'); check(await until(async () => (await sess(A)) === null, 6000), 'the board closes when the one who opened it leaves');
@@ -243,7 +246,9 @@ try {
   const V7 = await conn('an-raw', 'v7', 'View7'); check(an(V7, 'bulk').length === 0 && an(V7, 'off').length === 1, 'nothing is kept after the share: a joiner finds no ink');
   ab(V, { a: 'b', id: 'ghost', t: 'p', c: '#3b8cff', w: 38, p: [1, 1] }); await wait(100); check(an(P, 'b').every((m) => m.id !== 'ghost'), 'messages for a session that is over are ignored');
   // board owner rules (raw)
-  J(V, { type: 'an', a: 'open', ar: 133 }); await wait(200); const bs = an(P, 'sess').pop(); check(bs.kind === 'board' && bs.owner === 'v1' && bs.ar === 133, 'whoever opens a board owns it (aspect ratio is theirs)');
+  // (changed on purpose, round 2: a guest cannot open a board; the host (the creator, P) does)
+  const nS = an(P, 'sess').length; J(V, { type: 'an', a: 'open', ar: 133 }); await wait(200); check(an(P, 'sess').length === nS && V.msgs.some((m) => m.type === 'mod-denied' && m.what === 'board'), 'a guest cannot open a board');
+  J(P, { type: 'an', a: 'open', ar: 133 }); await wait(200); const bs = an(P, 'sess').pop(); check(bs.kind === 'board' && bs.owner === 'p1' && bs.ar === 133, 'whoever opens a board owns it (aspect ratio is theirs)');
   J(V2, { type: 'an', s: bs.s, a: 'close' }); await wait(150); check(an(P, 'off').length === 0 || an(P, 'sess').pop().kind === 'board', 'only the opener closes it');
   J(P, { type: 'meta', name: 'Pres', state: { sharing: true } }); await wait(250); check(an(V2, 'sess').pop().kind === 'share', 'a share replaces an open board');
   for (const w of [P, V, V2, V3b, V4, V5, V6, V7]) w.close();
@@ -252,7 +257,8 @@ try {
   { const nj = (w, n) => w.msgs.filter((m) => m.type === n); const as = (w, s, o) => J(w, { type: 'an', s, ...o }); const lastSess = (w) => an(w, 'sess').pop();
     const H = await conn('an-own', 'h1', 'Teacher'), S1 = await conn('an-own', 's1', 'Student1'), S2 = await conn('an-own', 's2', 'Student2');
     check(nj(H, 'joined')[0].host === 'h1' && nj(S1, 'joined')[0].host === 'h1' && nj(H, 'joined')[0].annot === true, 'the creator of the room is the host; every welcome says drawing is available (annot:true)');
-    J(S1, { type: 'an', a: 'open', ar: 160 }); await wait(250); const bs0 = lastSess(H); check(bs0.kind === 'board' && bs0.owner === 's1', 'a student opens a board');
+    J(S1, { type: 'an', a: 'open', ar: 160 }); await wait(250); check(!an(H, 'sess').some((m) => m.kind === 'board'), 'a student cannot open a board by default (round 2)');
+    J(H, { type: 'an', a: 'oa', on: true }); await wait(150); J(S1, { type: 'an', a: 'open', ar: 160 }); await wait(250); const bs0 = lastSess(H); check(bs0.kind === 'board' && bs0.owner === 's1', 'a student opens a board once the host has allowed it');
     as(S1, bs0.s, { a: 'b', id: 'b1', t: 'p', c: '#3b8cff', w: 38, p: [100, 100] }); as(S1, bs0.s, { a: 'p', id: 'b1', p: [50, 50] }); as(S1, bs0.s, { a: 'e', id: 'b1' }); await wait(200);
     const nSess = an(H, 'sess').length, nOff = an(H, 'off').length; J(S2, { type: 'meta', name: 'Student2', state: { sharing: true } }); await wait(400);
     check(an(H, 'sess').length === nSess && an(H, 'off').length === nOff, 'FORGED CLAIM: a student\'s bare sharing:true does not replace an open board');
