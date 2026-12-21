@@ -73,3 +73,10 @@ curl -s -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H 'content-type: applic
 2. Не заходят люди / странные ошибки после выкатки → откат (п. 2).
 3. Не хватает видео или звука у одного человека → это сеть/устройство: см. «Связь и качество» в «Ещё» и README.
 Данные: ничего не хранится на диске, линии и чат живут в памяти комнаты и исчезают, когда в ней никого не остаётся.
+
+## Room protection after an empty room or a restart
+
+A room's password, guest list, lock and waiting-room switch outlive the room for 12 hours (15 minutes when nothing is set but the creator), together with a hash of the creator's secret token: the creator walks in without the password and gets the host role back; a stranger meets the same protection. The creator's token is kept in the browser's localStorage, per room.
+Set `TOMB_FILE=/path/glass-protect.json` (a volume path) to keep this across a server restart (hashes only, file mode 0600; written every few seconds and on SIGTERM). Without it a restart forgets the rooms; the creator's open page then puts the protection back by itself (and says so) if it becomes host again.
+Other limits (env, optional): `ROOM_IDLE_MS` (idle room expiry, default 8 h), `IMG_GLOBAL_MAX` (all chat pictures together, default 96 MB), `PROT_TTL_MS`, `BARE_TTL_MS`.
+Moderation (timer, poll, switch drawing off, clear all, mute) belongs to the host and to whoever opened a board; a guest that only claims to share can draw and present, nothing more.
