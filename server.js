@@ -182,7 +182,7 @@ const BUILD = String(process.env.BUILD_ID || '').replace(/[^\w.-]/g, '').slice(0
   try { walk(PUBLIC); } catch {} return h.digest('hex').slice(0, 12);
 })();
 const NOT_FOUND_HTML = Buffer.from('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Страница не найдена — Glass</title>' +
-  '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;color:#e8eaf0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 20px;color:#a9afbd}a{display:inline-block;padding:12px 22px;border-radius:12px;background:#3b8cff;color:#fff;text-decoration:none;font-weight:600}</style>' +
+  '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0906;color:#f1ebde;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 20px;color:#a49d95}a{display:inline-block;padding:14px 26px;border-radius:999px;background:#f1ebde;color:#0c0906;text-decoration:none;font-weight:600}</style>' +
   '<main><h1>Такой страницы нет</h1><p>Ссылка устарела или набрана с ошибкой.<br>Page not found.</p><a href="/">На главную</a></main>');
 function notFound(res, headers) { res.writeHead(404, { ...headers, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(NOT_FOUND_HTML); }
 const server = http.createServer(async (req, res) => {
