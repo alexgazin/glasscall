@@ -23,13 +23,15 @@ const sync = async (ps, n) => until(async () => { for (const p of ps) if ((await
 const sel = (p) => AN(p, (a) => a.sel);
 const mouseDrag = async (p, from, to, steps = 10) => { await p.mouse.move(from[0], from[1]); await p.mouse.down(); await p.mouse.move(to[0], to[1], { steps }); await p.mouse.up(); await wait(150); };
 const tool = (p, id) => p.click(`.an-bar [data-act="t:${id}"]`);
+const sticker = async (p, id) => { if (!(await p.locator('.an-flyS').count())) await p.click('.an-bar [data-act="fly:s"]'); await p.click(`.an-flyS [data-act="k:${id}"]`); };
 const draw = async (p) => { await AN(p, (a) => a.setDrawing(true)); await wait(250); };
 try {
   const T = await mk('desk', 'Анна', 'tx-1'), S = await mk('lap', 'Миша', 'tx-1'), P = await mk('phone', 'Катя', 'tx-1'); await wait(1500);
   await T.click('#bShare'); await until(async () => (await AN(S, (a) => a?.surfaces.size)) === 1 && (await AN(P, (a) => a?.surfaces.size)) === 1, 12000);
   await until(() => P.evaluate(() => document.querySelector('.tile.share video')?.videoWidth > 0), 9000); await wait(1200);
   await draw(T); await draw(S);
-  check(await T.locator('.an-bar [data-act="t:t"]').count() === 1 && await T.locator('.an-bar [data-act="k:s"]').count() === 1 && await T.locator('.an-bar [data-act="k:c"]').count() === 1 && await T.locator('.an-bar [data-act="k:k"]').count() === 1, 'the keys of the text tool and the three stickers are in the bar');
+  check(await T.locator('.an-bar [data-act="t:t"]').count() === 1 && await T.locator('.an-bar [data-act="fly:s"]').count() === 1, 'the text key and the stickers key are in the bar (the three stickers are one tap away)');
+  await T.click('.an-bar [data-act="fly:s"]'); check(await T.locator('.an-flyS [data-act="k:s"]').count() === 1 && await T.locator('.an-flyS [data-act="k:c"]').count() === 1 && await T.locator('.an-flyS [data-act="k:k"]').count() === 1 && (await T.locator('.an-flyS button').evaluateAll((bs) => bs.every((b) => b.getBoundingClientRect().width >= 40 && b.getAttribute('aria-label')))), 'the three stickers (star, tick, cross) open beside the panel, with names, 44 px'); await shot(T, 't0-sticker-card'); await T.keyboard.press('Escape'); check(await T.locator('.an-flyS').count() === 0 && await AN(T, (a) => a.drawing), 'Escape closes the card first, drawing stays');
   check((await T.locator('.an-bar [data-act="t:t"]').getAttribute('aria-label')) === 'Надпись: напечатать текст', 'and have Russian names');
 
   // ---- type: Cyrillic, IME-style insertion, several lines, the limit
@@ -96,13 +98,13 @@ try {
   await S.locator('textarea.an-ta').count(); await S.keyboard.press('Delete'); await wait(250); check(await sync([T, S, P], 1), 'Delete removes the selected text');
 
   // ---- stickers
-  await T.click('.an-bar [data-act="k:s"]'); const kw = await where(T, 0.7, 0.3); await T.mouse.click(kw.x, kw.y); await wait(250);
+  await sticker(T, 's'); const kw = await where(T, 0.7, 0.3); await T.mouse.click(kw.x, kw.y); await wait(250);
   check(await sync([T, S, P], 2) && (await objs(S)).filter((x) => x.k === 's').length === 1, 'one tap places one star, everybody sees it');
-  await T.click('.an-bar [data-act="k:c"]'); await T.mouse.click(kw.x + 150, kw.y + 40); await wait(200); await T.click('.an-bar [data-act="k:k"]'); await T.mouse.click(kw.x + 300, kw.y); await wait(250);
+  await sticker(T, 'c'); await T.mouse.click(kw.x + 150, kw.y + 40); await wait(200); await sticker(T, 'k'); await T.mouse.click(kw.x + 300, kw.y); await wait(250);
   check(await sync([T, S, P], 4) && ['s', 'c', 'k'].every((q) => (P && true)), 'tick and cross too');
   const stk = (await objs(P)).filter((x) => x.k === 's').map((x) => x.st).sort().join(''); check(stk === 'cks', `three kinds on the phone (${stk})`);
   const sk = (await objs(T)).find((x) => x.st === 'c'); await T.mouse.click(0, 0); const sg = await geom(T, sk.id); await T.evaluate(() => {}); await T.mouse.click(sg.centre[0], sg.centre[1]); await wait(150);
-  const sb = (await objs(T)).filter((x) => x.k === 's').length; await T.click('.an-bar [data-act="k:c"]'); await T.mouse.click(kw.x - 100, kw.y + 120); await wait(250); check((await objs(T)).filter((x) => x.k === 's').length === sb + 1, 'a tap on empty ground places another (it does not just deselect)');
+  const sb = (await objs(T)).filter((x) => x.k === 's').length; await sticker(T, 'c'); await T.mouse.click(kw.x - 100, kw.y + 120); await wait(250); check((await objs(T)).filter((x) => x.k === 's').length === sb + 1, 'a tap on empty ground places another (it does not just deselect)');
   g = await geom(T, sk.id); await T.mouse.click(g.centre[0], g.centre[1]); await wait(150); g = await geom(T, sk.id); check((await sel(T)).endsWith(sk.id), 'a tap on a sticker selects it'); const star = g.handles.find((h) => h.n === 'scale'); void star; check(!g.handles.some((h) => h.n === 'stretch'), 'a sticker has corner and turn handles, no side stretch');
   const mk0 = (await objs(T)).find((x) => x.id === sk.id); g = await geom(T, sk.id); const rr = g.handles.filter((h) => h.n === 'scale').sort((a, c) => c.p[0] + c.p[1] - a.p[0] - a.p[1])[0]; await mouseDrag(T, rr.p, [g.centre[0] + (rr.p[0] - g.centre[0]) * 2, g.centre[1] + (rr.p[1] - g.centre[1]) * 2]);
   const mk1 = (await objs(T)).find((x) => x.id === sk.id); check(mk1.w > mk0.w * 1.6 && await until(async () => (await objs(S)).find((x) => x.id === sk.id).w === mk1.w), `a sticker is resizable (w ${mk0.w} -> ${mk1.w})`);

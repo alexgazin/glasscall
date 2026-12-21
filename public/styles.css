@@ -1623,3 +1623,9 @@ video.media{display:block;background:transparent}
 .desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:52px}
 @media (max-height:480px) and (orientation:landscape){.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:48px}}
 @media (max-height:480px) and (orientation:landscape){.desk-plate:has(.an-bar.an-compact) .dk-lesson,.tile:has(.an-bar.an-compact) .dk-lesson{left:64px;max-width:calc(100% - 132px)}}
+
+/* the stickers in the lesson panel: one key in the free cell of the tools; the three come in place of the last row of the tools (the panel has no height to spare and a card outside it would be clipped) */
+.an-bar.in-desk{position:relative}
+.in-desk .an-flyS{position:absolute;top:92px;left:0;z-index:12;display:flex;gap:4px;padding:0;border-radius:var(--r-pill);background:var(--onyx-1);box-shadow:0 0 0 3px var(--onyx-1),0 0 0 4px var(--champagne-line)}
+.in-desk .an-flyS .an-k{width:44px;height:44px}
+#grid[data-desk="bottom"] .an-bar.in-desk .an-flyS{top:0;left:288px}

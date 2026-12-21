@@ -266,7 +266,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (e.pointerType === 'touch' && !e.isPrimary) { if (A.cur?.touch) dropCur(true); if (A.og?.touch) A.O.cancelDrag(); return; } // a second finger: that is no stroke (the picture is being handled, not drawn on); the line of the first one is taken back
       if (!A.drawing || !A.canDraw() || e.button > 0) return;
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; if (A.cur?.touch) dropCur(true); /* a palm that began a line: the pencil wins */ } else if (e.pointerType === 'touch' && A.penSeen) return; // palm rejection: once a pencil has drawn, fingers do not
-      if (A.cur) return; if (A.O.pointer(sf, e, 'down')) return; // (the text and sticker tools handle objects, not lines)
+      if (A.fly) { A.fly = ''; for (const o of A.surfaces) if (o.bar) paintBar(o); } if (A.cur) return; if (A.O.pointer(sf, e, 'down')) return; // (the text and sticker tools handle objects, not lines)
       e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} measure(sf); const p = fromEv(sf, e); A.down = true; env.stroke?.(true);
       const touch = e.pointerType === 'touch';
       if (A.tool === 'x') { A.cur = { erase: true, pid: e.pointerId, touch }; erase(sf, p); return; }
@@ -449,8 +449,12 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const focused = bar.contains(document.activeElement) ? document.activeElement.dataset.act : null;
     if (sf.isCompact) return paintCompact(sf, owner, col, armed, cn, focused);
     let h = '';
-    h += `<div class="an-g an-tools" role="group" aria-label="${T('anTools')}">` + TOOLS.map(([id, ic, k0, hk]) => { const k = id === 'x' && owner ? 'anEraseAll' : k0; return btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `); }).join('') + '</div>';
-    h += (desk ? '<i class="an-sep" aria-hidden="true"></i>' : '') + `<div class="an-g an-stks" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(([id, ic, k0, hk]) => btn('an-t an-stk' + (A.tool === 'k' && A.stk === id ? ' on' : ''), k0, hk, ico(ic), T(k0), A.tool === 'k' && A.stk === id).replace('<button ', `<button data-act="k:${id}" `)).join('') + '</div>';
+    const sk = ([id, ic, k0, hk]) => btn('an-t an-stk' + (A.tool === 'k' && A.stk === id ? ' on' : ''), k0, hk, ico(ic), T(k0), A.tool === 'k' && A.stk === id).replace('<button ', `<button data-act="k:${id}" `);
+    const cur = STK_ROW.find((x) => x[0] === A.stk) || STK_ROW[0]; // (the panel has no row to spare: ONE key in the free cell of the tools, the three stickers come in a small card beside it)
+    h += `<div class="an-g an-tools" role="group" aria-label="${T('anTools')}">` + TOOLS.map(([id, ic, k0, hk]) => { const k = id === 'x' && owner ? 'anEraseAll' : k0; return btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `); }).join('')
+      + (desk ? btn('an-t an-stkbtn' + (A.tool === 'k' || A.fly === 's' ? ' on' : ''), 'anStickers', '', ico(cur[1]), T('anStickers'), A.tool === 'k').replace('<button ', `<button data-act="fly:s" aria-haspopup="true" aria-expanded="${A.fly === 's'}" `) : '') + '</div>';
+    if (desk && A.fly === 's') h += `<div class="an-fly an-flyS" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(sk).join('') + '</div>';
+    if (!desk) h += `<div class="an-g an-stks" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(sk).join('') + '</div>';
     if (desk) h += '<i class="an-sep" aria-hidden="true"></i>';
     h += `<div class="an-g an-ink" role="group" aria-label="${T('anColor')}">` + PAL.map((c, i) => `<button type="button" class="an-sw${c === col ? ' on' : ''}" data-act="c:${c}" style="--c:${c}" aria-label="${T('anColorN', { n: i + 1 })}" aria-pressed="${c === col}"></button>`).join('')
       + (desk ? `<button type="button" class="an-k an-size" data-act="w:next" data-tip="anWidth" aria-label="${T('anWidth')}: ${T(WN[A.wi])}"><i style="--d:${[5, 9, 14][A.wi]}px"></i></button>` : '') + '</div>';
@@ -475,6 +479,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   A.key = (e) => { // D toggles drawing, Esc leaves it, Ctrl/Cmd+Z undoes your last stroke; tool letters while drawing. Returns true when it handled the key.
     if (!A.sess || e.target.closest?.('input, textarea, select, [contenteditable]')) return false;
     if (A.drawing && !e.ctrlKey && !e.metaKey && !e.altKey && A.O.key(e)) return true;
+    if (e.key === 'Escape' && A.drawing && A.fly) { A.fly = ''; for (const sf of A.surfaces) if (sf.bar) paintBar(sf); return true; } // (the card of stickers goes first, then drawing)
     if (e.key === 'Escape' && A.drawing) { A.setDrawing(false); env.afterDone?.(); return true; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && A.drawing) { A.undo(); return true; }
     if ((e.ctrlKey || e.metaKey) && ((e.code === 'KeyZ' && e.shiftKey) || e.code === 'KeyY') && A.drawing) { A.redo(); return true; }

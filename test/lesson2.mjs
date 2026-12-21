@@ -70,7 +70,7 @@ try {
   // ---------- moderation: drawing off for one person, remove one person's marks
   await AN(S, (a) => a.setDrawing(true)); await AN(P, (a) => a.setDrawing(true)); await wait(300);
   const sw = await where(S, 0.2, 0.5); await S.click('.an-bar [data-act="t:p"]'); await S.mouse.move(sw.x, sw.y); await S.mouse.down(); await S.mouse.move(sw.x + 120, sw.y + 20, { steps: 8 }); await S.mouse.up();
-  await S.click('.an-bar [data-act="k:s"]'); await S.mouse.click(sw.x + 200, sw.y - 60); await wait(500); const sid = await S.evaluate(() => window.__glass.S.id);
+  await S.click('.an-bar [data-act="fly:s"]'); await S.click('.an-flyS [data-act="k:s"]'); await S.mouse.click(sw.x + 200, sw.y - 60); await wait(500); const sid = await S.evaluate(() => window.__glass.S.id);
   const marks = (p) => AN(p, (a, id) => ({ lines: [...a.strokes.values()].filter((s) => s.from === id).length, objs: [...a.objs.values()].filter((o) => o.from === id).length }), sid);
   check(JSON.stringify(await marks(T)) === JSON.stringify({ lines: 1, objs: 1 }) && JSON.stringify(await marks(P)) === JSON.stringify({ lines: 1, objs: 1 }), 'the student has a line and a star, everybody sees them');
   await menu(T); await T.click('#dmPeople'); await wait(400); const names = await T.locator('#dmPeopleList .dm-pn').allInnerTexts(); check(names.includes('Миша') && names.includes('Катя') && !names.includes('Анна'), `the leader's list of people: ${names.join(', ')}`); await shot(T, 'l-people-desktop');
