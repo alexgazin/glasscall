@@ -75,7 +75,7 @@ const I18N = {
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
-    reconnecting: 'Переподключение…', connWait: 'Подключаем…', connFail: 'Не удаётся подключиться: выключите VPN или переключите Wi-Fi/мобильную сеть', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось',
+    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFail: 'Не удаётся подключиться: выключите VPN или переключите Wi-Fi/мобильную сеть', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
@@ -151,7 +151,7 @@ const I18N = {
     youSend: 'Вы отправляете', dCam: 'Камера отдаёт', picture: 'Картинка', stream: 'Поток', codec: 'Кодек', delay: 'Задержка', loss: 'Потери', path: 'Путь',
     direct: 'Напрямую', relay: 'Через сервер', viaSfu: 'Через сервер группы', connecting: 'Подключаемся…', fps: 'кадров/с', mbps: 'Мбит/с', ms: 'мс', swEnc: 'программный',
     dCpu: 'Процессор не~успевает кодировать: закройте тяжёлые вкладки и~приложения или выберите «Баланс».', dBw: 'Не~хватает канала: подключитесь по~кабелю или к~Wi‑Fi 5~ГГц, отключите VPN или выберите «Баланс».',
-    dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру (на~Mac можно iPhone через «Камеру Continuity»).', dFps: 'Камера снижает частоту кадров из‑за слабого света: добавьте свет спереди.',
+    dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру.', dCamMac: 'На Mac можно взять iPhone через «Камеру Continuity».', dFps: 'Камера снижает частоту кадров из‑за слабого света: добавьте свет спереди.',
     dRelay: 'Соединение идёт через сервер: это добавляет задержку и~режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi‑Fi, возможны помехи.',
     dPeerLow: 'присылает маленькую картинку (канал, процессор или камера на~той стороне).', dPeerCpu: 'процессор на~той стороне не~успевает кодировать. Пусть закроют тяжёлые вкладки или выберут «Баланс».',
     dPeerBw: 'на~той стороне не~хватает исходящего канала (Wi‑Fi, VPN?).', dPeerCam: 'камера на~той стороне отдаёт только', dPeerSends: 'присылает',
@@ -229,7 +229,7 @@ const I18N = {
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
-    reconnecting: 'Reconnecting…', connWait: 'Connecting…', connFail: 'Cannot connect: turn off VPN or switch Wi-Fi/mobile data', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped',
+    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFail: 'Cannot connect: turn off VPN or switch Wi-Fi/mobile data', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
@@ -305,7 +305,7 @@ const I18N = {
     youSend: 'You are sending', dCam: 'Camera delivers', picture: 'Picture', stream: 'Stream', codec: 'Codec', delay: 'Delay', loss: 'Loss', path: 'Route',
     direct: 'Direct', relay: 'Through a server', viaSfu: 'Through the group server', connecting: 'Connecting…', fps: 'fps', mbps: 'Mbps', ms: 'ms', swEnc: 'software',
     dCpu: 'The processor cannot keep up with encoding: close heavy tabs and apps or pick Balanced.', dBw: 'Not enough bandwidth: use a cable or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.',
-    dCamLow: 'The camera delivers less than 1080p: pick another camera (on a Mac an iPhone works through Continuity Camera).', dFps: 'The camera lowers its frame rate in dim light: add light in front of you.',
+    dCamLow: 'The camera delivers less than 1080p: pick another camera.', dCamMac: 'On a Mac an iPhone works through Continuity Camera.', dFps: 'The camera lowers its frame rate in dim light: add light in front of you.',
     dRelay: 'The connection goes through a server: it adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check the Wi-Fi, there may be interference.',
     dPeerLow: 'sends a small picture (their link, processor or camera).', dPeerCpu: 'their processor cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.',
     dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending',
@@ -1229,12 +1229,13 @@ function presentCard() {
   hint.textContent = parts.join(' '); hint.hidden = !parts.length; hint.classList.toggle('is-center', mode === 'off');
   return c;
 }
+setInterval(() => { const h = $('#bdHint'); if (!h) return; const A = AN, empty = !!A && !A.strokes.size && !A.objs.size; if (h.hidden === empty) h.hidden = !empty; h.textContent = t('boardEmpty'); }, 500); // an empty board says how to start; the line goes with the first mark
 function boardCard() {
   if (!DESK_ON) return boardCardLegacy();
   let c = $('#boardCard'); const sess = AN?.sess, on = sess?.kind === 'board' && !S.sharing;
   if (!on) { c?.remove(); return null; }
   if (!c) {
-    c = document.createElement('div'); c.className = 'desk-plate boardcard lead'; c.id = 'boardCard'; c.innerHTML = '<div class="bd-sheet" id="boardSheet"></div>';
+    c = document.createElement('div'); c.className = 'desk-plate boardcard lead'; c.id = 'boardCard'; c.innerHTML = `<div class="bd-sheet" id="boardSheet"></div><p class="bd-hint" id="bdHint">${esc(t('boardEmpty'))}</p>`;
     grid().prepend(c); if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT });
   }
   return c;
@@ -1439,7 +1440,7 @@ function boardCardLegacy() {
   if (!on) { c?.remove(); return null; }
   if (!c) {
     c = document.createElement('div'); c.className = 'present boardcard lead'; c.id = 'boardCard';
-    c.innerHTML = `<div class="bd-head"><h2>${esc(t('boardTitle'))}</h2><span class="sub" id="boardSub"></span><button class="btn ghost" type="button" id="boardClose">${esc(t('boardClose'))}</button></div><div class="bd-sheet" id="boardSheet"></div>`;
+    c.innerHTML = `<div class="bd-head"><h2>${esc(t('boardTitle'))}</h2><span class="sub" id="boardSub"></span><button class="btn ghost" type="button" id="boardClose">${esc(t('boardClose'))}</button></div><div class="bd-sheet" id="boardSheet"></div><p class="bd-hint" id="bdHint">${esc(t('boardEmpty'))}</p>`;
     grid().prepend(c); c.querySelector('#boardClose').onclick = () => AN.closeBoard();
     if (!RM.matches) c.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT });
   }
@@ -3924,7 +3925,7 @@ async function pollStats() {
     if (o.out) {
       const why = o.out.qualityLimitationReason; if (netPlan(p).paused) dg.push(t('netPause')); else if (netPlan(p).low) dg.push(t('dNet')); else if (why === 'cpu') dg.push(t('dCpu')); else if (why === 'bandwidth') dg.push(t('dBw'));
       if (S.codecErr) dg.push(t('dCodec'));
-      if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
+      if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow') + (/Mac/.test(navigator.platform || UA) ? ' ' + t('dCamMac') : '')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
       if ((!why || why === 'none') && o.out.frameHeight && cs?.height && Math.min(o.out.frameWidth, o.out.frameHeight) < Math.min(cs.width, cs.height) * 0.7 && !dg.length && !(p.hint?.cap <= netPlan(p).top)) dg.push(t('dRes')); // short sides: phones report the camera rotated
     }
     if (small && o.in.frameHeight < 1000 && inMbps > 0 && camOn(p)) { // why is THEIR picture soft?
