@@ -97,7 +97,7 @@ export function installObjects(A, X) {
   }
 
   // ---------- messages ----------
-  const wire = (o) => ({ a: 'ob', id: o.id, k: o.k, x: Math.round(o.x), y: Math.round(o.y), w: Math.round(o.w), r: ((Math.round(o.r) % 360) + 360) % 360, c: o.c, ...(o.k === 't' ? { t: o.t, fs: Math.round(o.fs) } : { st: o.st }), ...(o.from !== mineId() ? { who: o.from } : {}) });
+  const wire = (o) => ({ a: 'ob', id: o.id, ...(o.pg ? { pg: o.pg } : {}), k: o.k, x: Math.round(o.x), y: Math.round(o.y), w: Math.round(o.w), r: ((Math.round(o.r) % 360) + 360) % 360, c: o.c, ...(o.k === 't' ? { t: o.t, fs: Math.round(o.fs) } : { st: o.st }), ...(o.from !== mineId() ? { who: o.from } : {}) });
   function send(o, force) { // a drag sends ~14 a second; the last position always goes
     const now = performance.now(); if (!force && now - (o._tx || 0) < 70) { clearTimeout(o._tt); o._tt = setTimeout(() => send(o, true), 80); return; }
     clearTimeout(o._tt); o._tx = now; if (o.k === 't' && !String(o.t || '').trim()) return; const q = wire(o); o.x = q.x; o.y = q.y; o.w = q.w; o.r = q.r; if (o.fs != null) o.fs = q.fs; /* (what is kept here is what went out: the same numbers everywhere) */ if (emit(q)) o._sent = true;
@@ -105,7 +105,7 @@ export function installObjects(A, X) {
   O.send = send;
   function put(from, m, own) { // an object arrived (or was created here): kept as it came
     const k = key(from, m.id), old = A.objs.get(k); if (old && (isLive(k) && from === mineId())) return old;
-    const o = old || { from, id: m.id }; Object.assign(o, { k: m.k, x: m.x, y: m.y, w: m.w, r: m.r, c: m.c }); if (m.k === 't') { o.t = String(m.t || ''); o.fs = m.fs; } else o.st = m.st; o._l = null; if (!own) o._sent = true; A.objs.set(k, o); return o;
+    const o = old || { from, id: m.id }; o.pg = A.pg; Object.assign(o, { k: m.k, x: m.x, y: m.y, w: m.w, r: m.r, c: m.c }); if (m.k === 't') { o.t = String(m.t || ''); o.fs = m.fs; } else o.st = m.st; o._l = null; if (!own) o._sent = true; A.objs.set(k, o); return o;
   }
   const gone = (k) => { if (A.sel === k) A.sel = ''; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); if (A.og?.o && key(A.og.o.from, A.og.o.id) === k) A.og = null; A.objs.delete(k); };
   O.onMsg = (m) => { // true: handled here
@@ -126,7 +126,7 @@ export function installObjects(A, X) {
     if (!A.sess || !A.canDraw()) return null; measure(sf); const id = rid(), c = kind === 's' ? STICKERS[s].c : A.col();
     const o = kind === 't' ? { from: mineId(), id, k: 't', x: p[0], y: p[1], w: 1600, r: 0, c, t: '', fs: DEF_FS, auto: true, _sent: false } : { from: mineId(), id, k: 's', x: p[0], y: p[1], w: DEF_STK, r: 0, c, st: s, _sent: false };
     if (kind === 't') { const L = lay(sf, { ...o, t: 'Аy' }); o.y = clampI(p[1] + ((L.H / 2) / sf.rect.h) * MAXC); o.x = clampI(p[0] + ((L.W / 2) / sf.rect.w) * MAXC); } // the corner of the box sits where the finger was
-    fitIn(o, sf); A.objs.set(key(o.from, o.id), o); return o;
+    fitIn(o, sf); o.pg = A.pg; A.objs.set(key(o.from, o.id), o); return o;
   }
   const fitIn = (o, sf) => { // the object stays inside the picture: its whole width and (when the picture is known) its whole height
     o.w = Math.min(o.w, MAXC); const half = o.w / 2; o.x = Math.max(Math.min(half, MAXC / 2), Math.min(MAXC - Math.min(half, MAXC / 2), o.x)); o.y = Math.max(0, Math.min(MAXC, o.y));
@@ -146,9 +146,9 @@ export function installObjects(A, X) {
   O.unsent = (m) => { if (m.a === 'ob') { if (A.pendO.size < 120) A.pendO.add(m.id); } else if (m.a === 'od' && !m.who) { A.pendO.delete(m.id); if (A.pendDelO.size < 200) A.pendDelO.add(m.id); } };
   O.finishSnap = (sn) => { // the picture the server holds is complete: what was made while away goes again
     const meId = mineId(), now = performance.now(), seen = sn.seenO || new Set();
-    for (const id of A.pendDelO) { const k = key(meId, id); if (seen.has(k)) emit({ a: 'od', id }); A.objs.delete(k); } A.pendDelO.clear();
-    for (const [k, o] of [...A.objs]) { if (o.from !== meId) continue; const srv = seen.has(k);
-      if (!srv) { if (A.pendO.has(o.id) || !o._sent || now - (o._tx || 0) < 4000) send(o, true); else gone(k); } else if (A.pendO.has(o.id)) send(o, true); }
+    for (const id of A.pendDelO) { const k = key(meId, id); if (seen.has(k)) emit({ a: 'od', id }); for (const p of A.pgs.values()) p.objs.delete(k); } A.pendDelO.clear();
+    A.eachPage(() => { for (const [k, o] of [...A.objs]) { if (o.from !== meId) continue; const srv = seen.has(k);
+      if (!srv) { if (A.pendO.has(o.id) || !o._sent || now - (o._tx || 0) < 4000) send(o, true); else gone(k); } else if (A.pendO.has(o.id)) send(o, true); } });
     A.pendO.clear();
   };
 

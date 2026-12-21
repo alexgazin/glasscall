@@ -4,6 +4,7 @@
 // layout change / change of the share's own resolution. Plain 2D canvas: it repaints only on change (rAF), the laser and the remote easing use rAF only while they are active.
 import { installObjects, STICKERS } from './annot-obj.js?v=2';
 import { installLesson } from './annot-lesson.js?v=2';
+import { installPages } from './annot-pages.js?v=1';
 export const PAL = ['#e5484d', '#3b8cff', '#f5a524', '#a66cff', '#1fa98a', '#14100d', '#ffffff']; // red blue amber violet teal ink white: the first five are the default colours of the first five seats. Chosen to stay apart for the common kinds of colour blindness: red (the teacher) is never next to a green of its own lightness, the green is a blue-green and comes last
 export const WIDTHS = [20, 38, 70]; // 1/10000 of the frame width: ~4, 7, 13 px on a 1920 px share (never under 1.6 px on screen)
 const HL = 4.5, LASER_MS = 1500, FLAG_MS = 1400, MAXC = 10000, SHAPES = 'orna', ZMAX = 6, ZTAP = 2.5; // ZMAX / ZTAP: the most a viewer can zoom the picture, and what a double tap zooms to
@@ -42,11 +43,11 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   A.isMod = () => !!A.sess && A.isHost(); // only the host moderates (drawing switch, clear all, erase anybody's stroke, timer, poll, mute): who opened a board, or presents, draws but does not moderate
   A.canClose = () => !!A.sess && A.sess.kind === 'board' && (A.isHost() || A.isOwner()); // the host closes any board, the opener their own
   A.muted = (id) => !!A.sess?.mu?.includes(id ?? me().id);
-  A.canDraw = () => !!A.sess && (A.isMod() || (A.sess.allow && !A.muted()));
-  const emit = (m) => { const ok = env.send({ type: 'an', s: A.sess?.s, ...m }); if (!ok) unsent(m); return ok; };
+  A.canDraw = () => !!A.sess && (A.isMod() || (A.sess.allow && !A.muted())) && !A.away(); // (away: looking at another page than everybody)
+  const emit = (m) => { const ok = env.send({ type: 'an', s: A.sess?.s, ...(A.sess?.kind === 'board' ? { pg: A.pg } : {}), ...m }); if (!ok) unsent(m); return ok; };
   function unsent(m) { // the socket is down: remember what the server has not seen (bounded), it is sent again when the picture is rebuilt after the gap
     const id = m.id; if (m.a === 'b' || m.a === 'p' || m.a === 'g' || m.a === 'e') { if (id && A.pend.size < 120) A.pend.add(id); }
-    else if (m.a === 'u' && id && !m.who) { A.pend.delete(id); if (A.pendDel.size < 200) A.pendDel.add(id); } else if (m.a === 'cl') { A.pendCl = { all: !!m.all || !!A.pendCl?.all }; A.pend.clear(); A.pendDel.clear(); A.pendO.clear(); A.pendDelO.clear(); } else if (m.a === 'ob' || m.a === 'od') A.O.unsent(m);
+    else if (m.a === 'u' && id && !m.who) { A.pend.delete(id); if (A.pendDel.size < 200) A.pendDel.add(id); } else if (m.a === 'cl') { (A.pendCl ||= new Map()).set(A.pg, { all: !!m.all || !!A.pendCl.get(A.pg)?.all }); A.pend.clear(); A.pendDel.clear(); A.pendO.clear(); A.pendDelO.clear(); } else if (m.a === 'ob' || m.a === 'od') A.O.unsent(m);
     env.changed?.();
   }
 
@@ -108,7 +109,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const box = sf.box, ptr = new Map(); let g = null, tap = { t: 0, x: 0, y: 0 }, swallow = 0;
     const loc = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const two = () => { const [a, b] = [...ptr.values()]; return { c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])) }; };
-    const begin = () => { measure(sf); const v = V(sf); if (g?.og) A.O.twoEnd(g.og); if (ptr.size >= 2) { const m = two(), [pa, pb] = [...ptr.values()], og = A.O.twoStart(sf, pa, pb); g = og ? { mode: 3, og, moved: true } : { mode: 2, k0: v.k, c0: m.c, d0: m.d, x0: v.x, y0: v.y, moved: true }; } else if (ptr.size === 1) { const [p] = [...ptr.values()]; g = { mode: 1, s: p.slice(), last: p.slice(), moved: false }; } else g = null; };
+    const begin = () => { measure(sf); const v = V(sf); if (g?.og) A.O.twoEnd(g.og); if (ptr.size >= 2) { const m = two(), [pa, pb] = [...ptr.values()], og = A.O.twoStart(sf, pa, pb); g = og ? { mode: 3, og, moved: true } : { mode: 2, k0: v.k, c0: m.c, d0: m.d, x0: v.x, y0: v.y, moved: true }; } else if (ptr.size === 1) { const [p] = [...ptr.values()]; g = { mode: 1, s: p.slice(), last: p.slice(), moved: false, t: performance.now() }; } else g = null; };
     const mine = (e) => e.pointerType === 'touch';
     box.addEventListener('pointerdown', (e) => {
       if (!mine(e) || e.target.closest?.('button, a')) return; ptr.set(e.pointerId, loc(e)); begin();
@@ -130,6 +131,9 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (ptr.size) { begin(); if (g) g.moved = true; return; } // one finger stays after a pinch: it pans from where it is
       if (was?.og) A.O.twoEnd(was.og);
       g = null; if (e.type === 'pointercancel' || !was) return;
+      if (was.mode === 1 && !was.moved && wasN === 1 && V(sf).k <= 1 && !(A.drawing && A.canDraw()) && A.order.length > 1) { // a sideways swipe turns the page of a notebook: only while nobody draws here and the picture is not zoomed, and never from the very edge (that is the browser's "back")
+        const [x, y] = loc(e), dx = x - was.s[0], dy = y - was.s[1], sx = e.clientX - dx; if (Math.abs(dx) > 56 && Math.abs(dx) > 2 * Math.abs(dy) && performance.now() - was.t < 800 && sx > 22 && sx < innerWidth - 22) { swallow = performance.now() + 400; A.step(dx < 0 ? 1 : -1); return; }
+      }
       if (was.mode === 1 && !was.moved && wasN === 1 && !(A.drawing && A.canDraw())) { // a tap; two within 300 ms and 30 px are a double tap
         const now = performance.now(), [x, y] = loc(e), v = V(sf);
         if (now - tap.t < 300 && Math.hypot(x - tap.x, y - tap.y) < 30) { tap.t = 0; measure(sf); const k = v.k > 1.05 ? 1 : ZTAP, f = k / v.k; v.x = x - (x - v.x) * f; v.y = y - (y - v.y) * f; v.k = k; viewFit(sf); swallow = now + 400; }
@@ -166,19 +170,23 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   }
   // The committed ink (lines that are finished, texts and stickers that are not in hand) is drawn once into a layer of its own and only copied while nothing changes: a frame costs the lines in motion, not every line on the page.
   // The layer is rebuilt when the ink, the size of the picture or the viewer's zoom changes (a cheap signature, no version numbers to forget to bump).
+  const bgOf = (sf) => (sf.paper ? A.P.img() : null); // the picture of this page (a PDF page), when it is here
+  const paperOf = (sf) => (A.page()?.bg ? '#ffffff' : sf.paper);
+  const drawBg = (ctx, r, im) => { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, r.x, r.y, r.w, r.h); };
   function layerOf(sf, v) {
+    const bg = bgOf(sf);
     let h = 0, n = 0; for (const st of A.strokes.values()) if (st.done && st.vis == null) { n++; h = (Math.imul(h, 31) + st.p.length * 7 + st.id.charCodeAt(0) * 131 + st.id.charCodeAt(st.id.length - 1) * 17 + st.c.charCodeAt(2) * 5 + (st.w | 0)) | 0; }
-    h = (Math.imul(h, 31) + A.O.hash()) | 0; const r = sf.rect, sig = [sf.cv.width, sf.cv.height, r.x.toFixed(1), r.y.toFixed(1), r.w.toFixed(1), r.h.toFixed(1), v.k.toFixed(4), v.x.toFixed(1), v.y.toFixed(1), h, n, A.objs.size, sf.paper ? 1 : 0].join('|');
+    h = (Math.imul(h, 31) + A.O.hash()) | 0; const r = sf.rect, sig = [sf.cv.width, sf.cv.height, r.x.toFixed(1), r.y.toFixed(1), r.w.toFixed(1), r.h.toFixed(1), v.k.toFixed(4), v.x.toFixed(1), v.y.toFixed(1), h, n, A.objs.size, sf.paper ? 1 : 0, A.pg, bg ? bg.src : ''].join('|');
     const L = sf.layer || (sf.layer = { cv: document.createElement('canvas'), sig: '', builds: 0 }); if (L.sig === sig) return L;
     if (L.cv.width !== sf.cv.width || L.cv.height !== sf.cv.height) { L.cv.width = sf.cv.width; L.cv.height = sf.cv.height; }
     const lc = L.cv.getContext('2d'); lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, L.cv.width, L.cv.height); lc.setTransform(sf.dpr * v.k, 0, 0, sf.dpr * v.k, sf.dpr * v.x, sf.dpr * v.y);
-    if (sf.paper) { lc.save(); lc.beginPath(); lc.rect(r.x, r.y, r.w, r.h); lc.clip(); }
+    if (sf.paper) { lc.save(); lc.beginPath(); lc.rect(r.x, r.y, r.w, r.h); lc.clip(); if (bg) drawBg(lc, r, bg); }
     for (const st of A.strokes.values()) if (st.done && st.vis == null) drawStroke(lc, sf, st);
     A.O.paintCommitted(lc, sf); if (sf.paper) lc.restore(); L.sig = sig; L.builds++; return L;
   }
   function paint(sf, now) {
     measure(sf); const ctx = sf.ctx, v = V(sf); if (v.k > 1 || v.x || v.y) viewFit(sf, true); ctx.setTransform(sf.dpr, 0, 0, sf.dpr, 0, 0); ctx.clearRect(0, 0, sf.W, sf.H); const wear = () => ctx.setTransform(sf.dpr * v.k, 0, 0, sf.dpr * v.k, sf.dpr * v.x, sf.dpr * v.y); wear();
-    if (sf.paper) { ctx.fillStyle = sf.paper; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h, 6) : ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.fill(); }
+    if (sf.paper) { ctx.fillStyle = paperOf(sf); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h, 6) : ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.fill(); }
     const L = layerOf(sf, v); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.cv, 0, 0); wear();
     if (sf.paper) { ctx.save(); ctx.beginPath(); ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.clip(); }
     for (const st of A.strokes.values()) if (!(st.done && st.vis == null)) drawStroke(ctx, sf, st);
@@ -214,7 +222,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     for (const sf of A.surfaces) if (sf.live) paint(sf, now);
     if (busy(now)) A.raf = requestAnimationFrame(tick); else A.last = 0;
   }
-  const bars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); }; // the undo and redo keys say whether there is anything to take back
+  const bars = () => { if (A.off) return; for (const sf of A.surfaces) if (sf.bar) paintBar(sf); }; // the undo and redo keys say whether there is anything to take back
   const dirty = () => { if (!A.raf && A.surfaces.size) A.raf = requestAnimationFrame(tick); };
   A.dirty = dirty;
 
@@ -233,7 +241,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; if (A.edit?.sf === sf) A.O.closeEdit(false); sf.zchip?.remove(); A.resetView(sf); sf.zchip?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, sf.onVid); clearTimeout(sf.arT); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.osel?.remove(); sf.sr?.remove(); sf.layer = null; clearTimeout(sf.srT); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
   A.detachAll = () => { for (const sf of [...A.surfaces]) A.detach(sf); };
   const applyMode = (sf) => { const on = A.drawing && A.canDraw(); sf.cv.classList.toggle('on', on); sf.cv.style.touchAction = on ? 'none' : ''; sf.cv.dataset.tool = A.tool; sf.host?.classList.toggle('an-open', on); sf.host?.classList.toggle('an-eraser', on && A.tool === 'x'); sf.box.classList.toggle('an-live', on); buildUI(sf); };
-  A.refresh = () => { if (A.drawing && !A.canDraw()) A.drawing = false; if (!A.drawing) A.O.deselect(true); for (const sf of A.surfaces) applyMode(sf); A.O.sync(); dirty(); };
+  A.refresh = () => { if (A.drawing && !A.canDraw()) { A.drawing = false; A.penBack = A.away(); } else if (A.penBack && !A.away()) { A.penBack = false; if (A.canDraw()) A.drawing = true; } if (!A.drawing) A.O.deselect(true); for (const sf of A.surfaces) applyMode(sf); A.O.sync(); dirty(); };
   A.setDrawing = (on) => { A.armAt = 0; if (!on) { A.fly = ''; A.O.deselect(true); } A.drawing = !!on && A.canDraw(); if (A.drawing) A.penSeen = false; A.refresh(); env.changed?.(); return A.drawing; };
   A.setTool = (tl) => { A.tool = tl; if (tl !== 't' && tl !== 'k') A.O.deselect(true); A.refresh(); };
 
@@ -251,8 +259,12 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (c.st) { const id = c.st.id; A.strokes.delete(key(c.st.from, id)); A.mine = A.mine.filter((i) => i !== id); A.pend.delete(id); if (tell) emit({ a: 'u', id }); }
     dirty(); bars();
   }
-  A.cancelStroke = () => dropCur(true);
-  const stamp = (st) => { st.mt = performance.now(); };
+  A.cancelStroke = () => dropCur(true); A.dropStroke = () => dropCur(false);
+  A.finishStroke = () => { // the page is turned with a line in the hand: it ends where it is, on the page it belongs to
+    const c = A.cur; if (!c) return; if (c.laser) emit({ a: 'l', p: null }); if (c.st) { clearTimeout(c.timer); sendPts(c); c.st.done = true; stamp(c.st); emit({ a: 'e', id: c.st.id, ...(SHAPES.includes(c.st.t) ? { p: c.st.p.slice(2, 4) } : {}) }); }
+    if (c.erase && A.erased?.length) { A.mine.push({ er: A.erased }); A.redoSt = []; } A.erased = null; A.cur = null; A.down = false; env.stroke?.(false);
+  };
+  function stamp(st) { st.mt = performance.now(); }
   function resend(st, live) { // a whole stroke again (after a gap, a redo, a revived stroke): the server first forgets what it has of it, so nothing is doubled
     emit({ a: 'u', id: st.id }); emit({ a: 'b', id: st.id, t: st.t, c: st.c, w: st.w, p: [st.p[0], st.p[1]] });
     if (SHAPES.includes(st.t)) { if (st.p.length >= 4) emit({ a: 'g', id: st.id, p: st.p.slice(2, 4) }); if (st.done) emit({ a: 'e', id: st.id, p: st.p.slice(2, 4) }); }
@@ -343,45 +355,49 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   A.removeMarks = (who) => { if (!A.isMod() || !who || who === me().id) return 0; let n = 0; for (const [k, st] of [...A.strokes]) if (st.from === who) { A.strokes.delete(k); n++; } for (const [k, o] of [...A.objs]) if (o.from === who) { A.O.onClear(false, who); n++; break; } emit({ a: 'rm', who }); dirty(); bars(); env.changed?.(); return n; }; // every mark of one person, taken back with 'Вернуть' like a clear
   A.outbox = () => ({ strokes: A.pend.size, erased: A.pendDel.size, objects: A.pendO.size + A.pendDelO.size, clear: A.pendCl ? 1 : 0, n: A.pend.size + A.pendDel.size + A.pendO.size + A.pendDelO.size + (A.pendCl ? 1 : 0) });
   // the page as a picture: the video frame (or the paper of a board) with everybody's ink on it, at the size of the frame
-  A.exportImage = ({ video, ar, paper, maxW = 2560 } = {}) => {
-    const vw = video?.videoWidth || 0, vh = video?.videoHeight || 0, a = vw && vh ? vw / vh : ar || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
+  A.exportImage = ({ video, ar, paper, maxW = 2560, type = 'image/png', q } = {}) => {
+    const bg = paper ? A.P.img() : null; if (bg) video = { videoWidth: bg.naturalWidth, videoHeight: bg.naturalHeight }; const vw = video?.videoWidth || 0, vh = video?.videoHeight || 0, a = vw && vh ? vw / vh : ar || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
     let W = vw && vh ? vw : 1600, H = vw && vh ? vh : Math.round(1600 / a); const k = Math.min(1, maxW / W); W = Math.round(W * k); H = Math.round(H * k);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
-    ctx.fillStyle = paper || '#14100d'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = A.page()?.bg ? '#ffffff' : paper || '#14100d'; ctx.fillRect(0, 0, W, H); if (bg) drawBg(ctx, { x: 0, y: 0, w: W, h: H }, bg);
     if (!paper && vw && vh) { try { ctx.drawImage(video, 0, 0, W, H); } catch { return Promise.resolve(null); } }
     const sf = { rect: { x: 0, y: 0, w: W, h: H } };
     for (const st of A.strokes.values()) drawStroke(ctx, sf, { ...st, vis: null }); A.O.draw(ctx, sf);
-    return new Promise((res) => { try { cv.toBlob((b) => res(b), 'image/png'); } catch { res(null); } });
+    return new Promise((res) => { try { cv.toBlob((b) => res(b && { blob: b, w: W, h: H }), type, q); } catch { res(null); } });
   };
-  A.renderInk = (ctx, rect) => { const sf = { rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } }; ctx.save(); ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip(); for (const st of A.strokes.values()) if (st.t !== 'l') drawStroke(ctx, sf, { ...st, vis: null }); A.O.draw(ctx, sf); ctx.restore(); return A.strokes.size + A.objs.size; }; // (the recording: the ink of a share or a board, drawn into the rectangle where the picture sits)
+  A.renderInk = (ctx, rect, noBg) => { const sf = { rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } }; ctx.save(); ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip(); if (!noBg && A.sess?.kind === 'board' && A.page()?.bg) { ctx.fillStyle = '#fff'; ctx.fillRect(rect.x, rect.y, rect.w, rect.h); const im = A.P.img(); if (im) drawBg(ctx, rect, im); } for (const st of A.strokes.values()) if (st.t !== 'l') drawStroke(ctx, sf, { ...st, vis: null }); A.O.draw(ctx, sf); ctx.restore(); return A.strokes.size + A.objs.size; }; // (the recording: the ink of a share or a board, drawn into the rectangle where the picture sits)
   A.flash = (b, c) => { A.flashes.push({ b, c: c || '#e5484d', t: performance.now() }); dirty(); }; // (b: a box in 0..10000)
   A.count = (own) => { let n = 0; for (const st of A.strokes.values()) if (!own || st.from === me().id) n++; return n + A.O.count(own); };
 
   // ---------- messages from the server (the sender is whoever the server says) ----------
-  function flag(from, st, now) { const n = st.p.length; A.flags.set(from, { x: st.p[n - 2], y: st.p[n - 1], c: st.c, t: now }); }
-  function wipeAll() { env.wiped?.(); dropCur(false); A.O.wipe(); A.lessonWipe(); A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); A.pend.clear(); A.pendDel.clear(); A.pendCl = null; clearTimeout(A.snap?.t); A.snap = null; }
+  function flag(from, st, now) { if (A.off) return; const n = st.p.length; A.flags.set(from, { x: st.p[n - 2], y: st.p[n - 1], c: st.c, t: now }); }
+  function wipeAll() { env.wiped?.(); dropCur(false); A.O.wipe(); A.lessonWipe(); A.P.reset(); A.lasers.clear(); A.flags.clear(); A.pend.clear(); A.pendDel.clear(); A.pendCl = null; clearTimeout(A.snap?.t); A.snap = null; }
   function finishSnap() { // the picture the server holds is complete: what the author kept that the server has not (or only in part) goes again, what the server dropped meanwhile goes here too
     const sn = A.snap; if (!sn) return; clearTimeout(sn.t); A.snap = null; const meId = me().id, now = performance.now(), live = A.cur?.st;
-    if (A.pendCl) { const c = A.pendCl; A.pendCl = null; emit({ a: 'cl', ...(c.all ? { all: true } : {}) }); for (const [k, st] of [...A.strokes]) if ((c.all || st.from === meId) && !(st.from === meId && A.pend.has(st.id)) && st !== live) { A.strokes.delete(k); sn.seen.delete(k); } } // a clear made while away
-    for (const id of A.pendDel) { const k = key(meId, id); if (sn.seen.has(k)) emit({ a: 'u', id }); A.strokes.delete(k); sn.seen.delete(k); } A.pendDel.clear(); // undone / erased while away
-    for (const st of [...A.strokes.values()]) {
+    if (A.pendCl) { const all = A.pendCl; A.pendCl = null; for (const [pg, c] of all) A.inPage(pg, () => { emit({ a: 'cl', ...(c.all ? { all: true } : {}) }); for (const [k, st] of [...A.strokes]) if ((c.all || st.from === meId) && !(st.from === meId && A.pend.has(st.id)) && st !== live) { A.strokes.delete(k); sn.seen.delete(k); } }); } // a clear made while away
+    for (const id of A.pendDel) { const k = key(meId, id); if (sn.seen.has(k)) emit({ a: 'u', id }); for (const p of A.pgs.values()) p.strokes.delete(k); sn.seen.delete(k); } A.pendDel.clear(); // undone / erased while away (the server finds the page)
+    A.eachPage(() => { for (const st of [...A.strokes.values()]) {
       if (st.from !== meId) continue; const k = key(meId, st.id), srv = sn.seen.get(k), isLive = st === live;
       if (!srv) { if (A.pend.has(st.id) || isLive || now - (st.mt || 0) < 4000) resend(st, isLive); else { A.strokes.delete(k); A.mine = A.mine.filter((i) => i !== st.id); } } // never arrived (or only a moment ago: it may have been lost with the socket) -> again; otherwise the server dropped it: so do we
       else if (srv.n < st.p.length || (st.done && !srv.d) || A.pend.has(st.id)) resend(st, isLive); // the server holds only a part of it
-    }
+    } });
     A.O.finishSnap(sn); A.pend.clear(); dirty(); bars();
   }
-  A.onMsg = (m) => {
+  A.onMsg = (m) => { // a message about a page that is not on the screen is handled inside that page
+    if (Number.isInteger(m.pg) && A.sess?.kind === 'board' && m.pg !== A.pg && m.a !== 'sess' && m.a !== 'off') { if (m.s != null && m.s !== A.sess.s) return; if (m.a !== 'l') { A.inPage(m.pg, () => onMsg(m)); bars(); } return; }
+    onMsg(m);
+  };
+  const onMsg = (m) => {
     const now = performance.now(), from = m.from, mine = from === me().id;
     if (m.a === 'sess') {
       const was = A.sess, same = !!was && was.s === m.s && was.kind === m.kind;
-      if (m.snap && same) { for (const [k, st] of [...A.strokes]) if (st.from !== me().id) A.strokes.delete(k); for (const [k, o] of [...A.objs]) if (o.from !== me().id) A.objs.delete(k); A.sel = A.objs.has(A.sel) ? A.sel : ''; A.tm = null; A.pl = null; A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); A.snap = { seen: new Map(), t: setTimeout(finishSnap, 2500) }; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
+      if (m.snap && same) { for (const p of A.pgs.values()) { for (const [k, st] of [...p.strokes]) if (st.from !== me().id) p.strokes.delete(k); for (const [k, o] of [...p.objs]) if (o.from !== me().id) p.objs.delete(k); } A.sel = A.objs.has(A.sel) ? A.sel : ''; A.tm = null; A.pl = null; A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); A.snap = { seen: new Map(), t: setTimeout(finishSnap, 2500) }; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
       else if (m.snap || !same) wipeAll();
-      A.sess = { s: m.s, kind: m.kind, owner: m.owner, allow: m.allow !== false, ar: m.ar || 0, mu: Array.isArray(m.mu) ? m.mu.slice(0, 60) : [] };
+      A.sess = { s: m.s, kind: m.kind, owner: m.owner, allow: m.allow !== false, ar: m.ar || 0, mu: Array.isArray(m.mu) ? m.mu.slice(0, 60) : [] }; A.P.sync(m);
       if (A.cur && !A.canDraw()) dropCur(true); // drawing was switched off for you in the middle of a line: it ends here and at the server, cleanly
       if (A.drawing && !A.canDraw()) A.drawing = false; env.session?.(A.sess, was); A.refresh(); return;
     }
-    if (m.a === 'off') { A.sess = null; wipeAll(); A.drawing = false; env.session?.(null); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
+    if (m.a === 'off') { A.P.stop(); A.sess = null; wipeAll(); A.drawing = false; env.session?.(null); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
     if (!A.sess || (m.s != null && m.s !== A.sess.s)) return;
     if (m.a === 'snapEnd') { finishSnap(); return; }
     if (A.onLessonMsg(m)) return; if (A.O.onMsg(m)) return;
@@ -422,7 +438,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     // the entry key: a pill in the slot (or in the caption band), only while drawing is allowed and not yet on
     if (want && !on) { if (!sf.fab) { const b = document.createElement('button'); b.type = 'button'; b.className = 'an-fab'; b.setAttribute('aria-keyshortcuts', 'D'); b.dataset.tip = 'anDrawTip'; b.dataset.key = 'D'; b.onclick = (e) => { e.stopPropagation(); A.setDrawing(true); if (e.detail === 0) sf.bar?.querySelector('.an-t.on')?.focus(); }; (sf.fabHost || sf.host).appendChild(b); sf.fab = b; } sf.fab.innerHTML = ico('pen', 'ic-m') + `<span>${env.t('anDraw')}</span>` + (desk ? '<kbd class="an-kk" aria-hidden="true">D</kbd>' : ''); sf.fab.setAttribute('aria-label', env.t('anDraw')); }
     else if (sf.fab) { sf.fab.remove(); sf.fab = null; }
-    const mute = !!A.sess && !A.canDraw() && !desk && sf.host; // may not draw: say so, quietly, for as long as it is so (the desk says it in its panel)
+    const mute = !!A.sess && !A.canDraw() && !A.away() && !desk && sf.host; // may not draw: say so, quietly, for as long as it is so (the desk says it in its panel)
     if (mute && !sf.off) { sf.off = document.createElement('span'); sf.off.className = 'an-off'; sf.off.setAttribute('role', 'status'); sf.host.appendChild(sf.off); } else if (!mute && sf.off) { sf.off.remove(); sf.off = null; }
     if (sf.off) sf.off.textContent = A.muted() ? tr('anMutedShort') : tr('deskNoDraw');
     if (!on) { if (sf.bar) { sf.bar.remove(); sf.bar = null; sf.host.style.removeProperty('--an-b'); sf.host.style.removeProperty('--an-r'); sf.bro?.disconnect(); } return; }
@@ -493,7 +509,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   // ---------- keyboard ----------
   A.key = (e) => { // D toggles drawing, Esc leaves it, Ctrl/Cmd+Z undoes your last stroke; tool letters while drawing. Returns true when it handled the key.
     if (!A.sess || e.target.closest?.('input, textarea, select, [contenteditable]')) return false;
-    if (A.drawing && !e.ctrlKey && !e.metaKey && !e.altKey && A.O.key(e)) return true;
+    if (A.drawing && !e.ctrlKey && !e.metaKey && !e.altKey && A.O.key(e)) return true; if (A.pageKey(e)) return true;
     if (e.key === 'Escape' && A.drawing && A.fly) { A.fly = ''; for (const sf of A.surfaces) if (sf.bar) paintBar(sf); return true; } // (the card of stickers goes first, then drawing)
     if (e.key === 'Escape' && A.drawing) { A.setDrawing(false); env.afterDone?.(); return true; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && A.drawing) { A.undo(); return true; }
@@ -503,9 +519,10 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (A.drawing) { const tl = TOOLS.find(([, , , k]) => 'Key' + k === e.code); if (tl) { A.setTool(tl[0]); return true; } const sk = STK_ROW.find(([, , , k]) => 'Digit' + k === e.code); if (sk) { A.stk = sk[0]; A.setTool('k'); return true; } }
     return false;
   };
-  A.destroy = () => { A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; clearTimeout(A.armT); wipeAll(); A.sess = null; A.drawing = false; A.down = false; };
+  A.destroy = () => { A.P.stop(true); A.P.forget(); A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; clearTimeout(A.armT); wipeAll(); A.sess = null; A.drawing = false; A.down = false; };
   installObjects(A, { env, tr, ico, toPx, V, measure, dirty, emit, me, clampI, rid, haloOf, phoneQ, coarse, key, bars: () => bars() });
   installLesson(A, { env, dirty });
+  installPages(A, { env, me, emit, dirty, rid }); // (after the objects: it owns the lists they work on)
   A.openBoard = (ar) => env.send({ type: 'an', a: 'open', ar });
   A.closeBoard = () => emit({ a: 'close' });
   return A;
