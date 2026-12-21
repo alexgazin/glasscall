@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import WebSocket from 'ws';
 import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3197; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3197; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TOK = 'test-admin-token-0123456789abcdef'; // (the kill switch endpoint exists only when ADMIN_TOKEN is set)
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, ADMIN_TOKEN: TOK }, stdio: 'ignore' }); await wait(900);
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire', '--no-sandbox', '--disable-features=LocalNetworkAccessChecks'] });

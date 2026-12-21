@@ -1,7 +1,7 @@
 // Server side of the first fix wave: guest cannot own moderation (B8), one knock per socket (B9), room protection survives an empty room / a restart (B10),
 // per-address caps, idle rooms, image ceiling (B11), size after parse, password throttle on failures only, peer id, NUL path, friendly 404 (B12), other-tab denial (B25).
 import { spawn } from 'node:child_process'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs'; import WebSocket from 'ws';
-const PORT = 3171; const TF = path.join(os.tmpdir(), 'glass-tomb-' + process.pid + '.json'); try { fs.unlinkSync(TF); } catch {}
+const PORT = +process.env.PORT || 3171; const TF = path.join(os.tmpdir(), 'glass-tomb-' + process.pid + '.json'); try { fs.unlinkSync(TF); } catch {}
 const start = (env = {}) => new Promise((res) => { const s = spawn('node', ['server.js'], { env: { ...process.env, PORT, GRACE_MS: 12000, ...env }, stdio: ['ignore', 'pipe', 'inherit'] }); s.stdout.on('data', (d) => { if (/listening/.test(String(d))) res(s); }); });
 const stop = (s) => new Promise((r) => { s.on('exit', r); s.kill('SIGTERM'); });
 let srv = await start({ TOMB_FILE: TF });

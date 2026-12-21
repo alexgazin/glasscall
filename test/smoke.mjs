@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const PORT = 3111;
+const PORT = +process.env.PORT || 3111;
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'inherit' });
 await new Promise((r) => setTimeout(r, 800));
 const base = `http://localhost:${PORT}`;

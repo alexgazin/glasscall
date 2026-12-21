@@ -1,7 +1,7 @@
 // Feature test: denoise pipeline, chat, reactions, hand, pin/speaker view, recording, password + allow-list + lock, screen-share audio track plumbing.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3114; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+const PORT = +process.env.PORT || 3114; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const errs = [];

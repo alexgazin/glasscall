@@ -1,7 +1,7 @@
 // Lobby on small phones and the join flow (B1, B2, B24, B25 client side): screenshots + geometry checks. Needs playwright + chromium. SHOTS=dir to keep screenshots.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3173; const OUT = process.env.SHOTS || ''; if (OUT) fs.mkdirSync(OUT, { recursive: true });
+const PORT = +process.env.PORT || 3173; const OUT = process.env.SHOTS || ''; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
 const restart = async () => { srv.kill(); await wait(500); srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900); };

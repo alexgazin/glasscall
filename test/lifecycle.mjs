@@ -3,7 +3,7 @@
 //   node test/lifecycle.mjs
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3163; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3163; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const FACE = '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m';
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];

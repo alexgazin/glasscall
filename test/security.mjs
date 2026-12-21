@@ -1,6 +1,6 @@
 // Server hardening tests (no browser): crash resistance, id hijack, state sanitising, headers, origin check, rejoin grace.
 import { spawn } from 'node:child_process'; import net from 'node:net'; import WebSocket from 'ws';
-const PORT = 3150; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, GRACE_MS: 12000 /* really 30 s; shortened to keep the test quick */ }, stdio: 'inherit' }); await new Promise((r) => setTimeout(r, 800));
+const PORT = +process.env.PORT || 3150; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, GRACE_MS: 12000 /* really 30 s; shortened to keep the test quick */ }, stdio: 'inherit' }); await new Promise((r) => setTimeout(r, 800));
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const conn = (origin) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`, origin ? { origin } : {}); w.msgs = []; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('open', () => res(w)); w.on('error', rej); w.on('unexpected-response', (_, r) => rej(new Error('http ' + r.statusCode))); });

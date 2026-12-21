@@ -2,7 +2,7 @@
 // Own server on its own port (SFU switched on with SFU_AT=3 and an API stand-in that never answers: a room of three is in SFU mode for as long as the clients wait for it), headless Chromium.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import http from 'node:http'; import WebSocket from 'ws';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3195, FPORT = 3196; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3195, FPORT = PORT + 1; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hang = http.createServer(() => {}); await new Promise((r) => hang.listen(FPORT, r)); // the SFU API stand-in: accepts and says nothing
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, CF_SFU_APP_ID: 'x', CF_SFU_APP_SECRET: 'y', CF_SFU_API: `http://localhost:${FPORT}`, SFU_AT: '3' }, stdio: 'ignore' }); await wait(900);
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--disable-features=LocalNetworkAccessChecks,WebRtcHideLocalIpsWithMdns'] });
@@ -49,7 +49,8 @@ const exifRotated = (jpeg) => { // insert an EXIF APP1 with Orientation = 6 (rot
 };
 const lastMsgHasImg = (p) => p.waitForFunction(() => document.querySelector('#chatLog .msg:last-of-type .img-btn img')?.naturalWidth > 0, null, { timeout: 8000 }).then(() => true, () => false);
 const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAFklEQVR4nGNgGAWjYBSMglEwCkbBYAcAAB4AAdRHmO4AAAAASUVORK5CYII='; // a real 16x16 png
-const jpegLike = (n) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomBytes(n - 4)]);
+// (the server reads the REAL size from the header: a fake picture needs one. 800 x 600, the rest is noise)
+const jpegLike = (n) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 600 >> 8, 600 & 255, 800 >> 8, 800 & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]), crypto.randomBytes(n - 27)]);
 const imgMsg = (buf, extra = {}) => ({ type: 'chat', img: { d: buf.toString('base64'), n: buf.length, w: 800, h: 600, ...extra } });
 
 try {
@@ -217,8 +218,8 @@ try {
   J(R, { type: 'chat', img: { d: Buffer.from('not an image, just text........').toString('base64'), n: 31, w: 100, h: 100 } }); J(R, { type: 'chat', img: { d: '!!!!notbase64', n: 9, w: 1, h: 1 } });
   J(R, imgMsg(Buffer.from('%PDF-1.4 fake pdf padded to look long enough'))); J(R, { ...imgMsg(jpegLike(500)), img: { ...imgMsg(jpegLike(500)).img, n: 400 } }); // wrong declared size
   J(R, imgMsg(jpegLike(401 * 1024))); await wait(400); check(nImg(R2) === 0, 'server rejects: non-image bytes, bad base64, a pdf, a wrong declared size, an image over 400 KB');
-  J(R, { type: 'chat', img: { d: Buffer.from(jpegLike(600)).toString('base64'), n: 600, w: 5e6, h: -4 } }); await wait(300); check(nImg(R2) === 1 && all(R2, 'chat').find((m) => m.img).img.w === 4096 && all(R2, 'chat').find((m) => m.img).img.h === 16, 'dimensions are clamped (4096 / 16)');
-  const M1 = await conn('srv-m', 'm1', 'М1'), M2 = await conn('srv-m', 'm2', 'М2'); J(M1, imgMsg(jpegLike(600))); J(M1, imgMsg(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crypto.randomBytes(100)]))); J(M1, imgMsg(Buffer.from('RIFF\u0010\0\0\0WEBPVP8 ' + 'x'.repeat(40), 'latin1'))); J(M1, imgMsg(Buffer.from('GIF89a' + 'x'.repeat(40), 'latin1'))); await wait(300);
+  J(R, { type: 'chat', img: { d: Buffer.from(jpegLike(600)).toString('base64'), n: 600, w: 5e6, h: -4 } }); await wait(300); check(nImg(R2) === 1 && all(R2, 'chat').find((m) => m.img).img.w === 800 && all(R2, 'chat').find((m) => m.img).img.h === 600, 'dimensions are the real ones from the header (what the sender claims is ignored)');
+  const M1 = await conn('srv-m', 'm1', 'М1'), M2 = await conn('srv-m', 'm2', 'М2'); J(M1, imgMsg(jpegLike(600))); J(M1, imgMsg(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 1, 0, 0, 0, 1, 0]), crypto.randomBytes(100)]))); J(M1, imgMsg(Buffer.concat([Buffer.from('RIFF\u0010\0\0\0WEBPVP8 ', 'latin1'), Buffer.from([0, 0, 0, 0, 0x10, 0, 0, 0x9d, 0x01, 0x2a, 0x40, 0x01, 0xf0, 0, 0]), Buffer.from('x'.repeat(40))]))); J(M1, imgMsg(Buffer.concat([Buffer.from('GIF89a', 'latin1'), Buffer.from([0x40, 0x01, 0xf0, 0, 0]), Buffer.from('x'.repeat(40))]))); await wait(300);
   check(all(M2, 'chat').filter((m) => m.img).map((m) => m.img.m).join() === 'image/jpeg,image/png,image/webp,image/gif', 'magic bytes decide the type: jpeg, png, webp, gif accepted; the type is set by the server');
   const F1 = await conn('srv-f', 'f1', 'Ф1'), F2 = await conn('srv-f', 'f2', 'Ф2'); for (let i = 0; i < 8; i++) J(F1, imgMsg(jpegLike(300))); await wait(500); check(nImg(F2) === 6, 'a flood of images from one socket is cut off (6 a minute per socket)');
   J(R, { type: 'chat', file: { id: 'f'.repeat(8), name: '../x\u202e.sh', size: 5, mime: 'text/html' } }); J(R, { type: 'chat', file: { id: 'bad id', name: 'x', size: 5 } }); J(R, { type: 'chat', file: { id: 'a'.repeat(9), name: 'x', size: 201 * 1024 * 1024 } }); J(R, { type: 'chat', file: { id: 'b'.repeat(9), name: 'x', size: 5 }, img: { d: 'x' } }); await wait(300);

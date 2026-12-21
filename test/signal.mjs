@@ -5,7 +5,7 @@
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import WebSocket from 'ws';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
-const PORT = 3181, PORT_RAW = 3182, PORT_SFU = 3183; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3181, PORT_RAW = PORT + 1, PORT_SFU = PORT + 2; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TURN = { TURN_URLS: 'turn:192.0.2.1:3478,turn:192.0.2.1:80?transport=tcp', TURN_USERNAME: 'u', TURN_CREDENTIAL: 'p' }; // unroutable test address: a relay that is configured but never answers
 const servers = [spawn('node', ['server.js'], { env: { ...process.env, PORT, ...TURN }, stdio: 'ignore' }), spawn('node', ['server.js'], { env: { ...process.env, PORT: PORT_RAW, GRACE_MS: 9000, MAX_PEERS: 3 }, stdio: 'ignore' }),
   spawn('node', ['server.js'], { env: { ...process.env, PORT: PORT_SFU, CF_SFU_APP_ID: 'x'.repeat(32), CF_SFU_APP_SECRET: 'y'.repeat(32), SFU_AT: '3' }, stdio: 'ignore' })];

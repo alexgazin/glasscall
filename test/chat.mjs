@@ -1,7 +1,7 @@
 // Chat test: names, reply + jump, edit/delete (server-enforced), history for late joiners, typing, @mentions, safe links, grouping, presence, reactions, emoji, composer, a stale client.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import WebSocket from 'ws';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3191; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3191; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, MAX_PEERS: '20' }, stdio: 'ignore' }); await wait(900); // (20 seats: the reaction cap needs more than eight people)
 const VPORT = PORT + 1; let vsrv = null; const startV = async (build) => { vsrv = spawn('node', ['server.js'], { env: { ...process.env, PORT: VPORT, BUILD_ID: build }, stdio: 'ignore' }); await wait(900); }; const stopV = async () => { if (vsrv) { vsrv.kill(); await new Promise((r) => vsrv.once('exit', r)); vsrv = null; await wait(150); } };
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--disable-features=LocalNetworkAccessChecks'] });
