@@ -122,6 +122,11 @@
       <h1 class="display" id="homeTitle"><span class="ln"><span data-i18n="title1">Звонки</span></span><span class="ln"><span data-i18n="title2">для своих.</span></span></h1>
       <p class="lede rise r2" id="homeLede" data-i18n="homeLede"></p>
       <p class="notice rise r2" id="homeNote" role="alert" hidden><svg class="ic ic-m"><use href="#i-alert"/></svg><span></span></p>
+      <!-- permanent rooms of this device: absent until there is one (public/home.js fills the row) -->
+      <section class="rooms rise r2" id="myRooms" aria-labelledby="myRoomsH" hidden>
+        <h2 class="rooms-h" id="myRoomsH" data-i18n="myRooms">Мои комнаты</h2>
+        <ul class="rooms-row" id="roomsRow"></ul>
+      </section>
 
       <div class="home-form rise r3" id="homeForm">
         <div class="field field-line">
@@ -145,6 +150,10 @@
           </form>
         </div>
       </div>
+      <p class="home-links rise r4" id="homeLinks" hidden>
+        <button class="textbtn" type="button" id="roomNew" data-i18n="roomPerm" hidden>Постоянная комната</button>
+        <button class="textbtn" type="button" id="a2hsOpen" data-i18n="a2hsOpen" hidden>На экран «Домой»</button>
+      </p>
     </div>
 
     <p class="colophon rise r4" data-i18n="colophon"></p>
@@ -157,7 +166,7 @@
   <section class="view lobby" id="lobby" hidden>
     <header class="masthead">
       <a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a>
-      <span class="mast-r"><button class="textbtn" id="lobbyLang" type="button" lang="en">English</button><a class="textbtn" href="/" id="lobbyLeave" data-i18n="leaveRoom">Выйти из комнаты</a></span>
+      <span class="mast-r"><button class="textbtn simple-only" type="button" data-simpleoff data-i18n="simpleOff">Обычный вид</button><button class="textbtn" id="lobbyLang" type="button" lang="en">English</button><a class="textbtn" href="/" id="lobbyLeave" data-i18n="leaveRoom">Выйти из комнаты</a></span>
     </header>
 
     <div class="lobby-grid" id="lobbyGrid">
@@ -200,6 +209,8 @@
             <input id="lobbyName" class="input-line input-display sm" data-i18n-attr="placeholder:namePh" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
           </div>
           <div class="rows" id="lobbyRows">
+            <button class="row row-nav" type="button" id="ncRow" aria-expanded="false" aria-controls="ncBody"><span class="row-k" data-i18n="ncT">Связь</span><span class="row-v" id="ncV" role="status"></span><svg class="ic ic-m"><use href="#i-chev-down"/></svg></button>
+            <div class="nc-body" id="ncBody" hidden></div>
             <div class="only-wide" id="lobbyDevices"></div>
             <button class="row row-nav only-narrow" type="button" id="openDevices"><span class="row-k" data-i18n="devices">Звук и камера</span><span class="row-v" data-i18n="devDefault">По умолчанию</span><svg class="ic ic-m"><use href="#i-chev-right"/></svg></button>
             <button class="row row-nav" type="button" id="pvFx"><span class="row-k" data-i18n="effects">Эффекты</span><span class="row-v" id="pvFxV" data-i18n="fxNone">Нет</span><svg class="ic ic-m"><use href="#i-chev-right"/></svg></button>
@@ -268,8 +279,8 @@
       <nav class="dock chrome" id="dock" data-i18n-attr="aria-label:dockAria">
         <i class="dock-glide" aria-hidden="true"></i>
         <div class="dock-group">
-          <button class="key" id="bMic" type="button" aria-pressed="true" aria-keyshortcuts="M" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span></button>
-          <button class="key" id="bCam" type="button" aria-pressed="true" aria-keyshortcuts="V" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span></button>
+          <button class="key" id="bMic" type="button" aria-pressed="true" aria-keyshortcuts="M" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span><span class="kw" id="kwMic" aria-hidden="true"></span></button>
+          <button class="key" id="bCam" type="button" aria-pressed="true" aria-keyshortcuts="V" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span><span class="kw" id="kwCam" aria-hidden="true"></span></button>
           <button class="key only-touch" id="bFlip" type="button" hidden data-i18n-attr="aria-label:flip"><svg class="ic flip-ico"><use href="#i-flip"/></svg></button>
         </div>
         <i class="dock-sep only-fine" aria-hidden="true"></i>
@@ -282,7 +293,7 @@
         <div class="dock-group">
           <button class="key" id="bMore" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:moreBtn" data-tip="moreBtn"><svg class="ic"><use href="#i-more"/></svg><span class="badge tnum only-touch" id="moreBadge" hidden></span></button>
         </div>
-        <button class="key key-leave" id="bLeave" type="button" aria-keyshortcuts="Shift+L" data-i18n-attr="aria-label:leave" data-tip="leave" data-key="⇧ L"><svg class="ic"><use href="#i-hangup"/></svg></button>
+        <button class="key key-leave" id="bLeave" type="button" aria-keyshortcuts="Shift+L" data-i18n-attr="aria-label:leave" data-tip="leave" data-key="⇧ L"><svg class="ic"><use href="#i-hangup"/></svg><span class="kw" id="kwLeave" aria-hidden="true"></span></button>
       </nav>
 
       <div class="grid" id="grid" data-layout="alone"></div>
@@ -298,6 +309,7 @@
         </div>
       </div>
 
+      <button class="chip chip-btn simple-only simple-off" type="button" data-simpleoff data-i18n="simpleOff">Обычный вид</button>
       <div class="react-layer" id="reactLayer" aria-hidden="true"></div>
       <div class="caps" id="caps" role="log" aria-live="polite" hidden></div>
     </div>
@@ -509,6 +521,7 @@
         <h3 class="sec-h" data-i18n="uiSec">Интерфейс</h3>
         <div class="rows">
           <button class="row row-switch" type="button" role="switch" aria-checked="true" id="autoHideBtn"><span class="row-l"><b data-i18n="autoHide"></b><small><span class="only-fine" data-i18n="autoHideHintFine"></span><span class="only-touch" data-i18n="autoHideHintTouch"></span></small></span><span class="switch" aria-hidden="true"></span></button>
+          <button class="row row-switch" type="button" role="switch" aria-checked="false" id="simpleBtn"><span class="row-l"><b data-i18n="simpleT"></b><small data-i18n="simpleHint"></small></span><span class="switch" aria-hidden="true"></span></button>
           <button class="row row-switch" type="button" role="switch" aria-checked="true" id="ambBtn"><span class="row-l"><b data-i18n="ambMotion"></b><small data-i18n="ambHint"></small></span><span class="switch" aria-hidden="true"></span></button>
         </div>
       </section>
@@ -568,6 +581,13 @@
     </div>
   </aside>
 
+  <!-- HOME: a permanent room (create, share, rename, remove) and the help for the Home Screen; filled by public/home.js -->
+  <aside class="panel" id="homeSheet" aria-labelledby="homeSheetT" hidden>
+    <div class="grab only-sheet" aria-hidden="true"><i></i></div>
+    <header class="panel-head"><h2 class="panel-title" id="homeSheetT"></h2><button class="ib ib-quiet" type="button" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
+    <div class="panel-body" id="homeSheetBody"></div>
+  </aside>
+
   <!-- DEVICES (lobby, narrow screens) -->
   <aside class="panel" id="devices" aria-labelledby="devH" hidden>
     <div class="grab only-sheet" aria-hidden="true"><i></i></div>
@@ -575,6 +595,9 @@
     <div class="panel-body"><div class="rows" id="devicesRows"></div></div>
   </aside>
 </div>
+
+<!-- the simple view asks before anything that cannot be a slip of the finger -->
+<dialog class="ask" id="ask" aria-labelledby="askT"><h2 class="title-serif" id="askT"></h2><p id="askP"></p><div class="ask-b"><button class="btn primary lg" type="button" id="askNo"></button><button class="btn ghost lg" type="button" id="askYes"></button></div></dialog>
 
 <!-- one pile for everything that arrives: toasts and requests to enter -->
 <div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>

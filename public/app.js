@@ -147,6 +147,10 @@ const I18N = {
     audioSec: 'Звук', denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и~улицу. Голос остаётся.',
     spatial: 'Пространственный звук', spatialHint: 'Голос слышен с~той стороны, где человек на~экране. Лучше в~наушниках.',
     studio: 'Студийный звук', studioHint: 'Без~обработки, стерео: для музыки и~хорошего микрофона. Только в~наушниках.',
+    myRooms: 'Мои комнаты', roomPerm: 'Постоянная комната', a2hsOpen: 'На~экран «Домой»', ncT: 'Связь', ncRun: 'Проверяем…', ncFail: 'Не~проверена',
+    simpleT: 'Простой вид', simpleHint: 'В~звонке только три крупные кнопки со~словами: микрофон, камера, выход. Вернуться: «Обычный вид» вверху.', simpleOff: 'Обычный вид', simpleTitle: 'Звонок',
+    simpleOffT: 'Вернуть обычный вид?', simpleOffP: 'Появятся все кнопки и~меню.', simpleOffY: 'Да, вернуть', simpleOffN: 'Оставить как есть', simpleLeaveT: 'Закончить разговор?', simpleLeaveY: 'Да, выйти', simpleLeaveN: 'Остаться',
+    kwMic: 'Микрофон', kwMicOff: 'Микрофон выключен', kwCam: 'Камера', kwCamOff: 'Камера выключена', kwLeave: 'Выйти', simpleAlone: 'Подождите немного: когда кто‑нибудь войдёт, он~появится здесь сам.',
     uiSec: 'Интерфейс', autoHide: 'Прятать панели',
     autoHideHintFine: 'Через несколько секунд без~движения мыши. Клавиша~H~— спрятать сразу.', autoHideHintTouch: 'Через несколько секунд. Коснитесь экрана, чтобы вернуть.',
     fxSeen: 'Так вас видят', fxRandom: 'Случайный', fxReset: 'Сбросить всё', fxRandomAria: 'Случайный эффект', fxResetAria: 'Сбросить все эффекты',
@@ -307,6 +311,10 @@ const I18N = {
     audioSec: 'Sound', denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise. Your voice stays.',
     spatial: 'Spatial sound', spatialHint: 'A voice comes from the side where the person is on screen. Best with headphones.',
     studio: 'Studio sound', studioHint: 'Unprocessed stereo, for music and a good microphone. Headphones only.',
+    myRooms: 'My rooms', roomPerm: 'A permanent room', a2hsOpen: 'Add to Home Screen', ncT: 'Connection', ncRun: 'Checking…', ncFail: 'Not checked',
+    simpleT: 'Simple view', simpleHint: 'In a call only three large buttons with words: microphone, camera, leave. To go back: “Normal view” at the top.', simpleOff: 'Normal view', simpleTitle: 'Call',
+    simpleOffT: 'Back to the normal view?', simpleOffP: 'All buttons and menus will appear.', simpleOffY: 'Yes, go back', simpleOffN: 'Keep it as it is', simpleLeaveT: 'End the conversation?', simpleLeaveY: 'Yes, leave', simpleLeaveN: 'Stay',
+    kwMic: 'Microphone', kwMicOff: 'Microphone is off', kwCam: 'Camera', kwCamOff: 'Camera is off', kwLeave: 'Leave', simpleAlone: 'Wait a little: when someone joins, they appear here by themselves.',
     uiSec: 'Interface', autoHide: 'Hide panels',
     autoHideHintFine: 'After a few seconds without mouse movement. The H key hides them at once.', autoHideHintTouch: 'After a few seconds. Tap the screen to bring them back.',
     fxSeen: 'How others see you', fxRandom: 'Random', fxReset: 'Reset all', fxRandomAria: 'Random effect', fxResetAria: 'Reset all effects',
@@ -350,7 +358,9 @@ const I18N = {
     rejoin: 'Return to the call', toHome: 'Home', guest: 'Guest',
   },
 };
-for (const d of Object.values(I18N)) for (const k of Object.keys(d)) d[k] = d[k].replace(/~/g, '\u00a0');
+const nbsp = (d) => { for (const k of Object.keys(d)) d[k] = d[k].replace(/~/g, '\u00a0'); return d; };
+for (const d of Object.values(I18N)) nbsp(d);
+const addStrings = (str) => { for (const l of ['ru', 'en']) Object.assign(I18N[l], nbsp({ ...str[l] })); }; // a module that is loaded later brings its own words into the same table
 let lang = localStorage.getItem('gc-lang') || ((navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en');
 if (lang !== 'ru') lang = 'en';
 const t = (k, vars) => { let s = I18N[lang][k] ?? I18N.ru[k] ?? k; if (vars) for (const [a, b] of Object.entries(vars)) s = s.split('{' + a + '}').join(b); return s; };
@@ -358,7 +368,7 @@ const plural = (base, n) => { const d = I18N[lang]; let r = 'other'; try { r = n
 const listNames = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + t('and') + '\u00a0' + a[a.length - 1]);
 function applyI18n() {
   document.documentElement.lang = lang;
-  $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n]').forEach((el) => { el.textContent = t(S.simple && el.dataset.i18n === 'aloneLede' ? 'simpleAlone' : el.dataset.i18n); });
   $$('[data-i18n-attr]').forEach((el) => el.dataset.i18nAttr.split(';').forEach((p) => { const [a, k] = p.split(':'); el.setAttribute(a, t(k)); }));
   for (const lb of [$('#lang'), $('#lobbyLang')]) if (lb) { lb.textContent = t('langOther'); lb.lang = lang === 'ru' ? 'en' : 'ru'; }
 }
@@ -377,6 +387,9 @@ const TOK_KEY = 'gc-toks', TOK_TTL = 24 * 3600e3;
 function tokGet(room) { try { const e = JSON.parse(localStorage.getItem(TOK_KEY) || '{}')[room]; return e && Date.now() - e[1] < TOK_TTL ? String(e[0]) : ''; } catch { return ''; } }
 function tokSet(room, tok) { try { const o = JSON.parse(localStorage.getItem(TOK_KEY) || '{}'), now = Date.now(); o[room] = [tok, now]; for (const k of Object.keys(o)) if (!Array.isArray(o[k]) || now - o[k][1] > TOK_TTL) delete o[k]; const keys = Object.keys(o).sort((a, b) => o[b][1] - o[a][1]); for (const k of keys.slice(20)) delete o[k]; localStorage.setItem(TOK_KEY, JSON.stringify(o)); } catch {} }
 const roomLink = (room) => `${location.origin}/r/${room}`;
+// "Мои комнаты": permanent rooms of this device: [{ c: code, k: the creator's key, n: name, e: emoji, at }] (made and edited in public/home.js; shown and used here)
+function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
+const roomLabel = (code) => { const r = myRooms().find((x) => x.c === code); return r ? `${r.e || ''} ${r.n}`.trim() : code || ''; }; // the name is only on this device: everybody else sees the code
 const cleanRoom = (s) => { // a code, a link or a whole pasted message: the first /r/<code>, else the first word that holds a code
   s = String(s || '').trim(); const m = /(?:^|[/\s])r\/([a-z0-9-]+)/i.exec(s); let c = m ? m[1] : '';
   if (!c) for (const w of s.split(/\s+/)) { if (/^[a-z][a-z0-9+.-]*:\/\//i.test(w)) continue; c = w.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (c) break; }
@@ -756,7 +769,7 @@ function ambScene(name) {
   const sc = S2[name], H = $('#ambient').clientHeight || innerHeight; // the pane is told in shares of the light's own height: in the Home Screen app it runs under the reported window to the real edge (--vgap)
   if ((name === 'home' || name === 'ended') && !wide && !short) {
     if (name === 'home') { const r = $('#homeTitle').getBoundingClientRect(); if (r.height) sc.pane[3] = r.top > H * 0.26 ? Math.min(0.372, (r.top - 8) / H) : Math.min(0.44, (r.bottom + 10) / H); } // its lower edge stands above the headline, or, on a small phone, under it: never through the words
-    if (INSTALLED) { sc.pane[1] = -0.02; sc.focus[1] -= 0.02; } // the light runs up behind the status bar instead of starting with a line through the wordmark
+    const wm = $(`#${name} .wordmark`).getBoundingClientRect(); if (INSTALLED || sc.pane[1] * H < wm.bottom + 4) { sc.pane[1] = -0.02; sc.focus[1] -= 0.02; } // the light runs up behind the status bar (and on a small phone behind the masthead) instead of starting with a line through the wordmark
   }
   if (name === 'lobby') { // the pane is placed from the layout: never a near-tangent, never under the words
     const a = $('#preview'), b = $('#lobbySide');
@@ -796,7 +809,28 @@ function homeFace(which) {
   $('#homeFaces').dataset.face = which; $('.face-new').toggleAttribute('inert', which !== 'new'); $('#joinForm').toggleAttribute('inert', which !== 'code');
   if (which === 'code' && !isTouch()) setTimeout(() => $('#joinCode').focus(), 120);
 }
+let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
+const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
+addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
+function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
+function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
+  document.body.classList.toggle('has-rooms', n > 0); $('#myRooms').hidden = !n; $('#roomNew').hidden = n > 0; $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || a2hsWanted(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any);
+  if (ambName === 'home') setAmbient('home', true);
+}
+function homeLoad() {
+  return homeP ||= import('/home.js?v=1').then((m) => {
+    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, touch: isTouch, rooms: myRooms, homeRooms, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
+    homeM.render(); return homeM;
+  }).catch((e) => { console.warn('home', e); homeP = null; staleProbe('/home.js?v=1'); return null; });
+}
+$('#roomNew').onclick = async (e) => (await homeLoad())?.newRoom($('#roomNew'), e.detail === 0);
+$('#a2hsOpen').onclick = async (e) => (await homeLoad())?.help($('#a2hsOpen'), e.detail === 0);
+async function quickJoin(room) { // one tap on a room of yours: the lobby is only passed through while the camera starts; it stays when the camera or the microphone is refused
+  if (!needName()) { live(t('errName')); return; } ensureAudioCtx(); history.pushState({}, '', roomPath(room)); S.quick = room; $('#joinBtn').classList.add('busy');
+  await startLobby(room); const go = S.quick === room && S.room === room && !S.live && !$('#lobby').hidden && $('#preview').dataset.media !== 'denied'; S.quick = null; $('#joinBtn').classList.remove('busy'); if (go) $('#joinBtn').click();
+}
 function startHome(note) {
+  homeRooms(myRooms().length); if (myRooms().length) homeLoad().then((h) => h?.render());
   show('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); setAmbient('home'); document.title = t('titleHome');
   if (!entered && !RM.matches) { entered = true; const h = document.documentElement; h.classList.add('enter'); setTimeout(() => h.classList.remove('enter'), 1700); }
   entered = true;
@@ -809,11 +843,12 @@ $('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#j
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey);
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
-function goRoom(room) { history.pushState({}, '', `/r/${room}`); startLobby(room); }
+const roomPath = (room) => `/r/${room}${S.simpleLink ? '?simple=1' : ''}`;
+function goRoom(room) { history.pushState({}, '', roomPath(room)); startLobby(room); }
 
 // ---------------- Views: lobby ----------------
 let previewStop = null;
@@ -833,7 +868,7 @@ function lobbySync() {
   $('#previewVideo').classList.toggle('mirror', S.facing === 'user');
   $('#meterCap').textContent = t(micOk ? 'heard' : 'micOffCap');
   if (!micOk) meterShow(0);
-  syncFlip(); fxValues();
+  syncFlip(); fxValues(); ncDraw();
 }
 const meterTicks = (() => { const m = $('#pvMeter'); m.innerHTML = '<i></i>'.repeat(32); return $$('i', m); })();
 let meterLvl = 0, meterN = -1;
@@ -844,9 +879,24 @@ function meterShow(target) { // levels ease, never jump
 }
 function attachPreview() {
   $('#previewVideo').srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; previewStop?.(); previewStop = null;
-  if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.audioTrack]), (l) => { if (!document.hidden) meterShow(S.micOn ? Math.min(1, l * 7) : 0); });
+  if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.audioTrack]), (l) => { if (l > 0.03 && S.micOn && !S.heard) { S.heard = true; ncDraw(); } if (!document.hidden) meterShow(S.micOn ? Math.min(1, l * 7) : 0); });
   lobbySync();
 }
+// ---- the connection check: a few seconds, next to no traffic, in plain words; joining never waits for it (public/netcheck.js)
+let nc = null; // { m, run, res, no }
+function ncStop() { nc?.run?.cancel(); nc = null; $('#ncRow').setAttribute('aria-expanded', 'false'); $('#ncBody').hidden = true; }
+async function ncStart() {
+  if (S.simple || S.quick) return; const me = (nc = { m: nc?.m || null, run: null, res: null }); S.heard = false; ncDraw();
+  try { me.m ||= await import('/netcheck.js?v=1').then((m) => { addStrings(m.STR); return m; }); } catch { if (nc === me) { me.no = true; ncDraw(); } staleProbe('/netcheck.js?v=1'); return; }
+  if (nc !== me || S.live || $('#lobby').hidden) return; me.run = me.m.check(STUN_ONLY); const res = await me.run.done; if (nc !== me) return; me.res = res; ncDraw();
+}
+function ncDraw() {
+  const v = $('#ncV'), b = $('#ncBody'); if (!nc) return; if (!nc.res) { v.textContent = t(nc.no ? 'ncFail' : 'ncRun'); v.dataset.k = ''; b.innerHTML = nc.no ? '' : `<p class="help">${esc(t('ncRun'))}</p>`; return; }
+  const k = nc.m.verdict(nc.res), txt = t(k); if (v.textContent !== txt) v.textContent = txt; v.dataset.k = k === 'ncOk' ? '' : 'warn'; if (b.hidden) return;
+  const html = `<ul class="nc-list">${nc.m.lines(nc.res, { cam: !!S.videoTrack, camOn: S.camOn, mic: !!S.audioTrack, micOn: S.micOn, heard: S.heard }).map(([ok, key, vars]) => `<li class="${ok ? '' : 'warn'}">${svg(ok ? 'check' : 'alert', 'ic-m')}<span>${esc(t(key, vars))}</span></li>`).join('')}</ul><p class="help">${esc(t('ncNote'))}</p><button class="btn ghost sm" type="button" id="ncAgain">${esc(t('ncAgain'))}</button>`;
+  if (b._h !== html) { b._h = html; b.innerHTML = html; $('#ncAgain').onclick = () => { b._h = ''; ncStart(); }; }
+}
+$('#ncRow').onclick = () => { const b = $('#ncBody'); b.hidden = !b.hidden; b._h = ''; $('#ncRow').setAttribute('aria-expanded', String(!b.hidden)); if (!nc) ncStart(); else ncDraw(); if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
 function deniedHow() { $('#deniedHow').textContent = t(IS_IOS ? 'deniedHowIos' : IS_SAFARI ? 'deniedHowSafariMac' : 'deniedHowChrome'); }
 function lobbyHint(key) { const h = $('#lobbyHint'); h.hidden = !key; h.textContent = key ? t(key) : ''; }
 const rebuildLobbyDevices = async () => {
@@ -863,13 +913,13 @@ async function acquire() {
   syncJoinLabel(); await rebuildLobbyDevices(); if (!$('#lobby').hidden) setAmbient('lobby', true);
 }
 async function startLobby(room) {
-  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); $('#lobbyRoom').textContent = room; document.title = `${room} — Glass`;
+  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); $('#lobbyRoom').textContent = roomLabel(room); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   const nameIn = $('#lobbyName'); nameIn.value = S.name; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
   $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
   syncJoinLabel(); lobbySync(); meterLvl = 0; meterShow(0);
   requestAnimationFrame(() => setAmbient('lobby'));
-  await acquire();
+  await acquire(); if (S.room === room && !S.live && !$('#lobby').hidden) ncStart();
 }
 $('#lobbyGrid').addEventListener('scroll', () => $('#lobby').classList.toggle('scrolled', $('#lobbyGrid').scrollTop > 6), { passive: true });
 $('#lobbyName').oninput = () => { $('#previewAvatar').textContent = initial($('#lobbyName').value || S.name); };
@@ -988,7 +1038,7 @@ function removeTile(id) {
   } else { el.remove(); layout(); }
 }
 const flowEls = () => $$('.tile:not(.pip):not(.leaving), .present, .desk-plate', grid());
-const canPin = () => { const g = grid().dataset.layout; return g === 'grid' || (g === 'lead' && !$('.tile.share', grid())); };
+const canPin = () => { if (S.simple) return false; const g = grid().dataset.layout; return g === 'grid' || (g === 'lead' && !$('.tile.share', grid())); };
 function togglePin(id) { const go = () => { S.pin = S.pin === id ? null : id; layout(); }; if (RM.matches) go(); else flip(flowEls(), go, 300); }
 /* FLIP: layout changes move things by transform only */
 function flip(els, mutate, dur) {
@@ -1541,7 +1591,7 @@ function layout() {
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
   const sig = [g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
   $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present'; requestAnimationFrame(updatePan);
-  $('#roomChip').textContent = S.room || ''; $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
+  $('#roomChip').textContent = roomLabel(S.room); $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
   const total = all.length, cnt = $('#count'); cnt.hidden = total < 3;
   if (!cnt.hidden && cnt.dataset.n !== String(total) + lang) { cnt.dataset.n = String(total) + lang; cnt.innerHTML = svg('users', 'ic-s') + `<span class="n">${total}</span><span class="w">${esc(plural('people', total).replace(/^\d+\s*/, ''))}</span>`; cnt.setAttribute('aria-label', plural('people', total)); }
   $('#lockIco').hidden = !(S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted);
@@ -1589,7 +1639,7 @@ const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('
 (() => { // fit ↔ fill: two taps or two clicks on the picture, one handler for every pointer
   let last = { t: 0, x: 0, y: 0 };
   grid().addEventListener('pointerup', (e) => {
-    const m = e.target.closest('.tile.main'); if (!m || e.target.closest('button') || e.button) return;
+    const m = e.target.closest('.tile.main'); if (S.simple || !m || e.target.closest('button') || e.button) return;
     if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28 && m.classList.contains('selfview')) { if (S.rawVideo) setCamZoom(S.zoom > 1.05 ? 1 : 2, 0.5, 0.5); last.t = 0; } // yourself: a double tap is zoom 1x <-> 2x
     else if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28) { const tl = mainTile(); if (tl) setFit(tl, !m.classList.contains('contain')); last.t = 0; }
     else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
@@ -1710,7 +1760,7 @@ function bindPip(tile) {
 
 // ---------------- overlays: popover (wide), sheet (narrow / short), side panel ----------------
 let open = null;
-const OVER = { desk: '#deskMenu', zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices' };
+const OVER = { desk: '#deskMenu', zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices', home: '#homeSheet' };
 const kindOf = (el) => (sheetMode() && (el.classList.contains('panel') || el.classList.contains('sheetable')) ? 'sheet' : el.classList.contains('panel') ? 'panel' : 'pop');
 function placePop(el, trigger) {
   const tr = trigger.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12;
@@ -1885,7 +1935,7 @@ const PROTO = 5; // 5 = the screen has a line of its own next to the camera (mes
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 const browserId = () => { try { let b = localStorage.getItem('gc-bt'); if (!/^[\w-]{16,64}$/.test(b || '')) { b = (crypto.randomUUID ? crypto.randomUUID() : uid()).replace(/[^\w-]/g, '').slice(0, 48).padEnd(16, '0'); localStorage.setItem('gc-bt', b); } return b; } catch { return ''; } }; // the browser's own random id: a ban from a room is tied to it (and to the seat token)
-function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, bt: browserId(), v: PROTO, rx: 1, resume: S.seat }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
+function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, bt: browserId(), v: PROTO, rx: 1, resume: S.seat, own: myRooms().find((r) => r.c === S.room)?.k }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
 function dropWS() { const ws = S.ws; S.ws = null; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch {} }
 // The relay credentials (TURN) are handed only to someone who sits in a room: the seat token from 'joined' is the key. The first 'joined' waits for them at most 1.5 s (the messages behind it queue), after that the call
 // starts with STUN only and the connections that are still trying get the relay when it arrives (upgradeIce).
@@ -1928,7 +1978,7 @@ function verSeen(b) {
   if (typeof b !== 'string' || !b) return; ver.seen = b; if (!ver.mine) { ver.mine = b; return; } // a page that does not know its own build takes the first one it hears as its own
   if (b === ver.mine) return; newVersionToast();
 }
-function newVersionToast() { if (ver.item && pile.includes(ver.item)) return; ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}.</b> ${esc(t('verHint'))}`, sticky: true, actions: [{ label: t('verGo'), primary: true, run: () => location.reload() }] }); }
+function newVersionToast() { if (S.simple && S.live) return; if (ver.item && pile.includes(ver.item)) return; ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}.</b> ${esc(t('verHint'))}`, sticky: true, actions: [{ label: t('verGo'), primary: true, run: () => location.reload() }] }); }
 const staleProbe = (url) => fetch(url, { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.status === 409) newVersionToast(); else verCheck(); }, () => {}); // did that module fail because this page is an older build (409), or for some other reason (the network)?
 addEventListener('gc-stale', (e) => staleProbe(e.detail || '/api/version')); // a module of another build was refused (the server answers 409 to a stale page): see public/fx.js and anLoad
 async function verCheck() { ver.at = Date.now(); try { const r = await fetch('/api/version', { cache: 'no-store' }); if (r.ok) verSeen((await r.json()).build); } catch {} }
@@ -2715,6 +2765,7 @@ async function adaptTick() {
 // ---------------- Call lifecycle ----------------
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
+  ncStop();
   ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
   chatReset(); S.startedAt = Date.now(); armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
@@ -2736,7 +2787,7 @@ function enterCall() {
   if (S.entered) { if ($('#call').hidden) { show('call'); layout(); } return; }
   const pvr = $('#preview').getBoundingClientRect(); S.entered = true; S.startedAt = Date.now(); $('#timer').textContent = '00:00';
   clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
-  show('call'); document.title = `${S.room} — Glass`; layout(); renderSelf(); updateControls(); wakeUI();
+  show('call'); document.title = `${roomLabel(S.room)} — Glass`; layout(); renderSelf(); updateControls(); wakeUI();
   try { const rs = JSON.parse(sessionStorage.getItem('gc-reshare') || 'null'); sessionStorage.removeItem('gc-reshare'); if (rs && rs.room === S.room && Date.now() - rs.at < 10 * 60e3 && navigator.mediaDevices?.getDisplayMedia) setTimeout(() => S.live && !S.sharing && toast({ icon: 'share', text: t('reshareAsk'), dwell: 25000, actions: [{ label: t('reshare'), primary: true, run: () => startShare() }, { label: t('gotIt') }] }), 1800); } catch {} // (a reload during a share: one tap brings it back)
   if (RM.matches) return;
   const pip = pipEl(); if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], { duration: 640, easing: EASE_DRAWER }); }
@@ -2899,7 +2950,7 @@ function updateControls() {
   $('#mCaps').setAttribute('aria-checked', String(!!S.caps)); $('#mRec').setAttribute('aria-checked', String(!!S.rec));
   $('#recFlag').hidden = !(S.rec || [...peers.values()].some((p) => p.state?.rec));
   const me = tiles.get('self'); if (me) { me.el.classList.toggle('mic-off', !micOn); tileAria(me); }
-  syncFlip(); fxValues();
+  syncFlip(); fxValues(); simpleSync();
 }
 function fxValues() { // what Effects shows as its value: the names of what is on
   const on = [];
@@ -3004,7 +3055,7 @@ async function newLinkMove() { // a fresh room for the person who leads: the lin
   if (S.sharing) stopShareAsk(go); else go();
 }
 $('#bShare').onclick = () => { if (S.sharing) return stopShareAsk(); const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; hostNote(); afterHostNote(shareHint); startShare(); };
-$('#bLeave').onclick = () => leave(); // one tap; the ended screen ignores input for 600 ms, so a double tap cannot fall through
+$('#bLeave').onclick = () => (S.simple ? ask('simpleLeaveT', '', 'simpleLeaveY', 'simpleLeaveN', () => leave()) : leave()); // one tap; the ended screen ignores input for 600 ms, so a double tap cannot fall through
 async function copyLink(btn, share) {
   const url = roomLink(S.room);
   if (share && navigator.share) { try { await navigator.share({ url, title: 'Glass' }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
@@ -3047,7 +3098,7 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 
 // ---- calm UI: the panels leave after 3.5 s of stillness so the picture is all you see; any movement, tap or key brings them back. Hidden chrome is inert.
 let idleTimer = null; const IDLE_MS = 3500;
-const uiPinned = () => window.__noIdle || !S.autoHide || !!open || tiles.size < 2 || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
+const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
 function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); $$('.chrome').forEach((x) => { x.inert = on; }); if (on) { hideTip(); $('#dock').classList.remove('gliding'); } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
@@ -3068,13 +3119,13 @@ document.addEventListener('pointerdown', (e) => {
   wakeUI(e);
 }, { passive: true });
 addEventListener('keydown', (e) => { // shortcuts are bound to the physical key, so they work on the Russian layout; never animated
-  if (AN && document.body.dataset.view === 'call' && AN.key(e)) { e.preventDefault(); return; } // drawing: D, Esc, Ctrl+Z and the tool letters
+  if (AN && !S.simple && document.body.dataset.view === 'call' && AN.key(e)) { e.preventDefault(); return; } // drawing: D, Esc, Ctrl+Z and the tool letters
   if (e.key === 'Tab' && !e.shiftKey && AN?.sess && !AN.drawing && document.body.dataset.view === 'call' && (!document.activeElement || document.activeElement === document.body)) { const f = $('.an-fab'); if (f && f.offsetParent) { e.preventDefault(); f.focus(); return; } } // while a share is on and drawing is allowed, the first Tab lands on "Рисовать"
   if (e.key === 'Escape') { if (chatEsc()) { e.preventDefault(); return; } if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
-  const view = document.body.dataset.view, inCall = view === 'call', fine = !isTouch(), click = (id) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+  if ($('#ask').open) return; const view = document.body.dataset.view, inCall = view === 'call', fine = !isTouch(), click = (id) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
   if (view === 'lobby' && !S.live) { if (e.code === 'KeyM') { e.preventDefault(); click('#pvMic'); } else if (e.code === 'KeyV') { e.preventDefault(); click('#pvCam'); } return; }
-  if (!inCall) return;
+  if (!inCall) return; if (S.simple && !['KeyM', 'KeyV'].includes(e.code) && !(e.code === 'KeyL' && e.shiftKey)) return;
   switch (e.code) {
     case 'KeyM': click('#bMic'); break;
     case 'KeyV': click('#bCam'); break;
@@ -3085,7 +3136,7 @@ addEventListener('keydown', (e) => { // shortcuts are bound to the physical key,
     case 'KeyY': setHand(!S.hand); break;
     case 'KeyB': if (!deskMode) return; deskFold(); break; // fold the panel of a share or a board
     case 'KeyF': if (deskMode) { deskFull(); break; } else { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); break; }
-    case 'KeyL': if (e.shiftKey) leave(); break;
+    case 'KeyL': if (e.shiftKey) click('#bLeave'); break;
     default: return;
   }
   e.preventDefault();
@@ -3282,7 +3333,7 @@ function addChat(m, quiet) {
   if (chatTyping.delete(m.from)) paintTyping();
   showLog(); const el = msgEl(m, mine); appendLog(el, m); capLog(); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
   const ment = !mine && !m.img && !m.file && mentionsMe(m.text), preview = firstLine(plainOf(m).replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
-  const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: [openIt], chatNote: true });
+  const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: S.simple ? [] : [openIt], chatNote: true });
   if (isOpen) { if (atEnd || mine) chatLog.scrollTop = chatLog.scrollHeight; else { $('#chatNew').hidden = false; if (ment) { setUnread(S.unread + 1); note(); } } }
   else { chatLog.scrollTop = chatLog.scrollHeight; if (!mine) { chat.firstUnread ||= el; setUnread(S.unread + 1); note(); snd('chat'); } }
   searchSoon();
@@ -3873,7 +3924,7 @@ async function openSheet() {
 }
 function renderQuality() { $$('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality))); $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]); }
 function setOtherMon(on) { S.otherMon = !!on; try { localStorage.setItem('glass.mon2', on ? '1' : '0'); } catch {} renderSwitches(); if (S.sharing) layout(); live(t('monT')); }
-function renderSwitches() { const sw = $('#secShowWrap'); if (sw) sw.hidden = !S.stageUsed; $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['soundsBtn', S.sounds], ['ambBtn', !amb?.paused()]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
+function renderSwitches() { const sw = $('#secShowWrap'); if (sw) sw.hidden = !S.stageUsed; $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['soundsBtn', S.sounds], ['ambBtn', !amb?.paused()], ['simpleBtn', S.simple]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
 function placeThumbs(instant) { // one gliding thumb, moved by transform
   $$('.seg').forEach((seg) => {
     const on = seg.querySelector('[aria-checked="true"]'), th = seg.querySelector('.seg-thumb'); if (!on || !seg.offsetWidth) return;
@@ -3892,6 +3943,26 @@ $('#glowBtn').onclick = () => { S.glow = !S.glow; localStorage.setItem('gc-glow'
 $('#ambBtn').onclick = () => { setAmbMotion(!!amb?.paused()); renderSwitches(); };
 $('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };
 $('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); if (was) for (const p of [...peers.values()]) renegotiate(p); };
+
+// ---------------- the simple view: three large keys with words, nothing to press by accident. By a link (?simple=1, for this visit) or by the switch in Settings (kept on this device). The way back is asked twice.
+S.simple = false; S.simpleLink = false;
+function simpleSync() {
+  const micOn = S.live ? S.micOn && !!S.audioTrack : S.micOn, camOn = S.live ? !!S.videoTrack : S.camOn; document.body.classList.toggle('simple', S.simple); if (!S.simple) return;
+  $('#kwMic').textContent = t(micOn ? 'kwMic' : 'kwMicOff'); $('#kwCam').textContent = t(camOn ? 'kwCam' : 'kwCamOff'); $('#kwLeave').textContent = t('kwLeave'); if (!$('#lobby').hidden) $('#lobbyRoom').textContent = roomLabel(S.room) === S.room ? t('simpleTitle') : roomLabel(S.room);
+}
+function setSimple(on, link) {
+  S.simple = !!on; S.simpleLink = !!(on && link); try { if (link) sessionStorage.setItem('gc-simple', '1'); else sessionStorage.removeItem('gc-simple'); if (!link) localStorage.setItem('gc-simple', on ? '1' : '0'); } catch {}
+  if (!on && /[?&]simple=1/.test(location.search)) history.replaceState({}, '', location.pathname);
+  if (on && open) closeOverlay(true, true); if (on && S.pin) S.pin = null; document.body.classList.toggle('simple', S.simple); $('#waiting .lede').textContent = t(S.simple ? 'simpleAlone' : 'aloneLede'); renderSwitches(); simpleSync();
+  if (!on && !$('#lobby').hidden && S.room) { $('#lobbyRoom').textContent = roomLabel(S.room); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true);
+}
+function simpleBoot() { const q = /[?&]simple=([01])/.exec(location.search)?.[1]; let ls = false, ss = false; try { ls = localStorage.getItem('gc-simple') === '1'; ss = sessionStorage.getItem('gc-simple') === '1'; } catch {} if (q === '1' || (q !== '0' && ss)) setSimple(true, true); else if (q === '0') setSimple(false); else if (ls) setSimple(true); }
+function ask(title, text, yes, no, run) {
+  const d = $('#ask'); $('#askT').textContent = t(title); $('#askP').textContent = text ? t(text) : ''; $('#askP').hidden = !text; $('#askYes').textContent = t(yes); $('#askNo').textContent = t(no);
+  $('#askYes').onclick = () => { d.close(); run(); }; $('#askNo').onclick = () => d.close(); if (!d.open) d.showModal();
+}
+$('#simpleBtn').onclick = () => setSimple(!S.simple);
+$$('[data-simpleoff]').forEach((b) => (b.onclick = () => ask('simpleOffT', 'simpleOffP', 'simpleOffY', 'simpleOffN', () => setSimple(false))));
 
 // ---------------- effects ----------------
 let fxTab = 'enh'; const fxGroup = { enh: 'all', bg: 'all', face: 'all', mask: 'all', filter: 'all' }; let fxQuery = '';
@@ -4080,5 +4151,5 @@ addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
 window.__glass = { addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
-boot();
+simpleBoot(); boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });

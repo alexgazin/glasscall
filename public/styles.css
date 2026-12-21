@@ -1765,3 +1765,134 @@ video.media{display:block;background:transparent}
 .pop .menu-group.mod-sep{margin-top:6px}
 
 .chat-earlier{display:block;margin:6px auto 10px;min-height:44px;padding:0 16px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge);font:500 var(--t-13)/1 var(--sans);cursor:pointer}
+
+/* ───────── "Мои комнаты", the quiet links of the home page, its sheet ───────── */
+.rooms{width:min(100%,460px);margin-top:var(--s-24);min-width:0}
+.rooms-h{font:500 var(--t-13)/1.4 var(--sans);color:var(--stone);margin:0 0 8px}
+.rooms-row{list-style:none;margin:-4px;padding:4px;display:flex;flex-wrap:wrap;gap:8px;min-height:64px;max-height:142px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin} /* two rows, then it scrolls */
+.room-card{display:flex;align-items:center;height:56px;border-radius:var(--r-14);background:linear-gradient(#241f1a,#181410);box-shadow:var(--edge),var(--toplight);flex:none;max-width:100%}
+.room-go{display:flex;align-items:center;gap:10px;height:56px;padding:0 4px 0 14px;border-radius:var(--r-14);font:500 var(--t-16)/1.2 var(--sans);color:var(--ivory);min-width:0;transition:scale var(--d-press) var(--ease-out)}
+.room-go:active{scale:.97}
+.room-e{font-size:22px;line-height:1}
+.room-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(190px,46vw)}
+.room-more{--key:44px;color:var(--stone);margin-right:2px}
+.room-more .ic{width:18px;height:18px}
+.room-plus{background:none;box-shadow:inset 0 0 0 1px var(--line-2)}
+.room-plus .room-go{width:56px;padding:0;justify-content:center;color:var(--ivory-2)}
+.has-rooms .home-body .lede{display:none}
+.has-rooms .home-form{margin-top:var(--s-24)}
+.home-links{display:flex;flex-wrap:wrap;gap:0 24px;margin:var(--s-12) 0 0;width:100%}
+.home-links .textbtn{color:var(--stone);font-weight:400}
+.room-form{display:grid;gap:var(--s-16)}
+.room-note{font-size:var(--t-15);line-height:1.5;color:var(--ivory-2);text-wrap:pretty}
+.flabel{font-size:var(--t-13);color:var(--stone)}
+.emo-pick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0 -4px}
+.emo-pick button{height:44px;border-radius:var(--r-10);font-size:22px;line-height:1;background:transparent}
+.emo-pick button[aria-pressed="true"]{background:var(--champagne-tint);box-shadow:inset 0 0 0 1px var(--champagne-line)}
+.room-url{font-size:var(--t-13);color:var(--stone);overflow-wrap:anywhere;margin:0}
+.room-acts{margin-top:0}
+.room-acts .row{min-height:52px;gap:14px}
+.room-acts .row:last-child{border-bottom:0}
+.room-acts .danger{color:var(--rouge-text)}
+#homeSheet .room-e{font-size:20px;margin-right:4px}
+.steps{list-style:none;margin:var(--s-4) 0;padding:0;display:grid;gap:var(--s-12)}
+.steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;font-size:var(--t-15);line-height:1.45;color:var(--ivory)}
+.step-pic{width:64px;height:64px;padding:4px;border-radius:var(--r-14);background:rgba(241,235,222,.05);fill:none;stroke:var(--ivory-2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.step-pic .lit{stroke:var(--champagne);stroke-width:2}
+#homeSheetBody{display:grid;gap:var(--s-12);align-content:start;grid-template-columns:minmax(0,1fr)}
+#roomHelp:empty{display:none}
+.panel-title .room-e{vertical-align:-1px}
+.a2-hide{display:block;margin:0 auto;padding:14px 10px;color:var(--stone)}
+@media (max-width:699.98px){
+  /* phones: a row of rooms that moves sideways, edge to edge; the quiet links stand in the strip under the form, where the colophon was */
+  .rooms{width:auto;margin:var(--s-16) calc(-1 * var(--gutter)) 0;justify-self:stretch}
+  .rooms-h{padding:0 var(--gutter)}
+  .rooms-row{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-4px 0;padding:4px var(--gutter);scroll-padding:0 var(--gutter)}
+  .rooms-row::-webkit-scrollbar{display:none}
+  .home-links{position:absolute;top:100%;left:0;margin:0;padding-top:4px;justify-content:space-between}
+  .home-links .textbtn{font-size:var(--t-15)}
+  .has-links .colophon{display:none}
+}
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){
+  .has-links .home-body{bottom:calc(max(12px,var(--safe-b)) + 40px)}
+  .has-rooms .home-form{margin-top:var(--s-12)}
+  .rooms{margin-top:var(--s-12)}
+  .rooms-h{margin-bottom:4px}
+  .home-links .textbtn{padding:12px 0;font-size:var(--t-13)}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .rooms{width:min(100%,460px);margin:var(--s-8) 0 0}
+  .rooms-h{display:none}
+  .rooms-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:56px}
+  .display .ln{display:inline-block;padding-right:.24em;margin-right:-.04em} /* the headline takes one line here: the rows under it need the height */
+  .room-card,.room-go{height:48px}.room-plus .room-go{width:48px}
+  .home-links{position:static;margin:0;padding:0;justify-content:flex-start}
+  .home-links .textbtn{padding:10px 0 6px;font-size:var(--t-13)}
+  .steps{gap:8px}.step-pic{width:52px;height:52px}.steps li{grid-template-columns:52px minmax(0,1fr)}
+}
+
+/* ───────── the connection check in the lobby ───────── */
+#ncV[data-k="warn"]{color:var(--champagne)}
+#ncRow > .ic{transition:rotate 200ms var(--ease-out)}
+#ncRow[aria-expanded="true"]{border-bottom-color:transparent}
+#ncRow[aria-expanded="true"] > .ic{rotate:180deg}
+.nc-body{padding:0 0 14px;border-bottom:1px solid var(--line)}
+.nc-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.nc-list li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;font-size:var(--t-15);line-height:1.4;color:var(--ivory-2)}
+.nc-list li .ic{margin-top:1px;color:var(--stone)}
+.nc-list li.warn .ic{color:var(--champagne)}
+.nc-body .btn{margin-top:10px}
+
+/* ───────── the simple view: three large keys with words ───────── */
+.kw{display:none}
+body:not(.simple) .simple-only{display:none!important}
+.simple #dock :is(#bFlip,#bShare,#bReact,#bChat,#bMore,.dock-sep,.dock-glide),.simple #topbar,.simple #lobbyRows,.simple .lobby-stage .dock-mini,.simple .meter-row,.simple #lobbyLang,.simple #lobbyLeave,.simple .linkrow,.simple #endedHome,.simple .an-fab,.simple .an-bar,.simple .an-off,.simple .plate-cap .chip-btn,.simple .plate-cap .hint{display:none!important}
+.simple .dock-group:not(:has(#bMic)){display:none}
+body.simple{--dock-h:96px}
+.simple .grid .tile{pointer-events:none}.simple .grid .tile .vc-retry{pointer-events:auto} /* a touch on a picture does nothing: no pin, no menu, no swap */
+.simple #dock{height:auto;padding:8px;border-radius:var(--r-28);gap:8px}
+.simple #dock .dock-group{gap:8px;display:contents}
+.simple #dock .key{width:clamp(88px,27.5vw,116px);height:80px;border-radius:20px;display:grid;grid-template-rows:32px auto;align-content:center;justify-items:center;gap:4px;margin:0;padding:0 4px}
+.simple #dock .key::before{inset:0}
+.simple #dock .key .fill{border-radius:inherit}
+.simple #dock .key .ic{width:30px;height:30px}
+.simple #dock .kw{display:block;position:relative;z-index:1;font:500 var(--t-15)/1.15 var(--sans);text-align:center;text-wrap:balance}
+.simple-off{position:absolute;z-index:var(--z-chrome);top:max(8px,calc(var(--safe-t) + 4px));right:max(8px,var(--safe-r));height:40px;font-size:var(--t-15)}
+.simple .grid[data-layout="solo"] > .tile.main > .tile-foot{left:max(12px,var(--safe-l));bottom:calc(max(12px,var(--safe-b) + 4px) + 108px)}
+.simple .grid[data-layout="grid"],.simple .grid[data-layout="lead"],.simple .grid[data-layout="present"],.simple #grid[data-desk]{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 104px)}
+.simple .caps{bottom:calc(max(12px,var(--safe-b) + 4px) + 112px)}
+.simple .join-bar .btn.lg{height:68px;font-size:1.25rem}
+.simple .alone{bottom:auto;top:50%;translate:0 -60%}
+.simple .ended-actions .btn.lg{height:64px;font-size:1.125rem;flex:1 1 100%}
+@media (max-width:699.98px){
+  .simple .ptile.preview{height:clamp(200px,46dvh,420px)}
+  .simple .topbar{display:none}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .simple #dock{left:auto;right:max(10px,var(--safe-r));bottom:50%;transform:translateY(50%);flex-direction:column;width:auto}
+  .simple #dock .key{width:96px;height:min(84px,calc((100dvh - 56px) / 3))}
+  body.simple{--dock-h:112px}
+  .simple-off{right:calc(max(10px,var(--safe-r)) + 122px)}
+  .simple .grid[data-layout="solo"] > .tile.main > .tile-foot,.simple .caps{bottom:max(12px,var(--safe-b))}
+  .simple .grid[data-layout="grid"],.simple .grid[data-layout="lead"],.simple .grid[data-layout="present"],.simple #grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + 122px);padding-bottom:max(8px,var(--safe-b))}
+  .simple .ended-actions .btn.lg{height:56px}
+}
+/* the question of the simple view: two large answers, the safe one first */
+.ask{border:0;margin:auto auto max(16px,calc(var(--safe-b) + 8px));width:min(440px,calc(100vw - 24px));padding:28px 24px 24px;border-radius:var(--r-28);background:var(--onyx-2);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float-lg)}
+.ask::backdrop{background:rgba(6,4,2,.72)}
+.ask p{color:var(--ivory-2);font-size:var(--t-17);margin-top:8px}
+.ask-b{display:grid;gap:12px;margin-top:24px}
+.ask-b .btn.lg{height:64px;font-size:1.125rem}
+@media (min-width:700px) and (min-height:480.02px){ .ask{margin:auto} }
+@media (max-height:480px) and (orientation:landscape){ .ask{margin:auto} .ask-b{grid-template-columns:1fr 1fr;margin-top:16px} }
+@media (min-width:700px) and (min-height:480.02px) and (max-height:800px){ .display{font-size:clamp(2.75rem,min(6.7vw,10.5vh),6rem)} .home-form{margin-top:var(--s-32)} .home-body .lede{margin-top:var(--s-16)} }
+.simple #dock .key[aria-pressed="false"] .kw{color:var(--onyx-0)}
+@media (max-width:699.98px){ .join-bar{box-shadow:0 24px 0 var(--onyx-0)} } /* nothing of the scrolled page shows under the Join key */
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .simple .ptile.preview{height:32dvh} }
+/* a laptop: when the opened check or password makes the column taller than the window, it scrolls and Join stays in sight */
+@media (min-width:700px) and (min-height:480.02px),(min-width:700px) and (orientation:portrait){
+  .lobby-side{max-height:calc(100dvh - 104px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -8px;padding:4px 8px}
+  .lobby-side::-webkit-scrollbar{display:none}
+  .lobby-face .join-bar{position:sticky;bottom:-4px;z-index:6;padding:12px 0 8px;background:linear-gradient(rgba(12,9,6,0),var(--onyx-0) 14px)}
+}
+@media (max-width:699.98px){ .lobby.scrolled .lobby-face{background:var(--onyx-0);box-shadow:0 0 12px 14px var(--onyx-0)} } /* scrolled up over the light, the words bring their own ground */
