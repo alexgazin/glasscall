@@ -35,6 +35,8 @@
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="3"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
   <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.6 1.6M9.5 3h5"/></symbol>
+  <symbol id="i-poll" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-blend" viewBox="0 0 24 24"><circle cx="9" cy="9" r="7"/><circle cx="15" cy="15" r="7"/></symbol>
   <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/></symbol>
@@ -359,6 +361,12 @@
       <button class="row" role="menuitem" type="button" id="dmSave"><svg class="ic ic-m"><use href="#i-save"/></svg><span class="row-l" data-i18n="dmSave">Сохранить страницу как картинку</span></button>
       <button class="row" role="menuitem" type="button" id="dmNew" hidden><svg class="ic ic-m"><use href="#i-reset"/></svg><span class="row-l" data-i18n="dmNew">Новая страница: стереть пометки</span></button>
       <button class="row" role="menuitem" type="button" id="dmBoard" hidden><svg class="ic ic-m"><use href="#i-board"/></svg><span class="row-l" data-i18n="dmBoard">Доска вместо показа</span></button>
+      <i class="dm-sep" id="dmSep2" aria-hidden="true" hidden></i>
+      <div class="dm-seg" id="dmTimer" role="group" data-i18n-attr="aria-label:anTimer" hidden><span class="dm-sl"><svg class="ic ic-m"><use href="#i-clock"/></svg><span data-i18n="anTimer">Таймер</span></span><button type="button" role="menuitemradio" aria-checked="false" data-s="60">1</button><button type="button" role="menuitemradio" aria-checked="false" data-s="180">3</button><button type="button" role="menuitemradio" aria-checked="false" data-s="300">5</button><button type="button" role="menuitemradio" aria-checked="false" data-s="600">10</button></div>
+      <button class="row" role="menuitem" type="button" id="dmTimerStop" hidden><svg class="ic ic-m"><use href="#i-x"/></svg><span class="row-l" data-i18n="anTimerStop">Остановить таймер</span></button>
+      <button class="row" role="menuitem" type="button" id="dmPoll" hidden><svg class="ic ic-m"><use href="#i-poll"/></svg><span class="row-l" id="dmPollL"></span></button>
+      <button class="row" role="menuitem" type="button" id="dmPeople" aria-expanded="false" aria-controls="dmPeopleList" hidden><svg class="ic ic-m"><use href="#i-users"/></svg><span class="row-l" data-i18n="anPeople">Кто рисует</span></button>
+      <div class="dm-people" id="dmPeopleList" role="group" data-i18n-attr="aria-label:anPeople" hidden></div>
       <button class="row" role="menuitem" type="button" id="dmFull" aria-keyshortcuts="F"><svg class="ic ic-m"><use href="#i-expand"/></svg><span class="row-l" data-i18n="dmFull">Картинка на весь экран</span><kbd class="kbd only-fine">F</kbd></button>
       <i class="dm-sep" aria-hidden="true"></i>
       <div class="dm-seg" id="dmFaces" role="group" data-i18n-attr="aria-label:dmFaces"><span class="dm-sl" data-i18n="dmFaces">Лица</span><button type="button" role="menuitemradio" aria-checked="false" data-f="L" data-i18n="fLarge">Крупно</button><button type="button" role="menuitemradio" aria-checked="false" data-f="N" data-i18n="fNorm">Обычно</button><button type="button" role="menuitemradio" aria-checked="false" data-f="H" data-i18n="fHide">Скрыть</button></div>

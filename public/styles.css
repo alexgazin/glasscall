@@ -1570,3 +1570,50 @@ video.media{display:block;background:transparent}
 .mkr-g i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--c,#e5484d)}
 
 #presentCard.has-pv-s .dk-msg{right:auto;max-width:min(46ch,calc(50% - 150px))}
+
+/* ---------- wave 2: text and stickers on the picture, the lesson helpers, who may draw ---------- */
+.an-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;pointer-events:none}
+.an-cv.on[data-tool="t"]{cursor:text}.an-cv.on[data-tool="k"]{cursor:copy}
+.an-osel{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:9;display:flex;align-items:center;gap:2px;padding:4px;border-radius:var(--r-20);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float);max-width:calc(100% - 12px)}
+.an-osel .an-k{width:40px;height:40px;flex:none}
+@media (hover:none) and (pointer:coarse){.an-osel .an-k{width:44px;height:44px}}
+@media (max-width:430px){.an-osel .an-k{width:min(44px,calc((100vw - 40px)/7))}}
+.an-ta{position:absolute;left:0;top:0;z-index:8;margin:0;box-sizing:border-box;transform-origin:50% 50%;border:1.5px dashed #f1ebde;border-radius:3px;background:rgba(20,16,13,.14);font-family:"Onest","Glass Sans Fallback",system-ui,sans-serif;font-weight:600;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;
+  text-shadow:0 0 1px var(--hl,#000),0 0 2px var(--hl,#000),0 0 3px var(--hl,#000);-webkit-appearance:none;appearance:none;touch-action:manipulation}
+.an-ta:focus{outline:none}.an-ta:focus-visible{outline:2px solid var(--champagne);outline-offset:3px}
+.an-ted{position:fixed;left:0;top:0;z-index:60;box-sizing:border-box;display:flex;align-items:flex-end;gap:6px;padding:6px;border-radius:var(--r-20);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float);will-change:transform}
+.an-ted .an-k{width:44px;height:44px;flex:none}
+.an-ta.docked{position:static;flex:1 1 auto;min-width:0;width:auto;transform:none;max-height:112px;min-height:44px;padding:10px 12px;border:0;border-radius:var(--r-14);background:var(--onyx-4);color:var(--ivory)!important;caret-color:var(--champagne)!important;font:500 16px/1.35 var(--sans);text-shadow:none;overflow-y:auto}
+.an-ta.docked::placeholder{color:var(--stone)}
+@media (hover:none) and (pointer:coarse){.an-compact .an-t.an-stk svg{opacity:1}}
+@media (max-width:380px){.an-compact .an-k,.an-compact .an-cdot{width:min(44px,calc((100vw - 24px)/8))}.an-compact .an-fly .an-sw,.an-compact .an-fly .an-wd{width:min(44px,calc((100vw - 40px)/8))}}
+@media (max-height:480px) and (orientation:landscape){.an-osel{top:6px}}
+/* the lesson helpers: small chips in a corner of the picture, only on a share or a board */
+.dk-lesson{position:absolute;left:10px;top:10px;z-index:9;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;max-width:calc(100% - 76px);pointer-events:none}
+.dk-lc{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:3px 4px 3px 12px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float);font:600 var(--t-15)/1 var(--sans)}
+.dk-tmr b{font-weight:600;font-variant-numeric:tabular-nums;min-width:2.6ch;text-align:center}
+.dk-tmr.is-low{background:rgba(199,44,58,.9)}
+.dk-tmr.is-done{background:var(--champagne);color:var(--onyx-0)}
+.dk-tmr:not(:has(.dk-lcx)){padding-right:14px}
+.dk-lcx{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:inherit;background:rgba(241,235,222,.1)}
+.dk-lcx::after{content:"";position:absolute;inset:-6px}
+.dk-lcx:focus-visible,.dk-pv:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.dk-poll{padding-left:6px}
+.dk-pl{padding:0 6px 0 6px;font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2)}
+.dk-pv{position:relative;min-width:40px;height:36px;padding:0 10px;border-radius:var(--r-pill);background:rgba(241,235,222,.12);color:var(--ivory);font:600 var(--t-15)/1 var(--sans);box-shadow:inset 0 0 0 1px var(--line-2)}
+.dk-pv::after{content:"";position:absolute;inset:-4px -2px}
+.dk-pv[aria-pressed="true"]{background:var(--champagne);color:var(--onyx-0);box-shadow:none}
+.dk-pc{display:inline-flex;align-items:baseline;gap:4px;padding:0 6px}.dk-pc b{font-weight:600}.dk-pc i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--champagne)}
+.dk-pn{padding:0 4px;font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2)}.dk-pn::before{content:"Σ ";opacity:.7}
+@media (max-width:430px){.dk-lesson{left:6px;top:6px;max-width:calc(100% - 64px)}.dk-lc{min-height:34px}.dk-pv{min-width:36px;height:34px;padding:0 8px}}
+/* who may draw: inside the share menu */
+.dm-people{display:flex;flex-direction:column;gap:2px;padding:2px 6px 6px 10px}
+.dm-people[hidden]{display:none}
+.dm-pr{display:flex;align-items:center;gap:6px;min-height:44px}
+.dm-pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 var(--t-14)/1.2 var(--sans);color:var(--ivory)}
+.dm-pt{font:500 var(--t-12)/1 var(--sans);color:var(--stone);font-style:normal}
+.dm-pb{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:var(--r-pill);font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+.dm-pb::after{content:"";position:absolute;inset:-4px -1px}
+.dm-pb:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.dm-none{margin:0;padding:8px 4px;font:400 var(--t-13)/1.3 var(--sans);color:var(--stone)}
+.dm-seg .dm-sl{display:flex;align-items:center;gap:8px}

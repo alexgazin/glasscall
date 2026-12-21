@@ -2,6 +2,8 @@
 // Strokes live in a coordinate space of their own: integers 0..10000 across the SHARED FRAME (the picture, not the tile), so every screen puts them on the same spot of the picture
 // whatever its tile size, aspect or fit. The canvas covers the tile's media box; the picture sits inside it with object-fit:contain, and that rectangle is recomputed on resize / rotation /
 // layout change / change of the share's own resolution. Plain 2D canvas: it repaints only on change (rAF), the laser and the remote easing use rAF only while they are active.
+import { installObjects, STICKERS } from './annot-obj.js?v=1';
+import { installLesson } from './annot-lesson.js?v=1';
 export const PAL = ['#e5484d', '#3b8cff', '#f5a524', '#a66cff', '#1fa98a', '#14100d', '#ffffff']; // red blue amber violet teal ink white: the first five are the default colours of the first five seats. Chosen to stay apart for the common kinds of colour blindness: red (the teacher) is never next to a green of its own lightness, the green is a blue-green and comes last
 export const WIDTHS = [20, 38, 70]; // 1/10000 of the frame width: ~4, 7, 13 px on a 1920 px share (never under 1.6 px on screen)
 const HL = 4.5, LASER_MS = 1500, FLAG_MS = 1400, MAXC = 10000, SHAPES = 'orna', ZMAX = 6, ZTAP = 2.5; // ZMAX / ZTAP: the most a viewer can zoom the picture, and what a double tap zooms to
@@ -14,9 +16,12 @@ const IC = {
   undo: '<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H14a5.5 5.5 0 010 11h-3"/>', redo: '<path d="M15 5l4.5 4.5L15 14"/><path d="M19.5 9.5H10a5.5 5.5 0 000 11h3"/>', trash: '<path d="M5 7h14M10 7V5h4v2M7 7l.9 12h8.2L17 7"/>', done: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   users: '<path d="M15.5 19v-1a3.5 3.5 0 00-3.5-3.5H8A3.5 3.5 0 004.5 18v1"/><circle cx="10" cy="8.5" r="3"/><path d="M19.5 19v-1a3.4 3.4 0 00-2.4-3.2M15.6 5.7a3 3 0 010 5.6"/>',
   eye: '<path d="M2.8 12S6 6 12 6s9.2 6 9.2 6-3.2 6-9.2 6S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.6"/>',
+  text: '<path d="M5 7V5.2h14V7M12 5.4V19M9 19h6"/>', star: '<path d="M12 3.8l2.4 5 5.5.8-4 3.9.95 5.5L12 16.4l-4.85 2.6.95-5.5-4-3.9 5.5-.8z"/>', tick: '<path d="M4.5 12.5l5 5L19.5 6.5"/>', cross: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', rotl: '<path d="M5 4.5V9h4.5"/><path d="M5.6 9A7.2 7.2 0 1112 19.2"/>', rotr: '<path d="M19 4.5V9h-4.5"/><path d="M18.4 9A7.2 7.2 0 1012 19.2"/>',
 };
 const ico = (n, c = 'ic-m') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
-const TOOLS = [['p', 'pen', 'anPen', 'P'], ['h', 'hl', 'anHl', 'H'], ['l', 'laser', 'anLaser', 'L'], ['o', 'o', 'anEllipse', 'O'], ['r', 'r', 'anRect', 'R'], ['a', 'a', 'anArrow', 'A'], ['x', 'eraser', 'anErase', 'E']];
+const TOOLS = [['p', 'pen', 'anPen', 'P'], ['h', 'hl', 'anHl', 'H'], ['l', 'laser', 'anLaser', 'L'], ['o', 'o', 'anEllipse', 'O'], ['r', 'r', 'anRect', 'R'], ['a', 'a', 'anArrow', 'A'], ['x', 'eraser', 'anErase', 'E'], ['t', 'text', 'anText', 'T']];
+const STK_ROW = [['s', 'star', 'anStickStar', '1'], ['c', 'tick', 'anStickTick', '2'], ['k', 'cross', 'anStickCross', '3']]; // stickers: one tap places one
 const rid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 const clampI = (v) => Math.max(0, Math.min(MAXC, Math.round(v)));
 const lum = (hex) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
@@ -25,7 +30,7 @@ const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
   const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0, flashes: [],
     cur: null, snap: null, pend: new Set(), pendDel: new Set(), pendCl: null, armAt: 0 }; // cur = the stroke in your hand; pend / pendDel / pendCl = what the server has not seen (socket gap): sent again when the picture is rebuilt
-  const FB = { anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
+  const FB = { anMuted: 'Ведущий отключил вам рисование', anCanvasAria: 'Пометки на странице', anTextsAria: 'Надписи на странице', anText: 'Надпись', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
   const tr = (k, v) => { const r = env.t(k, v); return r && r !== k ? r : FB[k] || r; };
   const key = (from, id) => from + ':' + id;
   const me = () => env.me();
@@ -35,11 +40,13 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   A.isOwner = () => !!A.sess && A.sess.owner === me().id;
   A.isHost = () => !!env.hostId && env.hostId() === me().id;
   A.isMod = () => !!A.sess && (A.isOwner() || A.isHost()); // the owner and the host moderate: switch drawing, clear all, close a board, erase anybody's stroke
-  A.canDraw = () => !!A.sess && (A.isMod() || A.sess.allow);
+  A.muted = (id) => !!A.sess?.mu?.includes(id ?? me().id);
+  A.canDraw = () => !!A.sess && (A.isMod() || (A.sess.allow && !A.muted()));
   const emit = (m) => { const ok = env.send({ type: 'an', s: A.sess?.s, ...m }); if (!ok) unsent(m); return ok; };
   function unsent(m) { // the socket is down: remember what the server has not seen (bounded), it is sent again when the picture is rebuilt after the gap
     const id = m.id; if (m.a === 'b' || m.a === 'p' || m.a === 'g' || m.a === 'e') { if (id && A.pend.size < 120) A.pend.add(id); }
-    else if (m.a === 'u' && id && !m.who) { A.pend.delete(id); if (A.pendDel.size < 200) A.pendDel.add(id); } else if (m.a === 'cl') { A.pendCl = { all: !!m.all || !!A.pendCl?.all }; A.pend.clear(); A.pendDel.clear(); }
+    else if (m.a === 'u' && id && !m.who) { A.pend.delete(id); if (A.pendDel.size < 200) A.pendDel.add(id); } else if (m.a === 'cl') { A.pendCl = { all: !!m.all || !!A.pendCl?.all }; A.pend.clear(); A.pendDel.clear(); A.pendO.clear(); A.pendDelO.clear(); } else if (m.a === 'ob' || m.a === 'od') A.O.unsent(m);
+    env.changed?.();
   }
 
   // ---------- geometry ----------
@@ -100,13 +107,14 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const box = sf.box, ptr = new Map(); let g = null, tap = { t: 0, x: 0, y: 0 }, swallow = 0;
     const loc = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const two = () => { const [a, b] = [...ptr.values()]; return { c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: Math.max(8, Math.hypot(a[0] - b[0], a[1] - b[1])) }; };
-    const begin = () => { measure(sf); const v = V(sf); if (ptr.size >= 2) { const m = two(); g = { mode: 2, k0: v.k, c0: m.c, d0: m.d, x0: v.x, y0: v.y, moved: true }; } else if (ptr.size === 1) { const [p] = [...ptr.values()]; g = { mode: 1, s: p.slice(), last: p.slice(), moved: false }; } else g = null; };
+    const begin = () => { measure(sf); const v = V(sf); if (g?.og) A.O.twoEnd(g.og); if (ptr.size >= 2) { const m = two(), [pa, pb] = [...ptr.values()], og = A.O.twoStart(sf, pa, pb); g = og ? { mode: 3, og, moved: true } : { mode: 2, k0: v.k, c0: m.c, d0: m.d, x0: v.x, y0: v.y, moved: true }; } else if (ptr.size === 1) { const [p] = [...ptr.values()]; g = { mode: 1, s: p.slice(), last: p.slice(), moved: false }; } else g = null; };
     const mine = (e) => e.pointerType === 'touch';
     box.addEventListener('pointerdown', (e) => {
       if (!mine(e) || e.target.closest?.('button, a')) return; ptr.set(e.pointerId, loc(e)); begin();
     });
     box.addEventListener('pointermove', (e) => {
       if (!ptr.has(e.pointerId) || !g) return; ptr.set(e.pointerId, loc(e)); const v = V(sf);
+      if (g.mode === 3 && ptr.size >= 2) { const [pa, pb] = [...ptr.values()]; A.O.twoMove(g.og, pa, pb); e.preventDefault(); swallow = performance.now() + 400; return; }
       if (g.mode === 2 && ptr.size >= 2) {
         const m = two(), k = Math.max(1, Math.min(ZMAX, g.k0 * (m.d / g.d0))), f = k / g.k0; // the point under the centre of the fingers stays under it
         v.k = k; v.x = m.c[0] - (g.c0[0] - g.x0) * f; v.y = m.c[1] - (g.c0[1] - g.y0) * f; viewFit(sf); e.preventDefault(); swallow = performance.now() + 400; return;
@@ -119,6 +127,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const end = (e) => {
       if (!ptr.has(e.pointerId)) return; const was = g, wasN = ptr.size; ptr.delete(e.pointerId);
       if (ptr.size) { begin(); if (g) g.moved = true; return; } // one finger stays after a pinch: it pans from where it is
+      if (was?.og) A.O.twoEnd(was.og);
       g = null; if (e.type === 'pointercancel' || !was) return;
       if (was.mode === 1 && !was.moved && wasN === 1 && !(A.drawing && A.canDraw())) { // a tap; two within 300 ms and 30 px are a double tap
         const now = performance.now(), [x, y] = loc(e), v = V(sf);
@@ -154,19 +163,39 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     ctx.lineWidth = lw; ctx.strokeStyle = st.c; ctx.globalAlpha = st.t === 'h' ? 0.38 : 1; if (st.t === 'h') ctx.lineCap = 'butt';
     ctx.stroke(); ctx.globalAlpha = 1;
   }
+  // The committed ink (lines that are finished, texts and stickers that are not in hand) is drawn once into a layer of its own and only copied while nothing changes: a frame costs the lines in motion, not every line on the page.
+  // The layer is rebuilt when the ink, the size of the picture or the viewer's zoom changes (a cheap signature, no version numbers to forget to bump).
+  function layerOf(sf, v) {
+    let h = 0, n = 0; for (const st of A.strokes.values()) if (st.done && st.vis == null) { n++; h = (Math.imul(h, 31) + st.p.length * 7 + st.id.charCodeAt(0) * 131 + st.id.charCodeAt(st.id.length - 1) * 17 + st.c.charCodeAt(2) * 5 + (st.w | 0)) | 0; }
+    h = (Math.imul(h, 31) + A.O.hash()) | 0; const r = sf.rect, sig = [sf.cv.width, sf.cv.height, r.x.toFixed(1), r.y.toFixed(1), r.w.toFixed(1), r.h.toFixed(1), v.k.toFixed(4), v.x.toFixed(1), v.y.toFixed(1), h, n, A.objs.size, sf.paper ? 1 : 0].join('|');
+    const L = sf.layer || (sf.layer = { cv: document.createElement('canvas'), sig: '', builds: 0 }); if (L.sig === sig) return L;
+    if (L.cv.width !== sf.cv.width || L.cv.height !== sf.cv.height) { L.cv.width = sf.cv.width; L.cv.height = sf.cv.height; }
+    const lc = L.cv.getContext('2d'); lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, L.cv.width, L.cv.height); lc.setTransform(sf.dpr * v.k, 0, 0, sf.dpr * v.k, sf.dpr * v.x, sf.dpr * v.y);
+    if (sf.paper) { lc.save(); lc.beginPath(); lc.rect(r.x, r.y, r.w, r.h); lc.clip(); }
+    for (const st of A.strokes.values()) if (st.done && st.vis == null) drawStroke(lc, sf, st);
+    A.O.paintCommitted(lc, sf); if (sf.paper) lc.restore(); L.sig = sig; L.builds++; return L;
+  }
   function paint(sf, now) {
-    measure(sf); const ctx = sf.ctx, v = V(sf); if (v.k > 1 || v.x || v.y) viewFit(sf, true); ctx.setTransform(sf.dpr, 0, 0, sf.dpr, 0, 0); ctx.clearRect(0, 0, sf.W, sf.H); ctx.setTransform(sf.dpr * v.k, 0, 0, sf.dpr * v.k, sf.dpr * v.x, sf.dpr * v.y);
-    if (sf.paper) { ctx.fillStyle = sf.paper; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h, 6) : ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.clip(); }
-    for (const st of A.strokes.values()) drawStroke(ctx, sf, st);
+    measure(sf); const ctx = sf.ctx, v = V(sf); if (v.k > 1 || v.x || v.y) viewFit(sf, true); ctx.setTransform(sf.dpr, 0, 0, sf.dpr, 0, 0); ctx.clearRect(0, 0, sf.W, sf.H); const wear = () => ctx.setTransform(sf.dpr * v.k, 0, 0, sf.dpr * v.k, sf.dpr * v.x, sf.dpr * v.y); wear();
+    if (sf.paper) { ctx.fillStyle = sf.paper; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h, 6) : ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.fill(); }
+    const L = layerOf(sf, v); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.cv, 0, 0); wear();
+    if (sf.paper) { ctx.save(); ctx.beginPath(); ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.clip(); }
+    for (const st of A.strokes.values()) if (!(st.done && st.vis == null)) drawStroke(ctx, sf, st);
+    A.O.paintLive(ctx, sf, now);
     A.flashes = A.flashes.filter((f) => now - f.t < 1400); // a mark chosen in the list of marks: a frame around it for a moment
     for (const f of A.flashes) { const [x0, y0] = toPx(sf, f.b[0], f.b[1]), [x1, y1] = toPx(sf, f.b[2], f.b[3]), pad = 8 / v.k, a = 1 - (now - f.t) / 1400; ctx.save(); ctx.lineWidth = 3 / v.k; ctx.strokeStyle = f.c; ctx.globalAlpha = Math.min(1, a * 2); ctx.beginPath(); ctx.rect(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad); ctx.stroke(); ctx.restore(); }
-    for (const [who, L] of A.lasers) { // the laser: a dot and a short tail that fade within LASER_MS of the last position
-      const pts = L.pts.filter((q) => now - q.t < LASER_MS); L.pts = pts; if (!pts.length) continue;
-      for (let i = 0; i < pts.length; i++) { const q = pts[i], a = 1 - (now - q.t) / LASER_MS, [x, y] = toPx(sf, q.x, q.y), last = i === pts.length - 1; const iz = 1 / v.k; ctx.beginPath(); ctx.arc(x, y, (last ? 7 : 3 + 3 * a) * iz, 0, 6.3); ctx.fillStyle = L.c; ctx.globalAlpha = Math.max(0, a) * (last ? 0.95 : 0.5); ctx.fill(); if (last) { ctx.beginPath(); ctx.arc(x, y, 13 * iz, 0, 6.3); ctx.globalAlpha = a * 0.28; ctx.fill(); } }
-      ctx.globalAlpha = 1;
+    for (const [who, L2] of A.lasers) { // the laser: a dot and a short tail that fade within LASER_MS of the last position
+      const pts = L2.pts.filter((q) => now - q.t < LASER_MS); L2.pts = pts; if (!pts.length) continue;
+      for (let i = 0; i < pts.length; i++) { const q = pts[i], a = 1 - (now - q.t) / LASER_MS, [x, y] = toPx(sf, q.x, q.y), last = i === pts.length - 1; const iz = 1 / v.k; ctx.beginPath(); ctx.arc(x, y, (last ? 7 : 3 + 3 * a) * iz, 0, 6.3); ctx.fillStyle = L2.c; ctx.globalAlpha = Math.max(0, a) * (last ? 0.95 : 0.5); ctx.fill(); if (last) { ctx.beginPath(); ctx.arc(x, y, 13 * iz, 0, 6.3); ctx.globalAlpha = a * 0.28; ctx.fill(); } }
+      ctx.globalAlpha = 1; void who;
     }
     if (sf.paper) ctx.restore();
-    sf.flagsEl && flags(sf, now);
+    A.O.paintSel(ctx, sf);
+    sf.flagsEl && flags(sf, now); const sig = A.strokes.size + '|' + A.objs.size + '|' + A.O.hash() + '|' + (A.sel || ''); if (sf.srSig !== sig) { sf.srSig = sig; clearTimeout(sf.srT); sf.srT = setTimeout(() => ariaSync(sf), 600); }
+  }
+  function ariaSync(sf) { // what is on the picture, in words, for a screen reader (the canvas itself is a picture)
+    if (!A.surfaces.has(sf)) return; const S = A.O.summary(); sf.cv.setAttribute('aria-label', tr('anCanvasAria', { n: A.strokes.size, t: S.texts.length, s: S.stickers.length }));
+    sf.sr.setAttribute('aria-label', tr('anTextsAria')); sf.sr.textContent = ''; if (!S.texts.length) return; const ul = document.createElement('ul'); for (const t of S.texts.slice(0, 30)) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); } sf.sr.appendChild(ul);
   }
   function flags(sf, now) { // the name beside the pen, in the pen's colour
     const seen = new Set();
@@ -195,17 +224,17 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (o.host !== opt.host || o.barHost !== opt.barHost || o.fabHost !== opt.fabHost || !!o.compact !== !!opt.compact) { o.host?.classList.remove('an-open', 'an-eraser'); o.bar?.remove(); o.bar = null; o.fab?.remove(); o.fab = null; o.off?.remove(); o.off = null; o.host = opt.host; o.barHost = opt.barHost; o.fabHost = opt.fabHost; o.compact = opt.compact; applyMode(o); }
       return o;
     }
-    const cv = document.createElement('canvas'); cv.className = 'an-cv'; const fl = document.createElement('div'); fl.className = 'an-flags'; opt.box.append(cv, fl);
-    const sf = { ...opt, cv, ctx: cv.getContext('2d'), flagsEl: fl, fl: new Map(), live: true, rect: { x: 0, y: 0, w: 1, h: 1 } };
+    const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('role', 'img'); const fl = document.createElement('div'); fl.className = 'an-flags'; opt.box.append(cv, fl); const sr = document.createElement('div'); sr.className = 'an-sr'; sr.setAttribute('role', 'group'); opt.box.appendChild(sr);
+    const sf = { ...opt, cv, sr, ctx: cv.getContext('2d'), flagsEl: fl, fl: new Map(), live: true, rect: { x: 0, y: 0, w: 1, h: 1 } };
     sf.ro = new ResizeObserver(() => dirty()); sf.ro.observe(opt.box); sf.onVid = () => { dirty(); arWatch(sf); }; if (opt.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) opt.video.addEventListener(ev, sf.onVid);
     bindView(sf); bindPointer(sf); A.surfaces.add(sf); applyMode(sf); dirty(); return sf;
   };
-  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; A.resetView(sf); sf.zchip?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, sf.onVid); clearTimeout(sf.arT); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
+  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; if (A.edit?.sf === sf) A.O.closeEdit(false); sf.zchip?.remove(); A.resetView(sf); sf.zchip?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, sf.onVid); clearTimeout(sf.arT); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.osel?.remove(); sf.sr?.remove(); sf.layer = null; clearTimeout(sf.srT); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
   A.detachAll = () => { for (const sf of [...A.surfaces]) A.detach(sf); };
   const applyMode = (sf) => { const on = A.drawing && A.canDraw(); sf.cv.classList.toggle('on', on); sf.cv.style.touchAction = on ? 'none' : ''; sf.cv.dataset.tool = A.tool; sf.host?.classList.toggle('an-open', on); sf.host?.classList.toggle('an-eraser', on && A.tool === 'x'); sf.box.classList.toggle('an-live', on); buildUI(sf); };
-  A.refresh = () => { if (A.drawing && !A.canDraw()) A.drawing = false; for (const sf of A.surfaces) applyMode(sf); dirty(); };
-  A.setDrawing = (on) => { A.armAt = 0; if (!on) A.fly = ''; A.drawing = !!on && A.canDraw(); if (A.drawing) A.penSeen = false; A.refresh(); env.changed?.(); return A.drawing; };
-  A.setTool = (tl) => { A.tool = tl; A.refresh(); };
+  A.refresh = () => { if (A.drawing && !A.canDraw()) A.drawing = false; if (!A.drawing) A.O.deselect(true); for (const sf of A.surfaces) applyMode(sf); A.O.sync(); dirty(); };
+  A.setDrawing = (on) => { A.armAt = 0; if (!on) { A.fly = ''; A.O.deselect(true); } A.drawing = !!on && A.canDraw(); if (A.drawing) A.penSeen = false; A.refresh(); env.changed?.(); return A.drawing; };
+  A.setTool = (tl) => { A.tool = tl; if (tl !== 't' && tl !== 'k') A.O.deselect(true); A.refresh(); };
 
   // ---------- local drawing ----------
   // One stroke is in your hand at a time (A.cur, whichever picture it is on). Whatever takes the right to draw away from you (a switch, a clear, the end of the session) ends it cleanly, never half: see dropCur.
@@ -234,10 +263,10 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const sched = () => { const c = A.cur; if (c && !c.timer) c.timer = setTimeout(() => A.cur === c && sendPts(c), 50); }; // ~20 messages a second, however fast the pointer reports
     const pointAt = (e) => { measure(sf); return fromEv(sf, e); };
     cv.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch' && !e.isPrimary) { if (A.cur?.touch) dropCur(true); return; } // a second finger: that is no stroke (the picture is being handled, not drawn on); the line of the first one is taken back
+      if (e.pointerType === 'touch' && !e.isPrimary) { if (A.cur?.touch) dropCur(true); if (A.og?.touch) A.O.cancelDrag(); return; } // a second finger: that is no stroke (the picture is being handled, not drawn on); the line of the first one is taken back
       if (!A.drawing || !A.canDraw() || e.button > 0) return;
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; if (A.cur?.touch) dropCur(true); /* a palm that began a line: the pencil wins */ } else if (e.pointerType === 'touch' && A.penSeen) return; // palm rejection: once a pencil has drawn, fingers do not
-      if (A.cur) return;
+      if (A.cur) return; if (A.O.pointer(sf, e, 'down')) return; // (the text and sticker tools handle objects, not lines)
       e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} measure(sf); const p = fromEv(sf, e); A.down = true; env.stroke?.(true);
       const touch = e.pointerType === 'touch';
       if (A.tool === 'x') { A.cur = { erase: true, pid: e.pointerId, touch }; erase(sf, p); return; }
@@ -247,7 +276,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     });
     cv.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; }
-      const c = A.cur; if (!c || e.pointerId !== c.pid) return; e.preventDefault();
+      if (A.og && A.O.pointer(sf, e, 'move')) return; const c = A.cur; if (!c || e.pointerId !== c.pid) return; e.preventDefault();
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null, list = evs && evs.length ? evs : [e];
       if (c.erase) { for (const ev of list) erase(sf, fromEv(sf, ev)); return; }
       if (c.laser) { const now = performance.now(); if (now - c.at > 36) { c.at = now; laser(fromEv(sf, e)); } return; }
@@ -257,7 +286,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       sched(); dirty();
     });
     const up = (e) => {
-      const c = A.cur; if (!c || (e.pointerId != null && e.pointerId !== c.pid)) return; A.cur = null; A.down = false; env.stroke?.(false); clearTimeout(c.timer);
+      if (A.og && A.O.pointer(sf, e, 'up')) return; const c = A.cur; if (!c || (e.pointerId != null && e.pointerId !== c.pid)) return; A.cur = null; A.down = false; env.stroke?.(false); clearTimeout(c.timer);
       if (c.erase) return; if (c.laser) { emit({ a: 'l', p: null }); return; }
       sendPts(c); const st = c.st;
       if (SHAPES.includes(st.t) && Math.abs(st.p[2] - st.p[0]) < 25 && Math.abs(st.p[3] - st.p[1]) < 25) { A.strokes.delete(key(st.from, st.id)); A.mine.pop(); A.pend.delete(st.id); emit({ a: 'u', id: st.id }); dirty(); return; } // a tap with a shape tool is no shape
@@ -280,20 +309,24 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   function erase(sf, p) { // whole strokes: your own; for a moderator (the presenter, the board's opener, the host) anybody's
     const [x, y] = toPx(sf, p[0], p[1]); const tol = Math.max(8, sf.W < 520 ? 11 : 8) / Math.max(1, V(sf).k * 0.7); let gone = false, mod = A.isMod();
     for (const [k, st] of [...A.strokes]) { const mine = st.from === me().id; if ((mine || mod) && hit(sf, st, x, y, tol)) { A.strokes.delete(k); if (mine) A.mine = A.mine.filter((i) => i !== st.id); emit({ a: 'u', id: st.id, ...(mine ? {} : { who: st.from }) }); gone = true; } }
+    if (A.O.eraseAt(sf, [x, y])) gone = true;
     if (gone) { dirty(); bars(); env.changed?.(); }
   }
-  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(), k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
+  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(); if (typeof id === 'string' && id.startsWith('o:')) { if (A.O.undoObj(id.slice(2))) { if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true; } continue; } const k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
   A.redo = () => { // the stroke you took back comes again, to everybody, as a fresh stroke with the same id (the server forgot it when it was undone)
-    const st = A.redoSt.pop(); if (!st || !A.sess) return false; const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
+    const st = A.redoSt.pop(); if (!st || !A.sess) return false; if (st.objUndo) { const ok = A.O.redoObj(st.objUndo); bars(); env.changed?.(); return ok; } const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
     st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); A.mine.push(st.id); resend(st, false);
     dirty(); bars(); env.changed?.(); return true;
   };
   A.clear = (all) => { // all: a moderator wipes everybody's ink (the server decides; for anybody else it is "mine"). The server keeps what was cleared for a few seconds: A.restore() takes it back for everybody.
-    if (!A.sess) return 0; all = !!all && A.isMod(); if (all) env.wiped?.(); if (A.cur) dropCur(false); let n = 0; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) { A.strokes.delete(k); n++; }
+    if (!A.sess) return 0; all = !!all && A.isMod(); if (all) env.wiped?.(); if (A.cur) dropCur(false); let n = 0; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) { A.strokes.delete(k); n++; } for (const [k, o] of [...A.objs]) if (all || o.from === me().id) { A.O.closeEdit(true, true); A.objs.delete(k); if (A.sel === k) A.sel = ''; n++; }
     A.mine = []; A.redoSt = []; A.pend.clear(); emit({ a: 'cl', ...(all ? { all: true } : {}) }); dirty(); bars(); env.changed?.(); return n;
   };
   A.restore = () => !!A.sess && emit({ a: 'rs' }); // the strokes come back in a 'bulk' from the server, to everybody
   A.setAllow = (on) => { if (A.isMod()) emit({ a: 'perm', allow: !!on }); };
+  A.mute = (who, on) => { if (A.isMod() && who && who !== me().id) emit({ a: 'mu', who, on: !!on }); }; // drawing off (or on again) for ONE person
+  A.removeMarks = (who) => { if (!A.isMod() || !who || who === me().id) return 0; let n = 0; for (const [k, st] of [...A.strokes]) if (st.from === who) { A.strokes.delete(k); n++; } for (const [k, o] of [...A.objs]) if (o.from === who) { A.O.onClear(false, who); n++; break; } emit({ a: 'rm', who }); dirty(); bars(); env.changed?.(); return n; }; // every mark of one person, taken back with 'Вернуть' like a clear
+  A.outbox = () => ({ strokes: A.pend.size, erased: A.pendDel.size, objects: A.pendO.size + A.pendDelO.size, clear: A.pendCl ? 1 : 0, n: A.pend.size + A.pendDel.size + A.pendO.size + A.pendDelO.size + (A.pendCl ? 1 : 0) });
   // the page as a picture: the video frame (or the paper of a board) with everybody's ink on it, at the size of the frame
   A.exportImage = ({ video, ar, paper, maxW = 2560 } = {}) => {
     const vw = video?.videoWidth || 0, vh = video?.videoHeight || 0, a = vw && vh ? vw / vh : ar || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
@@ -302,15 +335,16 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     ctx.fillStyle = paper || '#14100d'; ctx.fillRect(0, 0, W, H);
     if (!paper && vw && vh) { try { ctx.drawImage(video, 0, 0, W, H); } catch { return Promise.resolve(null); } }
     const sf = { rect: { x: 0, y: 0, w: W, h: H } };
-    for (const st of A.strokes.values()) drawStroke(ctx, sf, { ...st, vis: null });
+    for (const st of A.strokes.values()) drawStroke(ctx, sf, { ...st, vis: null }); A.O.draw(ctx, sf);
     return new Promise((res) => { try { cv.toBlob((b) => res(b), 'image/png'); } catch { res(null); } });
   };
+  A.renderInk = (ctx, rect) => { const sf = { rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } }; ctx.save(); ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip(); for (const st of A.strokes.values()) if (st.t !== 'l') drawStroke(ctx, sf, { ...st, vis: null }); A.O.draw(ctx, sf); ctx.restore(); return A.strokes.size + A.objs.size; }; // (the recording: the ink of a share or a board, drawn into the rectangle where the picture sits)
   A.flash = (b, c) => { A.flashes.push({ b, c: c || '#e5484d', t: performance.now() }); dirty(); }; // (b: a box in 0..10000)
-  A.count = (own) => { let n = 0; for (const st of A.strokes.values()) if (!own || st.from === me().id) n++; return n; };
+  A.count = (own) => { let n = 0; for (const st of A.strokes.values()) if (!own || st.from === me().id) n++; return n + A.O.count(own); };
 
   // ---------- messages from the server (the sender is whoever the server says) ----------
   function flag(from, st, now) { const n = st.p.length; A.flags.set(from, { x: st.p[n - 2], y: st.p[n - 1], c: st.c, t: now }); }
-  function wipeAll() { env.wiped?.(); dropCur(false); A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); A.pend.clear(); A.pendDel.clear(); A.pendCl = null; clearTimeout(A.snap?.t); A.snap = null; }
+  function wipeAll() { env.wiped?.(); dropCur(false); A.O.wipe(); A.lessonWipe(); A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); A.pend.clear(); A.pendDel.clear(); A.pendCl = null; clearTimeout(A.snap?.t); A.snap = null; }
   function finishSnap() { // the picture the server holds is complete: what the author kept that the server has not (or only in part) goes again, what the server dropped meanwhile goes here too
     const sn = A.snap; if (!sn) return; clearTimeout(sn.t); A.snap = null; const meId = me().id, now = performance.now(), live = A.cur?.st;
     if (A.pendCl) { const c = A.pendCl; A.pendCl = null; emit({ a: 'cl', ...(c.all ? { all: true } : {}) }); for (const [k, st] of [...A.strokes]) if ((c.all || st.from === meId) && !(st.from === meId && A.pend.has(st.id)) && st !== live) { A.strokes.delete(k); sn.seen.delete(k); } } // a clear made while away
@@ -320,23 +354,25 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (!srv) { if (A.pend.has(st.id) || isLive || now - (st.mt || 0) < 4000) resend(st, isLive); else { A.strokes.delete(k); A.mine = A.mine.filter((i) => i !== st.id); } } // never arrived (or only a moment ago: it may have been lost with the socket) -> again; otherwise the server dropped it: so do we
       else if (srv.n < st.p.length || (st.done && !srv.d) || A.pend.has(st.id)) resend(st, isLive); // the server holds only a part of it
     }
-    A.pend.clear(); dirty(); bars();
+    A.O.finishSnap(sn); A.pend.clear(); dirty(); bars();
   }
   A.onMsg = (m) => {
     const now = performance.now(), from = m.from, mine = from === me().id;
     if (m.a === 'sess') {
       const was = A.sess, same = !!was && was.s === m.s && was.kind === m.kind;
-      if (m.snap && same) { for (const [k, st] of [...A.strokes]) if (st.from !== me().id) A.strokes.delete(k); A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); A.snap = { seen: new Map(), t: setTimeout(finishSnap, 2500) }; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
+      if (m.snap && same) { for (const [k, st] of [...A.strokes]) if (st.from !== me().id) A.strokes.delete(k); for (const [k, o] of [...A.objs]) if (o.from !== me().id) A.objs.delete(k); A.sel = A.objs.has(A.sel) ? A.sel : ''; A.tm = null; A.pl = null; A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); A.snap = { seen: new Map(), t: setTimeout(finishSnap, 2500) }; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
       else if (m.snap || !same) wipeAll();
-      A.sess = { s: m.s, kind: m.kind, owner: m.owner, allow: m.allow !== false, ar: m.ar || 0 };
+      A.sess = { s: m.s, kind: m.kind, owner: m.owner, allow: m.allow !== false, ar: m.ar || 0, mu: Array.isArray(m.mu) ? m.mu.slice(0, 60) : [] };
       if (A.cur && !A.canDraw()) dropCur(true); // drawing was switched off for you in the middle of a line: it ends here and at the server, cleanly
       if (A.drawing && !A.canDraw()) A.drawing = false; env.session?.(A.sess, was); A.refresh(); return;
     }
     if (m.a === 'off') { A.sess = null; wipeAll(); A.drawing = false; env.session?.(null); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
     if (!A.sess || (m.s != null && m.s !== A.sess.s)) return;
     if (m.a === 'snapEnd') { finishSnap(); return; }
+    if (A.onLessonMsg(m)) return; if (A.O.onMsg(m)) return;
     if (m.a === 'rej') { const c = A.cur; if (c?.st && c.st.id === m.id) dropCur(true); else { const k = key(me().id, m.id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.mine = A.mine.filter((i) => i !== m.id); A.pend.delete(m.id); emit({ a: 'u', id: m.id }); dirty(); bars(); } } return; } // the server did not take a stroke of yours (no right to draw at that moment): it is not kept here either
     if (m.a === 'warn') { env.warn?.(m.k); return; }
+    if (m.a === 'rm') { for (const [k, st] of [...A.strokes]) if (st.from === m.who && st !== A.cur?.st) A.strokes.delete(k); if (m.who === me().id) { A.mine = []; A.redoSt = []; A.pend.clear(); } env.removed?.(m.who, m.from); dirty(); bars(); return; }
     if (m.a === 'bulk') {
       for (const o of m.strokes || []) {
         const k = key(o.from, o.id), own = o.from === me().id;
@@ -355,7 +391,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (mine) { A.mine = A.mine.filter((i) => i !== m.id); A.pend.delete(m.id); const c = A.cur; if (c?.st && c.st.id === m.id) { if (!c.revived && !m.by) { c.revived = true; A.strokes.set(key(from, m.id), c.st); resend(c.st, true); } else dropCur(false); } else if (m.ev && st) env.evicted?.(); } // an eviction or an erase of YOUR stroke: it goes here too (a line still in your hand is put on the server again, once)
     }
     else if (m.a === 'cl') {
-      const live = A.cur?.st; for (const [k, st] of [...A.strokes]) if ((m.all || st.from === from) && st !== live) A.strokes.delete(k);
+      A.O.onClear(!!m.all, from); const live = A.cur?.st; for (const [k, st] of [...A.strokes]) if ((m.all || st.from === from) && st !== live) A.strokes.delete(k);
       if (m.all) { env.wiped?.(); A.mine = []; A.redoSt = []; A.pend.clear(); A.pendDel.clear(); if (live) { A.mine.push(live.id); A.strokes.set(key(live.from, live.id), live); resend(live, true); } } else if (mine) A.mine = [];  // a line still in your hand outlives somebody's clear (it was begun before the clear reached you): it is put on the server again, whole
     }
     else if (m.a === 'l') { if (m.p === null) { return; } const L = A.lasers.get(from) || { pts: [], c: '#e5484d' }; L.c = /^#[0-9a-f]{6}$/.test(m.c || '') ? m.c : A.colOf(from); L.pts.push({ x: m.p[0], y: m.p[1], t: now }); if (L.pts.length > 40) L.pts.shift(); A.lasers.set(from, L); A.flags.set(from, { x: m.p[0], y: m.p[1], c: L.c, t: now }); env.remoteInk?.(from); }
@@ -373,7 +409,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     else if (sf.fab) { sf.fab.remove(); sf.fab = null; }
     const mute = !!A.sess && !A.canDraw() && !desk && sf.host; // may not draw: say so, quietly, for as long as it is so (the desk says it in its panel)
     if (mute && !sf.off) { sf.off = document.createElement('span'); sf.off.className = 'an-off'; sf.off.setAttribute('role', 'status'); sf.host.appendChild(sf.off); } else if (!mute && sf.off) { sf.off.remove(); sf.off = null; }
-    if (sf.off) sf.off.textContent = tr('deskNoDraw');
+    if (sf.off) sf.off.textContent = A.muted() ? tr('anMuted') : tr('deskNoDraw');
     if (!on) { if (sf.bar) { sf.bar.remove(); sf.bar = null; sf.host.style.removeProperty('--an-b'); sf.host.style.removeProperty('--an-r'); sf.bro?.disconnect(); } return; }
     const compact = !desk && (!!sf.compact || phoneQ.matches); sf.isCompact = compact; // a phone: one row of keys that floats over the picture (it never takes room from it); the rest in a flyout
     if (!sf.bar) { sf.bar = document.createElement('div'); sf.bar.className = 'an-bar' + (desk ? ' in-desk' : ''); sf.bar.setAttribute('role', 'toolbar'); sf.bar.setAttribute('aria-label', env.t('anBar')); (sf.barHost || sf.host).appendChild(sf.bar); sf.bar.addEventListener('pointerdown', (e) => e.stopPropagation()); sf.bar.addEventListener('click', (e) => e.stopPropagation());
@@ -389,11 +425,12 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   const barClick = (sf, owner) => (e) => { const b = e.target.closest('[data-act]'); if (!b) return; const [a, v] = b.dataset.act.split(':'); e.stopPropagation();
       if (a === 'fly') { A.fly = A.fly === v ? '' : v; paintBar(sf); const nb = sf.bar?.querySelector(`[data-act="fly:${v}"]`); if (nb && e.detail === 0) nb.focus(); return; }
       if (a !== 'clear') A.fly = '';
-      if (a === 't') A.setTool(v); else if (a === 'c') { A.color = v; A.refresh(); } else if (a === 'w') { A.wi = v === 'next' ? (A.wi + 1) % WIDTHS.length : +v; A.refresh(); }
+      if (a === 'k') { A.stk = v; A.setTool('k'); } else if (a === 't') A.setTool(v); else if (a === 'c') { A.color = v; A.O.recolor(v); A.refresh(); } else if (a === 'w') { A.wi = v === 'next' ? (A.wi + 1) % WIDTHS.length : +v; A.refresh(); }
       else if (a === 'undo') { A.undo(); A.refresh(); } else if (a === 'redo') { A.redo(); A.refresh(); } else if (a === 'clear') { if (!A.count(!owner)) return; if (A.armAt > performance.now()) { A.armAt = 0; clearTimeout(A.armT); A.fly = ''; const n = A.clear(owner); if (n) env.cleared?.({ all: owner, n }); } else { A.armAt = performance.now() + 3000; clearTimeout(A.armT); A.armT = setTimeout(() => { A.armAt = 0; bars(); }, 3000); } A.refresh(); } else if (a === 'done') { const kb = e.detail === 0; A.setDrawing(false); env.afterDone?.(); if (kb) sf.fab?.focus(); }
       const nb = sf.bar?.querySelector(`[data-act="${b.dataset.act}"]`); if (nb && e.detail === 0) nb.focus(); };
   function paintCompact(sf, owner, col, armed, cn, focused) { // the phone's keys: pen, marker, oval, eraser, colour, undo, more, done. The colour key and "more" open one flyout each (colours and widths; laser, rectangle, arrow, redo, bin).
-    const T = tr, fly = A.fly || '', MAIN = ['p', 'h', 'o', 'x'], tl = (id) => TOOLS.find((x) => x[0] === id), hiddenOn = !MAIN.includes(A.tool);
+    const T = tr, fly = A.fly || '', MAIN = ['p', 'o', 'x', 't'], tl = (id) => TOOLS.find((x) => x[0] === id), hiddenOn = !MAIN.includes(A.tool);
+    const sk = ([id, ic, k0, hk]) => btn('an-t an-stk' + (A.tool === 'k' && A.stk === id ? ' on' : ''), k0, hk, ico(ic), T(k0), A.tool === 'k' && A.stk === id).replace('<button ', `<button data-act="k:${id}" `);
     const tk = (id) => { const [, ic, k0, hk] = tl(id), k = id === 'x' && owner ? 'anEraseAll' : k0; return btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `); };
     let h = `<div class="an-row" role="group" aria-label="${T('anTools')}">` + MAIN.map(tk).join('')
       + `<button type="button" class="an-sw an-cdot${fly === 'c' ? ' open' : ''}" data-act="fly:c" style="--c:${col}" aria-label="${T('anColor')}" aria-expanded="${fly === 'c'}"></button>`
@@ -401,7 +438,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       + `<button type="button" class="an-k an-mo${hiddenOn || fly === 'm' ? ' on' : ''}" data-act="fly:m" aria-label="${T('anMore')}" aria-expanded="${fly === 'm'}" data-tip="anMore"><svg class="ic ic-m" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>`
       + btn('an-dn', 'anDone', 'Esc', ico('done'), T('anDone')).replace('<button ', '<button data-act="done" ') + '</div>';
     if (fly === 'c') h += `<div class="an-fly" role="group" aria-label="${T('anColor')}"><div class="an-g an-ink">` + PAL.map((c, i) => `<button type="button" class="an-sw${c === col ? ' on' : ''}" data-act="c:${c}" style="--c:${c}" aria-label="${T('anColorN', { n: i + 1 })}" aria-pressed="${c === col}"></button>`).join('') + `</div><div class="an-g an-wid" role="group" aria-label="${T('anWidth')}">` + WIDTHS.map((w, i) => `<button type="button" class="an-wd${A.wi === i ? ' on' : ''}" data-act="w:${i}" aria-label="${T('anWidthN', { n: i + 1 })}" aria-pressed="${A.wi === i}"><i style="--d:${[2, 4, 7][i]}px"></i></button>`).join('') + '</div></div>';
-    if (fly === 'm') h += `<div class="an-fly" role="group" aria-label="${T('anMore')}"><div class="an-g">` + ['l', 'r', 'a'].map(tk).join('') + btn('an-r', 'anRedo', 'Ctrl+Shift+Z', ico('redo'), T('anRedo')).replace('<button ', `<button data-act="redo"${A.redoSt.length ? '' : ' aria-disabled="true"'} `)
+    if (fly === 'm') h += `<div class="an-fly" role="group" aria-label="${T('anMore')}"><div class="an-g" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(sk).join('') + `</div><div class="an-g">` + ['h', 'l', 'r', 'a'].map(tk).join('') + btn('an-r', 'anRedo', 'Ctrl+Shift+Z', ico('redo'), T('anRedo')).replace('<button ', `<button data-act="redo"${A.redoSt.length ? '' : ' aria-disabled="true"'} `)
       + btn('an-cl' + (armed ? ' armed' : ''), owner ? 'anClearAll' : 'anClear', '', ico('trash'), T(armed ? (owner ? 'anClearAsk' : 'anClearAskMine') : owner ? 'anClearAll' : 'anClear')).replace('<button ', `<button data-act="clear"${cn ? '' : ' aria-disabled="true"'} `) + '</div>' + (armed ? `<p class="an-ask" role="status">${T(owner ? 'anClearLine' : 'anClearLineMine')}</p>` : '') + '</div>';
     if (sf.note) h += `<p class="an-note">${sf.note}</p>`;
     sf.bar.innerHTML = h; sf.bar.style.setProperty('--c', col); sf.bar.onclick = barClick(sf, owner);
@@ -413,6 +450,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (sf.isCompact) return paintCompact(sf, owner, col, armed, cn, focused);
     let h = '';
     h += `<div class="an-g an-tools" role="group" aria-label="${T('anTools')}">` + TOOLS.map(([id, ic, k0, hk]) => { const k = id === 'x' && owner ? 'anEraseAll' : k0; return btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `); }).join('') + '</div>';
+    h += (desk ? '<i class="an-sep" aria-hidden="true"></i>' : '') + `<div class="an-g an-stks" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(([id, ic, k0, hk]) => btn('an-t an-stk' + (A.tool === 'k' && A.stk === id ? ' on' : ''), k0, hk, ico(ic), T(k0), A.tool === 'k' && A.stk === id).replace('<button ', `<button data-act="k:${id}" `)).join('') + '</div>';
     if (desk) h += '<i class="an-sep" aria-hidden="true"></i>';
     h += `<div class="an-g an-ink" role="group" aria-label="${T('anColor')}">` + PAL.map((c, i) => `<button type="button" class="an-sw${c === col ? ' on' : ''}" data-act="c:${c}" style="--c:${c}" aria-label="${T('anColorN', { n: i + 1 })}" aria-pressed="${c === col}"></button>`).join('')
       + (desk ? `<button type="button" class="an-k an-size" data-act="w:next" data-tip="anWidth" aria-label="${T('anWidth')}: ${T(WN[A.wi])}"><i style="--d:${[5, 9, 14][A.wi]}px"></i></button>` : '') + '</div>';
@@ -430,21 +468,24 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     bar.onclick = barClick(sf, owner);
     if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
   }
-  A.repaintBars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); for (const sf of A.surfaces) if (sf.fab) sf.fab.querySelector('span').textContent = env.t('anDraw'); for (const sf of A.surfaces) if (sf.off) sf.off.textContent = tr('deskNoDraw'); };
+  A.repaintBars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); for (const sf of A.surfaces) if (sf.fab) sf.fab.querySelector('span').textContent = env.t('anDraw'); for (const sf of A.surfaces) if (sf.off) sf.off.textContent = A.muted() ? tr('anMuted') : tr('deskNoDraw'); };
   A.setNote = (txt) => { for (const sf of A.surfaces) { sf.note = txt || ''; if (sf.bar) paintBar(sf); } };
 
   // ---------- keyboard ----------
   A.key = (e) => { // D toggles drawing, Esc leaves it, Ctrl/Cmd+Z undoes your last stroke; tool letters while drawing. Returns true when it handled the key.
     if (!A.sess || e.target.closest?.('input, textarea, select, [contenteditable]')) return false;
+    if (A.drawing && !e.ctrlKey && !e.metaKey && !e.altKey && A.O.key(e)) return true;
     if (e.key === 'Escape' && A.drawing) { A.setDrawing(false); env.afterDone?.(); return true; }
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && A.drawing) { A.undo(); return true; }
     if ((e.ctrlKey || e.metaKey) && ((e.code === 'KeyZ' && e.shiftKey) || e.code === 'KeyY') && A.drawing) { A.redo(); return true; }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
     if (e.code === 'KeyD') { if (A.canDraw() && A.surfaces.size) { A.setDrawing(!A.drawing); if (!A.drawing) env.afterDone?.(); return true; } return false; }
-    if (A.drawing) { const tl = TOOLS.find(([, , , k]) => 'Key' + k === e.code); if (tl) { A.setTool(tl[0]); return true; } }
+    if (A.drawing) { const tl = TOOLS.find(([, , , k]) => 'Key' + k === e.code); if (tl) { A.setTool(tl[0]); return true; } const sk = STK_ROW.find(([, , , k]) => 'Digit' + k === e.code); if (sk) { A.stk = sk[0]; A.setTool('k'); return true; } }
     return false;
   };
   A.destroy = () => { A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; clearTimeout(A.armT); wipeAll(); A.sess = null; A.drawing = false; A.down = false; };
+  installObjects(A, { env, tr, ico, toPx, V, measure, dirty, emit, me, clampI, rid, haloOf, phoneQ, coarse, key, bars: () => bars() });
+  installLesson(A, { env, dirty });
   A.openBoard = (ar) => env.send({ type: 'an', a: 'open', ar });
   A.closeBoard = () => emit({ a: 'close' });
   return A;

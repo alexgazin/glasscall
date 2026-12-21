@@ -93,6 +93,13 @@ const I18N = {
     deskAria: 'Показ', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
     dmHidePic: 'Скрыть картинку', dmShowPic: 'Показать картинку', dmSave: 'Сохранить страницу как картинку', dmFull: 'Картинка на весь экран', dmFaces: 'Лица', fLarge: 'Крупно', fNorm: 'Обычно', fHide: 'Скрыть', foldPanel: 'Свернуть панель', unfoldPanel: 'Развернуть панель',
     deskNoDraw: 'Рисует только ведущий', deskPicOff: 'Картинка скрыта: рисунки собеседников вы здесь не увидите.',
+    // wave 2: text, stickers, lesson helpers, moderation
+    anText: 'Надпись: напечатать текст', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anTextAria: 'Текст надписи', anTextPh: 'Напишите здесь', anTextEdit: 'Правка надписи', anTextDel: 'Удалить надпись',
+    anObjBar: 'Выбранная надпись или наклейка', anObjEdit: 'Править текст', anObjSmaller: 'Меньше', anObjBigger: 'Больше', anObjRotL: 'Повернуть влево', anObjRotR: 'Повернуть вправо', anObjDel: 'Удалить', anObjClose: 'Снять выбор', anObjDeleted: 'Удалено',
+    anSelText: 'Выбрана надпись: {t}', anSelStick: 'Выбрана наклейка: {n}', anCanvasAria: 'Пометки на странице: линий {n}, надписей {t}, наклеек {s}', anTextsAria: 'Надписи на странице',
+    anTimer: 'Таймер', anTimerMin: 'мин', anTimerStop: 'Остановить таймер', anTimerEnd: 'Время вышло', anTimerAria: 'Таймер, осталось {t}', anTimerStopX: 'Остановить таймер',
+    anPoll: 'Опрос А / Б / В', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итог', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
+    anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть всё от {name}', anMarksOf: 'Пометки от {name} стёрты', anMuted: 'Ведущий отключил вам рисование', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
@@ -238,6 +245,13 @@ const I18N = {
     deskAria: 'Sharing', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
     dmHidePic: 'Hide picture', dmShowPic: 'Show picture', dmSave: 'Save page as image', dmFull: 'Picture full screen', dmFaces: 'Faces', fLarge: 'Large', fNorm: 'Normal', fHide: 'Hide', foldPanel: 'Fold the panel', unfoldPanel: 'Unfold the panel',
     deskNoDraw: 'Only the presenter draws', deskPicOff: 'The picture is hidden: you will not see what others draw here.',
+    // wave 2: text, stickers, lesson helpers, moderation
+    anText: 'Text: type on the picture', anStickers: 'Stickers', anStickStar: 'Star', anStickTick: 'Tick', anStickCross: 'Cross', anTextAria: 'Text of the label', anTextPh: 'Type here', anTextEdit: 'Editing a label', anTextDel: 'Delete the label',
+    anObjBar: 'Selected label or sticker', anObjEdit: 'Edit text', anObjSmaller: 'Smaller', anObjBigger: 'Bigger', anObjRotL: 'Turn left', anObjRotR: 'Turn right', anObjDel: 'Delete', anObjClose: 'Deselect', anObjDeleted: 'Deleted',
+    anSelText: 'Label selected: {t}', anSelStick: 'Sticker selected: {n}', anCanvasAria: 'Marks on the page: {n} lines, {t} labels, {s} stickers', anTextsAria: 'Labels on the page',
+    anTimer: 'Timer', anTimerMin: 'min', anTimerStop: 'Stop the timer', anTimerEnd: 'Time is up', anTimerAria: 'Timer, {t} left', anTimerStopX: 'Stop the timer',
+    anPoll: 'Poll A / B / C', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Result', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
+    anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase everything by {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
@@ -1015,7 +1029,7 @@ function deskSync() { // words and states of the panel (cheap: called by every l
   $('#deskMore', r).setAttribute('aria-label', t('moreBtn'));
   const zc = $('.dk-zoom', r); zc.setAttribute('aria-label', t('faceZoomAria'));
   const note = $('#deskNote', r), canDraw = !!AN?.sess && AN.canDraw(), offPic = presenter && pvMode() === 'off';
-  note.hidden = !(AN?.sess && (!canDraw || offPic)); note.textContent = offPic ? t('deskPicOff') : !canDraw ? t('deskNoDraw') : '';
+  const ob = AN?.outbox?.().n || 0, muted = !!AN?.sess && AN.muted(); note.hidden = !(AN?.sess && (!canDraw || offPic || ob)); note.textContent = ob ? t('anOutbox', { n: ob }) : offPic ? t('deskPicOff') : muted ? t('anMuted') : !canDraw ? t('deskNoDraw') : '';
   r.classList.toggle('is-viewer', !presenter && !own);
   tickDesk(); deskFlags();
 }
@@ -1097,7 +1111,35 @@ function deskMenuSync() {
   $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
   $('#dmFoldL').textContent = t(S.fold ? 'unfoldPanel' : 'foldPanel'); void owner;
   const fixed = deskMode === 'stack' || deskMode === 'strip' || deskMode === 'bottom'; $('#dmFaces').hidden = fixed; $('#dmFold').hidden = fixed; // (on a phone the strip is what it is: no face sizes, no folding)
+  lessonMenuSync();
 }
+function lessonMenuSync() { // the leader's helpers: a timer, a poll, who may draw. Only a moderator of a share or a board sees them, and only inside this menu (which exists only while one is on).
+  const mod = !!AN?.sess && AN.isMod(); for (const id of ['#dmSep2', '#dmTimer', '#dmPoll', '#dmPeople']) $(id).hidden = !mod;
+  const tm = mod ? AN.tm : null; $('#dmTimerStop').hidden = !(mod && tm && !tm.done); $$('#dmTimer button').forEach((b) => b.setAttribute('aria-checked', String(!!tm && !tm.done && +b.dataset.s === tm.d)));
+  $('#dmPollL').textContent = t(mod && AN.pl ? 'anPollEnd' : 'anPoll'); if (!mod) { $('#dmPeopleList').hidden = true; $('#dmPeople').setAttribute('aria-expanded', 'false'); return; }
+  const list = $('#dmPeopleList'), open2 = $('#dmPeople').getAttribute('aria-expanded') === 'true'; list.hidden = !open2; if (open2) peopleRender();
+}
+function peopleRender() {
+  const list = $('#dmPeopleList'), others = [...peers.values()].filter((p) => p.id !== S.id && !p.gone), sess = AN?.sess; if (!sess) return;
+  const sig = others.map((p) => p.id + p.name + (sess.mu?.includes(p.id) ? 1 : 0)).join(',') + lang; if (list.dataset.s === sig) return; list.dataset.s = sig; list.textContent = '';
+  if (!others.length) { const p = document.createElement('p'); p.className = 'dm-none'; p.textContent = t('anPeopleNone'); list.appendChild(p); return; }
+  for (const p of others) {
+    const name = dispName(p.id) || p.name || '?', muted = !!sess.mu?.includes(p.id), fixed = p.id === sess.owner || p.id === S.hostId, row = document.createElement('div'); row.className = 'dm-pr'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', name);
+    const nm = document.createElement('span'); nm.className = 'dm-pn'; nm.textContent = name; row.appendChild(nm); if (muted) { const tg = document.createElement('i'); tg.className = 'dm-pt'; tg.textContent = t('anMutedTag'); row.appendChild(tg); }
+    if (!fixed) { const b = document.createElement('button'); b.type = 'button'; b.className = 'dm-pb'; b.dataset.mu = p.id; b.dataset.on = muted ? '0' : '1'; b.setAttribute('role', 'menuitem'); b.setAttribute('aria-label', t(muted ? 'anUnmuteBtn' : 'anMuteBtn', { name })); b.innerHTML = svg('pen', 'ic-s') + `<span>${t(muted ? 'anUnmuteShort' : 'anMuteShort')}</span>`; row.appendChild(b); }
+    const r = document.createElement('button'); r.type = 'button'; r.className = 'dm-pb'; r.dataset.wipe = p.id; r.setAttribute('role', 'menuitem'); r.setAttribute('aria-label', t('anRemoveBtn', { name })); r.innerHTML = svg('trash', 'ic-s'); row.appendChild(r);
+    list.appendChild(row);
+  }
+}
+$('#dmTimer').addEventListener('click', (e) => { const b = e.target.closest('button[data-s]'); if (!b) return; closeOverlay(true); AN?.startTimer(+b.dataset.s); });
+$('#dmTimerStop').onclick = () => { closeOverlay(true); AN?.stopTimer(); };
+$('#dmPoll').onclick = () => { closeOverlay(true); if (!AN) return; if (AN.pl) AN.endPoll(); else AN.startPoll(3); };
+$('#dmPeople').onclick = () => { const b = $('#dmPeople'), on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); $('#dmPeopleList').dataset.s = ''; lessonMenuSync(); };
+$('#dmPeopleList').addEventListener('click', (e) => {
+  const m = e.target.closest('button[data-mu]'), w = e.target.closest('button[data-wipe]'); if (!AN?.sess) return;
+  if (m) { AN.mute(m.dataset.mu, m.dataset.on === '1'); const f = m.dataset.mu; setTimeout(() => { peopleRender(); $(`#dmPeopleList [data-mu="${f}"]`)?.focus(); }, 120); }
+  else if (w) { const id = w.dataset.wipe, name = dispName(id); AN.removeMarks(id); toast({ icon: 'reset', text: t('anMarksOf', { name }), dwell: 9000, actions: [{ label: t('anRestore'), primary: true, run: () => { if (!AN?.restore()) toast({ kind: 'err', icon: 'alert', text: t('anRestoreFail'), dwell: 3500 }); } }] }); }
+});
 $('#dmStop').onclick = () => { closeOverlay(true); stopShareAsk(); };
 $('#dmOther').onclick = () => { closeOverlay(true); startShare(); };
 $('#dmPic').onclick = () => { closeOverlay(true); S.pvOff = !S.pvOff; layout(); };
@@ -1199,6 +1241,39 @@ function anPage() { // the shared picture changed shape (or the presenter picked
   $('.dk-pg-t', c).textContent = t('pageNew'); $('[data-a="clear"]', c).textContent = t('pageClear'); $('[data-a="keep"]', c).textContent = t('pageKeep'); c.setAttribute('aria-label', t('pageAria')); c.hidden = false; live(t('pageAria'));
   clearTimeout(S.pageT); S.pageT = setTimeout(() => { AN?.pageKeep(); anPageDone(); }, 45000); // (nobody answered: the ink stays, which is never a loss)
 }
+
+// ---- lesson helpers: a countdown and a quick poll. They exist only on a share or a board (the drawing session carries them); a plain call never sees a trace of them.
+function anChime() { // two soft notes, nothing sharp: the end of an exercise
+  S.chimeN = (S.chimeN || 0) + 1;
+  try { const ctx = ensureAudioCtx(), t0 = ctx.currentTime + 0.02; [[0, 660], [0.24, 880]].forEach(([d, f]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(0.06, t0 + d + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 1.1); o.connect(g); g.connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + 1.2); }); } catch {}
+}
+const mmss = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+function anLesson() {
+  const A = AN; const plate = A?.sess ? (deskMode ? deskPlateInfo()?.plate : null) || $('.tile.share') || null : null; let box = $('#lessonChips');
+  const tm = A?.tm, pl = A?.pl, last = A?.plLast && performance.now() - A.plLast.at < 14000 ? A.plLast : null;
+  if (!plate || !(tm || pl || last)) { box?.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } }; }
+  if (box.parentElement !== plate) plate.appendChild(box); box.setAttribute('aria-label', t('anLessonAria'));
+  const mod = A.isMod(), L = POLL_L, sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n : '', last ? 'L' + last.c.join(',') : '', mod ? 1 : 0, lang].join('|');
+  if (box.dataset.s !== sig) {
+    box.dataset.s = sig; let h = '';
+    if (tm) h += `<div class="dk-lc dk-tmr${tm.done ? ' is-done' : ''}" id="lcTimer" role="timer" aria-label="${t('anTimerAria', { t: '' })}">${svg('clock', 'ic-s')}<b class="tnum" id="lcTime"></b>${mod ? `<button type="button" class="dk-lcx" data-l="tstop" aria-label="${t('anTimerStop')}" data-tip="anTimerStop">${svg('x', 'ic-s')}</button>` : ''}</div>`;
+    if (pl) {
+      h += `<div class="dk-lc dk-poll" id="lcPoll" role="group" aria-label="${t(mod ? 'anPollCounts' : 'anPollAria')}">`;
+      for (let i = 0; i < pl.o; i++) h += mod ? `<span class="dk-pc"><b>${L[i]}</b><i class="tnum">${pl.c?.[i] ?? 0}</i></span>` : `<button type="button" class="dk-pv" data-l="pv" data-v="${i}" aria-pressed="${pl.v === i}" aria-label="${t('anPollLetter', { l: L[i] })}">${L[i]}</button>`;
+      h += mod ? `<span class="dk-pn tnum" aria-hidden="true">${pl.n}</span><button type="button" class="dk-lcx" data-l="pend" aria-label="${t('anPollEnd')}" data-tip="anPollEnd">${svg('x', 'ic-s')}</button>` : '';
+      h += '</div>';
+    } else if (last) { h += `<div class="dk-lc dk-poll is-last" role="group" aria-label="${t('anPollResult')}"><span class="dk-pl">${t('anPollResult')}</span>` + last.c.map((n, i) => `<span class="dk-pc"><b>${L[i]}</b><i class="tnum">${n}</i></span>`).join('') + `<button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div>`; }
+    box.innerHTML = h;
+  }
+  const el = $('#lcTime', box); if (el && tm) { const left = A.tmLeft(); const v = tm.done ? '0:00' : mmss(left); if (el.textContent !== v) el.textContent = v; $('#lcTimer', box).setAttribute('aria-label', t('anTimerAria', { t: mmss(left) })); $('#lcTimer', box).classList.toggle('is-low', !tm.done && left <= 10); }
+}
+const POLL_L = ['А', 'Б', 'В', 'Г'];
+function anRemoved(who, by) { if (who === S.id) toast({ icon: 'alert', text: t('anRemovedMine'), dwell: 4500 }); void by; }
+function anObjNew(from, o) { // a text or a sticker arrived: the presenter's marks log and the "X is drawing" note treat it like a stroke; a reader of the screen hears the words
+  anInk(from); const h = o.k === 't' ? o.w * 0.2 : o.w * 0.5; anMark(from, { id: o.id, t: o.k, c: o.c, p: [Math.max(0, o.x - o.w / 2), Math.max(0, o.y - h / 2), Math.min(10000, o.x + o.w / 2), Math.min(10000, o.y + h / 2)] });
+  if (o.k === 't') live(`${dispName(from)}: ${o.t.replace(/\n/g, ' ').slice(0, 120)}`);
+}
 function anPageDone() { clearTimeout(S.pageT); const c = $('#pageChip'); if (c) c.hidden = true; }
 // ---- the marks log: for a teacher who shares a whole screen (Glass is on it, or on another monitor) the picture is not there to show where students marked: a map of the lines, and a list of marks with a small crop of the frame
 const posWords = (cx, cy) => t('mapPos', { v: t(cy < 0.34 ? 'posT' : cy > 0.66 ? 'posB' : 'posM'), h: t(cx < 0.34 ? 'posL' : cx > 0.66 ? 'posR' : 'posC') });
@@ -1239,13 +1314,14 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 }
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
-  return anP ||= import('/annot.js?v=8').then((m) => {
-    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => {}, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+  return anP ||= import('/annot.js?v=9').then((m) => {
+    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (deskMode) deskSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
 }
 function onAn(m) { if (!S.annotOn) return; if (AN) return AN.onMsg(m); if (m.a === 'sess' || anQ.length) { if (anQ.push(m) > 5000) anQ.shift(); anLoad(); } }
 function anSession(sess, was) {
+  if (sess && was && sess.s === was.s) { const m1 = !!sess.mu?.includes(S.id), m0 = !!was.mu?.includes(S.id); if (m1 !== m0) { const txt = t(m1 ? 'anMutedOn' : 'anUnmutedOn'); live(txt); toast({ icon: 'share', text: txt, dwell: 4000 }); } }
   if (sess && (!was || was.s !== sess.s)) {
     const own = sess.owner === S.id, who = peers.get(sess.owner)?.name || '';
     if (sess.kind === 'board') { if (own) AN.setDrawing(true); else toast({ icon: 'share', text: t('boardOpened', { name: who }), dwell: 3500 }); }
@@ -1362,7 +1438,7 @@ function layout() {
   $('#mFit').hidden = lay !== 'solo'; if (main && lay === 'solo') $('#mFit').setAttribute('aria-checked', String(main.el.classList.contains('contain')));
   if (S.entered && !$('#call').hidden) setAmbient(lay === 'alone' && !S.sharing ? 'alone' : null);
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
-  layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); if (deskMode) { deskSync(); fitStage(); }
+  layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (deskMode) { deskSync(); fitStage(); }
 }
 addEventListener('resize', () => { layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); }, 120); });
 addEventListener('orientationchange', () => setTimeout(layout, 200));
@@ -2398,8 +2474,9 @@ function shareTick(p, rep) {
   if (n.lvl >= 3 && cn && !cn.paused && now - (cn.resumedAt || -1e9) > 15000) { cn.paused = true; cn.pausedAt = now; cn.pauseHold = 20000; cn.okN = cn.starve = 0; applyPeerQuality(p); } // the screen is down to its small sizes and still short: the face stops altogether (its viewer is told, like on any weak link) rather than take bits from the text
   const better = sharePlan(n.lvl - 1, peers.size), roomy = n.lvl > 0 && est != null && est >= shareNeed(better) * 1.4; // the link would carry the next step up, whatever the (heavy) picture makes the encoder say
   const climb = () => { if (++n.good >= n.hold && now - n.downAt > n.hold * 1000) { n.lvl--; n.good = 0; n.upAt = now; applyPeerQuality(p); } };
+  if (why === 'cpu') { if ((n.cpuN = (n.cpuN || 0) + 1) >= 4) shareCapDown('cpu'); } else n.cpuN = 0; // (the processor cannot keep up with this size: the capture itself steps down once)
   if (roomy) { n.bad = 0; climb(); }
-  else if (short) { n.good = 0; if (++n.bad >= 3 && faceLow && n.lvl < SHARE_LV.length - 1) { n.lvl++; n.bad = 0; n.downAt = now; n.stepAt ||= now; if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 64); applyPeerQuality(p); } }
+  else if (short) { n.good = 0; if (++n.bad >= 3 && faceLow && n.lvl < SHARE_LV.length - 1) { if (n.lvl >= 1) shareCapDown('link'); n.lvl++; n.bad = 0; n.downAt = now; n.stepAt ||= now; if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 64); applyPeerQuality(p); } }
   else { n.bad = 0; n.good = 0; }
 }
 const weakToast = (now) => { if (now - (S.weakAt || -1e9) > 120000) { S.weakAt = now; toast(t('netWeak'), 4500); } };
@@ -2703,11 +2780,18 @@ $('#bFlip').onclick = flipCamera;
 // The presenter never sees the shared screen: the browser offers no copy of this tab, and the stage becomes a composed card.
 const DISPLAY_OPTS = { video: { frameRate: { ideal: 30 }, width: { ideal: 1920 }, height: { ideal: 1080 }, cursor: 'always' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include' };
 function dropShareEl() { if (S.shareEl) { try { S.shareEl.srcObject = null; } catch {} S.shareEl = null; } }
+// Text is what a lesson shares, so the capture asks for 1440p (the browser gives the screen's own size when it is smaller) on a laptop in a small call, 1080p otherwise (a phone, saver quality, four or more people).
+// Then a ladder: the send side first lowers frames and size (SHARE_LV); when the encoder is still short, or the processor says it cannot keep up, the capture itself steps down to 1080p once (shareCapDown). 'detail' keeps the letters sharp.
+function displayOpts() { const big = !IS_MOBILE && S.quality !== 'saver' && peers.size <= 3, h = big ? 1440 : 1080; return { ...DISPLAY_OPTS, video: { ...DISPLAY_OPTS.video, width: { ideal: Math.round((h * 16) / 9) }, height: { ideal: h } } }; }
+async function shareCapDown(why) {
+  const tr = S.screenTrack; if (!tr || S.shareCap === 1080) return; S.shareCap = 1080; const st = tr.getSettings?.() || {}; if ((st.height || 0) <= 1080 && (st.width || 0) <= 1920) return;
+  try { await tr.applyConstraints({ width: { max: 1920 }, height: { max: 1080 } }); S.shareStep = { why, at: Date.now() }; applyQuality(); } catch { /* a source that cannot be changed stays as it is: the send ladder still works */ }
+}
 async function startShare() {
-  let ds; try { ds = await navigator.mediaDevices.getDisplayMedia(DISPLAY_OPTS); } catch { return; /* cancelled */ }
+  let ds; try { ds = await navigator.mediaDevices.getDisplayMedia(displayOpts()); } catch { return; /* cancelled */ }
   const again = S.sharing, hadAudio = !!S.shareAudio;
   if (again) { if (S.screenTrack) S.screenTrack.onended = null; S.screenTrack?.stop(); S.shareAudio?.stop(); }
-  S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
+  S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); S.shareCap = 0; for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
   S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio || hadAudio) sendShare(S.shareAudio);
   dropShareEl(); S.shareEl = document.createElement('video'); S.shareEl.muted = true; S.shareEl.playsInline = true; S.shareEl.srcObject = new MediaStream([S.screenTrack]); S.shareEl.play().catch(() => {}); // for the recording only: never on screen
   if (!again) { S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; S.marks = []; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
@@ -3540,7 +3624,13 @@ function startRec() {
     // The screen is the lead; with its own line (protocol 5) every face stays in the strip, the presenter's included. Our own screen comes from the hidden element that plays it.
     const mine = S.sharing && S.shareEl ? { own: true, isSelf: false, name: S.name, el: { classList: { contains: () => true } }, video: S.shareEl } : null, theirs = [...screens.values()][0];
     const sharer = mine || theirs || all.find((tl) => !tl.isSelf && peers.get(tl.id)?.state.sharing && !isDual(peers.get(tl.id))); const g = 8;
-    if (sharer) { const others = all.filter((a) => a !== sharer); const sw = others.length ? W * .78 : W; cell(sharer, g, g, sw - 2 * g, H - 2 * g, true); others.forEach((o, i) => { const h = (H - g) / others.length - g; cell(o, sw, g + i * (h + g), W - sw - g, h); }); return; }
+    const board = !sharer && AN?.sess?.kind === 'board' ? AN.sess : null; // (a board is recorded like a share: the sheet is the lead, the faces stand in the strip)
+    if (sharer || board) {
+      const others = all.filter((a) => a !== sharer), sw = others.length ? W * .78 : W, dx = g, dy = g, dw = sw - 2 * g, dh = H - 2 * g;
+      if (sharer) { cell(sharer, dx, dy, dw, dh, true); const v = sharer.own ? S.shareEl : sharer.video; if (AN?.sess?.kind === 'share' && v?.videoWidth) { const k = Math.min(dw / v.videoWidth, dh / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k; AN.renderInk(x, { x: dx + (dw - vw) / 2, y: dy + (dh - vh) / 2, w: vw, h: vh }); } } // the marks are part of the picture: they go into the file
+      else { const ar = (board.ar || 160) / 100, k = Math.min(dw / ar, dh), bw = k * ar, bh = k, bx = dx + (dw - bw) / 2, by = dy + (dh - bh) / 2; x.fillStyle = '#14100d'; x.fillRect(dx, dy, dw, dh); x.fillStyle = '#f1ebde'; x.beginPath(); x.roundRect(bx, by, bw, bh, 8); x.fill(); AN.renderInk(x, { x: bx, y: by, w: bw, h: bh }); }
+      others.forEach((o, i) => { const h = (H - g) / others.length - g; cell(o, sw, g + i * (h + g), W - sw - g, h); }); return;
+    }
     const n = all.length; let best = 1, bA = 0; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c); const a = Math.min((W - g) / c, ((H - g) / r) * 1.78); if (a > bA) { bA = a; best = c; } }
     const cols = best, rows = Math.ceil(n / cols), cw = (W - g * (cols + 1)) / cols, ch = (H - g * (rows + 1)) / rows;
     all.forEach((tl, i) => cell(tl, g + (i % cols) * (cw + g), g + Math.floor(i / cols) * (ch + g), cw, ch));
