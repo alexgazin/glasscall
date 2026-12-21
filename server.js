@@ -156,6 +156,18 @@ function brotliWarm(key, data) {
   next();
 }
 const GZ_EXT = ['.html', '.js', '.mjs', '.css', '.svg', '.json', '.webmanifest', '.wasm'];
+// Minified scripts (no build step in the repo): the page's own .js files are minified once at start with esbuild (an optional dependency; MINIFY=0 turns it off), in the background, one file at a time. Until a file is ready, or when anything
+// goes wrong (no esbuild, an error, an output that is not smaller), the SOURCE is served, so the site never depends on it. The etag carries '-m' only for the minified copy.
+const minCache = new Map(); // file + size + mtime -> Buffer (minified) | null (failed: serve the source)
+let esb = null; if (process.env.MINIFY !== '0') esb = import('esbuild').then((m) => m.transform || m.default?.transform, () => null).catch(() => null);
+const minKey = (file, st) => `${file}|${st.size}|${Math.round(st.mtimeMs)}`;
+const minifiable = (file) => /\.js$/.test(file) && file.startsWith(PUBLIC + path.sep) && !file.startsWith(path.join(PUBLIC, 'vendor') + path.sep);
+async function minifyFile(file, st) {
+  const key = minKey(file, st); if (minCache.has(key)) return;
+  try { const tr = await esb; if (!tr) { minCache.set(key, null); return; } const src = await fs.promises.readFile(file, 'utf8'); const r = await tr(src, { minify: true, target: 'es2020', legalComments: 'none', sourcefile: path.basename(file) }); const out = Buffer.from(r.code); minCache.set(key, out.length > 0 && out.length < Buffer.byteLength(src) ? out : null); }
+  catch (e) { minCache.set(key, null); console.warn('minify', path.basename(file), String(e.message).split('\n')[0]); }
+}
+const minifyAll = async () => { if (!esb) return; for (const f of fs.readdirSync(PUBLIC)) { const file = path.join(PUBLIC, f); try { if (minifiable(file)) await minifyFile(file, fs.statSync(file)); } catch {} } };
 const etagOf = (st, ext, pinned) => `W/"${st.size}-${Math.round(st.mtimeMs)}${pinned ? '-' + BUILD : ''}"`;
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws: wss:; worker-src 'self' blob:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'";
 const SEC_HEADERS = {
@@ -207,11 +219,11 @@ const server = http.createServer(async (req, res) => {
       if (e1 || !st.isFile()) return notFound(res, headers);
       const ext = path.extname(file), pinned = ['.html', '.js', '.mjs'].includes(ext) && !rel.startsWith('/vendor/'); // pinned: the "?v=" tokens inside carry the build id (see below)
       const qv = url.searchParams.get('v'); if ((ext === '.js' || ext === '.mjs') && qv && qv !== BUILD && !/^\d{1,4}$/.test(qv)) { res.writeHead(409, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('stale build'); } // a page of an older build asks for a module of its own build: it is not given the new one (it would run next to an old app.js); the page shows "new version available"
-      const tag = etagOf(st, ext, pinned); // revalidate cheaply instead of re-downloading
+      const mined = ext === '.js' && minifiable(file) ? minCache.get(minKey(file, st)) : null; // (the minified copy, when it is ready)
+      const tag = etagOf(st, ext, pinned).replace(/"$/, mined ? '-m"' : '"'); // revalidate cheaply instead of re-downloading
       const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name)
       if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
-      fs.readFile(file, (err, data) => {
-        if (err) return notFound(res, headers);
+      (mined ? Promise.resolve(mined) : fs.promises.readFile(file)).then((data) => {
         if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
         const ae = String(req.headers['accept-encoding'] || '');
         if (ext !== '.wasm' && GZ_EXT.includes(ext) && /\bbr\b/.test(ae)) { const key = 'br|' + file + tag, z = brReady.get(key); if (z) { res.writeHead(200, { ...h, 'content-encoding': 'br', vary: 'Accept-Encoding' }); return res.end(z); } brotliWarm(key, data); }
@@ -220,7 +232,7 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         res.writeHead(200, h); res.end(data);
-      });
+      }, () => notFound(res, headers));
     });
   } catch (e) { console.warn('http', e.message); try { res.writeHead(500, headers); res.end('error'); } catch {} }
 });
@@ -827,10 +839,10 @@ setTimeout(async () => {
   const dir = path.join(PUBLIC, 'vendor', 'mediapipe', 'wasm');
   try { for (const f of fs.readdirSync(dir)) { if (!f.endsWith('.wasm')) continue; const file = path.join(dir, f), st = fs.statSync(file); await gzipOf(file + etagOf(st, '.wasm', false), await fs.promises.readFile(file), 6); } } catch { /* the first request does it */ }
 }, 3000).unref();
-setTimeout(() => { // warm the brotli copies of the page's own files by asking for them (a request with "br" starts the background job)
+minifyAll().catch(() => {}).then(() => setTimeout(() => { // (after the scripts are minified: the brotli copies must be made from what is served) warm the brotli copies of the page's own files by asking for them (a request with "br" starts the background job)
   const files = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'models' && e.name !== 'fonts' && e.name !== 'img') walk(f); } else if (/\.(html|js|css|svg|webmanifest)$/.test(e.name)) files.push('/' + path.relative(PUBLIC, f).split(path.sep).join('/')); } };
   try { walk(PUBLIC); } catch { return; } for (const u of files) http.get({ host: '127.0.0.1', port: PORT, path: u, headers: { 'accept-encoding': 'br' } }, (r) => r.resume()).on('error', () => {});
-}, 1500).unref();
+}, 300).unref());
 server.listen(PORT, () => {
   console.log(`Glass listening on :${PORT} (build ${BUILD})`);
   // Things the owner would otherwise only find out in the middle of a lesson. Names only, never values.

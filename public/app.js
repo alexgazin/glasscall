@@ -90,7 +90,7 @@ const I18N = {
     anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', marksT: 'Пометки', marksNone: 'Пока ничего. Когда ученик отметит что-то на вашем экране, оно появится здесь.', marksMap: 'Карта пометок: куда ученики рисовали на вашем экране', pvHintMap: 'Вы показываете весь экран, и Glass виден на нём же, поэтому здесь не картинка, а карта: линии и список пометок.', mapPos: '{v}{h}', posT: 'вверху', posM: 'посередине', posB: 'внизу', posL: ' слева', posC: '', posR: ' справа', marksAgo: '{n} с назад', monT: 'Glass на другом мониторе', monHint: 'Если вы показываете весь экран, а Glass открыт на другом мониторе, включите: вы увидите свой показ вживую.', dmMon: 'Glass на другом мониторе', secShow: 'Показ экрана', shHint: 'Для чёткого текста выберите окно или вкладку, а не весь экран.', shBoard: 'Доска', shMon: 'Показан весь экран: на телефоне текст будет мельче. Лучше окно или вкладка.', shOther: 'Другое окно', dmBoard: 'Доска вместо показа', inkTitle: '✎ {name} рисует', pageNew: 'Новая страница', pageClear: 'Стереть пометки', pageKeep: 'Оставить', pageAria: 'Показ сменился. Стереть пометки или оставить?', dmNew: 'Новая страница: стереть пометки', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
     anPermOn: 'Теперь рисовать могут все.', anPermOff: 'Теперь рисует только ведущий.', anOldHost: 'У ведущего старая версия страницы: ваши рисунки он не увидит.', anOldViewer: '{names}: старая версия страницы, рисунки не видны.',
     // the desk (the lesson screen): one narrow panel beside the picture
-    deskAria: 'Показ', dmMotion: 'Показываю видео (плавнее)', motionOn: 'Режим «видео»: движение плавное, мелкий текст чуть мягче. Выключите, когда снова показываете текст.', motionOff: 'Режим «текст»: чёткие буквы.', deskLbl: 'Урок', deskMenuLbl: 'Меню урока', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
+    deskAria: 'Показ', chatEarlier: 'Показать ранние сообщения', dmMotion: 'Показываю видео (плавнее)', motionOn: 'Режим «видео»: движение плавное, мелкий текст чуть мягче. Выключите, когда снова показываете текст.', motionOff: 'Режим «текст»: чёткие буквы.', deskLbl: 'Урок', deskMenuLbl: 'Меню урока', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
     dmHidePic: 'Скрыть картинку', dmShowPic: 'Показать картинку', dmSave: 'Сохранить страницу как картинку', dmFull: 'Картинка на весь экран', dmFaces: 'Лица', fLarge: 'Крупно', fNorm: 'Обычно', fHide: 'Скрыть', foldPanel: 'Свернуть панель', unfoldPanel: 'Развернуть панель',
     deskNoDraw: 'Рисует только ведущий', deskPicOff: 'Картинка скрыта: рисунки собеседников вы здесь не увидите.',
     // wave 2: text, stickers, lesson helpers, moderation
@@ -249,7 +249,7 @@ const I18N = {
     anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', marksT: 'Marks', marksNone: 'Nothing yet. When a student marks something on your screen it appears here.', marksMap: 'Map of marks: where students drew on your screen', pvHintMap: 'You share a whole screen with Glass on it, so this is not a picture but a map: the lines and a list of marks.', mapPos: '{v}{h}', posT: 'top', posM: 'middle', posB: 'bottom', posL: ' left', posC: '', posR: ' right', marksAgo: '{n} s ago', monT: 'Glass on another monitor', monHint: 'If you share a whole screen and Glass is open on another monitor, turn this on: you will see your share live.', dmMon: 'Glass on another monitor', secShow: 'Screen sharing', shHint: 'For sharp text pick a window or a tab, not the whole screen.', shBoard: 'Whiteboard', shMon: 'The whole screen is shared: text will be smaller on a phone. A window or a tab is better.', shOther: 'Another window', dmBoard: 'Whiteboard instead of sharing', inkTitle: '✎ {name} is drawing', pageNew: 'New page', pageClear: 'Clear marks', pageKeep: 'Keep', pageAria: 'The shared picture changed. Clear the marks or keep them?', dmNew: 'New page: clear the marks', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
     anPermOn: 'Everyone can draw now.', anPermOff: 'Only the presenter draws now.', anOldHost: 'The presenter has an old version of the page: they will not see your drawings.', anOldViewer: '{names}: old version of the page, drawings are not shown.',
     // the desk (the lesson screen): one narrow panel beside the picture
-    deskAria: 'Sharing', dmMotion: 'I am playing a video (smoother)', motionOn: 'Video mode: motion stays smooth, small text is a little softer. Turn it off when you show text again.', motionOff: 'Text mode: sharp letters.', deskLbl: 'Lesson', deskMenuLbl: 'Lesson menu', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
+    deskAria: 'Sharing', chatEarlier: 'Show earlier messages', dmMotion: 'I am playing a video (smoother)', motionOn: 'Video mode: motion stays smooth, small text is a little softer. Turn it off when you show text again.', motionOff: 'Text mode: sharp letters.', deskLbl: 'Lesson', deskMenuLbl: 'Lesson menu', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
     dmHidePic: 'Hide picture', dmShowPic: 'Show picture', dmSave: 'Save page as image', dmFull: 'Picture full screen', dmFaces: 'Faces', fLarge: 'Large', fNorm: 'Normal', fHide: 'Hide', foldPanel: 'Fold the panel', unfoldPanel: 'Unfold the panel',
     deskNoDraw: 'Only the presenter draws', deskPicOff: 'The picture is hidden: you will not see what others draw here.',
     // wave 2: text, stickers, lesson helpers, moderation
@@ -426,7 +426,7 @@ function fan(on) { $('#toasts').classList.toggle('fan', on); pile.forEach((it) =
   box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') fan(true); });
   box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') fan(false); });
   box.addEventListener('focusin', () => fan(true)); box.addEventListener('focusout', () => fan(false));
-  document.addEventListener('visibilitychange', () => { box.classList.toggle('hold', document.hidden); pile.forEach((it) => { if (document.hidden) hold(it); else if (!box.classList.contains('fan')) arm(it); }); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.entered && S.startedAt) { const tm = $('#timer'); if (tm) tm.textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickDesk(); } box.classList.toggle('hold', document.hidden); pile.forEach((it) => { if (document.hidden) hold(it); else if (!box.classList.contains('fan')) arm(it); }); });
 })();
 function bindSwipe(item) { // thrown sideways with velocity; a request to enter is never thrown away by accident
   let s = null; const el = item.el;
@@ -1248,7 +1248,8 @@ function presentCard() {
   hint.textContent = parts.join(' '); hint.hidden = !parts.length; hint.classList.toggle('is-center', mode === 'off');
   return c;
 }
-setInterval(() => { const h = $('#bdHint'); if (!h) return; const A = AN, empty = !!A && !A.strokes.size && !A.objs.size; if (h.hidden === empty) h.hidden = !empty; h.textContent = t('boardEmpty'); }, 500); // an empty board says how to start; the line goes with the first mark
+setInterval(() => { if (document.hidden) return; const h = $('#bdHint'); if (!h) return; // (purely visual ticks stand still while the tab is hidden)
+  const A = AN, empty = !!A && !A.strokes.size && !A.objs.size; if (h.hidden === empty) h.hidden = !empty; h.textContent = t('boardEmpty'); }, 500); // an empty board says how to start; the line goes with the first mark
 function boardCard() {
   if (!DESK_ON) return boardCardLegacy();
   let c = $('#boardCard'); const sess = AN?.sess, on = sess?.kind === 'board' && !S.sharing;
@@ -1544,7 +1545,7 @@ function layout() {
 addEventListener('resize', () => { layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); }, 120); });
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 setInterval(() => { // active speaker (speaker view)
-  if (S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
+  if (document.hidden || S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
   for (const tl of tiles.values()) if (!tl.isSelf && now - tl.lastLoud < 1200 && (!best || tl.lastLoud > best.lastLoud)) best = tl;
   const cur = tiles.get(S.activeId); if (best && best.id !== S.activeId && (!cur || now - cur.lastLoud > 2000)) { S.activeId = best.id; flip(flowEls(), layout, 300); }
 }, 500);
@@ -2717,7 +2718,7 @@ async function joinCall() {
   // after that the call starts with STUN only and live connections get the relay when it arrives (upgradeIce).
   if (!S.ice.length) S.ice = STUN_ONLY; // (the relay credentials come with the seat token, see iceAfterJoin)
   connectWS(); requestWakeLock();
-  S.timer = setInterval(() => { if (!S.entered) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickShare(); tickDesk(); }, 1000);
+  S.timer = setInterval(() => { if (!S.entered) return; tickShare(); if (document.hidden) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickDesk(); }, 1000); // (the clock text and the desk are drawn only while the tab is seen)
   S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); }, 1000); // same tick: the browser answers both getStats() calls from one snapshot
 }
 // the server let us in: the preview you were looking at becomes your own small window (one object, one move)
@@ -3199,7 +3200,7 @@ function placeMenu(msg) { // the menu floats: below the message, or above it whe
   if (r.bottom > lr.bottom - 6 && msg.getBoundingClientRect().top - lr.top >= r.height + 10) mn.classList.add('up');
 }
 function jumpTo(id) {
-  const el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: RM.matches ? 'auto' : 'smooth' });
+  let el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el && chatMsgs.has(+id) && chatEarlier()) el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: RM.matches ? 'auto' : 'smooth' });
   el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl'); setTimeout(() => el.classList.remove('hl'), 1600);
 }
 async function copyText(s) {
@@ -3250,6 +3251,19 @@ function appendLog(el, m) { // day line when the day changes; consecutive messag
   if (chat.last && m.from && chat.last.from === m.from && m.ts - chat.last.ts < 120000 && m.ts >= chat.last.ts) el.classList.add('grp'); chat.last = { from: m.from, ts: m.ts };
   chatLog.appendChild(el);
 }
+// A long chat stays light: only the last CHAT_DOM_MAX messages are drawn; older ones (still in chatMsgs, still searchable) sit behind "Показать ранние" (search and "jump to the quoted message" open them first).
+const CHAT_DOM_MAX = 300;
+function capLog() {
+  if (chat.expanded) return; const els = chatLog.querySelectorAll(':scope > .msg'); if (els.length <= CHAT_DOM_MAX + 20) return; // (hysteresis: trimmed in steps of 20, not on every message)
+  const keepFrom = els[els.length - CHAT_DOM_MAX]; let c = chatLog.firstChild; while (c && c !== keepFrom) { const nx = c.nextSibling; if (c.id !== 'chatEarlier') c.remove(); c = nx; }
+  if (!$('#chatEarlier')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'chatEarlier'; b.className = 'chat-earlier'; b.onclick = () => chatEarlier(); chatLog.prepend(b); } $('#chatEarlier').textContent = t('chatEarlier');
+}
+function chatEarlier() { // draw the messages that were collapsed, keeping the view where it is
+  const b = $('#chatEarlier'); if (!b) return false; const first = chatLog.querySelector(':scope > .msg'), fid = first ? +first.dataset.mid : Infinity, old = [...chatMsgs.values()].filter((m) => m.id < fid).sort((a, z) => a.id - z.id);
+  const frag = document.createDocumentFragment(); let day = '', last = null;
+  for (const m of old) { const key = new Date(m.ts).toDateString(); if (day && day !== key) { let lab = ''; try { lab = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(m.ts)); } catch {} frag.appendChild(sysEl(lab, 'dayline')); last = null; } day = key; const el = msgEl(m, m.from === S.id); if (last && m.from && last.from === m.from && m.ts - last.ts < 120000 && m.ts >= last.ts) el.classList.add('grp'); last = m; frag.appendChild(el); }
+  const h0 = chatLog.scrollHeight, t0 = chatLog.scrollTop; b.remove(); chatLog.prepend(frag); chatLog.scrollTop = t0 + chatLog.scrollHeight - h0; chat.expanded = true; return true;
+}
 function showLog() { chatLog.hidden = false; $('#chatEmpty').hidden = true; }
 function addChat(m, quiet) {
   const id = +m.id; if (!(id > 0) || chatMsgs.has(id)) return;
@@ -3257,7 +3271,7 @@ function addChat(m, quiet) {
   if (m.from !== S.id && peers.has(m.from)) m.name = uniqName(m.from, m.name);
   const mine = m.from === S.id, isOpen = open?.name === 'chat', atEnd = chatLog.hidden || chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 60;
   if (chatTyping.delete(m.from)) paintTyping();
-  showLog(); const el = msgEl(m, mine); appendLog(el, m); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
+  showLog(); const el = msgEl(m, mine); appendLog(el, m); capLog(); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
   const ment = !mine && !m.img && !m.file && mentionsMe(m.text), preview = firstLine(plainOf(m).replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
   const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: [openIt], chatNote: true });
   if (isOpen) { if (atEnd || mine) chatLog.scrollTop = chatLog.scrollHeight; else { $('#chatNew').hidden = false; if (ment) { setUnread(S.unread + 1); note(); } } }
@@ -3277,7 +3291,7 @@ function onChatHistory(m) { // what was said before we came (or before a seat wa
 function onChatEdit(m) { const h = chatMsgs.get(+m.id); if (!h || h.del || typeof m.text !== 'string') return; h.text = m.text; h.ed = true; paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id) setCtx(''); searchSoon(); }
 function onChatDel(m) { const h = chatMsgs.get(+m.id); if (!h || h.del) return; h.del = true; h.text = ''; imgFree(h); if (h.file) xfWithdraw(h.file.id); h.img = h.file = null; if (viewer.id === h.id) closeViewer(); chatRx.delete(h.id); paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id || chat.reply === h.id) setCtx(''); searchSoon(); }
 function sysLine(text) { chatLog.appendChild(sysEl(text)); chat.last = null; if (!chatLog.hidden && chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 80) chatLog.scrollTop = chatLog.scrollHeight; } // someone came or went (not for a socket that blinks: that is 'peer-away')
-function chatReset() { closeViewer(true); searchClose(true); attClear(); xfReset(); for (const h of chatMsgs.values()) imgFree(h); chatLog.innerHTML = ''; chatMsgs.clear(); chatRx.clear(); chatTyping.clear(); Object.assign(chat, { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, mention: null }); chatIn.value = ''; $('#chatCtx').hidden = true; mentionClose(); emoClose(); paintTyping(); syncComposer(); chatLog.hidden = true; $('#chatEmpty').hidden = false; }
+function chatReset() { closeViewer(true); searchClose(true); attClear(); xfReset(); for (const h of chatMsgs.values()) imgFree(h); chatLog.innerHTML = ''; chatMsgs.clear(); chatRx.clear(); chatTyping.clear(); Object.assign(chat, { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, mention: null, expanded: false }); chatIn.value = ''; $('#chatCtx').hidden = true; mentionClose(); emoClose(); paintTyping(); syncComposer(); chatLog.hidden = true; $('#chatEmpty').hidden = false; }
 function chatOpened() { // unread line at the first message that arrived while the chat was closed
   for (const it of pile.slice()) if (it.o.chatNote) dismiss(it, true); // (the "new message" toast has nothing left to say: the chat is open)
   setUnread(0); $$('.sys.unread', chatLog).forEach((x) => x.remove()); const fu = chat.firstUnread; chat.firstUnread = null;
@@ -3765,7 +3779,7 @@ const foldCh = (c) => { let l = c.toLocaleLowerCase(lang); if (l.length !== c.le
 const foldStr = (s) => { let o = ''; for (let i = 0; i < s.length; i++) o += foldCh(s[i]); return o; };
 function searchClear() { for (const mk of $$('mark', chatLog)) { const p = mk.parentNode; mk.replaceWith(document.createTextNode(mk.textContent)); p.normalize(); } srch.hits = []; srch.i = -1; }
 function searchRun(keep) {
-  srch.pending = false; const prev = srch.i; searchClear(); const q = foldStr($('#chatSearchIn').value.normalize('NFC').trim()); const n = $('#chatSearchN');
+  chatEarlier(); srch.pending = false; const prev = srch.i; searchClear(); const q = foldStr($('#chatSearchIn').value.normalize('NFC').trim()); const n = $('#chatSearchN');
   if (!q) { n.textContent = ''; return; }
   for (const el of $$('.msg:not(.deleted) .who b, .msg:not(.deleted) .txt:not(.imgbox):not(.fcard), .msg:not(.deleted) .fname', chatLog)) {
     if (el.matches('.who b') && el.closest('.msg.grp')) continue; // (its name is not shown)
@@ -3784,7 +3798,7 @@ function searchGo(i, scroll = true) {
 }
 const searchSoon = () => { if (!srch.on || srch.pending) return; clearTimeout(srch.T); srch.T = setTimeout(() => searchRun(true), 150); };
 function searchOpen() {
-  if (srch.on) return $('#chatSearchIn').focus(); srch.on = true; srch.scroll = chatLog.scrollTop; $('#chatSearch').hidden = false; const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-label', t('searchClose')); $('#chatSearchIn').focus({ preventScroll: true });
+  chatEarlier(); if (srch.on) return $('#chatSearchIn').focus(); srch.on = true; srch.scroll = chatLog.scrollTop; $('#chatSearch').hidden = false; const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-label', t('searchClose')); $('#chatSearchIn').focus({ preventScroll: true });
 }
 function searchClose(quiet) {
   if (!srch.on) return; srch.on = false; clearTimeout(srch.T); searchClear(); $('#chatSearchIn').value = ''; $('#chatSearchN').textContent = ''; $('#chatSearch').hidden = true;
@@ -4055,7 +4069,7 @@ addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby') setAmbient('lobby', true); });

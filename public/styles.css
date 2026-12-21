@@ -1746,3 +1746,5 @@ video.media{display:block;background:transparent}
 /* host moderation rows (tile menu): the destructive one reads as such */
 .pop .row.danger{color:var(--rouge-text)}
 .pop .menu-group.mod-sep{margin-top:6px}
+
+.chat-earlier{display:block;margin:6px auto 10px;min-height:44px;padding:0 16px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge);font:500 var(--t-13)/1 var(--sans);cursor:pointer}
