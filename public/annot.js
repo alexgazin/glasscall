@@ -39,7 +39,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   A.col = () => A.color || A.defaultColor();
   A.isOwner = () => !!A.sess && A.sess.owner === me().id;
   A.isHost = () => !!env.hostId && env.hostId() === me().id;
-  A.isMod = () => !!A.sess && (A.isOwner() || A.isHost()); // the owner and the host moderate: switch drawing, clear all, close a board, erase anybody's stroke
+  A.isMod = () => !!A.sess && (A.isHost() || (A.isOwner() && A.sess.kind === 'board')); // the host moderates (and who opened a board); a presenter who only claims to share does not: switch drawing, clear all, close a board, erase anybody's stroke
   A.muted = (id) => !!A.sess?.mu?.includes(id ?? me().id);
   A.canDraw = () => !!A.sess && (A.isMod() || (A.sess.allow && !A.muted()));
   const emit = (m) => { const ok = env.send({ type: 'an', s: A.sess?.s, ...m }); if (!ok) unsent(m); return ok; };

@@ -1632,3 +1632,31 @@ video.media{display:block;background:transparent}
 .in-desk .an-flyS{position:absolute;top:92px;left:0;z-index:12;display:flex;gap:4px;padding:0;border-radius:var(--r-pill);background:var(--onyx-1);box-shadow:0 0 0 3px var(--onyx-1),0 0 0 4px var(--champagne-line)}
 .in-desk .an-flyS .an-k{width:44px;height:44px}
 #grid[data-desk="bottom"] .an-bar.in-desk .an-flyS{top:0;left:288px}
+
+/* Lobby on small screens: a field that gets focus is brought into view CLEAR of the masthead and of the sticky Join bar (scroll-padding), the masthead has a backing so scrolled content does not run through it,
+   and a short, narrow window (a phone on its side at 400% zoom) stacks like a portrait phone instead of squeezing two columns. */
+.lobby-grid,.lobby-side{scroll-padding-block:76px 124px}
+@media (max-width:699.98px){
+  .lobby .masthead{padding-bottom:10px}
+  .lobby.scrolled .masthead{background:var(--onyx-0);box-shadow:0 10px 14px var(--onyx-0)} /* once the page has scrolled, the masthead backs itself: nothing runs through the wordmark */
+  .lobby-grid{padding-bottom:8px}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .lobby-side{scroll-padding-block:4px 84px}
+  .lobby-grid{scroll-padding-block:4px 84px;grid-template-columns:minmax(0,1fr) clamp(240px,42vw,320px)} /* the form column gives way a little on a short, narrow window instead of squeezing the picture under it */
+  .ptile.preview{min-width:0;max-width:100%}
+}
+@media (max-width:559.98px) and (orientation:landscape){
+  .lobby-grid{display:flex;flex-direction:column;gap:var(--s-12);align-items:stretch;padding:calc(max(10px,var(--safe-t)) + 52px) 16px 8px;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:56px 84px}
+  .lobby-stage{order:2;flex:none;padding-bottom:0}
+  .lobby-side{display:contents}
+  .lobby-head{order:1;padding:0 4px;flex:none}
+  .lobby-face{order:3;padding:0 4px;flex:1 0 auto;align-content:start}
+  .ptile.preview{height:clamp(110px,42dvh,180px);width:100%;max-height:none}
+  .join-bar{margin:auto -16px 0;padding:12px 16px max(10px,var(--safe-b))}
+  .lobby .masthead{padding-bottom:8px}
+  .lobby.scrolled .masthead{background:var(--onyx-0);box-shadow:0 10px 14px var(--onyx-0)}
+}
+.mast-r{display:flex;align-items:center;gap:var(--s-8,8px);min-width:0}
+.mast-r .textbtn{padding-left:8px;padding-right:8px;white-space:nowrap}
+@media (max-width:359.98px){.mast-r .textbtn{font-size:var(--t-14,14px);padding-left:6px;padding-right:6px}}
