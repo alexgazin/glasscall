@@ -1545,3 +1545,28 @@ video.media{display:block;background:transparent}
 .dk-pg-b.is-keep{background:rgba(241,235,222,.12);color:var(--ivory)}
 .dk-pg-b::after{content:"";position:absolute;inset:-5px -2px}
 .dk-pg-b:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+
+/* a whole-screen share: no live copy of a screen that contains this page; a map of the marks (dot grid, ink only) and a list of marks with a crop of the frame each */
+#pv.is-map{background-color:var(--onyx-0);background-image:radial-gradient(rgba(241,235,222,.2) 1px,transparent 1.5px);background-size:18px 18px}
+#pv.is-map .pv-stage video{display:none}
+#presentCard.has-pv-s .dk-msg{top:auto;bottom:12px}
+.dk-marks{position:absolute;bottom:62px;z-index:3;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.dk-marks[hidden]{display:none}
+.dk-marks-h{margin:0;font:600 var(--t-12)/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--stone)}
+.dk-marks-none{margin:0;font:400 var(--t-13)/1.45 var(--sans);color:var(--ivory-2)}
+.dk-marks-none[hidden]{display:none}
+.dk-marks-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:6px}
+.mkr{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:72px;padding:4px 10px 4px 4px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:var(--edge),inset 3px 0 0 var(--c,#e5484d);text-align:left;color:var(--ivory);transition:background-color var(--d-hover-out)}
+.mkr:active{background:var(--onyx-3)}
+@media (hover:hover) and (pointer:fine){.mkr:hover{background:var(--onyx-3)}}
+.mkr:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.mkr-img{flex:none;width:96px;height:64px;border-radius:9px;overflow:hidden;background:var(--onyx-0);display:grid;place-items:center}
+.mkr-img img{display:block;width:100%;height:100%;object-fit:cover}
+.mkr-none{width:10px;height:10px;border-radius:50%;background:var(--c,#e5484d)}
+.mkr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mkr-who{font:500 var(--t-14)/1.2 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkr-pos{font:400 var(--t-12)/1.2 var(--sans);color:var(--ivory-2)}
+.mkr-g{position:relative;flex:none;width:32px;height:20px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--line-2)}
+.mkr-g i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--c,#e5484d)}
+
+#presentCard.has-pv-s .dk-msg{right:auto;max-width:min(46ch,calc(50% - 150px))}

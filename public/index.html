@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
-<link rel="stylesheet" href="/styles.css?v=39">
+<link rel="stylesheet" href="/styles.css?v=40">
 </head>
 <body data-view="home">
 
@@ -355,6 +355,7 @@
       <button class="row" role="menuitem" type="button" id="dmOther"><svg class="ic ic-m"><use href="#i-window"/></svg><span class="row-l" data-i18n="shareOther">Показать другое окно</span></button>
       <i class="dm-sep" id="dmSep1" aria-hidden="true"></i>
       <button class="row" role="menuitem" type="button" id="dmPic"><svg class="ic ic-m"><use href="#i-eyeoff"/></svg><span class="row-l" id="dmPicL"></span></button>
+      <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="dmMon" hidden><svg class="ic ic-m"><use href="#i-window"/></svg><span class="row-l" data-i18n="dmMon">Glass на другом мониторе</span><span class="switch" aria-hidden="true"></span></button>
       <button class="row" role="menuitem" type="button" id="dmSave"><svg class="ic ic-m"><use href="#i-save"/></svg><span class="row-l" data-i18n="dmSave">Сохранить страницу как картинку</span></button>
       <button class="row" role="menuitem" type="button" id="dmNew" hidden><svg class="ic ic-m"><use href="#i-reset"/></svg><span class="row-l" data-i18n="dmNew">Новая страница: стереть пометки</span></button>
       <button class="row" role="menuitem" type="button" id="dmBoard" hidden><svg class="ic ic-m"><use href="#i-board"/></svg><span class="row-l" data-i18n="dmBoard">Доска вместо показа</span></button>
@@ -470,6 +471,12 @@
         </div>
       </section>
       <section class="sec">
+        <h3 class="sec-h" data-i18n="secShow">Показ экрана</h3>
+        <div class="rows">
+          <button class="row row-switch" type="button" role="switch" aria-checked="false" id="monBtn"><span class="row-l"><b data-i18n="monT">Glass на другом мониторе</b><small data-i18n="monHint"></small></span><span class="switch" aria-hidden="true"></span></button>
+        </div>
+      </section>
+      <section class="sec">
         <h3 class="sec-h" data-i18n="uiSec">Интерфейс</h3>
         <div class="rows">
           <button class="row row-switch" type="button" role="switch" aria-checked="true" id="autoHideBtn"><span class="row-l"><b data-i18n="autoHide"></b><small><span class="only-fine" data-i18n="autoHideHintFine"></span><span class="only-touch" data-i18n="autoHideHintTouch"></span></small></span><span class="switch" aria-hidden="true"></span></button>
@@ -543,6 +550,6 @@
 <div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="sr" id="live" aria-live="polite"></div>
-<script type="module" src="/app.js?v=44"></script>
+<script type="module" src="/app.js?v=46"></script>
 </body>
 </html>

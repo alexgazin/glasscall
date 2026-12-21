@@ -23,7 +23,7 @@ const lum = (hex) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >>
 const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
-  const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0,
+  const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0, flashes: [],
     cur: null, snap: null, pend: new Set(), pendDel: new Set(), pendCl: null, armAt: 0 }; // cur = the stroke in your hand; pend / pendDel / pendCl = what the server has not seen (socket gap): sent again when the picture is rebuilt
   const FB = { anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
   const tr = (k, v) => { const r = env.t(k, v); return r && r !== k ? r : FB[k] || r; };
@@ -46,7 +46,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   function measure(sf) {
     const b = sf.box.getBoundingClientRect(), w = Math.max(1, b.width), h = Math.max(1, b.height), dpr = Math.min(3, window.devicePixelRatio || 1);
     const cw = Math.round(w * dpr), ch = Math.round(h * dpr); if (sf.cv.width !== cw || sf.cv.height !== ch) { sf.cv.width = cw; sf.cv.height = ch; }
-    const v = sf.video, ar = v && v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : A.sess?.ar ? A.sess.ar / 100 : 16 / 9;
+    const v = sf.video, ar = v && v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : sf.arOf?.() || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
     let rw = w, rh = w / ar; if (rh > h) { rh = h; rw = h * ar; }
     sf.W = w; sf.H = h; sf.dpr = dpr; sf.rect = { x: (w - rw) / 2, y: (h - rh) / 2, w: rw, h: rh }; sf.ar = ar; sf.left = b.left; sf.top = b.top; return sf;
   }
@@ -158,6 +158,8 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     measure(sf); const ctx = sf.ctx, v = V(sf); if (v.k > 1 || v.x || v.y) viewFit(sf, true); ctx.setTransform(sf.dpr, 0, 0, sf.dpr, 0, 0); ctx.clearRect(0, 0, sf.W, sf.H); ctx.setTransform(sf.dpr * v.k, 0, 0, sf.dpr * v.k, sf.dpr * v.x, sf.dpr * v.y);
     if (sf.paper) { ctx.fillStyle = sf.paper; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h, 6) : ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.rect(sf.rect.x, sf.rect.y, sf.rect.w, sf.rect.h); ctx.clip(); }
     for (const st of A.strokes.values()) drawStroke(ctx, sf, st);
+    A.flashes = A.flashes.filter((f) => now - f.t < 1400); // a mark chosen in the list of marks: a frame around it for a moment
+    for (const f of A.flashes) { const [x0, y0] = toPx(sf, f.b[0], f.b[1]), [x1, y1] = toPx(sf, f.b[2], f.b[3]), pad = 8 / v.k, a = 1 - (now - f.t) / 1400; ctx.save(); ctx.lineWidth = 3 / v.k; ctx.strokeStyle = f.c; ctx.globalAlpha = Math.min(1, a * 2); ctx.beginPath(); ctx.rect(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad); ctx.stroke(); ctx.restore(); }
     for (const [who, L] of A.lasers) { // the laser: a dot and a short tail that fade within LASER_MS of the last position
       const pts = L.pts.filter((q) => now - q.t < LASER_MS); L.pts = pts; if (!pts.length) continue;
       for (let i = 0; i < pts.length; i++) { const q = pts[i], a = 1 - (now - q.t) / LASER_MS, [x, y] = toPx(sf, q.x, q.y), last = i === pts.length - 1; const iz = 1 / v.k; ctx.beginPath(); ctx.arc(x, y, (last ? 7 : 3 + 3 * a) * iz, 0, 6.3); ctx.fillStyle = L.c; ctx.globalAlpha = Math.max(0, a) * (last ? 0.95 : 0.5); ctx.fill(); if (last) { ctx.beginPath(); ctx.arc(x, y, 13 * iz, 0, 6.3); ctx.globalAlpha = a * 0.28; ctx.fill(); } }
@@ -175,7 +177,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       const bx = sf.W - 6; el.classList.toggle('flip', x > bx - 110); el.classList.toggle('below', y < 26); }
     for (const [who, el] of sf.fl) if (!seen.has(who)) { el.remove(); sf.fl.delete(who); }
   }
-  const busy = (now) => { for (const st of A.strokes.values()) if (st.vis != null && st.vis < st.p.length / 2) return true; for (const L of A.lasers.values()) if (L.pts.length) return true; for (const F of A.flags.values()) if (now - F.t < FLAG_MS) return true; return false; };
+  const busy = (now) => { if (A.flashes.length) return true; for (const st of A.strokes.values()) if (st.vis != null && st.vis < st.p.length / 2) return true; for (const L of A.lasers.values()) if (L.pts.length) return true; for (const F of A.flags.values()) if (now - F.t < FLAG_MS) return true; return false; };
   function tick(now) {
     A.raf = 0; const dt = Math.min(64, now - (A.last || now)); A.last = now;
     for (const st of A.strokes.values()) if (st.vis != null) { const tg = st.p.length / 2; if (st.vis < tg) st.vis = Math.min(tg, st.vis + Math.max(0.35, (tg - st.vis) * dt / 55)); else if (st.done) st.vis = null; } // remote strokes are revealed over ~55 ms instead of in jumps
@@ -287,7 +289,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     dirty(); bars(); env.changed?.(); return true;
   };
   A.clear = (all) => { // all: a moderator wipes everybody's ink (the server decides; for anybody else it is "mine"). The server keeps what was cleared for a few seconds: A.restore() takes it back for everybody.
-    if (!A.sess) return 0; all = !!all && A.isMod(); if (A.cur) dropCur(false); let n = 0; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) { A.strokes.delete(k); n++; }
+    if (!A.sess) return 0; all = !!all && A.isMod(); if (all) env.wiped?.(); if (A.cur) dropCur(false); let n = 0; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) { A.strokes.delete(k); n++; }
     A.mine = []; A.redoSt = []; A.pend.clear(); emit({ a: 'cl', ...(all ? { all: true } : {}) }); dirty(); bars(); env.changed?.(); return n;
   };
   A.restore = () => !!A.sess && emit({ a: 'rs' }); // the strokes come back in a 'bulk' from the server, to everybody
@@ -303,11 +305,12 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     for (const st of A.strokes.values()) drawStroke(ctx, sf, { ...st, vis: null });
     return new Promise((res) => { try { cv.toBlob((b) => res(b), 'image/png'); } catch { res(null); } });
   };
+  A.flash = (b, c) => { A.flashes.push({ b, c: c || '#e5484d', t: performance.now() }); dirty(); }; // (b: a box in 0..10000)
   A.count = (own) => { let n = 0; for (const st of A.strokes.values()) if (!own || st.from === me().id) n++; return n; };
 
   // ---------- messages from the server (the sender is whoever the server says) ----------
   function flag(from, st, now) { const n = st.p.length; A.flags.set(from, { x: st.p[n - 2], y: st.p[n - 1], c: st.c, t: now }); }
-  function wipeAll() { dropCur(false); A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); A.pend.clear(); A.pendDel.clear(); A.pendCl = null; clearTimeout(A.snap?.t); A.snap = null; }
+  function wipeAll() { env.wiped?.(); dropCur(false); A.strokes.clear(); A.mine = []; A.redoSt = []; A.lasers.clear(); A.flags.clear(); A.pend.clear(); A.pendDel.clear(); A.pendCl = null; clearTimeout(A.snap?.t); A.snap = null; }
   function finishSnap() { // the picture the server holds is complete: what the author kept that the server has not (or only in part) goes again, what the server dropped meanwhile goes here too
     const sn = A.snap; if (!sn) return; clearTimeout(sn.t); A.snap = null; const meId = me().id, now = performance.now(), live = A.cur?.st;
     if (A.pendCl) { const c = A.pendCl; A.pendCl = null; emit({ a: 'cl', ...(c.all ? { all: true } : {}) }); for (const [k, st] of [...A.strokes]) if ((c.all || st.from === meId) && !(st.from === meId && A.pend.has(st.id)) && st !== live) { A.strokes.delete(k); sn.seen.delete(k); } } // a clear made while away
@@ -346,14 +349,14 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (m.a === 'b') { const st = { from, id: m.id, t: m.t, c: m.c, w: m.w, p: m.p.slice(), done: false, vis: 1 }; if (SHAPES.includes(st.t)) st.p.push(st.p[0], st.p[1]); A.strokes.set(key(from, m.id), st); flag(from, st, now); env.remoteInk?.(from); }
     else if (m.a === 'p') { const st = A.strokes.get(key(from, m.id)); if (!st) return; let x = st.p[st.p.length - 2], y = st.p[st.p.length - 1]; for (let i = 0; i < m.p.length; i += 2) { x += m.p[i]; y += m.p[i + 1]; st.p.push(x, y); } if (st.vis == null) st.vis = st.p.length / 2 - m.p.length / 2; flag(from, st, now); }
     else if (m.a === 'g') { const st = A.strokes.get(key(from, m.id)); if (!st) return; st.p[2] = m.p[0]; st.p[3] = m.p[1]; flag(from, st, now); }
-    else if (m.a === 'e') { const st = A.strokes.get(key(from, m.id)); if (!st) return; if (m.p) { st.p[2] = m.p[0]; st.p[3] = m.p[1]; } st.done = true; const F = A.flags.get(from); if (F) F.t = Math.min(F.t, now - FLAG_MS + 500); } // the flag goes soon after the pen is lifted
+    else if (m.a === 'e') { const st = A.strokes.get(key(from, m.id)); if (!st) return; if (m.p) { st.p[2] = m.p[0]; st.p[3] = m.p[1]; } st.done = true; env.markDone?.(from, st); const F = A.flags.get(from); if (F) F.t = Math.min(F.t, now - FLAG_MS + 500); } // the flag goes soon after the pen is lifted
     else if (m.a === 'u') {
       const st = A.strokes.get(key(from, m.id)); A.strokes.delete(key(from, m.id));
       if (mine) { A.mine = A.mine.filter((i) => i !== m.id); A.pend.delete(m.id); const c = A.cur; if (c?.st && c.st.id === m.id) { if (!c.revived && !m.by) { c.revived = true; A.strokes.set(key(from, m.id), c.st); resend(c.st, true); } else dropCur(false); } else if (m.ev && st) env.evicted?.(); } // an eviction or an erase of YOUR stroke: it goes here too (a line still in your hand is put on the server again, once)
     }
     else if (m.a === 'cl') {
       const live = A.cur?.st; for (const [k, st] of [...A.strokes]) if ((m.all || st.from === from) && st !== live) A.strokes.delete(k);
-      if (m.all) { A.mine = []; A.redoSt = []; A.pend.clear(); A.pendDel.clear(); if (live) { A.mine.push(live.id); A.strokes.set(key(live.from, live.id), live); resend(live, true); } } else if (mine) A.mine = [];  // a line still in your hand outlives somebody's clear (it was begun before the clear reached you): it is put on the server again, whole
+      if (m.all) { env.wiped?.(); A.mine = []; A.redoSt = []; A.pend.clear(); A.pendDel.clear(); if (live) { A.mine.push(live.id); A.strokes.set(key(live.from, live.id), live); resend(live, true); } } else if (mine) A.mine = [];  // a line still in your hand outlives somebody's clear (it was begun before the clear reached you): it is put on the server again, whole
     }
     else if (m.a === 'l') { if (m.p === null) { return; } const L = A.lasers.get(from) || { pts: [], c: '#e5484d' }; L.c = /^#[0-9a-f]{6}$/.test(m.c || '') ? m.c : A.colOf(from); L.pts.push({ x: m.p[0], y: m.p[1], t: now }); if (L.pts.length > 40) L.pts.shift(); A.lasers.set(from, L); A.flags.set(from, { x: m.p[0], y: m.p[1], c: L.c, t: now }); env.remoteInk?.(from); }
     else return; dirty(); bars(); env.changed?.();

@@ -138,9 +138,9 @@ try {
 
   // ---------- presenter preview: tab vs real screen ----------
   await A.evaluate(() => { window.__surface = 'monitor'; }); await A.click('#bShare'); await until(async () => !!(await A.$('#pv:not([hidden])')));
-  check(await A.evaluate(() => document.querySelector('#presentCard').classList.contains('has-pv-s') && document.querySelector('#pv').classList.contains('compact')), 'a whole screen gets a small, fixed-size preview (hall of mirrors)');
-  const pvw = await A.evaluate(() => document.querySelector('#pv').getBoundingClientRect().width); check(pvw <= 301 && pvw >= 200, 'its size is fixed and small (' + Math.round(pvw) + ' px)');
-  check((await A.innerText('#pvHint')).includes('уменьшено'), 'a short hint line says why');
+  check(await A.evaluate(() => document.querySelector('#presentCard').classList.contains('has-pv-s') && document.querySelector('#pv').classList.contains('is-map') && !document.querySelector('#pvStage video').srcObject), 'a whole screen gets a map of marks, not a live copy (hall of mirrors)');
+  const pvw = await A.evaluate(() => document.querySelector('#pv').getBoundingClientRect().width); check(pvw <= 561 && pvw >= 200, 'the map is of a fixed, modest size (' + Math.round(pvw) + ' px)');
+  check((await A.innerText('#pvHint')).includes('карта'), 'a short hint line says why');
   await A.click('#deskChip'); await A.click('#dmPic'); check(await A.evaluate(() => document.querySelector('#pv').hidden), 'the preview can be hidden (menu: Hide picture)'); await A.click('#deskChip'); check((await A.innerText('#dmPicL')) === 'Показать картинку', 'and the menu row then says Show picture'); await A.keyboard.press('Escape');
   await A.click('#stopShare'); await A.evaluate(() => { window.__surface = 'browser'; });
   await A.click('#bShare'); check(await until(async () => !!(await A.$('#presentCard.has-pv'))), 'a tab share gets the large preview again (and the hide choice resets per share)');

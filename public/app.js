@@ -87,7 +87,7 @@ const I18N = {
     anColor: 'Цвет', anColorN: 'Цвет {n}', anWidth: 'Толщина', anWidthN: 'Толщина {n}', anUndo: 'Отменить', anClear: 'Стереть мои линии', anClearAll: 'Стереть всё', anPerm: 'Все могут рисовать', anPermTip: 'Все могут рисовать', anDone: 'Готово',
     anEraseAll: 'Ластик: стирает любые линии', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.',
     anCleared: 'Ваши линии стёрты', anClearedAll: 'Всё стёрто', anRestore: 'Вернуть', anRestoreFail: 'Вернуть не получилось: прошло слишком много времени или нет связи.',
-    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', shHint: 'Для чёткого текста выберите окно или вкладку, а не весь экран.', shBoard: 'Доска', shMon: 'Показан весь экран: на телефоне текст будет мельче. Лучше окно или вкладка.', shOther: 'Другое окно', dmBoard: 'Доска вместо показа', inkTitle: '✎ {name} рисует', pageNew: 'Новая страница', pageClear: 'Стереть пометки', pageKeep: 'Оставить', pageAria: 'Показ сменился. Стереть пометки или оставить?', dmNew: 'Новая страница: стереть пометки', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
+    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', marksT: 'Пометки', marksNone: 'Пока ничего. Когда ученик отметит что-то на вашем экране, оно появится здесь.', marksMap: 'Карта пометок: куда ученики рисовали на вашем экране', pvHintMap: 'Вы показываете весь экран, и Glass виден на нём же, поэтому здесь не картинка, а карта: линии и список пометок.', mapPos: '{v}{h}', posT: 'вверху', posM: 'посередине', posB: 'внизу', posL: ' слева', posC: '', posR: ' справа', marksAgo: '{n} с назад', monT: 'Glass на другом мониторе', monHint: 'Если вы показываете весь экран, а Glass открыт на другом мониторе, включите: вы увидите свой показ вживую. Иначе вместо картинки будет карта пометок и список.', dmMon: 'Glass на другом мониторе', secShow: 'Показ экрана', shHint: 'Для чёткого текста выберите окно или вкладку, а не весь экран.', shBoard: 'Доска', shMon: 'Показан весь экран: на телефоне текст будет мельче. Лучше окно или вкладка.', shOther: 'Другое окно', dmBoard: 'Доска вместо показа', inkTitle: '✎ {name} рисует', pageNew: 'Новая страница', pageClear: 'Стереть пометки', pageKeep: 'Оставить', pageAria: 'Показ сменился. Стереть пометки или оставить?', dmNew: 'Новая страница: стереть пометки', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
     anPermOn: 'Теперь рисовать могут все.', anPermOff: 'Теперь рисует только ведущий.', anOldHost: 'У ведущего старая версия страницы: ваши рисунки он не увидит.', anOldViewer: '{names}: старая версия страницы, рисунки не видны.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Показ', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
@@ -232,7 +232,7 @@ const I18N = {
     anColor: 'Colour', anColorN: 'Colour {n}', anWidth: 'Thickness', anWidthN: 'Thickness {n}', anUndo: 'Undo', anClear: 'Clear my strokes', anClearAll: 'Clear everything', anPerm: 'Everyone can draw', anPermTip: 'Everyone can draw', anDone: 'Done',
     anEraseAll: 'Eraser: removes any stroke', anClearAsk: 'Clear everything?', anClearAskMine: 'Clear mine?', anClearLine: 'Clear everything? Tap again.', anClearLineMine: 'Clear your strokes? Tap again.',
     anCleared: 'Your strokes are cleared', anClearedAll: 'Everything is cleared', anRestore: 'Undo', anRestoreFail: 'Could not bring them back: too much time has passed, or there is no connection.',
-    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', shHint: 'For sharp text pick a window or a tab, not the whole screen.', shBoard: 'Whiteboard', shMon: 'The whole screen is shared: text will be smaller on a phone. A window or a tab is better.', shOther: 'Another window', dmBoard: 'Whiteboard instead of sharing', inkTitle: '✎ {name} is drawing', pageNew: 'New page', pageClear: 'Clear marks', pageKeep: 'Keep', pageAria: 'The shared picture changed. Clear the marks or keep them?', dmNew: 'New page: clear the marks', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
+    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', marksT: 'Marks', marksNone: 'Nothing yet. When a student marks something on your screen it appears here.', marksMap: 'Map of marks: where students drew on your screen', pvHintMap: 'You share a whole screen with Glass on it, so this is not a picture but a map: the lines and a list of marks.', mapPos: '{v}{h}', posT: 'top', posM: 'middle', posB: 'bottom', posL: ' left', posC: '', posR: ' right', marksAgo: '{n} s ago', monT: 'Glass on another monitor', monHint: 'If you share a whole screen and Glass is open on another monitor, turn this on: you will see your share live. Otherwise a map of marks and a list stand in for the picture.', dmMon: 'Glass on another monitor', secShow: 'Screen sharing', shHint: 'For sharp text pick a window or a tab, not the whole screen.', shBoard: 'Whiteboard', shMon: 'The whole screen is shared: text will be smaller on a phone. A window or a tab is better.', shOther: 'Another window', dmBoard: 'Whiteboard instead of sharing', inkTitle: '✎ {name} is drawing', pageNew: 'New page', pageClear: 'Clear marks', pageKeep: 'Keep', pageAria: 'The shared picture changed. Clear the marks or keep them?', dmNew: 'New page: clear the marks', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
     anPermOn: 'Everyone can draw now.', anPermOff: 'Only the presenter draws now.', anOldHost: 'The presenter has an old version of the page: they will not see your drawings.', anOldViewer: '{names}: old version of the page, drawings are not shown.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Sharing', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
@@ -935,7 +935,8 @@ function flip(els, mutate, dur) {
 function pvMode() { // the presenter's own preview of what is shared: 'big' | 'small' | 'off'. A browser tab cannot contain this page (selfBrowserSurface:'exclude'); a whole screen, or a window of the same shape as this one, may: small and fixed then.
   if (S.pvOff || !S.screenTrack) return 'off';
   const st = S.screenTrack.getSettings?.() || {}, surf = st.displaySurface;
-  return surf === 'monitor' || (surf === 'window' && st.width && st.height && Math.abs(st.width / st.height - outerWidth / outerHeight) < 0.04) ? 'small' : 'big';
+  if (S.otherMon) return 'big'; // Glass on another monitor: the picture cannot contain this page, show it live
+  return surf === 'monitor' || (surf === 'window' && st.width && st.height && Math.abs(st.width / st.height - outerWidth / outerHeight) < 0.04) ? 'small' : 'big'; // ('small' = the map of marks: no live copy of a screen that contains this page)
 }
 const anOld = () => [...peers.values()].filter((p) => !(p.v >= 4)).map((p) => p.name);
 // the presenter's stage: a composed card; with a live preview of the shared surface under the drawing layer (never a big one where it could contain this page)
@@ -970,6 +971,7 @@ function tickShare() { const st = $('#shareTimer'); if (st && S.shareAt) st.text
 // with a menu, the student's face (a real tile, nothing covers it), the drawing keys (a fixed slot: the picture never changes size when drawing starts), the "everyone can draw" switch. A plain call is not touched:
 // none of this exists until a share or a board starts. glass.desk=0 (localStorage) or ?desk=0 brings the old card back for one release.
 const DESK_ON = (() => { try { return localStorage.getItem('glass.desk') !== '0' && !/[?&]desk=0(&|$)/.test(location.search); } catch { return true; } })();
+S.otherMon = localStorage.getItem('glass.mon2') === '1'; S.marks = [];
 S.faces = localStorage.getItem('glass.faces') === 'L' ? 'L' : 'N'; S.fold = localStorage.getItem('glass.fold') === '1'; S.deskTight = false;
 let deskMode = ''; // '' | 'side' (picture | panel) | 'bottom' (panel under the picture: tablets, tall windows) | 'stack' (narrow windows)
 const dock$ = () => $('#dock');
@@ -1056,12 +1058,13 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
   const note = $('#inkNote'); if (note && note.parentElement !== d.plate) d.plate.appendChild(note);
   const W = d.plate.clientWidth, H = d.plate.clientHeight; if (!W || !H) return;
   let pw, ph; if (W / d.ar <= H) { pw = W; ph = Math.floor(W / d.ar); } else { ph = H; pw = Math.min(W, Math.floor(H * d.ar)); }
-  if (d.small) { pw = Math.min(300, W); ph = Math.floor(pw / d.ar); } let top = Math.round((H - ph) / 2), overlap = 0;
+  if (d.small) { pw = Math.min(W - 28, 560, Math.floor((H * 0.56) * d.ar)); ph = Math.floor(pw / d.ar); } let top = d.small ? 14 : Math.round((H - ph) / 2), overlap = 0; // (the map: up to 560 px, the list of marks under it)
   const dk = dock$(), full = !!document.fullscreenElement;
   if (deskMode === 'side' && !d.small && !full) {
     const bot = parseFloat(getComputedStyle(dk).bottom) || 16, dockTop = innerHeight - bot - (dk.offsetHeight || 48), plateTop = d.plate.getBoundingClientRect().top, limit = dockTop - plateTop - 4;
     top = Math.max(0, Math.min(top, Math.round(limit - ph))); overlap = Math.max(0, top + ph - limit);
   }
+  const ml = $('#marksLog'); if (ml) { if (d.small && d.box) { const l = Math.round((W - pw) / 2); Object.assign(ml.style, { left: l + 'px', width: pw + 'px', top: top + ph + 12 + 'px' }); } }
   if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.(); } }
   const tight = overlap > 16; if (S.deskTight !== tight) { S.deskTight = tight; wakeUI(); }
   g.dataset.tight = tight ? '1' : '';
@@ -1087,6 +1090,7 @@ function deskMenuSync() {
   const m = $('#deskMenu'); if (!m) return; const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, owner = presenter || (board && AN.isMod());
   const surf = S.screenTrack?.getSettings?.().displaySurface, who = peers.get(AN?.sess?.owner)?.name || '';
   $('#deskMenuHead').textContent = presenter ? t(surf === 'monitor' ? 'dkMon' : surf === 'browser' ? 'dkTab' : 'dkWin') : board ? t('dkBoard') : t('dkWatch', { name: who });
+  { const m = $('#dmMon'); m.hidden = !presenter; m.setAttribute('aria-checked', String(S.otherMon)); }
   $('#dmBoard').hidden = !(presenter && S.annotOn);
   $('#dmNew').hidden = !(AN?.sess?.kind === 'share' && AN.isMod() && AN.count() > 0);
   $('#dmStop').hidden = !presenter; $('#dmOther').hidden = !presenter; $('#dmPic').hidden = !presenter; $('#dmSave').hidden = false; $('#dmFull').hidden = !document.documentElement.requestFullscreen; $('#dmSep1').hidden = !presenter;
@@ -1098,6 +1102,7 @@ $('#dmStop').onclick = () => { closeOverlay(true); stopShareAsk(); };
 $('#dmOther').onclick = () => { closeOverlay(true); startShare(); };
 $('#dmPic').onclick = () => { closeOverlay(true); S.pvOff = !S.pvOff; layout(); };
 $('#dmBoard').onclick = () => { closeOverlay(true); stopShareAsk(openBoard); };
+$('#dmMon').onclick = () => { closeOverlay(true); setOtherMon(!S.otherMon); };
 $('#dmNew').onclick = () => { closeOverlay(true); anPageDone(); AN?.pageClear(); };
 $('#dmSave').onclick = () => savePage(); $('#dmFull').onclick = () => deskFull(); $('#dmFold').onclick = () => { closeOverlay(true); deskFold(); };
 $('#dmFaces').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) { setFaces(b.dataset.f); } });
@@ -1131,16 +1136,17 @@ function presentCard() {
   let c = $('#presentCard'); if (!S.sharing) { c?.remove(); return null; }
   if (!c) {
     c = document.createElement('div'); c.className = 'desk-plate lead'; c.id = 'presentCard';
-    c.innerHTML = `<div class="pv" id="pv" role="group" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><div class="dk-msg" id="pvHint" hidden></div>`;
+    c.innerHTML = `<div class="pv" id="pv" role="group" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><section class="dk-marks" id="marksLog" hidden><h3 class="dk-marks-h" id="marksT"></h3><p class="dk-marks-none" id="marksNone"></p><ol class="dk-marks-l" id="marksList"></ol></section><div class="dk-msg" id="pvHint" hidden></div>`;
     grid().prepend(c); const v = $('#pv video', c); for (const ev of ['loadedmetadata', 'resize']) v.addEventListener(ev, () => fitStage());
     if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT, fill: 'backwards' });
   }
   const mode = pvMode(), pv = $('#pv'), vid = $('video', pv), tr = S.screenTrack;
   c.classList.toggle('has-pv', mode === 'big'); c.classList.toggle('has-pv-s', mode === 'small'); pv.hidden = mode === 'off'; pv.classList.toggle('compact', mode === 'small'); pv.setAttribute('aria-label', t('pvAria'));
-  if (mode !== 'off' && tr && vid.srcObject?.getVideoTracks?.()[0] !== tr) { vid.srcObject = new MediaStream([tr]); vid.play().catch(() => {}); }
-  if (mode === 'off' && vid.srcObject) vid.srcObject = null;
+  if (mode === 'big' && tr && vid.srcObject?.getVideoTracks?.()[0] !== tr) { vid.srcObject = new MediaStream([tr]); vid.play().catch(() => {}); }
+  if (mode !== 'big' && vid.srcObject) vid.srcObject = null; // (a whole screen with Glass on it: no live copy, the map of marks instead)
+  pv.classList.toggle('is-map', mode === 'small'); marksRender();
   const old = anOld(), nofaces = [...peers.values()].filter((p) => !isDual(p)).map((p) => p.name), hint = $('#pvHint', c);
-  const parts = [mode === 'small' ? t('pvHintSmall') : '', mode === 'off' ? t('pvHintOff') : '', old.length ? t('anOldViewer', { names: listNames(old) }) : '', nofaces.length ? t('faceOld', { names: listNames(nofaces) }) : '', !S.videoTrack ? t('presentNoCam') : ''].filter(Boolean);
+  const parts = [mode === 'small' ? t('pvHintMap') : '', mode === 'off' ? t('pvHintOff') : '', old.length ? t('anOldViewer', { names: listNames(old) }) : '', nofaces.length ? t('faceOld', { names: listNames(nofaces) }) : '', !S.videoTrack ? t('presentNoCam') : ''].filter(Boolean);
   hint.textContent = parts.join(' '); hint.hidden = !parts.length; hint.classList.toggle('is-center', mode === 'off');
   return c;
 }
@@ -1166,7 +1172,7 @@ function anSurfaces() {
   const pl = deskMode === 'stack' || deskMode === 'strip' ? deskPlateInfo()?.plate : null; // a phone: the keys float over the picture (a pill, and one row of compact keys), the strip under it stays small
   const slot = pl ? { host: pl, fabHost: pl, compact: true } : { host: rail, barHost: $('#deskDraw', rail), fabHost: $('#deskIdle', rail) }, add = (box, o) => { want.add(box); AN.attach({ box, ...slot, ...o }); };
   if (sess?.kind === 'share') {
-    if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), kind: 'preview' }); } }
+    if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), kind: 'preview', arOf: () => deskPlateInfo()?.ar }); } }
     else { const tl = screens.get(sess.owner) || tiles.get(sess.owner); if (tl && !tl.isSelf && tl.el.classList.contains('share')) add($('.tile-media', tl.el), { video: tl.video, kind: 'share' }); }
   } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { paper: '#f1ebde', kind: 'board' }); }
   for (const sf of [...AN.surfaces]) if (!want.has(sf.box) || !sf.box.isConnected) AN.detach(sf);
@@ -1194,6 +1200,38 @@ function anPage() { // the shared picture changed shape (or the presenter picked
   clearTimeout(S.pageT); S.pageT = setTimeout(() => { AN?.pageKeep(); anPageDone(); }, 45000); // (nobody answered: the ink stays, which is never a loss)
 }
 function anPageDone() { clearTimeout(S.pageT); const c = $('#pageChip'); if (c) c.hidden = true; }
+// ---- the marks log: for a teacher who shares a whole screen (Glass is on it, or on another monitor) the picture is not there to show where students marked: a map of the lines, and a list of marks with a small crop of the frame
+const posWords = (cx, cy) => t('mapPos', { v: t(cy < 0.34 ? 'posT' : cy > 0.66 ? 'posB' : 'posM'), h: t(cx < 0.34 ? 'posL' : cx > 0.66 ? 'posR' : 'posC') });
+function markCrop(b) { // a 96x64 (x2) crop of the frame around a mark, with a ring on the mark itself. No recognition of any kind: it is a picture.
+  const v = S.shareEl; if (!v?.videoWidth || !v.videoHeight) return null; const W = v.videoWidth, H = v.videoHeight, bx0 = b[0] / 10000 * W, by0 = b[1] / 10000 * H, bx1 = b[2] / 10000 * W, by1 = b[3] / 10000 * H;
+  let rh = Math.max((by1 - by0) * 1.6, (bx1 - bx0) * 1.6 / 1.5, H * 0.12), rw = rh * 1.5; rw = Math.min(rw, W); rh = rw / 1.5; if (rh > H) { rh = H; rw = rh * 1.5; }
+  const sx = Math.max(0, Math.min(W - rw, (bx0 + bx1) / 2 - rw / 2)), sy = Math.max(0, Math.min(H - rh, (by0 + by1) / 2 - rh / 2));
+  const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d'); try { x.drawImage(v, sx, sy, rw, rh, 0, 0, 192, 128); } catch { return null; }
+  x.strokeStyle = '#e5484d'; x.lineWidth = 3; x.strokeRect((bx0 - sx) / rw * 192 - 3, (by0 - sy) / rh * 128 - 3, (bx1 - bx0) / rw * 192 + 6, (by1 - by0) / rh * 128 + 6);
+  try { return c.toDataURL('image/jpeg', 0.72); } catch { return null; }
+}
+function anMark(from, st) { // somebody's stroke ended on your share
+  if (!S.sharing || !AN?.sess || AN.sess.owner !== S.id || st.t === 'l') return; const p = st.p; if (!p || p.length < 2) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+  const now = Date.now(), last = S.marks[0]; let m;
+  if (last && last.who === from && now - last.t < 4000) { m = last; m.b = [Math.min(m.b[0], x0), Math.min(m.b[1], y0), Math.max(m.b[2], x1), Math.max(m.b[3], y1)]; m.t = now; } // an underline after a circle by the same hand is one mark
+  else { m = { id: st.id, who: from, c: st.c, b: [x0, y0, x1, y1], t: now, img: null }; S.marks.unshift(m); if (S.marks.length > 12) S.marks.pop(); }
+  if (now - (S.cropAt || 0) > 500 && S.quality !== 'saver') { S.cropAt = now; m.img = markCrop(m.b); } // (at most two crops a second)
+  marksRender(); if (m === S.marks[0] && !last?.seen) { /* the list shows itself */ }
+}
+function marksReset() { if (!S.marks.length) return; S.marks = []; marksRender(); }
+function marksRender() {
+  const box = $('#marksLog'); if (!box) return; const show = S.sharing && pvMode() === 'small'; box.hidden = !show; if (!show) return;
+  $('#marksT').textContent = t('marksT'); const none = $('#marksNone'); none.textContent = t('marksNone'); none.hidden = S.marks.length > 0; box.setAttribute('aria-label', t('marksMap'));
+  const ol = $('#marksList'), sig = S.marks.map((m) => m.id + m.t + (m.img ? 1 : 0)).join(',') + lang; if (ol.dataset.s === sig) return; ol.dataset.s = sig; ol.textContent = '';
+  for (const m of S.marks) {
+    const li = document.createElement('li'), b = document.createElement('button'), cx = (m.b[0] + m.b[2]) / 20000, cy = (m.b[1] + m.b[3]) / 20000, who = dispName(m.who), pw = posWords(cx, cy);
+    b.type = 'button'; b.className = 'mkr'; b.style.setProperty('--c', m.c); b.setAttribute('aria-label', `${who}, ${pw}`);
+    b.innerHTML = `<span class="mkr-img">${m.img ? '<img alt="" width="96" height="64">' : '<i class="mkr-none"></i>'}</span><span class="mkr-t"><b class="mkr-who"></b><span class="mkr-pos"></span></span><span class="mkr-g" aria-hidden="true"><i style="left:${(cx * 100).toFixed(0)}%;top:${(cy * 100).toFixed(0)}%"></i></span>`;
+    if (m.img) $('img', b).src = m.img; $('.mkr-who', b).textContent = who; $('.mkr-pos', b).textContent = pw.trim();
+    b.onclick = () => AN?.flash(m.b, m.c); li.appendChild(b); ol.appendChild(li);
+  }
+}
 function anWarn() { toast({ icon: 'alert', text: t('anQuota'), dwell: 6000 }); }
 function anEvicted() { const now = Date.now(); if (now - (S.evAt || 0) < 30000) return; S.evAt = now; toast({ icon: 'alert', text: t('anEvicted'), dwell: 5000 }); }
 function annotCaps(on) { // the kill switch (server flag): off = no drawing, no board row, the engine is not even fetched; on again = the row is back
@@ -1201,8 +1239,8 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 }
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
-  return anP ||= import('/annot.js?v=6').then((m) => {
-    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, changed: () => {}, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+  return anP ||= import('/annot.js?v=8').then((m) => {
+    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => {}, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
 }
@@ -2672,7 +2710,7 @@ async function startShare() {
   S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
   S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio || hadAudio) sendShare(S.shareAudio);
   dropShareEl(); S.shareEl = document.createElement('video'); S.shareEl.muted = true; S.shareEl.playsInline = true; S.shareEl.srcObject = new MediaStream([S.screenTrack]); S.shareEl.play().catch(() => {}); // for the recording only: never on screen
-  if (!again) { S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
+  if (!again) { S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; S.marks = []; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout(); if (!again) live(t('liveSharing')); wakeUI(); if (!again) S.monNote = false; wholeScreenNote(); // (the camera is not touched: only the screen line and, for an older page, its one video line change)
 }
 async function stopShare(skipRestore) {
@@ -3528,7 +3566,8 @@ async function openSheet() {
   $('#devSec').hidden = !n; placeThumbs(true);
 }
 function renderQuality() { $$('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality))); $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]); }
-function renderSwitches() { for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['ambBtn', !amb?.paused()]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
+function setOtherMon(on) { S.otherMon = !!on; try { localStorage.setItem('glass.mon2', on ? '1' : '0'); } catch {} renderSwitches(); if (S.sharing) layout(); live(t('monT')); }
+function renderSwitches() { $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['ambBtn', !amb?.paused()]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
 function placeThumbs(instant) { // one gliding thumb, moved by transform
   $$('.seg').forEach((seg) => {
     const on = seg.querySelector('[aria-checked="true"]'), th = seg.querySelector('.seg-thumb'); if (!on || !seg.offsetWidth) return;
@@ -3541,6 +3580,7 @@ $('#qualitySeg').addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight'
 $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sharp', S.sharp ? '1' : '0'); for (const tr of [S.rawVideo, S.videoTrack]) if (tr) tr.contentHint = S.sharp ? 'detail' : 'motion'; renderSwitches(); applyQuality(); };
 $('#spatialBtn').onclick = () => { if (!window.StereoPannerNode) return toast(t('capNo')); S.spatial = !S.spatial; localStorage.setItem('gc-spatial', S.spatial ? '1' : '0'); renderSwitches(); applySpatial(); };
 $('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; localStorage.setItem('gc-autohide', S.autoHide ? '1' : '0'); renderSwitches(); wakeUI(); };
+$('#monBtn').onclick = () => setOtherMon(!S.otherMon);
 $('#glowBtn').onclick = () => { S.glow = !S.glow; localStorage.setItem('gc-glow', S.glow ? '1' : '0'); renderSwitches(); glowSync(); };
 $('#ambBtn').onclick = () => { setAmbMotion(!!amb?.paused()); renderSwitches(); };
 $('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };

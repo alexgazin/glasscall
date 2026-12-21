@@ -153,8 +153,8 @@ try {
   if (want('whole')) {
     console.log('--- a whole-screen share has no big live picture');
     const A = await mk('Анна', 'lu-whole', { surface: 'monitor' }), B = await mk('Ben', 'lu-whole', { surface: 'monitor' }); await wait(1500); await share(A); await wait(1500);
-    const r = await A.evaluate(() => { const e = document.querySelector('#pv'), c = document.querySelector('#presentCard'); return { w: e.getBoundingClientRect().width, small: c.classList.contains('has-pv-s'), rail: document.querySelector('#deskRail').getBoundingClientRect().width, msg: document.querySelector('#pvHint').textContent }; });
-    check(r.small && r.w <= 300.5 && r.rail >= 280, `a whole screen: a small fixed copy only (${Math.round(r.w)} px), a wide panel with a large face (${Math.round(r.rail)} px)`); check(/уменьшено/.test(r.msg), 'a line says why');
+    const r = await A.evaluate(() => { const e = document.querySelector('#pv'), c = document.querySelector('#presentCard'); return { map: e.classList.contains('is-map'), live: !!document.querySelector('#pvStage video').srcObject, rail: document.querySelector('#deskRail').getBoundingClientRect().width, msg: document.querySelector('#pvHint').textContent, log: !document.querySelector('#marksLog').hidden, w: e.getBoundingClientRect().width }; });
+    check(r.map && !r.live && r.rail >= 280, `a whole screen: a map of marks, no live copy (${Math.round(r.w)} px), a wide panel with a large face (${Math.round(r.rail)} px)`); check(/карта/.test(r.msg) && r.log, 'a line says why, and the list of marks is under the map');
     await close(A, B);
   }
   // ---------------------------------------------------------------- plain call untouched + flag
