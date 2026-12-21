@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'; import { spawn, execSync } from 'no
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SCR = '/tmp/claude-0/s/107279260170/scratchpad/face';
 const FACE = process.argv[2] || `${SCR}/big.y4m`;
-const PORT = 3113; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+const PORT = +process.env.PORT || 3113; const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
 fs.mkdirSync('shots/fx', { recursive: true });
 let fails = 0; const check = (ok, msg) => { console.log(ok ? 'PASS' : 'FAIL', msg); if (!ok) fails++; };
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

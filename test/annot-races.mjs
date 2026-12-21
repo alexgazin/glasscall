@@ -3,7 +3,7 @@
 // a clear while somebody draws, the board closed while somebody draws, the window changing size. (Strokes are made with synthetic pointer events straight on the canvas: fast and exact.)
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3198; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3198; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];

@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
 import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3297; const OUT = process.env.OUT || '/tmp/claude-0/s/107279260170/scratchpad/design/wave0-shots/'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3297; const OUT = process.env.OUT || '/tmp/claude-0/s/107279260170/scratchpad/design/wave0-shots/'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
 const mk = async (name, room, { phone = false, vp = { width: 1440, height: 900 }, idle = false } = {}) => {

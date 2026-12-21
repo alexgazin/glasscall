@@ -1,7 +1,7 @@
 // Wave 2 on the server only (raw sockets): text and sticker objects (validation, size, count, rate, rights), per-person moderation (mute one, remove one person's marks),
 // the timer and the poll (who may start, who answers, who sees counts), snapshots for late joiners, "clear" and its take-back with objects, the admin counters, and that none of it exists without a session.
 import { spawn } from 'node:child_process'; import WebSocket from 'ws';
-const PORT = 3295, TOK = 'test-admin-token-0123456789abcdef'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3295, TOK = 'test-admin-token-0123456789abcdef'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, ADMIN_TOKEN: TOK }, stdio: 'ignore' }); await wait(900);
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 let xff = 0; const conn = (room, id, name = id) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`, { headers: { 'x-forwarded-for': `10.9.${(++xff >> 8) & 255}.${xff & 255}` } }); w.msgs = []; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('open', () => { w.send(JSON.stringify({ type: 'join', room, id, name, v: 5 })); setTimeout(() => res(w), 300); }); w.on('error', rej); });

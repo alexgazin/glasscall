@@ -12,7 +12,7 @@ const RATE = process.env.RATE || '900kbit'; // both directions share it: ~450 kb
 const LOSS = Number(process.env.LOSS || 0.03);
 const QUALITY = process.env.QUALITY || ''; // preset to test (saver | balanced | max | ultra); MOBILE=1 pretends to be a phone (lower bitrate ceilings)
 const MOBILE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
-const PORT = 3117; const sh = (c) => execSync(c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+const PORT = +process.env.PORT || 3117; const sh = (c) => execSync(c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
 const shape = {
   on() {
     sh('tc qdisc add dev lo root handle 1: htb default 10 r2q 1000'); sh('tc class add dev lo parent 1: classid 1:10 htb rate 10gbit');

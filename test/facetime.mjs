@@ -1,6 +1,6 @@
 // FaceTime-style features: waiting room, captions, snapshots (+ notification), mute alert, picture-in-picture, enhancements.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
-const { chromium } = createRequire(import.meta.url)('playwright'); const PORT = 3170;
+const { chromium } = createRequire(import.meta.url)('playwright'); const PORT = +process.env.PORT || 3170;
 const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m';
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox'] });

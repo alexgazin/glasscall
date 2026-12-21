@@ -29,7 +29,7 @@ const mk = async (name, room, { viewport = { width: 1280, height: 800 }, fsa = f
 };
 const open = async (p) => { if ((await p.getAttribute('#chat', 'data-open')) !== 'true') { await p.waitForSelector('#chat', { state: 'hidden' }).catch(() => {}); if (await p.isVisible('#bChat')) await p.click('#bChat'); else { await p.click('#bMore'); await p.click('#mChat'); } } await p.waitForSelector('#chat[data-open="true"]'); };
 const nb = (s) => String(s).replace(/\u00a0/g, ' '); // the Russian strings use no-break spaces
-const settle = async (p) => { let last = -1, n = 0; for (let i = 0; i < 50; i++) { const v = await p.evaluate(() => document.querySelector('#chatLog').scrollTop); if (v === last) { if (++n >= 3) return; } else n = 0; last = v; await wait(100); } }; // the log has stopped scrolling
+const settle = async (p) => { await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); }; // (the search pages run with reduced motion, so scrolling is instant: two frames are enough, no polling)
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(150); } return false; };
 const conn = (room, id, name = id, extra = {}) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`); w.msgs = []; w.closed = 0; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('close', (c) => { w.closed = c; }); w.on('open', () => { w.send(JSON.stringify({ type: 'join', room, id, name, v: 2, ...extra })); setTimeout(() => res(w), 300); }); w.on('error', rej); });
 const J = (w, o) => w.send(JSON.stringify(o)); const all = (w, t) => w.msgs.filter((m) => m.type === t);
@@ -249,7 +249,7 @@ try {
   const say = async (p, t) => { await p.fill('#chatInput', t); await p.press('#chatInput', 'Enter'); await wait(60); };
   await say(U, 'Привет, ЁЛКА в лесу'); await say(V, 'ёлка зелёная, елка колкая'); await say(U, 'просто <img src=x onerror="window.__x=1"> текст'); for (let i = 0; i < 25; i++) await say(V, 'заполнение номер ' + i);
   await attachFile(V, 'Отчёт_Ёлки.pdf', Buffer.from('pdf')); await V.waitForSelector('#chatTray:not([hidden])'); await sendTray(V); await U.waitForSelector('#chatLog .fcard'); await say(V, 'последнее сообщение');
-  await U.evaluate(() => { const l = document.querySelector('#chatLog'); l.scrollTop = 40; }); const sc0 = await U.evaluate(() => document.querySelector('#chatLog').scrollTop);
+  await U.emulateMedia({ reducedMotion: 'reduce' }); await U.evaluate(() => { const l = document.querySelector('#chatLog'); l.scrollTop = 40; }); const sc0 = await U.evaluate(() => document.querySelector('#chatLog').scrollTop);
   await U.click('#chatSearchBtn'); check(await U.isVisible('#chatSearch') && (await U.evaluate(() => document.activeElement.id)) === 'chatSearchIn' && (await U.getAttribute('#chatSearchBtn', 'aria-expanded')) === 'true', 'the search button opens the field and focuses it');
   await U.fill('#chatSearchIn', 'ЁЛКА'); await U.waitForFunction(() => document.querySelectorAll('#chatLog mark').length >= 3, null, { timeout: 3000 }).catch(() => {});
   const nm1 = await U.locator('#chatLog mark').count(); const cnt = await U.innerText('#chatSearchN'); check(nm1 === 3 && /^3 из 3$/.test(cnt), `case-insensitive, Ё = Е: ${nm1} matches, "${cnt}" ('Привет ЁЛКА', 'ёлка', 'елка')`);

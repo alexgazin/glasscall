@@ -11,7 +11,7 @@
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process';
 import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3201; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3201; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
 const sh = (c) => execSync(c, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).toString();
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);

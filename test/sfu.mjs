@@ -8,7 +8,7 @@
 // It imitates what the client relies on: publish = offer/answer, pull = the SFU offers and the client answers through /renegotiate, a track without packets cannot be pulled.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import http from 'node:http'; import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const MODE = process.argv[2] || 'choreo'; const PORT = 3124, FPORT = 3125; const REAL = !!(process.env.CF_SFU_APP_ID && process.env.CF_SFU_APP_SECRET);
+const MODE = process.argv[2] || 'choreo'; const PORT = +process.env.PORT || 3124, FPORT = PORT + 1; const REAL = !!(process.env.CF_SFU_APP_ID && process.env.CF_SFU_APP_SECRET);
 const FAKE = MODE === 'local' || (MODE === 'fallback' && !REAL);
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };

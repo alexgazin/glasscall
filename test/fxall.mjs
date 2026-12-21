@@ -2,7 +2,7 @@
 // Thumbnails go to shots/all/<cat>/.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const SCR = '/tmp/claude-0/s/107279260170/scratchpad/face'; const FACE = process.argv[2] || `${SCR}/big.y4m`; const NOFACE = '/tmp/glass-noface.y4m'; const PORT = 3118;
+const SCR = '/tmp/claude-0/s/107279260170/scratchpad/face'; const FACE = process.argv[2] || `${SCR}/big.y4m`; const NOFACE = '/tmp/glass-noface.y4m'; const PORT = +process.env.PORT || 3118;
 let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL', msg); } return ok; };
 try { execSync(`ffmpeg -v error -y -f lavfi -i "color=c=0x3a5a7a:s=1280x720:r=30,drawbox=x=200:y=150:w=300:h=200:color=0xd0a040:t=fill,drawbox=x=700:y=300:w=250:h=250:color=0x40a060:t=fill" -t 2 -pix_fmt yuv420p ${NOFACE}`); } catch { console.log('ffmpeg not available: no-face phase skipped'); }
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));

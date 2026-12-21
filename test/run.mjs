@@ -4,35 +4,44 @@
 //   node test/run.mjs --quick                  the fast server-only and short browser suites
 //   PORT=3400 node test/run.mjs signal         the suite gets PORT from the environment (and the next few ports after it)
 //   TIMEOUT=300 node test/run.mjs design       one limit for every named suite, in seconds
-//   RETRY=1 node test/run.mjs features         run a failed suite once more (a slow machine makes a browser suite flaky)
+//   RETRY=1 node test/run.mjs features         run a failed suite once more; passing on the retry is reported as FLAKY (exit code 0, listed at the end)
+//   node test/run.mjs --all                    every suite except the manual ones (sfu, badnet, fx, fxall need extra tools or fixtures)
+//   LOAD_SCALE=2 node test/run.mjs signal      multiply every time limit (a slow or loaded machine)
 // Exit code 0 only if every named suite passed. Suites needing special tools (badnet: root + tc) are not in the list.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const SUITES = { // name: [file, seconds]
-  smoke: ['smoke.mjs', 200], security: ['security.mjs', 240], 'swarm-fix1': ['swarm-fix1.mjs', 300], 'swarm-fix1-ui': ['swarm-fix1-ui.mjs', 300], features: ['features.mjs', 400], signal: ['signal.mjs', 580],
-  resilience: ['resilience.mjs', 400], lifecycle: ['lifecycle.mjs', 400], chat: ['chat.mjs', 400], chatfiles: ['chatfiles.mjs', 500], lessonui: ['lessonui.mjs', 500], lesson2: ['lesson2.mjs', 500], annot: ['annot.mjs', 500],
-  'final-b-server': ['final-b-server.mjs', 300], 'final-b-ui': ['final-b-ui.mjs', 500], design: ['design.mjs', 580], 'final2-c1-server': ['final2-c1-server.mjs', 300], 'final2-c1-ui': ['final2-c1-ui.mjs', 500],
+const SUITES = { // name: [file, seconds, flag]  (flag 'manual': needs special tools or a fixture, never in --all)
+  smoke: ['smoke.mjs', 200], security: ['security.mjs', 240], 'swarm-fix1': ['swarm-fix1.mjs', 300], 'swarm-fix1-ui': ['swarm-fix1-ui.mjs', 300], 'swarm-fix2': ['swarm-fix2.mjs', 400], 'swarm-fix3': ['swarm-fix3.mjs', 400],
+  features: ['features.mjs', 400], signal: ['signal.mjs', 580], resilience: ['resilience.mjs', 400], lifecycle: ['lifecycle.mjs', 400], chat: ['chat.mjs', 400], chatfiles: ['chatfiles.mjs', 500],
+  lessonui: ['lessonui.mjs', 500], lesson2: ['lesson2.mjs', 500], annot: ['annot.mjs', 500], 'annot-races': ['annot-races.mjs', 300], 'annot-touch': ['annot-touch.mjs', 300], 'annot-view': ['annot-view.mjs', 300],
+  text: ['text.mjs', 400], 'text-phone': ['text-phone.mjs', 400], 'text-server': ['text-server.mjs', 200], dualshare: ['dualshare.mjs', 580], media: ['media.mjs', 580], layoutfit: ['layoutfit.mjs', 300],
+  'phone-stage': ['phone-stage.mjs', 400], pagechange: ['pagechange.mjs', 300], marksmap: ['marksmap.mjs', 300], teacherhints: ['teacherhints.mjs', 300], zoom: ['zoom.mjs', 300], facetime: ['facetime.mjs', 300], idle: ['idle.mjs', 300],
+  'final-a': ['final-a.mjs', 400], 'final-a-polish': ['final-a-polish.mjs', 300], 'final-b-server': ['final-b-server.mjs', 300], 'final-b-ui': ['final-b-ui.mjs', 500], design: ['design.mjs', 580],
+  'final2-c1-server': ['final2-c1-server.mjs', 300], 'final2-c1-ui': ['final2-c1-ui.mjs', 500], 'final2-c2': ['final2-c2.mjs', 500], 'final2-c2-server': ['final2-c2-server.mjs', 200], 'final2-c2-perf': ['final2-c2-perf.mjs', 500],
+  sfu: ['sfu.mjs', 400, 'manual'], badnet: ['badnet.mjs', 580, 'manual'], fx: ['fx.mjs', 580, 'manual'], fxall: ['fxall.mjs', 580, 'manual'],
 };
-const QUICK = ['security', 'final-b-server', 'final2-c1-server', 'smoke'];
+const QUICK = ['security', 'final-b-server', 'final2-c1-server', 'text-server', 'swarm-fix1', 'smoke']; // (server-only suites and the short smoke: what `npm test` runs)
 const args = process.argv.slice(2);
-if (args.includes('--list') || !args.length) { for (const [n, [f, s]] of Object.entries(SUITES)) console.log(n.padEnd(16), f.padEnd(24), s + ' s'); process.exit(args.length ? 0 : 2); }
-const names = args.includes('--quick') ? QUICK : args.filter((a) => !a.startsWith('--'));
+if (args.includes('--list') || !args.length) { for (const [n, [f, s, fl]] of Object.entries(SUITES)) console.log(n.padEnd(18), f.padEnd(24), (s + ' s').padEnd(7), (QUICK.includes(n) ? 'quick ' : '') + (fl || '')); process.exit(args.length ? 0 : 2); }
+const names = args.includes('--quick') ? QUICK : args.includes('--all') ? Object.keys(SUITES).filter((n) => SUITES[n][2] !== 'manual') : args.filter((a) => !a.startsWith('--'));
 const bad = names.filter((n) => !SUITES[n]); if (bad.length) { console.error('unknown suite:', bad.join(', '), '(node test/run.mjs --list)'); process.exit(2); }
 const override = Number(process.env.TIMEOUT) > 0 ? Number(process.env.TIMEOUT) : 0, retry = Number(process.env.RETRY) || 0;
+const BASE = Number(process.env.PORT) || 3600, LOAD = Math.max(1, Math.min(3, Number(process.env.LOAD_SCALE) || 1)); // every suite gets its own port block (BASE + 10 * its place in the list), so a server left behind by an earlier run cannot answer for a new one
 const runOne = (name) => new Promise((resolve) => {
-  const [file, secs] = SUITES[name]; const limit = (override || secs) * 1000, t0 = Date.now();
+  const [file, secs] = SUITES[name]; const limit = (override || secs) * 1000 * LOAD, t0 = Date.now(), port = BASE + 10 * (Object.keys(SUITES).indexOf(name) + 1);
   if (!fs.existsSync(path.join(dir, file))) return resolve({ name, status: 'MISSING', ms: 0 });
-  const p = spawn('node', [path.join(dir, file)], { cwd: path.dirname(dir), env: process.env, stdio: ['ignore', 'pipe', 'pipe'] }); let out = '';
+  const p = spawn('node', [path.join(dir, file)], { cwd: path.dirname(dir), env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); let out = ''; const killAll = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { try { p.kill('SIGKILL'); } catch {} } }; // (the whole process group: the suite's own server and browser go too)
   p.stdout.on('data', (d) => { out += d; process.stdout.write(d); }); p.stderr.on('data', (d) => { out += d; process.stderr.write(d); });
-  const timer = setTimeout(() => { p.kill('SIGKILL'); resolve({ name, status: 'TIMEOUT', ms: Date.now() - t0 }); }, limit);
-  p.on('close', (code) => { clearTimeout(timer); resolve({ name, status: code === 0 ? 'PASS' : 'FAIL', ms: Date.now() - t0, fails: out.split('\n').filter((l) => /^FAIL/.test(l)) }); });
+  const timer = setTimeout(() => { killAll(); resolve({ name, status: 'TIMEOUT', ms: Date.now() - t0 }); }, limit);
+  p.on('close', (code) => { clearTimeout(timer); killAll(); resolve({ name, status: code === 0 ? 'PASS' : 'FAIL', ms: Date.now() - t0, fails: out.split('\n').filter((l) => /^FAIL/.test(l)) }); });
 });
 const results = [];
 for (const n of names) {
   console.log(`\n=== ${n} ===`); let r = await runOne(n);
-  for (let i = 0; i < retry && r.status !== 'PASS'; i++) { console.log(`--- ${n}: ${r.status}, trying again (${i + 1}/${retry})`); const again = await runOne(n); again.retried = i + 1; r = again; }
+  for (let i = 0; i < retry && r.status !== 'PASS'; i++) { console.log(`--- ${n}: ${r.status}, trying again (${i + 1}/${retry})`); const again = await runOne(n); again.retried = i + 1; r = again; if (r.status === 'PASS') r.status = 'FLAKY'; } // FLAKY: failed once, passed on the retry (counts as a pass, but is listed)
   results.push(r);
 }
 console.log('\n=== summary ===');
 for (const r of results) console.log(`${r.status.padEnd(8)} ${r.name.padEnd(16)} ${(r.ms / 1000).toFixed(0).padStart(4)} s${r.retried ? ` (after ${r.retried} retry)` : ''}${r.fails?.length ? '\n         ' + r.fails.slice(0, 6).join('\n         ') : ''}`);
-process.exit(results.every((r) => r.status === 'PASS') ? 0 : 1);
+if (results.some((r) => r.status === 'FLAKY')) console.log('\nflaky (passed only on a retry): ' + results.filter((r) => r.status === 'FLAKY').map((r) => r.name).join(', '));
+process.exit(results.every((r) => r.status === 'PASS' || r.status === 'FLAKY') ? 0 : 1);

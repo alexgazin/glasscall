@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = 3294; const OUT = process.env.OUT || '/tmp/claude-0/s/107279260170/scratchpad/design/wave2-shots/'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3294; const OUT = process.env.OUT || '/tmp/claude-0/s/107279260170/scratchpad/design/wave2-shots/'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
 const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m';

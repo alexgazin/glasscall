@@ -6,7 +6,7 @@
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import dgram from 'node:dgram';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
-const PORT = 3191; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORT = +process.env.PORT || 3191; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];
 const sh = (c) => execSync(c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();

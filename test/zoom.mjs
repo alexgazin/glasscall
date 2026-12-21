@@ -2,7 +2,7 @@
 // The fake camera plays a generated pattern (luma grows left to right, chroma top to bottom), so what the OTHER browser receives says how the picture was cropped.
 // Make the pattern: made by test/zoom-pattern.py; without it the stock fake camera is used and the content checks are skipped.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
-const { chromium } = createRequire(import.meta.url)('playwright'); const PORT = 3175;
+const { chromium } = createRequire(import.meta.url)('playwright'); const PORT = +process.env.PORT || 3175;
 const GRID = process.env.GRID || '/tmp/claude-0/s/107279260170/scratchpad/zoom/grid.y4m'; const HAVE = fs.existsSync(GRID);
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(HAVE ? [`--use-file-for-fake-video-capture=${GRID}`] : []), '--no-sandbox'] });
