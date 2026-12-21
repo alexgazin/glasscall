@@ -63,7 +63,7 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
     await P.keyboard.press('KeyD'); await P.waitForTimeout(400); await audit(P, 'desk-presenter-drawing'); await P.keyboard.press('Escape'); await P.waitForTimeout(300);
   }
   if (vk !== 'desktop') { await V.keyboard.press('Escape').catch(() => {}); await P.click('#anPerm'); await V.waitForTimeout(700); await shot(V, `draw-${vk}-viewer-off`); await audit(V, `draw-${vk}-viewer-off`); await P.click('#anPerm'); await V.waitForTimeout(400); }
-  await P.click('#stopShare'); await P.waitForTimeout(800); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#deskRail .an-bar'); await P.waitForTimeout(600); await shot(P, `draw-${vk}-board-owner`); await audit(P, `draw-${vk}-board-owner`);
+  await P.click('#stopShare'); await P.waitForTimeout(300); await P.evaluate(() => document.querySelector('#stopShare')?.click()); await P.waitForTimeout(800); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#deskRail .an-bar'); await P.waitForTimeout(600); await shot(P, `draw-${vk}-board-owner`); await audit(P, `draw-${vk}-board-owner`);
   await V.waitForSelector('#boardCard'); await V.waitForTimeout(400); await shot(V, `draw-${vk}-board-guest`); await audit(V, `draw-${vk}-board-guest`);
 }
 fs.writeFileSync(`${OUT}/axe.json`, JSON.stringify(issues, null, 1)); console.log(Object.keys(issues).length ? JSON.stringify(issues, null, 1).slice(0, 6000) : 'axe: no violations');
