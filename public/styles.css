@@ -1380,6 +1380,8 @@ video.media{display:block;background:transparent}
 .dk-chip .ic{color:var(--stone);margin-left:auto}
 .dk-chip:active{background:var(--onyx-3)}
 @media (hover:hover) and (pointer:fine){.dk-chip:hover{background:var(--onyx-3)}}
+.dk-lbl{font-weight:600;color:var(--ivory);white-space:nowrap}
+#grid[data-desk="strip"] .dk-lbl{display:none}
 .dk-dot{width:8px;height:8px;border-radius:50%;background:var(--champagne);flex:none}
 .dk-t{color:var(--ivory)}
 .dk-fl{display:inline-flex;gap:4px;align-items:center}.dk-fl[hidden]{display:none}.dk-fl .ic{color:var(--stone)}.dk-fl .dk-rec{color:var(--rouge-text)}
