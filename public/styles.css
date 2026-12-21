@@ -432,6 +432,8 @@ body[data-scene="alone"] .call{background:transparent}
 .name{max-width:100%;flex:0 1 auto}
 .name:has(+ .badges:not(:empty)){flex-shrink:0;max-width:62%}
 .name .nm{overflow:hidden;text-overflow:ellipsis}
+.name .hm{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;background:var(--champagne);color:var(--champagne-ink)}
+.name .hm .ic-s{width:11px;height:11px}
 /* a small face (the rail, the phone strip, a row of five): the name gets the whole width and reads in full; the status chips stack above it instead of squeezing it to a letter or two */
 @container tile (max-width:150px){ .tile-foot{flex-direction:column-reverse;align-items:flex-start;gap:3px} .tile-foot > .name:has(+ .badges:not(:empty)),.tile-foot > .name{max-width:100%;flex-shrink:1} .tile-foot .name{height:22px;padding:0 6px;gap:4px;font-size:var(--t-12)} .tile-foot .name .shr,.tile-foot .name .lvl{display:none} .tile-foot .chip-sm{height:22px;padding:0 6px} }
 .name .slot{display:none;margin-left:-2px}

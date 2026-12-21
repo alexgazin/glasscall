@@ -46,15 +46,28 @@ async function sfuProxy(req, res, url, headers) {
   if (!SFU_ON) return out(503, { error: 'sfu disabled' });
   const pid = String(req.headers['x-peer'] || '').slice(0, 64); const room = rooms.get(peerIndex.get(pid)); // x-peer = the peer's SECRET token (not its public id)
   if (!room || !room.sfu) return out(403, { error: 'not in an SFU room' });
+  const me = [...room.peers.values()].find((p) => p.token === pid); if (!me) return out(403, { error: 'not in an SFU room' });
   const rb = (room.sfuBucket ||= { n: 120, t: Date.now() }); rb.n = Math.min(120, rb.n + (Date.now() - rb.t) / 125); rb.t = Date.now(); if (rb.n < 1) return out(429, { error: 'room is too busy' }); rb.n -= 1;
   const b = sfuBuckets.get(pid) || { n: 40, t: Date.now() }; b.n = Math.min(40, b.n + (Date.now() - b.t) / 250); b.t = Date.now(); sfuBuckets.set(pid, b); if (b.n < 1) return out(429, { error: 'slow down' }); b.n -= 1;
   const sub = url.pathname.slice('/api/sfu'.length);
   if (!SFU_ROUTES.some(([m, re]) => m === req.method && re.test(sub))) return out(404, { error: 'not found' });
   let body = ''; for await (const c of req) { body += c; if (body.length > 131072) return out(413, { error: 'too large' }); }
+  // Whose session is this? Every SFU session id is told to the whole room, so the id in the path must be one THIS seat created through this proxy (sessions/new), never somebody else's:
+  // otherwise any member could close, renegotiate or change another member's session. A pull ("remote" tracks) may name only sessions the room's roster has published.
+  const own = (me.sfuOwn ||= new Set()), isNew = sub === '/sessions/new', sid = (/^\/sessions\/([A-Za-z0-9]{16,64})\//.exec(sub) || [])[1];
+  if (isNew && !take(me, 'sfunew', 8, 60000)) return out(429, { error: 'slow down' });
+  if (sid && !own.has(sid)) return out(403, { error: 'not your session' });
+  if (sid && /\/tracks\/new$/.test(sub)) {
+    let j = null; try { j = JSON.parse(body || '{}'); } catch { return out(400, { error: 'bad json' }); }
+    const roster = new Set(); for (const [, p] of room.peers) if (p !== me && p.sfu?.sessionId) roster.add(p.sfu.sessionId);
+    for (const t of Array.isArray(j?.tracks) ? j.tracks : []) if (t && t.location === 'remote' && !roster.has(t.sessionId)) return out(403, { error: 'not a session of this room' });
+  }
   try {
     // 8 s, then 504: the client gives up after 10 s and must hear from us first. 502 / 504 tell it that nobody knows whether the SFU carried the call out.
     const r = await fetch(`${SFU_API}/apps/${CF_SFU_APP_ID}${sub}`, { method: req.method, headers: { Authorization: `Bearer ${CF_SFU_APP_SECRET}`, 'content-type': 'application/json' }, body: body || undefined, signal: AbortSignal.timeout(8000) });
-    const text = await r.text(); res.writeHead(r.status, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(text);
+    const text = await r.text();
+    if (isNew && r.ok) { try { const ns = JSON.parse(text).sessionId; if (typeof ns === 'string' && /^[A-Za-z0-9]{16,64}$/.test(ns)) { own.add(ns); if (own.size > 10) own.delete(own.values().next().value); } } catch { /* no session id in the answer */ } }
+    res.writeHead(r.status, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(text);
   } catch (e) { if (!res.headersSent) out(e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 504 : 502, { error: 'upstream' }); else res.end(); }
 }
 
@@ -223,6 +236,7 @@ const AWAY_MS = 2500, SOFT_MS = 8000, GRACE_MS = Math.max(SOFT_MS + 1000, Number
 // per-room cap (oldest bytes are dropped first and the entry becomes a placeholder); never written to disk, never logged. Files never come here: only a card (id, name, size, mime) is relayed;
 // the bytes go peer to peer over a data-only connection that the two sides negotiate over 'signal' (which this server just relays, with its own metering).
 const SMALL_MAX = 32 * 1024, IMG_MAX = 400 * 1024, FRAME_MAX = Math.ceil(IMG_MAX / 3) * 4 + 4096, IMG_ROOM_MAX = 3 * 1024 * 1024, FILE_MAX = 200 * 1024 * 1024;
+const IMG_IP_MAX = Number(process.env.IMG_IP_MAX) || 12 * 1024 * 1024; // pictures one address may keep in memory over all rooms (a class behind one address still fits: 3 MB per room)
 const IMG_GLOBAL_MAX = Number(process.env.IMG_GLOBAL_MAX) || 96 * 1024 * 1024; // all chat images of all rooms together: a hard ceiling on what strangers can make this process hold
 const IP_SEATS_MAX = Number(process.env.IP_SEATS_MAX) || Math.max(2, MAX_PEERS_SFU - 1); // seats one address may hold in ONE room: a whole class behind one router fits, the last seat is always left for somebody else
 const IP_ROOMS_MAX = 25, IP_SOCKETS_MAX = 80, PENDING_ROOM_MAX = 20, PENDING_IP_MAX = 6, ROOM_IDLE_MS = Number(process.env.ROOM_IDLE_MS) || 8 * 3600e3; // per address: rooms it opened, sockets it holds open; knocks it may have waiting in one room
@@ -258,7 +272,7 @@ function hashPass(pass, salt) {
   });
 }
 const PASS_MIN = 6; // a NEW password needs this many characters (a room that is already protected keeps a shorter one working)
-const info = (room) => ({ type: 'room-info', locked: room.locked, hasPass: !!room.hash, restricted: !!room.allowed, approve: !!room.approve });
+const info = (room) => ({ type: 'room-info', locked: room.locked, hasPass: !!room.hash, restricted: !!room.allowed, approve: !!room.approve, boardOpen: !!room.openAll || !hasCreator(room) });
 const broadcast = (room, msg, except) => { // one serialisation for everybody; a socket that is already choking on a backlog is not given another big frame
   const s = JSON.stringify(msg), big = s.length > SMALL_MAX;
   for (const [id, p] of room.peers) if (id !== except && !p.gone && p.ws?.readyState === 1 && !(big && p.ws.bufferedAmount > 2 * IMG_MAX)) p.ws.send(s);
@@ -272,7 +286,8 @@ function sfuShrink(room) { // two people left on the SFU: direct connections giv
   const small = () => room.sfu && room.peers.size && liveCount(room) <= Math.min(2, SFU_AT - 1); if (room.backT || !small()) return;
   room.backT = setTimeout(() => { room.backT = null; if (small()) sfuOff(room); }, SFU_BACK_MS); room.backT.unref?.();
 }
-const knocks = (room, ws) => { for (const [kid, k] of room.pending) send(ws, { type: 'knock', id: kid, name: k.name }); };
+const knockSeat = (room) => { const p = hasCreator(room) ? [...room.peers.values()].find((x) => room.creatorTok && x.token === room.creatorTok) : room.peers.get(room.host); return p && !p.gone ? p : null; }; // who is told of a knock
+const knocks = (room, ws) => { const p = [...room.peers.values()].find((x) => x.ws === ws); if (hasCreator(room) && !isCreatorSeat(room, p)) return; for (const [kid, k] of room.pending) send(ws, { type: 'knock', id: kid, name: k.name }); }; // knocks stay queued until the creator is here: a stand-in host does not see them
 function fixHost(room) { // the host role never stays with someone who has been gone for a while: nobody could admit guests or unlock the room
   const h = room.peers.get(room.host); if (h && !h.soft) return;
   const nh = [...room.peers].find(([, p]) => !p.gone) || (h ? null : [...room.peers][0]); if (!nh || nh[0] === room.host) return;
@@ -386,7 +401,10 @@ function anChunks(an, list) { // strokes as messages well under the frame limit
 const anObjOut = (o) => ({ from: o.from, id: o.id, k: o.k, x: o.x, y: o.y, w: o.w, r: o.r, c: o.c, ...(o.k === 't' ? { t: o.t, fs: o.fs } : { st: o.st }) });
 function anObjChunks(an, list) { const out = []; let chunk = []; for (const o of list) { chunk.push(anObjOut(o)); if (chunk.length >= 30) { out.push({ type: 'an', a: 'obulk', s: an.s, objs: chunk }); chunk = []; } } if (chunk.length) out.push({ type: 'an', a: 'obulk', s: an.s, objs: chunk }); return out; }
 const anCounts = (an) => { const c = Array(an.poll.o).fill(0); for (const v of an.poll.votes.values()) c[v]++; return c; };
-const anIsMod = (room, an, pid) => room.host === pid || (an.kind === 'board' && an.owner === pid); // the host moderates; so does who OPENED a board (an explicit act). Whoever merely claims to share (a self-declared flag) draws and presents, but never moderates
+const anIsMod = (room, an, pid) => room.host === pid; // only the host moderates (drawing switch, mute, clear, timer, poll). Whoever opened a board, and whoever presents, draws and presents (the opener may also close their own board) but never moderates
+const hasCreator = (room) => !!(room.creatorTok || room.ctHash); // a room has a creator from its first seat on; one that has none (never the case for a live room) keeps the old rules
+const isCreatorSeat = (room, p) => (room.creatorTok ? !!p && p.token === room.creatorTok : !room.ctHash); // the creator's own seat (a stand-in host is not it)
+const BOARD_COOL_MS = Number(process.env.BOARD_COOL_MS) || 20000; // after the host closes a board nobody else may open one for this long
 function anLeft(an) { return an.timer ? Math.max(0, Math.round((an.timer.end - Date.now()) / 1000)) : 0; }
 function anSend(ws, room) { // everything a (re)joining member needs: the session, then the strokes in chunks, then a mark that the picture is complete
   const an = room.an; if (!an) return send(ws, { type: 'an', a: 'off', snap: 1 });
@@ -506,7 +524,7 @@ function anOp(room, pid, m) {
     for (const [id2, p] of room.peers) if (anIsMod(room, an, id2)) send(p.ws, { type: 'an', a: 'pc', s: an.s, c, n: pl.votes.size });
   }
   else if (a === 'perm') { if (!mod) return; an.allow = m.allow !== false && !!m.allow; broadcast(room, anInfo(an)); }
-  else if (a === 'close') { if (mod && an.kind === 'board') anEnd(room); }
+  else if (a === 'close') { if ((mod || an.owner === pid) && an.kind === 'board') { if (mod) room.boardClosedAt = Date.now(); anEnd(room); } }
 }
 
 function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a reload, or the grace period is over)
@@ -528,6 +546,8 @@ function grace(rid, pid, stage) { // see AWAY_MS / SOFT_MS / GRACE_MS
   else removePeer(rid, pid);
 }
 
+// Per-kind limits per socket: [burst, refill window in ms] (a token bucket: `burst` at once, `burst` per window afterwards). Honest use stays far below these.
+const TYPE_LIMITS = { snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000] };
 wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.raw = 400; ws.tokens = 20; ws.sig = 300; ws.drops = 0; ws.lastRefill = Date.now(); const ip = ipOf(req); ws.ip = ip;
   { let n = 0; for (const o of wss.clients) if (o.ip === ip) n++; if (n > IP_SOCKETS_MAX) { ws.close(1013, 'too many connections'); return; } } // sockets one address may hold open (a classroom behind one address fits easily)
@@ -535,7 +555,7 @@ wss.on('connection', (ws, req) => {
   let roomId = null, peerId = null;
 
   const leave = () => { // socket gone: keep the seat for a while instead of tearing the call down
-    if (ws.pend) { for (const [kid, rid] of ws.pend) { const r = rooms.get(rid); if (r?.pending.get(kid)?.ws === ws) { r.pending.delete(kid); const h = r.peers.get(r.host); if (h && !h.gone) send(h.ws, { type: 'knock-cancel', id: kid }); } } ws.pend.clear(); } // every knock this socket still had waiting
+    if (ws.pend) { for (const [kid, rid] of ws.pend) { const r = rooms.get(rid); if (r?.pending.get(kid)?.ws === ws) { r.pending.delete(kid); const h = knockSeat(r); if (h) send(h.ws, { type: 'knock-cancel', id: kid }); } } ws.pend.clear(); } // every knock this socket still had waiting
     if (!roomId) return; const room = rooms.get(roomId); const me = room?.peers.get(peerId); const rid = roomId, pid = peerId;
     if (me && me.ws === ws && !me.gone) { me.gone = true; me.goneAt = Date.now(); me.graceT = setTimeout(grace, ws.dead ? 0 : AWAY_MS, rid, pid, 0); } // a socket the ping check gave up on has been silent for 10 s already
     roomId = peerId = null;
@@ -610,7 +630,7 @@ wss.on('connection', (ws, req) => {
         let sameIp = 0; for (const k of room.pending.values()) if (k.ip === ip) sameIp++;
         if (room.pending.size >= PENDING_ROOM_MAX || sameIp >= PENDING_IP_MAX) return send(ws, { type: 'denied', reason: 'too-many' });
         room.pending.set(pid, { ws, m: { ...m, pass }, name, ip }); (ws.pend ||= new Map()).set(pid, id); ws.joinNow = (mm) => handle(mm, true);
-        send(ws, { type: 'waiting' }); const host = room.peers.get(room.host); if (host && !host.gone) send(host.ws, { type: 'knock', id: pid, name }); return; // a host who is away for a moment sees the knock when back (or the next host does)
+        send(ws, { type: 'waiting' }); const cr = knockSeat(room); if (cr) send(cr.ws, { type: 'knock', id: pid, name }); return; // the creator answers; when they are away for a moment they see the knock when back
       }
       if (!isCreator) { let seats = 0; for (const p of room.peers.values()) if (p.ip === ip && !p.soft) seats++; if (seats >= IP_SEATS_MAX) return send(ws, { type: 'denied', reason: 'too-many' }); } // one address cannot fill a room (a class behind one address still fits)
       const max = room.sfu ? MAX_PEERS_SFU : MAX_PEERS;
@@ -658,7 +678,10 @@ wss.on('connection', (ws, req) => {
       if (isImg) { // 6 a minute per socket, 12 a minute per room (a frame this big was charged to the socket before it was parsed)
         if (!ws.imgPaid && !take(ws, 'img', 6, 60000)) return; if (!take(room, 'img', 12, 60000)) return;
         img = cleanImg(m.img); if (!img) return; text = '📷 Изображение';
-        let all = 0; for (const r of rooms.values()) for (const h of r.hist || []) all += h.img?.buf?.length || 0; if (all + img.buf.length > IMG_GLOBAL_MAX) return send(ws, { type: 'denied-img' }); // everybody's pictures together stay under a ceiling
+        let all = 0, mine = []; for (const r of rooms.values()) for (const h of r.hist || []) { const n = h.img?.buf?.length || 0; all += n; if (n && h.ip === me.ip) mine.push(h); }
+        let held = mine.reduce((a, h) => a + h.img.buf.length, 0); mine.sort((a, b) => a.ts - b.ts); // one ADDRESS may hold IMG_IP_MAX bytes of pictures (over all rooms): its own oldest go first, so a couple of addresses can never fill the global ceiling for everybody
+        for (const h of mine) { if (held + img.buf.length <= IMG_IP_MAX) break; held -= h.img.buf.length; all -= h.img.buf.length; h.img = { gone: true, w: h.img.w, h: h.img.h }; }
+        if (all + img.buf.length > IMG_GLOBAL_MAX) return send(ws, { type: 'denied-img' }); // everybody's pictures together stay under a ceiling
       }
       if (isFile) { if (!take(ws, 'file', 10, 60000)) return; file = cleanFile(m.file); if (!file) return; text = `📎 ${file.name} (${humanSize(file.size)})`; } // (with a preview too, the readable line is the one of the file: that is what an older page without pictures can show)
       if (!isImg && !isFile) { text = cleanText(m.text); if (!text) return; }
@@ -666,7 +689,7 @@ wss.on('connection', (ws, req) => {
       const hist = (room.hist ||= []), reId = /^\d{1,9}$/.test(String(m.re ?? '')) ? +m.re : 0, orig = reId ? hist.find((h) => h.id === reId && !h.del) : null; // a reply must point at a message that exists
       const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
       if (img) out.img = { d: m.img.d, n: img.buf.length, m: img.mime, w: img.w, h: img.h }; if (file) out.file = file;
-      hist.push({ id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
+      hist.push({ ip: me.ip, id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
       if (img) imgTrim(room);
       if (img && file) { // a picture sent as a file: pages that know it get the preview and the card, an older page only the card (it would show the picture and lose the original)
         const full = JSON.stringify(out), card = JSON.stringify({ ...out, img: undefined });
@@ -697,12 +720,17 @@ wss.on('connection', (ws, req) => {
       for (const [, p] of room.peers) if (!p.gone && p.ws?.readyState === 1) { if (p.rx1) p.ws.send(nw); else for (const om of olds) p.ws.send(om); }
     } else if (m.type === 'an') { // drawing: see the notes above anOp
       if (!ANNOT_ON) return; // the kill switch
-      if (m.a === 'open') { if (!room.an) anStart(room, 'board', peerId, Number.isFinite(m.ar) ? Math.max(60, Math.min(180, Math.round(m.ar))) : 160); /* ar = the board's aspect ratio x100, the opener's choice */ else if (room.an.kind === 'board') anSend(ws, room); }
+      if (m.a === 'open') {
+        const may = !hasCreator(room) || room.host === peerId || (room.openAll && Date.now() - (room.boardClosedAt || 0) > BOARD_COOL_MS); // the host opens a board; others only when the host has switched that on, and not right after the host closed one
+        if (!room.an) { if (!may) return send(ws, { type: 'mod-denied', what: 'board' }); anStart(room, 'board', peerId, Number.isFinite(m.ar) ? Math.max(60, Math.min(180, Math.round(m.ar))) : 160); /* ar = the board's aspect ratio x100, the opener's choice */ }
+        else if (room.an.kind === 'board') anSend(ws, room);
+      }
+      else if (m.a === 'oa') { if (room.host !== peerId || !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'protect' }); room.openAll = m.on === true; broadcast(room, info(room)); } // the host's switch "let others open the board" (off by default)
       else anOp(room, peerId, m);
     } else if (m.type === 'react') {
       const e = String(m.emoji || ''); if (EMOJI_RE.test(e)) broadcast(room, { type: 'react', from: peerId, emoji: e });
     } else if (m.type === 'sfu-publish' && room.sfu) { // this peer's SFU session + track names, for everyone to pull
-      const sid = String(m.sessionId || '').slice(0, 64); if (!/^[A-Za-z0-9]{16,64}$/.test(sid)) return;
+      const sid = String(m.sessionId || '').slice(0, 64); if (!/^[A-Za-z0-9]{16,64}$/.test(sid) || !me.sfuOwn?.has(sid)) return; // only a session this seat made itself can be announced as its own
       me.sfu = { sessionId: sid, tracks: { mic: 'mic', cam: 'cam', share: 'share', sharev: 'sharev' } }; broadcast(room, { type: 'sfu-peer', id: peerId, ...me.sfu }, peerId);
     } else if (m.type === 'sfu-fail' && room.sfu) { // someone cannot reach the SFU (e.g. UDP blocked): fall back to direct connections for the room
       room.sfuBroken = Date.now() + SFU_RETRY_MS; sfuOff(room);
@@ -710,7 +738,8 @@ wss.on('connection', (ws, req) => {
       const text = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 220); if (text) broadcast(room, { type: 'cap', from: peerId, name: me.name, text, final: !!m.final }, peerId);
     } else if (m.type === 'snap') { // someone took a snapshot of target's video: tell the target (FaceTime does too)
       const t = room.peers.get(String(m.target || '')); if (t && !t.gone && t !== me) send(t.ws, { type: 'snap', from: peerId, name: me.name });
-    } else if (m.type === 'admit' && room.host === peerId) { // host answers a knock
+    } else if (m.type === 'admit' && room.host === peerId) { // the creator (or, in a room without one, the host) answers a knock
+      if (hasCreator(room) && !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'admit' });
       const pend = room.pending.get(String(m.id || '')); if (!pend) return; room.pending.delete(String(m.id)); pend.ws.pend?.delete(String(m.id));
       if (m.ok === true && pend.ws.readyState === 1) pend.ws.joinNow(pend.m); else send(pend.ws, { type: 'denied', reason: 'rejected' });
     } else if (m.type === 'bye') { removePeer(roomId, peerId); roomId = peerId = null; }
@@ -727,7 +756,7 @@ wss.on('connection', (ws, req) => {
     } else if (m.type === 'mod') { // host-only moderation. 'mute' / 'muteall' are polite requests: the page of that person switches its own microphone off (the media never pass through here, so nothing can force it).
       if (room.host !== peerId) return send(ws, { type: 'mod-denied', what: 'host' });
       const a = String(m.a || ''), target = room.peers.get(String(m.id || ''));
-      if (a === 'muteall') { for (const [id, p] of room.peers) if (id !== peerId && !p.gone) send(p.ws, { type: 'mod', a: 'mute', from: peerId, name: me.name, all: 1 }); }
+      if (a === 'muteall') { if (hasCreator(room) && !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'muteall' }); for (const [id, p] of room.peers) if (id !== peerId && !p.gone) send(p.ws, { type: 'mod', a: 'mute', from: peerId, name: me.name, all: 1 }); }
       else if (a === 'mute') { if (target && target !== me && !target.gone) send(target.ws, { type: 'mod', a: 'mute', from: peerId, name: me.name }); }
       else if (a === 'kick') { // out of the call, and not back in: the seat token and the browser's own id are banned for this room (kept with the room's protection, so they outlive an empty room). The creator cannot be removed.
         if (room.creatorTok ? me.token !== room.creatorTok : !!room.ctHash) return send(ws, { type: 'mod-denied', what: 'kick' });
@@ -761,7 +790,10 @@ wss.on('connection', (ws, req) => {
       if (ws.sig < (isObj(m.data) && m.data.description ? -100 : cost)) return drop('a signal'); ws.sig -= cost;
     } else if (m.type === 'typing') { if (nowT - (ws.typeAt || 0) < 1500) return; ws.typeAt = nowT; } // typing hints: one per 1.5 s per socket, and never from the chat bucket below
     else if (m.type === 'an') { if (!take(ws, 'an', 120, 1000) || !take(room_of(), 'an', 600, 1000)) return; } // drawing has a bucket of its own (120 a second per socket, 600 per room): chat can not starve it and it can not starve chat
-    else { if (ws.tokens < 1) return drop(m.type.slice(0, 16)); ws.tokens -= 1; } // everything else: 20 at once, 10 a second
+    else {
+      const lim = TYPE_LIMITS[m.type]; if (lim && !take(ws, 't:' + m.type, lim[0], lim[1])) return drop(m.type.slice(0, 16)); // sustained spam of one kind from one socket (the generic 10 a second would let ~10 snapshot alerts a second through)
+      if (ws.tokens < 1) return drop(m.type.slice(0, 16)); ws.tokens -= 1;
+    } // everything else: 20 at once, 10 a second
     if (m.type !== 'ping') { const rr = rooms.get(roomId); if (rr) rr.last = nowT; }
     try { handle(m); } catch (e) { console.warn('ws message', m.type, e.message); } finally { ws.imgPaid = false; } // a malformed message must never take the server down
   });

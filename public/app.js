@@ -165,7 +165,7 @@ const I18N = {
     netPause: 'Очень слабая связь: видео на~паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не~принял наш порядок кодеков: работает его собственный выбор.',
     protect: 'Защита комнаты', protPassPh: 'Без~пароля', protPassHelp: 'Не короче 6 символов. Оставьте пустым, чтобы входить без~пароля.',
     protNames: 'Кого впускать', protNamesPh: 'Маша, Дима, Алекс', protNamesHelp: 'Имена через запятую. Пусто~— впускать всех.',
-    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.',
+    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
     lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не~войдёт, пока вы её не~откроете.',
     protSave: 'Сохранить защиту', protSaved: 'Защита сохранена',
     notifications: 'Уведомления', panelsAria: 'Меню и панели', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
@@ -324,7 +324,7 @@ const I18N = {
     netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.',
     protect: 'Room protection', protPassPh: 'No password', protPassHelp: 'At least 6 characters. Leave empty to let people in without a password.',
     protNames: 'Who may come in', protNamesPh: 'Masha, Dima, Alex', protNamesHelp: 'Names separated by commas. Empty: everyone.',
-    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.',
+    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
     lockRoom: 'Close the room', lockHint: 'Nobody new comes in until you open it.',
     protSave: 'Save protection', protSaved: 'Protection saved',
     notifications: 'Notifications', panelsAria: 'Menus and panels', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
@@ -919,10 +919,14 @@ function setState(tl, key, on) { // the state chips beside the name: one recipe,
 }
 const backChip = () => `<button class="chip chip-sm chip-btn selfback" type="button" data-tile="back" hidden aria-label="${esc(t('selfBackAria'))}">${svg('back', 'ic-s')}<span>${esc(t('selfBack'))}</span></button>`;
 function uniqName(id, base) { // the later of two identical names shows as "Name (2)" (tiles, pens, chat): who is who stays clear
-  const k = String(base || '').trim().toLowerCase(); if (!k) return base; const mine = peers.get(id)?.n || 1e9; let rank = 0;
-  for (const o of peers.values()) if (o.id !== id && (o.name || '').trim().toLowerCase() === k && (o.n || 1e9) < mine) rank++;
-  if ((S.name || '').trim().toLowerCase() === k && (S.seatN || 1e9) < mine) rank++;
+  const k = String(base || '').trim().toLowerCase(); if (!k) return base; const seat = (pid, n) => (pid === S.hostId ? -1 : n || 1e9), mine = seat(id, peers.get(id)?.n); let rank = 0; // the host keeps the plain name whoever came first: a guest with the same name is the one that becomes "Name (2)"
+  for (const o of peers.values()) if (o.id !== id && (o.name || '').trim().toLowerCase() === k && seat(o.id, o.n) < mine) rank++;
+  if ((S.name || '').trim().toLowerCase() === k && seat(S.id, S.seatN) < mine) rank++;
   return rank ? `${base} (${rank + 1})` : base;
+}
+function hostMark(tile) { // a small tick on the host's tile (only in a group of three or more: in a call of two it would say nothing). It is drawn from the server's host role, never from a name, so nobody can pass for the host by choosing their name.
+  if (tile.isSelf || tile.isScreen) return; const nm = tile.el.querySelector('.name'); if (!nm) return; let m = nm.querySelector('.hm'); const on = tile.id === S.hostId && peers.size >= 2;
+  if (!on) return void m?.remove(); if (!m) { m = document.createElement('span'); m.className = 'hm'; m.setAttribute('role', 'img'); m.innerHTML = svg('check', 'ic-s'); nm.insertBefore(m, nm.querySelector('.nm')); } m.setAttribute('aria-label', t('hostBadge')); m.title = t('hostBadge');
 }
 function refreshTileNames() { for (const tl of tiles.values()) if (!tl.isSelf && tl.name) setTileName(tl, tl.name); } // seats come and go: the "(2)" follows
 function makeTile(id, name, isSelf) {
@@ -956,7 +960,7 @@ function setTileName(tile, name) {
   for (const n of tile.el.querySelectorAll('.nm')) n.textContent = label;
   tile.el.querySelector('.monogram > span').textContent = initial(name);
   tile.el.querySelector('.tile-key').setAttribute('aria-label', t('tileActions', { name: tile.isSelf ? t('you') : shown }));
-  tileAria(tile); if (!tile.isSelf) S.met.add(name);
+  hostMark(tile); tileAria(tile); if (!tile.isSelf) S.met.add(name);
 }
 function tileAria(tile) {
   const el = tile.el; if (el.classList.contains('pip')) { el.setAttribute('aria-label', tile.isSelf ? t('tileSelfAria') : t('tileBackAria', { name: tile.name })); return; }
@@ -1062,7 +1066,7 @@ function deskRail() {
 function deskFlags() { const f = $('#deskFlags'); if (!f) return; const rec = !$('#recFlag').hidden, weak = !$('#netFlag').hidden, sig = `${rec}${weak}`; if (f.dataset.s === sig) return; f.dataset.s = sig; f.innerHTML = (rec ? svg('rec', 'ic-s dk-rec') : '') + (weak ? svg('signal-low', 'ic-s') : ''); f.hidden = !rec && !weak; $('#deskChip')?.setAttribute('data-rec', rec ? '1' : ''); }
 function deskSync() { // words and states of the panel (cheap: called by every layout)
   const r = $('#deskRail'); if (!r) return; r.setAttribute('aria-label', t('deskAria'));
-  const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, own = board && AN.isMod();
+  const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, own = board && AN.canClose();
   const st = $('#stopShare', r), bc = $('#boardClose', r); st.hidden = !presenter; bc.hidden = !own;
   $('span', st).textContent = t('shareStop'); $('span', bc).textContent = t('boardClose'); st.setAttribute('aria-label', t('shareStop')); bc.setAttribute('aria-label', t('boardClose'));
   const chipL = presenter ? t('deskChipShare') : board ? t('deskChipBoard') : t('deskChipWatch'); const chip = $('#deskChip', r);
@@ -1463,12 +1467,13 @@ function boardCardLegacy() {
     grid().prepend(c); c.querySelector('#boardClose').onclick = () => AN.closeBoard();
     if (!RM.matches) c.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT });
   }
-  const own = AN.isMod(); $('#boardClose').hidden = !own; $('#boardClose').textContent = t('boardClose'); c.querySelector('h2').textContent = t('boardTitle');
+  const own = AN.canClose(); $('#boardClose').hidden = !own; $('#boardClose').textContent = t('boardClose'); c.querySelector('h2').textContent = t('boardTitle');
   $('#boardSub').textContent = (own ? '' : t('boardBy', { name: peers.get(sess.owner)?.name || '' }) + ' · ') + t(sess.allow ? 'boardSub1' : 'boardSub0'); return c;
 }
 function anRow() { // the "Whiteboard" row of More: not while a screen is shared, and only its opener closes it
-  const r = $('#mBoard'); if (!r) return; const sharing = S.sharing || [...peers.values()].some(shReal), b = AN?.sess?.kind === 'board', own = b && AN.isMod();
-  r.hidden = !S.annotOn || sharing || (b && !own); $('.row-l', r).textContent = t(own ? 'boardCloseRow' : 'boardOpen');
+  const r = $('#mBoard'); if (!r) return; const sharing = S.sharing || [...peers.values()].some(shReal), b = AN?.sess?.kind === 'board', own = b && AN.canClose();
+  const may = S.hostId === S.id || S.roomInfo.boardOpen !== false; // the host opens a board; everybody else only when the host has allowed it
+  r.hidden = !S.annotOn || sharing || (b && !own) || (!b && !may); $('.row-l', r).textContent = t(own ? 'boardCloseRow' : 'boardOpen');
 }
 function layout() {
   const g = grid(); if (!g) return;
@@ -1960,12 +1965,12 @@ function onWS(m) {
   else if (m.type === 'protect-state') { if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
   else if (m.type === 'need-pass') askPass(m.bad);
   else if (m.type === 'mod') onMod(m);
-  else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : 'modNoProtect'), dwell: 5000 });
+  else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
   else if (m.type === 'removed') { S.removed = true; leave(true, 'deniedRemoved'); }
   else if (m.type === 'waiting') lobbyFace('wait');
   else if (m.type === 'knock') addKnock(m.id, m.name); else if (m.type === 'knock-cancel') dropKnock(m.id);
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
-  else if (m.type === 'snap') toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 });
+  else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
   else if (m.type === 'full') leave(true, 'noteFull');
   else if (m.type === 'denied') { if (m.reason === 'other-tab' || m.reason === 'taken') { S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} } leave(true, { locked: 'noteLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', removed: 'deniedRemoved', 'weak-pass': 'deniedWeak', taken: 'deniedTaken', 'other-tab': 'deniedOther', rejected: 'noteDeclined' }[m.reason] || 'noteLocked'); }
 }
@@ -2148,7 +2153,7 @@ function updatePan() {
 }
 function applySpatial() { for (const tl of tiles.values()) S.spatial ? routeSpatial(tl) : unrouteSpatial(tl); updatePan(); }
 const muteAllRow = () => { const r = $('#mMuteAll'); if (r) r.hidden = S.hostId !== S.id || ![...peers.values()].some((p) => !p.gone); };
-function updateHost() { $('#mProtect').hidden = S.hostId !== S.id || !S.cr; muteAllRow(); if (AN?.sess) { AN.refresh(); layout(); } } // (the host moderates the drawing: the switch and the clear key follow the role)
+function updateHost() { $('#mProtect').hidden = S.hostId !== S.id || !S.cr; muteAllRow(); refreshTileNames(); if (AN?.sess) { AN.refresh(); layout(); } } // (the host moderates the drawing: the switch and the clear key follow the role)
 function askPass(bad) { // the room asks for its password: the lobby's second face (never a dialog over a live call)
   if (!$('#call').hidden) show('lobby');
   lobbyFace('pass'); const f = $('#passField'), er = $('#passErr'), inp = $('#passInput');
@@ -2988,7 +2993,7 @@ const closeMoreSoon = () => setTimeout(() => { if (open?.name === 'more') closeO
 $('#mCaps').onclick = () => { S.caps ? stopCaps() : startCaps(); $('#caps').hidden = !S.caps; updateControls(); closeMoreSoon(); };
 $('#mRec').onclick = () => { S.rec ? stopRec() : startRec(); updateControls(); closeMoreSoon(); };
 $('#mPip').onclick = () => { closeOverlay(true); togglePip(); };
-$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.isMod()) AN.closeBoard(); return; } hostNote(); openBoard(); };
+$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) AN.closeBoard(); return; } hostNote(); openBoard(); };
 $('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); closeMoreSoon(); };
 $('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }, 300); updateControls(); };
 $('#mSnap').onclick = () => { closeOverlay(); const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
@@ -3903,21 +3908,22 @@ function protCheck(again) {
   if (S.hostId === S.id) { wsSend({ type: 'protect', keep: true, ...(want.pass ? { pass: want.pass } : {}), locked: !!want.locked, approve: !!want.approve, allowed: want.allowed || [] }); toast({ icon: 'lock', text: t('protRestored'), dwell: 5000 }); }
   else if (!again) toast({ icon: 'alert', text: t('protReset'), dwell: 6000 });
 }
-let protLocked = false, protApprove = false;
+let protLocked = false, protApprove = false, protBoard = false;
 function openProtect() {
-  delete $('#protNames').dataset.dirty; protLocked = !!S.roomInfo.locked; protApprove = !!S.roomInfo.approve; $('#protApprove').setAttribute('aria-checked', String(protApprove)); $('#protLock').setAttribute('aria-checked', String(protLocked));
+  delete $('#protNames').dataset.dirty; protLocked = !!S.roomInfo.locked; protApprove = !!S.roomInfo.approve; protBoard = !!S.roomInfo.boardOpen; $('#protBoard').setAttribute('aria-checked', String(protBoard)); $('#protApprove').setAttribute('aria-checked', String(protApprove)); $('#protLock').setAttribute('aria-checked', String(protLocked));
   const pp = $('#protPass'); delete pp.dataset.dirty; pp.value = S.roomInfo.hasPass ? S.pass || '' : ''; pp.placeholder = S.roomInfo.hasPass && !S.pass ? '••••••' : t('protPassPh'); // empty = no password; a password we do not know is kept unless the field is edited
   wsSend({ type: 'protect' });
 }
 $('#protApprove').onclick = () => { protApprove = !protApprove; $('#protApprove').setAttribute('aria-checked', String(protApprove)); };
 $('#protNames').oninput = () => ($('#protNames').dataset.dirty = '1');
 $('#protPass').oninput = () => ($('#protPass').dataset.dirty = '1');
+$('#protBoard').onclick = () => { protBoard = !protBoard; $('#protBoard').setAttribute('aria-checked', String(protBoard)); };
 $('#protLock').onclick = () => { protLocked = !protLocked; $('#protLock').setAttribute('aria-checked', String(protLocked)); };
 $('#protSave').onclick = () => {
   const m = { type: 'protect', locked: protLocked, approve: protApprove, allowed: $('#protNames').value.split(',').map((x) => x.trim()).filter(Boolean) };
   if ($('#protPass').dataset.dirty) { const p = $('#protPass').value.trim(); if (p && p.length < 6) { toast({ icon: 'alert', text: t('passShort'), dwell: 4000 }); $('#protPass').focus(); return; } if (p) { m.pass = p; S.pass = p; } else if (S.roomInfo.hasPass) { m.pass = null; S.pass = ''; } }
   S.prot = { pass: 'pass' in m ? m.pass || '' : S.pass || '', locked: m.locked, approve: m.approve, allowed: m.allowed };
-  wsSend(m); closeOverlay(); toast({ icon: 'lock', text: t('protSaved'), dwell: 3000 });
+  wsSend(m); if (protBoard !== !!S.roomInfo.boardOpen) wsSend({ type: 'an', a: 'oa', on: protBoard }); closeOverlay(); toast({ icon: 'lock', text: t('protSaved'), dwell: 3000 });
 };
 
 // ---------------- Live stats: a verdict in words, then facts ----------------
