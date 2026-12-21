@@ -1005,7 +1005,7 @@ function deskSync() { // words and states of the panel (cheap: called by every l
   const r = $('#deskRail'); if (!r) return; r.setAttribute('aria-label', t('deskAria'));
   const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, own = board && AN.isMod();
   const st = $('#stopShare', r), bc = $('#boardClose', r); st.hidden = !presenter; bc.hidden = !own;
-  $('span', st).textContent = t('shareStop'); $('span', bc).textContent = t('boardClose'); st.setAttribute('aria-label', t('shareStop'));
+  $('span', st).textContent = t('shareStop'); $('span', bc).textContent = t('boardClose'); st.setAttribute('aria-label', t('shareStop')); bc.setAttribute('aria-label', t('boardClose'));
   const chipL = presenter ? t('deskChipShare') : board ? t('deskChipBoard') : t('deskChipWatch'); const chip = $('#deskChip', r);
   chip.setAttribute('aria-label', `${chipL}, ${$('#deskTime').textContent}. ${t('deskMenuT')}`);
   const inv = $('#deskInvite', r); inv.setAttribute('aria-label', t('deskInvite')); inv.dataset.tip = 'inviteTip';

@@ -50,6 +50,7 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
   { // the bin asks first (armed state), then clears and offers "Вернуть"
     const q = await V.evaluate(() => { const a = window.__glass.an(), sf = [...a.surfaces][0]; a.measure(sf); const bb = sf.box.getBoundingClientRect(); return [bb.left + sf.rect.x + sf.rect.w * 0.2, bb.top + sf.rect.y + sf.rect.h * 0.3, bb.left + sf.rect.x + sf.rect.w * 0.5, bb.top + sf.rect.y + sf.rect.h * 0.32]; });
     await V.mouse.move(q[0], q[1]); await V.mouse.down(); await V.mouse.move(q[2], q[3], { steps: 6 }); await V.mouse.up(); await V.waitForTimeout(300);
+    const cmp = await V.evaluate(() => !!document.querySelector('.an-bar.an-compact')); if (cmp) { await V.click('.an-bar [data-act="fly:c"]'); await V.waitForTimeout(250); await shot(V, `draw-${vk}-flyout-colours`); await audit(V, `draw-${vk}-flyout-colours`); await V.click('.an-bar [data-act="fly:m"]'); await V.waitForTimeout(250); await shot(V, `draw-${vk}-flyout-more`); await audit(V, `draw-${vk}-flyout-more`); }
     await V.click('.an-bar [data-act="clear"]'); await V.waitForTimeout(250); await shot(V, `draw-${vk}-clear-asks`); await audit(V, `draw-${vk}-clear-asks`);
     await V.click('.an-bar [data-act="clear"]'); await V.waitForTimeout(500); await shot(V, `draw-${vk}-restore-toast`); await audit(V, `draw-${vk}-restore-toast`);
   }
@@ -65,6 +66,27 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
   if (vk !== 'desktop') { await V.keyboard.press('Escape').catch(() => {}); await P.click('#anPerm'); await V.waitForTimeout(700); await shot(V, `draw-${vk}-viewer-off`); await audit(V, `draw-${vk}-viewer-off`); await P.click('#anPerm'); await V.waitForTimeout(400); }
   await P.click('#stopShare'); await P.waitForTimeout(300); await P.evaluate(() => document.querySelector('#stopShare')?.click()); await P.waitForTimeout(800); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#deskRail .an-bar'); await P.waitForTimeout(600); await shot(P, `draw-${vk}-board-owner`); await audit(P, `draw-${vk}-board-owner`);
   await V.waitForSelector('#boardCard'); await V.waitForTimeout(400); await shot(V, `draw-${vk}-board-guest`); await audit(V, `draw-${vk}-board-guest`);
+}
+
+// wave 1: the map of marks and the list (whole screen), the page chip, the phone's zoom chip, the phone board stage, the share menu with its new rows
+{
+  const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
+  const P = await mk('desktop', 'Mia', '/r/design-w1'), V = await mk('phone', 'Ben', '/r/design-w1'); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
+  await P.evaluate(() => { window.__surface = 'monitor'; localStorage.setItem('gc-shh', '9'); }); await P.click('#bShare'); await V.waitForSelector('.tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500);
+  await AN(V, (a) => a.setDrawing(true)); const q = await V.evaluate(() => { const a = window.__glass.an(), sf = [...a.surfaces][0]; a.measure(sf); const bb = sf.box.getBoundingClientRect(); return [bb.left + sf.rect.x + sf.rect.w * 0.2, bb.top + sf.rect.y + sf.rect.h * 0.3, bb.left + sf.rect.x + sf.rect.w * 0.5, bb.top + sf.rect.y + sf.rect.h * 0.32]; });
+  const c = await V.context().newCDPSession(V); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: q[0], y: q[1] }] }); for (let k = 1; k <= 6; k++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: q[0] + ((q[2] - q[0]) * k) / 6, y: q[1] + ((q[3] - q[1]) * k) / 6 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await P.waitForTimeout(900);
+  await shot(P, 'w1-map-and-marks'); await audit(P, 'w1-map-and-marks');
+  await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); await P.waitForTimeout(300); await shot(P, 'w1-share-menu'); await audit(P, 'w1-share-menu'); await P.keyboard.press('Escape'); await P.waitForTimeout(250);
+  // zoom chip on the phone
+  const g = await V.evaluate(() => { const b = [...window.__glass.an().surfaces][0].box.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  const two = (d) => [{ x: g.x - d / 2, y: g.y, id: 0 }, { x: g.x + d / 2, y: g.y, id: 1 }]; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: two(60) }); for (let k = 1; k <= 6; k++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: two(60 + k * 20) }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await V.waitForTimeout(500);
+  await shot(V, 'w1-phone-zoomed'); await audit(V, 'w1-phone-zoomed');
+  // the page chip: another shape
+  await P.evaluate(() => { window.__surface = 'browser'; window.__shareW = 1000; window.__shareH = 1300; }); await P.click('#deskChip'); await P.click('#dmOther'); await P.waitForSelector('#pageChip:not([hidden])', { timeout: 8000 }); await P.waitForTimeout(400); await shot(P, 'w1-page-chip'); await audit(P, 'w1-page-chip');
+  await P.click('#pageChip [data-a="keep"]'); await P.click('#stopShare'); await P.waitForTimeout(500); await P.evaluate(() => [...document.querySelectorAll('.toast .btn')].find((x) => /Остановить|^Stop$/.test(x.textContent))?.click()); await P.waitForTimeout(1200);
+  // the board on a phone: the stage, the compact keys
+  await V.click('#bMore'); await V.click('#mBoard'); await V.waitForSelector('#boardSheet'); await V.waitForTimeout(900); await shot(V, 'w1-phone-board-stage'); await audit(V, 'w1-phone-board-stage');
+  await V.evaluate(() => window.__glass.an().setDrawing(true)); await V.waitForTimeout(400); await shot(V, 'w1-phone-board-keys'); await audit(V, 'w1-phone-board-keys');
 }
 fs.writeFileSync(`${OUT}/axe.json`, JSON.stringify(issues, null, 1)); console.log(Object.keys(issues).length ? JSON.stringify(issues, null, 1).slice(0, 6000) : 'axe: no violations');
 await b.close(); srv.kill();
