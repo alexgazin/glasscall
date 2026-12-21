@@ -674,9 +674,10 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 /* chat: others left on a ruled bubble, your own right on a lighter step (alignment and fill, never hue) */
 .chat-log{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:8px 20px 16px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
 .chat-log > :first-child{margin-top:auto}
-.msg{position:relative;display:grid;gap:4px;justify-items:start;max-width:86%;touch-action:pan-y;translate:var(--sw,0px) 0}
-.msg.sel{max-width:100%}
+.msg{position:relative;display:grid;gap:4px;align-content:start;grid-auto-rows:min-content;justify-items:start;max-width:86%;touch-action:pan-y;translate:var(--sw,0px) 0}
+.msg.sel{z-index:5}
 .msg.grp{margin-top:-10px}
+.msg:has(> .rxs:not(:empty)) + .msg.grp{margin-top:0}
 .msg.grp .who{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .msg .who .ed{font-style:normal;color:var(--stone)}
 .line{display:flex;align-items:center;gap:2px;max-width:100%;min-width:0}
@@ -713,19 +714,27 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .sys.unread{color:var(--champagne)}
 .typing{flex:none;height:20px;padding:0 20px;font-size:var(--t-13);line-height:20px;color:var(--stone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg.sel .txt{box-shadow:var(--edge),0 0 0 1px var(--line-field)}
-.rxs{display:flex;flex-wrap:wrap;gap:6px}.rxs:empty{display:none}
+.rxs{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:6px;max-width:100%;margin:0;padding:0}.rxs:empty{display:none}
 .msg.own .rxs{justify-content:flex-end}
-.rx{position:relative;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:14px;background:var(--onyx-2);box-shadow:var(--edge);font-size:var(--t-13);color:var(--ivory-2)}
+.rx{position:relative;flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;min-height:0;padding:0 10px;line-height:1;border-radius:14px;background:var(--onyx-2);box-shadow:var(--edge);font-size:var(--t-13);color:var(--ivory-2)}
 .rx::before{content:"";position:absolute;inset:-8px -2px}
 .rx[aria-pressed="true"]{background:var(--onyx-4);color:var(--ivory);box-shadow:inset 0 0 0 1px var(--line-field)}
-.msg-menu{display:none;gap:6px;justify-items:start;max-width:100%}
+.rx.in{animation:rxin 200ms var(--ease-out) both}
+@keyframes rxin{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rx.in{animation:none}}
+/* the menu under a tapped message floats over what follows (no message moves when it opens); `up` = it opens above, when there is no room below */
+.msg-menu{display:none;position:absolute;z-index:4;top:calc(100% + 4px);left:0;width:max-content;max-width:min(340px,calc(100vw - 40px));gap:6px;justify-items:start}
 .msg.sel .msg-menu{display:grid}
-.msg.own .msg-menu{justify-items:end}
+.msg.own .msg-menu{left:auto;right:0;justify-items:end}
+.msg-menu.up{top:auto;bottom:calc(100% + 4px)}
+.msg-menu > *{box-shadow:var(--edge),0 10px 28px -8px rgba(6,4,2,.7)}
+.acts button{box-shadow:var(--edge),0 6px 18px -8px rgba(6,4,2,.7)}
 .rx-pick{display:flex;gap:2px;padding:3px;border-radius:22px;background:var(--onyx-3);box-shadow:var(--edge)}
 .rx-more{display:grid;grid-template-columns:repeat(6,40px);gap:2px;padding:3px;border-radius:var(--r-20);background:var(--onyx-3);box-shadow:var(--edge)}
 .rx-pick button,.rx-more button{width:40px;height:40px;border-radius:20px;font-size:21px;line-height:1;display:grid;place-items:center}
 .rx-pick [data-rxmore]{font-size:22px;font-weight:600;letter-spacing:-.04em;color:var(--ivory-2)}
 .rx-pick button:active,.rx-more button:active{background:var(--onyx-4)}
+.rx-pick button[aria-pressed="true"],.rx-more button[aria-pressed="true"]{background:var(--onyx-4);box-shadow:inset 0 0 0 1px var(--line-field)}
 @media (hover:hover){.rx-pick button:hover,.rx-more button:hover{background:var(--onyx-4)}}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts button{position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-10);background:var(--onyx-3);box-shadow:var(--edge);font:500 var(--t-13)/1 var(--sans);color:var(--ivory)}
@@ -775,17 +784,29 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .msg.own .fic{background:var(--onyx-2)}
 .fname{font-weight:500;line-height:1.3;overflow-wrap:anywhere;min-width:0}
 .fsub{font-size:var(--t-13);color:var(--stone);line-height:1.3}
-.fnote{grid-column:1/-1;margin-top:8px;font-size:var(--t-13);line-height:1.4;color:var(--stone)}
+.fnote,.fhint{grid-column:1/-1;margin-top:8px;font-size:var(--t-13);line-height:1.4;color:var(--stone)}
+.fnote + .fhint{margin-top:2px}
+.fnote[hidden] + .fhint{margin-top:8px}
 .fnote.err{color:var(--rouge-text)}
 .fbar{grid-column:1/-1;margin-top:8px;height:4px;border-radius:2px;background:var(--onyx-3);overflow:hidden}
 .fbar i{display:block;height:100%;border-radius:2px;background:var(--champagne);transform-origin:0 50%;transform:scaleX(var(--p,0))}
-.fact{grid-column:1/-1;margin-top:8px;display:flex;gap:8px}
+.fact{grid-column:1/-1;margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
 .fbtn{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--r-10);background:var(--onyx-3);box-shadow:var(--edge);font:500 var(--t-13)/1 var(--sans);color:var(--ivory)}
 .msg.own .fbtn{background:var(--onyx-2)}
 .fbtn::before{content:"";position:absolute;inset:-4px -2px}
 .fbtn:active{background:var(--onyx-4)}
 @media (hover:hover){.fbtn:hover{background:var(--onyx-4)}}
 .fbtn.danger{color:var(--rouge-text)}
+.fbtn.primary{background:var(--champagne);color:var(--champagne-ink);box-shadow:none}
+.msg.own .fbtn.primary{background:var(--champagne)}
+@media (hover:hover){.fbtn.primary:hover{background:var(--champagne);filter:brightness(1.06)}}
+/* a picture sent as a file: the preview is the bubble, the original is one button under it */
+.msg .txt.fcard.withimg{display:block;padding:0;overflow:hidden;width:var(--w,260px);max-width:100%;line-height:1.4}
+.fcard.withimg .img-btn{line-height:0}
+.fmeta{display:grid;gap:0;padding:10px 12px 12px;justify-items:start}
+.fmeta .fname{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-13);color:var(--ivory-2)}
+.fmeta .fnote,.fmeta .fhint,.fmeta .fbar,.fmeta .fact{width:100%}
+.fmeta .fnote{margin-top:6px}
 .tray{align-items:center;gap:10px;padding:6px 4px 6px 6px}
 .tray-th{flex:none;width:40px;height:40px;border-radius:var(--r-10);overflow:hidden;background:var(--onyx-3);display:grid;place-items:center;color:var(--ivory-2)}
 .tray-th img{width:100%;height:100%;object-fit:cover;display:block}

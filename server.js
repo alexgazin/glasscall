@@ -111,6 +111,11 @@ const SEC_HEADERS = {
   'Permissions-Policy': 'camera=(self), microphone=(self), display-capture=(self), screen-wake-lock=(self)',
 };
 const etags = new Map();
+// The build id: what a page compares to know that a newer one is out. BUILD_ID (env) wins; otherwise a hash of the text assets (their content) and of the other files (name + size), computed once at start.
+const BUILD = String(process.env.BUILD_ID || '').replace(/[^\w.-]/g, '').slice(0, 24) || (() => {
+  const h = crypto.createHash('sha1'); const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const rel = path.relative(PUBLIC, f); h.update(rel + '\0'); if (/\.(html|js|mjs|css|svg|webmanifest|json)$/.test(e.name)) h.update(fs.readFileSync(f)); else h.update(String(fs.statSync(f).size)); } } };
+  try { walk(PUBLIC); } catch {} return h.digest('hex').slice(0, 12);
+})();
 const server = http.createServer(async (req, res) => {
   const headers = SEC_HEADERS;
   try {
@@ -121,6 +126,10 @@ const server = http.createServer(async (req, res) => {
       if (!rateOk(ipOf(req), 'ice', 30, 60000)) { res.writeHead(429, headers); return res.end('slow down'); }
       res.writeHead(200, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' });
       const ice = await iceServers(); return res.end(JSON.stringify({ iceServers: ice.list, maxPeers: MAX_PEERS, sfu: SFU_ON, ttl: ice.ttl }));
+    }
+    if (url.pathname === '/api/version') { // cheap and never cached: pages ask now and then whether they are still the newest one
+      if (!rateOk(ipOf(req), 'ver', 60, 60000)) { res.writeHead(429, headers); return res.end('slow down'); }
+      res.writeHead(200, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ build: BUILD }));
     }
     if (url.pathname === '/api/bye' && req.method === 'POST') { // a tab that leaves while its socket is down (or is being closed) gives its seat up here via navigator.sendBeacon; the secret token is the identity
       if (!rateOk(ipOf(req), 'bye', 30, 60000)) { res.writeHead(429, headers); return res.end(); }
@@ -135,11 +144,12 @@ const server = http.createServer(async (req, res) => {
     if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403, headers); return res.end(); }
     fs.stat(file, (e1, st) => {
       if (e1 || !st.isFile()) { res.writeHead(404, headers); return res.end('Not found'); }
-      const ext = path.extname(file); const tag = `W/"${st.size}-${Math.round(st.mtimeMs)}"`; // revalidate cheaply instead of re-downloading
+      const ext = path.extname(file); const tag = `W/"${st.size}-${Math.round(st.mtimeMs)}${ext === '.html' ? '-' + BUILD : ''}"`; // revalidate cheaply instead of re-downloading
       const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name)
       if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404, headers); return res.end('Not found'); }
+        if (ext === '.html') data = Buffer.from(data.toString('utf8').replace(/__BUILD__/g, BUILD)); // the page knows which build it is (the tag also changes with it, see above)
         if (['.html', '.js', '.mjs', '.css', '.svg', '.json', '.webmanifest', '.wasm'].includes(ext) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
           const key = file + tag; let z = gz.get(key); if (!z) { z = zlib.gzipSync(data, { level: ext === '.wasm' ? 6 : 9 }); gz.set(key, z); }
           res.writeHead(200, { ...h, 'content-encoding': 'gzip', vary: 'Accept-Encoding' }); return res.end(z);
@@ -333,9 +343,9 @@ wss.on('connection', (ws, req) => {
         trusted = true;
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
           clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.terminate(); } catch {}
-          const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false }); roomId = id; peerId = pid; ws.pendingRoom = null;
+          const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1 }); roomId = id; peerId = pid; ws.pendingRoom = null;
           const flip = sfuFlip(room); fixHost(room); // someone who was gone for a while counts again
-          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n }); send(ws, info(room)); anSend(ws, room);
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, build: BUILD }); send(ws, info(room)); anSend(ws, room);
           for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
           if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
           if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -366,11 +376,11 @@ wss.on('connection', (ws, req) => {
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
       ws.pendingRoom = null;
       const peers = roster(room), newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
-      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v }); rooms.set(id, room); roomId = id; peerId = pid; peerIndex.set(newToken, id);
+      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1 }); rooms.set(id, room); roomId = id; peerId = pid; peerIndex.set(newToken, id);
       if (!room.peers.has(room.host)) room.host = pid;
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
-      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n }); send(ws, info(room));
+      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD }); send(ws, info(room));
       if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map(histOut) }); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid);
@@ -393,13 +403,15 @@ wss.on('connection', (ws, req) => {
       me.state = cleanState(m.state); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId); anSync(room);
     } else if (m.type === 'chat') { // kept in memory only (last HIST_MAX per room, gone with the room) so that someone who joins later sees the conversation; never written anywhere, never logged
       // text, or one image (bytes, compressed by the client), or one file card (metadata only). The `text` of an image / file message is a readable line made HERE, so that an older client shows something sensible.
-      const isImg = m.img !== undefined, isFile = m.file !== undefined; if (isImg && isFile) return;
+      // A picture sent "as a file" is ONE message: img (the compressed preview, as bytes) + file (the card of the original, which travels peer to peer).
+      const isImg = m.img !== undefined, isFile = m.file !== undefined;
       let img = null, file = null, text;
       if (isImg) { // 6 a minute per socket, 12 a minute per room (a frame this big was charged to the socket before it was parsed)
         if (!ws.imgPaid && !take(ws, 'img', 6, 60000)) return; if (!take(room, 'img', 12, 60000)) return;
         img = cleanImg(m.img); if (!img) return; text = '📷 Изображение';
-      } else if (isFile) { if (!take(ws, 'file', 10, 60000)) return; file = cleanFile(m.file); if (!file) return; text = `📎 ${file.name} (${humanSize(file.size)})`; }
-      else { text = cleanText(m.text); if (!text) return; }
+      }
+      if (isFile) { if (!take(ws, 'file', 10, 60000)) return; file = cleanFile(m.file); if (!file) return; text = `📎 ${file.name} (${humanSize(file.size)})`; } // (with a preview too, the readable line is the one of the file: that is what an older page without pictures can show)
+      if (!isImg && !isFile) { text = cleanText(m.text); if (!text) return; }
       room.cid = ((room.cid || 0) % 999999999) + 1; // message numbers, so reactions can say which message they belong to
       const hist = (room.hist ||= []), reId = /^\d{1,9}$/.test(String(m.re ?? '')) ? +m.re : 0, orig = reId ? hist.find((h) => h.id === reId && !h.del) : null; // a reply must point at a message that exists
       const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
@@ -413,11 +425,23 @@ wss.on('connection', (ws, req) => {
       if (h.img || h.file) return; const text = cleanText(m.text); if (!text || text === h.text) return; h.text = text; h.ed = true; for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = text.split('\n')[0].slice(0, 80); broadcast(room, { type: 'chat-edit', id: h.id, text, from: peerId });
     } else if (m.type === 'typing') { // "is typing…": relayed to the others only, from its own cheap bucket (see the message handler), nothing is kept
       broadcast(room, { type: 'typing', from: peerId, name: me.name }, peerId);
-    } else if (m.type === 'chat-react') { // a reaction under a chat message; whoever receives the same one again takes it back (toggle), the clients keep the tally (so does the room history)
+    } else if (m.type === 'chat-react') { // a reaction under a chat message. ONE per person per message: another emoji replaces the one before, the same one takes it back. The server keeps the tally (and the room history) and says what came out.
       const id = String(m.id || ''), e = String(m.emoji || ''); if (!/^\d{1,9}$/.test(id) || !EMOJI_RE.test(e)) return;
       const h = room.hist?.find((x) => x.id === +id); if (h?.del) return;
-      if (h) { let who = h.rx.get(e); if (!who) { if (h.rx.size >= 12) return; h.rx.set(e, (who = new Set())); } who.has(peerId) ? who.delete(peerId) : who.add(peerId); if (!who.size) h.rx.delete(e); }
-      broadcast(room, { type: 'chat-react', from: peerId, name: me.name, id: +id, emoji: e });
+      let prev = null, now = e;
+      if (h) {
+        for (const [k, who] of h.rx) if (who.has(peerId)) { prev = k; break; }
+        if (prev === e) now = null; // the same one again: taken back
+        else if (!prev && h.rx.size >= 12 && !h.rx.has(e)) return; // the cap of distinct emoji on one message
+        else if (prev && h.rx.size >= 12 && !h.rx.has(e) && h.rx.get(prev).size > 1) return;
+        if (prev) { const w = h.rx.get(prev); w.delete(peerId); if (!w.size) h.rx.delete(prev); }
+        if (now) { let w = h.rx.get(now); if (!w) h.rx.set(now, (w = new Set())); w.add(peerId); }
+      }
+      // New pages (join with rx:1) are told the RESULT (emoji: what this person now has, null = nothing). A page without that flag toggles whatever it receives, so it gets the same thing as one or two toggles.
+      // A message the room no longer keeps has no state here: it is relayed with tog:1 and each page applies the rule to what it holds itself.
+      const nw = JSON.stringify({ type: 'chat-rx', id: +id, from: peerId, name: me.name, emoji: h ? now : e, ...(h ? {} : { tog: 1 }) });
+      const olds = (h ? [prev, now].filter(Boolean) : [e]).map((x) => JSON.stringify({ type: 'chat-react', from: peerId, name: me.name, id: +id, emoji: x }));
+      for (const [, p] of room.peers) if (!p.gone && p.ws?.readyState === 1) { if (p.rx1) p.ws.send(nw); else for (const om of olds) p.ws.send(om); }
     } else if (m.type === 'an') { // drawing: see the notes above anOp
       if (m.a === 'open') { if (!room.an) anStart(room, 'board', peerId, Number.isFinite(m.ar) ? Math.max(100, Math.min(180, Math.round(m.ar))) : 160); /* ar = the board's aspect ratio x100, the opener's choice */ else if (room.an.kind === 'board') anSend(ws, room); }
       else anOp(room, peerId, m);

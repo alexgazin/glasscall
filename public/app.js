@@ -112,6 +112,10 @@ const I18N = {
     fileConnecting: 'Подключение…', fileProg: '{done} из {total} · {pct}%', fileDone: 'Сохранено', fileFail: 'Не~удалось скачать', fileBusy: 'Отправитель занят, попробуйте через минуту.', fileCut: 'Файл пришёл не~полностью. Попробуйте ещё раз.',
     fileSavedNo: 'Сохранение отменено.', fileBig: 'На~этом устройстве можно скачать файл до~{max}. Откройте звонок на~компьютере.', fileWithdraw: 'Отозвать', fileWithdrawSure: 'Отозвать у~всех?', fileCard: 'Файл',
     dl_one: '{n} скачивает', dl_few: '{n} скачивают', dl_many: '{n} скачивают', dl_other: '{n} скачивают',
+    fileGot: 'Файл получен', fileSave: 'Сохранить', fileSaveAgain: 'Сохранить ещё раз', fileOrig: 'Оригинал', fileGetOrig: 'Скачать оригинал', fileSavedBy: 'Скачали: {n}', fileNoOne: 'Пока никто не скачал',
+    fileGotShare: 'Нажмите «Сохранить»: откроется меню iPhone — «Сохранить в Файлы», «Сохранить изображение» или AirDrop.', fileGotAuto: 'Браузер мог сохранить файл в загрузки. Если его там нет, нажмите «Сохранить ещё раз».',
+    fileInApp: 'Этот браузер внутри приложения не умеет сохранять файлы. Откройте звонок в Safari (⋯ → «Открыть в Safari») и скачайте файл там. Картинку можно удержать пальцем и выбрать «Сохранить».',
+    verNew: 'Доступна новая версия', verHint: 'Вы вернётесь в эту комнату, переписка сохранится.', verGo: 'Обновить',
     szB: 'Б', szK: 'КБ', szM: 'МБ',
     searchOpen: 'Поиск по чату', searchClose: 'Закрыть поиск', searchPh: 'Найти в~чате', searchOf: '{i} из {n}', searchNone: 'Ничего нет', searchPrev: 'Предыдущее совпадение', searchNext: 'Следующее совпадение',
     settings: 'Настройки', devicesSec: 'Устройства', quality: 'Качество видео', qMax: 'Максимум', qBal: 'Баланс', qSave: 'Экономия',
@@ -250,6 +254,10 @@ const I18N = {
     fileConnecting: 'Connecting…', fileProg: '{done} of {total} · {pct}%', fileDone: 'Saved', fileFail: 'Download failed', fileBusy: 'The sender is busy, try again in a minute.', fileCut: 'The file arrived incomplete. Try again.',
     fileSavedNo: 'Saving cancelled.', fileBig: 'This device can download files up to {max}. Open the call on a computer.', fileWithdraw: 'Withdraw', fileWithdrawSure: 'Withdraw for everyone?', fileCard: 'File',
     dl_one: '{n} downloading', dl_other: '{n} downloading',
+    fileGot: 'File received', fileSave: 'Save', fileSaveAgain: 'Save again', fileOrig: 'Original', fileGetOrig: 'Download original', fileSavedBy: 'Downloaded by {n}', fileNoOne: 'Nobody has downloaded it yet',
+    fileGotShare: 'Tap “Save”: the iPhone sheet opens — “Save to Files”, “Save Image” or AirDrop.', fileGotAuto: 'Your browser may have saved the file to Downloads. If it is not there, tap “Save again”.',
+    fileInApp: 'This in-app browser cannot save files. Open the call in Safari (⋯ → “Open in Safari”) and download the file there. For a picture, press and hold it and choose “Save”.',
+    verNew: 'A new version is available', verHint: 'You will come back to this room; the chat is kept.', verGo: 'Update',
     szB: 'B', szK: 'KB', szM: 'MB',
     searchOpen: 'Search the chat', searchClose: 'Close search', searchPh: 'Search the chat', searchOf: '{i} of {n}', searchNone: 'Nothing found', searchPrev: 'Previous match', searchNext: 'Next match',
     settings: 'Settings', devicesSec: 'Devices', quality: 'Video quality', qMax: 'Maximum', qBal: 'Balanced', qSave: 'Saver',
@@ -1594,7 +1602,7 @@ const kbdFlag = (e, btn) => btn.classList.toggle('kbd-off', !!e && e.detail === 
 const PROTO = 5; // 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
-function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, v: PROTO, resume: S.seat }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
+function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, v: PROTO, rx: 1, resume: S.seat }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
 function dropWS() { const ws = S.ws; S.ws = null; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch {} }
 function connectWS() {
   clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); if (S.leaving || !S.room) return; // leaving while a retry was pending must not bring us back into the room
@@ -1624,11 +1632,23 @@ setInterval(() => { // heartbeat: browsers hide protocol pings, and a socket who
   if (S.ws?.readyState === 1) { if (froze || (S.wsPong && S.wsPingAt && now - S.wsPingAt > 7000)) wsRetry(true); else { wsPing(); heal(); } }
   if (iceStale() && Date.now() > S.iceNext && !S.iceP) fetchIce().then((ok) => ok && !S.leaving && upgradeIce());
 }, 4000);
+// A newer build is out: friends keep old tabs open for days. The server names its build (a hash of the assets) in the page itself, in 'joined' and at /api/version; this page asks again on every (re)connect
+// and every five minutes while it is on screen. It only says so, calmly and until it is dealt with: a reload in the middle of a call is the person's decision, never ours.
+const ver = { seen: '', mine: (document.querySelector('meta[name="glass-build"]')?.content || '').replace(/^__BUILD__$/, ''), item: null, at: Date.now() };
+function verSeen(b) {
+  if (typeof b !== 'string' || !b) return; ver.seen = b; if (!ver.mine) { ver.mine = b; return; } // a page that does not know its own build takes the first one it hears as its own
+  if (b === ver.mine || (ver.item && pile.includes(ver.item))) return;
+  ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}</b> ${esc(t('verHint'))}`, sticky: true, actions: [{ label: t('verGo'), primary: true, run: () => location.reload() }] });
+}
+async function verCheck() { ver.at = Date.now(); try { const r = await fetch('/api/version', { cache: 'no-store' }); if (r.ok) verSeen((await r.json()).build); } catch {} }
+setInterval(() => { if (!document.hidden) verCheck(); }, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ver.at > 5 * 60e3) verCheck(); });
+verCheck();
 const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // what the server told us about a participant (kept when its connection is rebuilt)
 function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
-    S.hostId = m.host; if (m.n) S.seatN = m.n; updateHost(); if (m.token) { S.token = m.token; sessionStorage.setItem('gc-token', m.token); }
+    verSeen(m.build); S.hostId = m.host; if (m.n) S.seatN = m.n; updateHost(); if (m.token) { S.token = m.token; sessionStorage.setItem('gc-token', m.token); }
     S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
     // (n = its seat number). Everything else is closed here and built again below, which is exactly what the other side does at its end.
@@ -1661,7 +1681,7 @@ function onWS(m) {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); }
     if (m.state) { const prev = p.state; p.state = m.state; renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) live(t('liveHandOther', { name: p.name })); if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
-  else if (m.type === 'chat-react') onChatReact(m);
+  else if (m.type === 'chat-rx') onChatRx(m); else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'chat-edit') onChatEdit(m); else if (m.type === 'chat-del') onChatDel(m); else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); }
@@ -2709,7 +2729,7 @@ const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
 const chatTyping = new Map(); // peer id -> { name, until }
 const chat = { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, typedAt: 0, mention: null, typT: 0 };
 const firstLine = (s, n = 80) => String(s).split('\n')[0].slice(0, n);
-const plainOf = (m) => (m.img ? '📷 ' + t('attImg') : m.file ? '📎 ' + m.file.name : m.text); // what a message says when it is not shown as text (quotes, reply chip, labels, toasts)
+const plainOf = (m) => (m.file ? '📎 ' + m.file.name : m.img ? '📷 ' + t('attImg') : m.text); // what a message says when it is not shown as text (quotes, reply chip, labels, toasts)
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const mentionsMe = (text) => !!S.name && new RegExp('(^|[^\\p{L}\\p{N}_])@' + reEsc(S.name) + '(?![\\p{L}\\p{N}_])', 'iu').test(text);
 const URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
@@ -2751,25 +2771,43 @@ function paintMsg(el) { // text, edited flag, deleted state: everything that can
   if (typeof el === 'number') el = chatLog.querySelector(`.msg[data-mid="${el}"]`); const m = el && chatMsgs.get(+el.dataset.mid); if (!m) return;
   const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'), media = !m.del && !!(m.img || m.file); el.classList.toggle('deleted', m.del); el.classList.toggle('media', media); el.classList.toggle('mentioned', m.from !== S.id && !m.del && !media && mentionsMe(m.text));
   if (m.del) { tx.className = 'txt'; delete tx.dataset.built; tx.removeAttribute('style'); tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
-  else { if (m.img) paintImg(tx, m); else if (m.file) paintFile(tx, m); else richText(tx, m.text); mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
+  else { if (m.file) paintFile(tx, m); else if (m.img) paintImg(tx, m); else richText(tx, m.text); mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
   el.querySelector('.ed').hidden = !m.ed || m.del;
 }
 function paintQuotes(id) { for (const b of $$(`.quote[data-re="${id}"]`, chatLog)) paintQuote(b, chatMsgs.get(+b.closest('.msg').dataset.mid) || {}); }
+// One reaction per person per message (the server decides and says what came out: 'chat-rx'). chatRx keeps who has which emoji; the chips are reconciled by emoji, so a chip that stays does not blink.
+const myRx = (id) => { for (const [e, who] of chatRx.get(id) || []) if (who.has(S.id)) return e; return ''; };
 function renderRx(id) {
-  const el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el) return; const box = el.querySelector('.rxs'), r = chatRx.get(id);
-  box.innerHTML = r ? [...r].filter(([, who]) => who.size).map(([e, who]) => `<button type="button" class="rx" data-rx="${e}" aria-pressed="${who.has(S.id)}" aria-label="${e} ${who.size}"><span>${e}</span><span class="tnum">${who.size}</span></button>`).join('') : '';
+  const el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el) return; const box = el.querySelector('.rxs'), r = chatRx.get(id), mine = myRx(id);
+  const atEnd = !chatLog.hidden && chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 8, want = r ? [...r].filter(([, who]) => who.size) : [];
+  const have = new Map([...box.children].map((c) => [c.dataset.rx, c]));
+  for (const [e, c] of have) if (!want.some(([x]) => x === e)) { c.remove(); have.delete(e); }
+  want.forEach(([e, who], i) => {
+    let c = have.get(e); if (!c) { c = document.createElement('button'); c.type = 'button'; c.className = 'rx'; c.dataset.rx = e; c.innerHTML = '<span></span><span class="tnum"></span>'; c.firstChild.textContent = e; c.classList.add('in'); }
+    c.setAttribute('aria-pressed', String(e === mine)); c.setAttribute('aria-label', e + ' ' + who.size); c.lastChild.textContent = who.size;
+    if (box.children[i] !== c) box.insertBefore(c, box.children[i] || null);
+  });
+  for (const b of $$('.msg-menu [data-rxp]', el)) b.setAttribute('aria-pressed', String(b.dataset.rxp === mine));
+  if (atEnd) chatLog.scrollTop = chatLog.scrollHeight; // the row grows under the last message: the log stays at its end
 }
-function toggleRx(id, e, from) {
-  let r = chatRx.get(id); if (!r) chatRx.set(id, (r = new Map())); let who = r.get(e); if (!who) r.set(e, (who = new Set()));
-  who.has(from) ? who.delete(from) : who.add(from); renderRx(id);
+function setRx(id, from, emoji) { // `from` now has `emoji` (or nothing) on message `id`: whatever it had before goes
+  let r = chatRx.get(id); if (!r) chatRx.set(id, (r = new Map()));
+  for (const [e, who] of [...r]) if (who.delete(from) && !who.size) r.delete(e);
+  if (emoji) { let who = r.get(emoji); if (!who) r.set(emoji, (who = new Set())); who.add(from); }
+  if (!r.size) chatRx.delete(id); renderRx(id);
 }
-function onChatReact(m) { const id = +m.id; if (!(id > 0) || !m.emoji || chatMsgs.get(id)?.del) return; toggleRx(id, m.emoji, m.from); }
+function onChatRx(m) { // the server's word: what this person has now (null = nothing). `tog` = the room no longer keeps that message, so the rule is applied to what this page holds
+  const id = +m.id; if (!(id > 0) || chatMsgs.get(id)?.del || typeof m.from !== 'string') return;
+  let e = typeof m.emoji === 'string' && m.emoji ? m.emoji : null; if (m.tog && e && chatRx.get(id)?.get(e)?.has(m.from)) e = null;
+  setRx(id, m.from, e);
+}
+const onChatReact = (m) => onChatRx({ ...m, tog: 1 }); // an older server still toggles
 // ---- the menu under a tapped message: reactions (six, and a bigger set behind "…") and actions
 function buildMenu(msg) {
   const m = chatMsgs.get(+msg.dataset.mid), own = m.from === S.id, mn = document.createElement('span'); mn.className = 'msg-menu'; mn.setAttribute('role', 'group'); mn.setAttribute('aria-label', t('msgMenu'));
-  const btn = (e) => `<button type="button" data-rxp="${e}" aria-label="${e}">${e}</button>`;
+  const mine = myRx(m.id), btn = (e) => `<button type="button" data-rxp="${e}" aria-label="${e}" aria-pressed="${e === mine}">${e}</button>`;
   mn.innerHTML = `<span class="rx-pick">${CHAT_REACTS.map(btn).join('')}<button type="button" data-rxmore aria-expanded="false" aria-label="${esc(t('rxMore'))}">…</button></span><span class="rx-more" hidden>${CHAT_EMOJI.map(btn).join('')}</span>`
-    + `<span class="acts"><button type="button" data-act="reply">${svg('reply', 'ic-s')}${esc(t('actReply'))}</button>` + (m.img || m.file ? (m.img?.url ? `<button type="button" data-act="save">${svg('download', 'ic-s')}${esc(t('actSave'))}</button>` : '') : `<button type="button" data-act="copy">${svg('copy', 'ic-s')}${esc(t('actCopy'))}</button>`) + (own ? (m.img || m.file ? '' : `<button type="button" data-act="edit">${esc(t('actEdit'))}</button>`) + `<button type="button" data-act="del" class="danger">${esc(t('actDel'))}</button>` : '') + '</span>';
+    + `<span class="acts"><button type="button" data-act="reply">${svg('reply', 'ic-s')}${esc(t('actReply'))}</button>` + (m.img || m.file ? (m.img?.url && !m.file ? `<button type="button" data-act="save">${svg('download', 'ic-s')}${esc(t('actSave'))}</button>` : '') : `<button type="button" data-act="copy">${svg('copy', 'ic-s')}${esc(t('actCopy'))}</button>`) + (own ? (m.img || m.file ? '' : `<button type="button" data-act="edit">${esc(t('actEdit'))}</button>`) + `<button type="button" data-act="del" class="danger">${esc(t('actDel'))}</button>` : '') + '</span>';
   msg.append(mn);
 }
 function closeMenus(focusBack) {
@@ -2779,8 +2817,12 @@ function closeMenus(focusBack) {
 function toggleMenu(msg, byKey) {
   const on = !msg.classList.contains('sel'); closeMenus(); if (!on || msg.dataset.mid == null || msg.classList.contains('deleted')) return;
   if (!msg.querySelector('.msg-menu')) buildMenu(msg);
-  msg.classList.add('sel'); msg.querySelector('.mk').setAttribute('aria-expanded', 'true'); if (byKey) msg.querySelector('.msg-menu button').focus({ preventScroll: true });
+  msg.classList.add('sel'); msg.querySelector('.mk').setAttribute('aria-expanded', 'true'); placeMenu(msg); if (byKey) msg.querySelector('.msg-menu button').focus({ preventScroll: true });
   msg.querySelector('.msg-menu').scrollIntoView({ block: 'nearest' });
+}
+function placeMenu(msg) { // the menu floats: below the message, or above it when the log ends before the menu does and there is room
+  const mn = msg.querySelector('.msg-menu'); if (!mn) return; mn.classList.remove('up'); const r = mn.getBoundingClientRect(), lr = chatLog.getBoundingClientRect();
+  if (r.bottom > lr.bottom - 6 && msg.getBoundingClientRect().top - lr.top >= r.height + 10) mn.classList.add('up');
 }
 function jumpTo(id) {
   const el = chatLog.querySelector(`.msg[data-mid="${id}"]`); if (!el) return; el.scrollIntoView({ block: 'center', behavior: RM.matches ? 'auto' : 'smooth' });
@@ -2808,7 +2850,7 @@ chatLog.addEventListener('click', (ev) => {
   if (msg.dataset.mid == null) return;
   const ib = ev.target.closest('.img-btn'); if (ib) return openViewer(+msg.dataset.mid, ib);
   const xb = ev.target.closest('[data-xf]'); if (xb) return xfClick(xb.dataset.xf, +msg.dataset.mid, xb);
-  if (ev.target.closest('[data-rxmore]')) { const more = msg.querySelector('.rx-more'), on = more.hidden; more.hidden = !on; ev.target.closest('[data-rxmore]').setAttribute('aria-expanded', String(on)); if (on) more.querySelector('button').focus({ preventScroll: true }); return; }
+  if (ev.target.closest('[data-rxmore]')) { const more = msg.querySelector('.rx-more'), on = more.hidden; more.hidden = !on; ev.target.closest('[data-rxmore]').setAttribute('aria-expanded', String(on)); placeMenu(msg); if (on) more.querySelector('button').focus({ preventScroll: true }); msg.querySelector('.msg-menu').scrollIntoView({ block: 'nearest' }); return; }
   if (rx) { wsSend({ type: 'chat-react', id: msg.dataset.mid, emoji: rx.dataset.rx || rx.dataset.rxp }); if (rx.dataset.rxp) closeMenus(true); return; }
   if (act) return chatAct(act.dataset.act, msg, act);
   if (ev.target.closest('.mk')) return toggleMenu(msg, ev.detail === 0);
@@ -2837,7 +2879,7 @@ function appendLog(el, m) { // day line when the day changes; consecutive messag
 function showLog() { chatLog.hidden = false; $('#chatEmpty').hidden = true; }
 function addChat(m, quiet) {
   const id = +m.id; if (!(id > 0) || chatMsgs.has(id)) return;
-  m = { id, from: String(m.from || ''), name: String(m.name || ''), text: String(m.text || ''), ts: +m.ts || Date.now(), re: +m.re > 0 ? +m.re : 0, rq: m.rq && typeof m.rq === 'object' ? { n: String(m.rq.n || ''), t: String(m.rq.t || '') } : null, ed: !!m.ed, del: !!m.del, img: m.del ? null : parseImg(m.img), file: m.del ? null : parseFile(m.file) }; if (m.img) m.file = null; chatMsgs.set(id, m); if (m.img?.url) imgBudget(id);
+  m = { id, from: String(m.from || ''), name: String(m.name || ''), text: String(m.text || ''), ts: +m.ts || Date.now(), re: +m.re > 0 ? +m.re : 0, rq: m.rq && typeof m.rq === 'object' ? { n: String(m.rq.n || ''), t: String(m.rq.t || '') } : null, ed: !!m.ed, del: !!m.del, img: m.del ? null : parseImg(m.img), file: m.del ? null : parseFile(m.file) }; chatMsgs.set(id, m); if (m.img?.url) imgBudget(id);
   const mine = m.from === S.id, isOpen = open?.name === 'chat', atEnd = chatLog.hidden || chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 60;
   if (chatTyping.delete(m.from)) paintTyping();
   showLog(); const el = msgEl(m, mine); appendLog(el, m); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
@@ -2851,9 +2893,10 @@ function onChatHistory(m) { // what was said before we came (or before a seat wa
   if (!Array.isArray(m.msgs)) return;
   for (const h of m.msgs.slice(-100)) {
     if (!h || typeof h !== 'object') continue; const id = +h.id, cur = chatMsgs.get(id);
-    if (cur) { if (h.del && !cur.del) onChatDel({ id }); else if (h.ed && !cur.del && typeof h.text === 'string' && h.text !== cur.text) onChatEdit({ id, text: h.text }); continue; }
+    const rxFrom = () => { if (h.del) return; const r = new Map(); if (Array.isArray(h.rx)) for (const [e, who] of h.rx) if (typeof e === 'string' && Array.isArray(who)) { const prev = [...r.values()]; r.set(e, new Set(who.map(String).filter((w) => !prev.some((x) => x.has(w))))); } if (r.size) chatRx.set(id, r); else chatRx.delete(id); renderRx(id); }; // the room's tally is the truth (also for a message we already show: a socket that was away may have missed some)
+    if (cur) { if (h.del && !cur.del) onChatDel({ id }); else if (h.ed && !cur.del && typeof h.text === 'string' && h.text !== cur.text) onChatEdit({ id, text: h.text }); rxFrom(); continue; }
     addChat(h, true); if (h.del) { const c = chatMsgs.get(id); if (c) { c.del = true; paintMsg(id); } }
-    if (Array.isArray(h.rx) && !h.del) { const r = new Map(); for (const [e, who] of h.rx) if (typeof e === 'string' && Array.isArray(who)) r.set(e, new Set(who.map(String))); chatRx.set(id, r); renderRx(id); }
+    rxFrom();
   }
 }
 function onChatEdit(m) { const h = chatMsgs.get(+m.id); if (!h || h.del || typeof m.text !== 'string') return; h.text = m.text; h.ed = true; paintMsg(h.id); paintQuotes(h.id); if (chat.edit === h.id) setCtx(''); searchSoon(); }
@@ -3071,7 +3114,10 @@ async function attSend(text) {
   if (!att.ready || att.busy) return; const now = Date.now(); attTimes = attTimes.filter((x) => now - x < 60000);
   if (attTimes.length >= 6) return toast({ icon: 'chat', text: t('attFlood'), kind: 'err' });
   const re = chat.reply, a = { ...att }, seq0 = att.seq; att.busy = true; let ok = false; // (a copy: while the picture is being encoded the composer may already be showing something else)
-  try { ok = a.kind === 'img' && !a.asFile ? wsSend({ type: 'chat', img: { d: await b64(a.blob), n: a.blob.size, w: a.w, h: a.h }, ...(re ? { re } : {}) }) : xfShare(a.f, a.name, re); } catch { ok = false; }
+  try {
+    const pv = a.kind === 'img' && a.blob ? { d: await b64(a.blob), n: a.blob.size, w: a.w, h: a.h } : null;
+    ok = pv && !a.asFile ? wsSend({ type: 'chat', img: pv, ...(re ? { re } : {}) }) : xfShare(a.f, a.name, re, pv);
+  } catch { ok = false; }
   if (!ok) { att.busy = false; return toast({ icon: 'chat', text: t('attNoConn'), kind: 'err' }); }
   attTimes.push(now); if (att.seq === seq0) attClear(); setCtx('');
   if (text) { wsSend({ type: 'chat', text }); chatIn.value = ''; } syncComposer(); if (!isTouch()) chatIn.focus({ preventScroll: true });
@@ -3109,10 +3155,10 @@ function parseFile(f) {
   if (!f || typeof f !== 'object') return null; const id = String(f.id || ''), size = f.size; if (!FID.test(id) || !Number.isInteger(size) || size < 1 || size > FILE_MAX) return null;
   return { id, name: cleanFileName(f.name), size, mime: typeof f.mime === 'string' ? f.mime.slice(0, 100) : '' };
 }
-function xfShare(file, name, re) {
+function xfShare(file, name, re, img) { // img = the compressed preview of a picture sent "as a file": the same message carries both (one bubble: the preview, and the original behind a button)
   const id = randId(16), mime = /^[a-z0-9][a-z0-9.+-]{0,40}\/[a-z0-9][a-z0-9.+-]{0,60}$/i.test(file.type) ? file.type : '';
-  xfOut.set(id, { file, name, size: file.size, dead: false });
-  if (!wsSend({ type: 'chat', file: { id, name, size: file.size, mime }, ...(re ? { re } : {}) })) { xfOut.delete(id); return false; } return true;
+  xfOut.set(id, { file, name, size: file.size, dead: false, got: new Set() }); // got: who has downloaded it completely
+  if (!wsSend({ type: 'chat', file: { id, name, size: file.size, mime }, ...(img ? { img } : {}), ...(re ? { re } : {}) })) { xfOut.delete(id); return false; } return true;
 }
 const xfPaint = (fid) => { for (const m of chatMsgs.values()) if (m.file?.id === fid) paintMsg(m.id); };
 const xfPaintSoon = (tx) => { if (!tx.raf) tx.raf = setTimeout(() => { tx.raf = 0; xfPaint(tx.fid); }, 120); };
@@ -3126,10 +3172,11 @@ function xfNew(role, tid, fid, peer, size) {
 function xfEnd(tx, why) { // why: done | cancel (this side) | remote (the other side stopped) | gone (it left) | timeout | fail | cut (wrong length or checksum) | busy | withdrawn
   if (!tx || tx.ended) return; tx.ended = true; clearInterval(tx.timer); clearTimeout(tx.raf); xfTx.delete(tx.tid);
   if (['cancel', 'fail', 'cut', 'withdrawn', 'timeout'].includes(why) && (tx.role === 'send' || tx.reqd)) { try { if (tx.dc?.readyState === 'open') tx.dc.send(JSON.stringify({ k: 'x', why })); } catch {} xfSig(tx.peer, { t: 'cancel', tid: tx.tid, why }); }
+  if (tx.role === 'send' && why === 'done') xfOut.get(tx.fid)?.got.add(tx.peer);
   if (tx.role === 'recv') {
     if (why !== 'done') Promise.resolve(tx.sink?.abort?.()).catch(() => {});
-    if (why === 'cancel') xfRes.delete(tx.fid); else xfRes.set(tx.fid, { state: why === 'done' ? 'done' : 'fail', why });
-    if (why === 'done') live(t('fileDone') + ': ' + tx.name); else if (why !== 'cancel') live(xfFailText(why, tx.peer));
+    if (why === 'cancel') xfRes.delete(tx.fid); else xfRes.set(tx.fid, { state: why === 'done' ? 'done' : 'fail', why, saved: why === 'done' && !!tx.confirmed });
+    if (why === 'done') live((tx.confirmed ? t('fileDone') : t('fileGot')) + ': ' + tx.name); else if (why !== 'cancel') live(xfFailText(why, tx.peer));
   }
   setTimeout(() => { try { tx.dc?.close(); } catch {} try { tx.pc?.close(); } catch {} }, why === 'done' ? 1500 : 250); // the last message (the receipt, the cancel notice) leaves first
   xfPaint(tx.fid);
@@ -3194,9 +3241,30 @@ async function xfPump(tx) { // ~16 KB messages; never more than ~1 MB queued in 
 }
 // receiver
 const fsaSink = async (h) => { const w = await h.createWritable(); return { write: (u) => w.write(u), end: () => w.close(), abort: () => w.abort() }; };
-function memSink(name) { // pieces of a Blob (the browser may keep them off the JS heap); saved as a download when the last byte is in
+function memSink() { // pieces of a Blob (the browser may keep them off the JS heap); end() hands the whole Blob to the caller, which decides how it is saved (see xfFinish)
   const parts = []; let pend = [], pn = 0; const flush = () => { if (pend.length) { parts.push(new Blob(pend)); pend = []; pn = 0; } };
-  return { write(u) { pend.push(u); pn += u.length; if (pn >= 4 << 20) flush(); }, async end() { flush(); saveBlob(new Blob(parts, { type: 'application/octet-stream' }), name); parts.length = 0; }, abort() { pend = []; parts.length = 0; } };
+  return { write(u) { pend.push(u); pn += u.length; if (pn >= 4 << 20) flush(); }, async end() { flush(); const b = new Blob(parts, { type: 'application/octet-stream' }); parts.length = 0; return b; }, abort() { pend = []; parts.length = 0; } };
+}
+// What "saved" can mean. Only a write we have seen finish (the "save as" dialog of Chromium answered, and its file closed) is "Сохранено". Anywhere else (iOS, Safari, Firefox) the bytes are in this tab (a Blob):
+// the card says "Файл получен", and the button "Сохранить" hands them to the system INSIDE the tap (the iOS share sheet: Save to Files / Save Image / AirDrop). A browser that downloaded on its own may be asked again.
+const xfHeld = new Map(); // file id -> { blob, name, tried } : what this tab holds of received files that no dialog saved (a few: the memory of a phone is small)
+function xfHold(fid, blob, name) {
+  xfHeld.delete(fid); xfHeld.set(fid, { blob, name, tried: false });
+  while (xfHeld.size > (IOS ? 2 : 1)) { const old = xfHeld.keys().next().value; xfHeld.delete(old); xfPaint(old); }
+}
+const SHARE_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', pdf: 'application/pdf', zip: 'application/zip', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/x-m4v', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', txt: 'text/plain', csv: 'text/csv' };
+const shareType = (name) => SHARE_TYPES[extOf(name).toLowerCase()] || 'application/octet-stream'; // from the extension, never from what the sender claims: the system sheet shows "Save Image" for a picture
+const canShareFiles = () => typeof navigator.share === 'function';
+function xfSave(fid, again) { // inside a tap
+  const h = xfHeld.get(fid); if (!h) return; h.tried = true;
+  if (!again && canShareFiles()) {
+    let f = null; try { f = new File([h.blob], h.name, { type: shareType(h.name) }); } catch {}
+    if (f && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [f] }))) {
+      navigator.share({ files: [f] }).catch((e) => { if (e?.name !== 'AbortError') saveBlob(h.blob, h.name); }).finally(() => xfPaint(fid)); // closed without choosing: nothing is claimed, the card stays as it is
+      xfPaint(fid); return;
+    }
+  }
+  saveBlob(h.blob, h.name); xfPaint(fid);
 }
 async function xfStart(m) { // runs inside the tap: the "save as" dialog needs that
   const f = m.file; if (!peers.has(m.from) || m.from === S.id || xfRecvOf(f.id)) return;
@@ -3207,7 +3275,7 @@ async function xfStart(m) { // runs inside the tap: the "save as" dialog needs t
   xfRes.delete(f.id); const tx = xfNew('recv', randId(14), f.id, m.from, f.size); tx.name = f.name;
   let handle = null; if (pick) { const r = await pick; if (tx.ended) return; if (r && typeof r.createWritable === 'function') handle = r; else if (r?.name === 'AbortError') { toast({ icon: 'chat', text: t('fileSavedNo'), dwell: 2500 }); return xfEnd(tx, 'cancel'); } }
   if (!handle && f.size > MEM_MAX) { xfEnd(tx, 'cancel'); return toast({ icon: 'chat', text: t('fileBig', { max: fmtSize(MEM_MAX) }), kind: 'err', dwell: 7000 }); }
-  try { tx.sink = handle ? await fsaSink(handle) : memSink(f.name); } catch { return xfEnd(tx, 'fail'); }
+  tx.confirmed = !!handle; xfHeld.delete(f.id); try { tx.sink = handle ? await fsaSink(handle) : memSink(); } catch { return xfEnd(tx, 'fail'); }
   if (tx.ended) { Promise.resolve(tx.sink.abort?.()).catch(() => {}); return; }
   await freshIce(); if (tx.ended) return; if (!peers.has(m.from)) return xfEnd(tx, 'gone');
   tx.t0 = performance.now(); tx.reqd = true; if (!xfSig(m.from, { t: 'req', fid: f.id, tid: tx.tid })) xfEnd(tx, 'fail');
@@ -3240,13 +3308,17 @@ function xfRecvWire(tx) {
 async function xfFinish(tx, c) {
   tx.finishing = true;
   if (tx.got !== tx.size || c.size !== tx.size || ((tx.crc ^ 0xffffffff) >>> 0) !== c.crc) return xfEnd(tx, 'cut');
-  try { await tx.wq; if (tx.werr) throw new Error('write'); await tx.sink.end(); } catch { return xfEnd(tx, 'fail'); }
+  try {
+    await tx.wq; if (tx.werr) throw new Error('write'); const out = await tx.sink.end();
+    if (out instanceof Blob) { xfHold(tx.fid, out, tx.name); if (!IOS) saveBlob(out, tx.name); } // a browser that can show a download of its own gets one; iOS gets the card with "Сохранить" instead (a download started by a timer, not by a tap, is the one that "saved" nothing)
+  } catch { return xfEnd(tx, 'fail'); }
   try { tx.dc.send(JSON.stringify({ k: 'ok' })); } catch {}
   xfEnd(tx, 'done');
 }
 function xfClick(act, mid, btn) {
   const m = chatMsgs.get(mid); if (!m?.file) return; const fid = m.file.id;
   if (act === 'get' || act === 'retry') return void xfStart(m);
+  if (act === 'save' || act === 'again') return xfSave(fid, act === 'again');
   if (act === 'cancel') return xfEnd(xfRecvOf(m.file.id), 'cancel');
   if (act === 'withdraw') {
     if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.querySelector('.fl').textContent = t('fileWithdrawSure'); clearTimeout(btn._t); btn._t = setTimeout(() => { delete btn.dataset.sure; xfPaint(fid); }, 3500); return; }
@@ -3254,37 +3326,57 @@ function xfClick(act, mid, btn) {
   }
 }
 function xfWithdraw(fid) { // the card was deleted: nothing is served any more, nothing is received any more
-  const f = xfOut.get(fid); if (f) { f.dead = true; xfOut.delete(fid); }
+  const f = xfOut.get(fid); if (f) { f.dead = true; xfOut.delete(fid); } xfHeld.delete(fid);
   for (const tx of [...xfTx.values()]) if (tx.fid === fid) xfEnd(tx, tx.role === 'send' ? 'withdrawn' : 'gone'); xfRes.delete(fid);
 }
 function xfPeerGone(id) { for (const tx of [...xfTx.values()]) if (tx.peer === id) xfEnd(tx, 'gone'); for (const m of chatMsgs.values()) if (m.file && m.from === id) paintMsg(m.id); }
 const xfPeerBack = (id) => { for (const m of chatMsgs.values()) if (m.file && m.from === id) paintMsg(m.id); };
-function xfReset() { for (const tx of [...xfTx.values()]) xfEnd(tx, 'cancel'); for (const f of xfOut.values()) f.dead = true; xfOut.clear(); xfRes.clear(); }
-function paintFile(tx, m) {
-  const f = m.file; let btn = tx.querySelector('.fbtn');
-  if (tx.dataset.built !== 'f') {
-    tx.dataset.built = 'f'; tx.className = 'txt fcard'; tx.textContent = ''; tx.removeAttribute('style');
-    const ic = mkEl('span', 'fic'); ic.innerHTML = svg(fileIcon(f.name, f.mime), 'ic-m'); ic.setAttribute('aria-hidden', 'true');
-    const nm = mkEl('b', 'fname'); nm.textContent = f.name; nm.title = f.name; const sub = mkEl('span', 'fsub'); sub.textContent = [fmtSize(f.size), extOf(f.name)].filter(Boolean).join(' · ');
+function xfReset() { for (const tx of [...xfTx.values()]) xfEnd(tx, 'cancel'); for (const f of xfOut.values()) f.dead = true; xfOut.clear(); xfRes.clear(); xfHeld.clear(); }
+function paintFile(tx, m) { // a file card; with a preview (a picture sent "as a file") the card is the picture with the original behind a button
+  const f = m.file, pv = !!m.img?.url, sig = pv ? 'fi' : 'f'; let btn = tx.querySelector('.fbtn');
+  if (tx.dataset.built !== sig) {
+    tx.dataset.built = sig; tx.className = 'txt fcard' + (pv ? ' withimg' : ''); tx.textContent = ''; tx.removeAttribute('style');
+    const nm = mkEl('b', 'fname'); nm.textContent = f.name; nm.title = f.name; const sub = mkEl('span', 'fsub'); sub.textContent = [pv ? t('fileOrig') : '', fmtSize(f.size), extOf(f.name)].filter(Boolean).join(' · ');
     const bar = mkEl('span', 'fbar'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.append(mkEl('i')); bar.hidden = true;
-    const fact = mkEl('span', 'fact'); btn = mkEl('button', 'fbtn'); btn.type = 'button'; fact.append(btn); tx.append(ic, nm, sub, mkEl('span', 'fnote'), bar, fact);
+    const fact = mkEl('span', 'fact'); btn = mkEl('button', 'fbtn'); btn.type = 'button'; const btn2 = mkEl('button', 'fbtn alt'); btn2.type = 'button'; btn2.hidden = true; fact.append(btn, btn2);
+    if (pv) {
+      const im = m.img, who = (m.from === S.id ? S.name : m.name) || '', sc = Math.min(1, 260 / im.w, 320 / im.h); tx.style.setProperty('--w', Math.max(200, Math.round(im.w * sc)) + 'px'); tx.style.setProperty('--ar', im.w + ' / ' + im.h);
+      const ib = mkEl('button', 'img-btn'); ib.type = 'button'; ib.setAttribute('aria-label', t('imgOpen') + ': ' + t('imgFrom', { name: who }));
+      const i = new Image(); i.alt = t('imgFrom', { name: who }); i.decoding = 'async'; i.draggable = false; i.src = m.img.url; ib.append(i);
+      const meta = mkEl('span', 'fmeta'); meta.append(nm, sub, mkEl('span', 'fnote'), mkEl('span', 'fhint'), bar, fact); tx.append(ib, meta);
+    } else {
+      const ic = mkEl('span', 'fic'); ic.innerHTML = svg(fileIcon(f.name, f.mime), 'ic-m'); ic.setAttribute('aria-hidden', 'true');
+      tx.append(ic, nm, sub, mkEl('span', 'fnote'), mkEl('span', 'fhint'), bar, fact);
+    }
   }
-  const note = tx.querySelector('.fnote'), bar = tx.querySelector('.fbar'); let text = '', err = false, frac = -1, act = '', label = '';
-  if (m.from === S.id) {
+  const note = tx.querySelector('.fnote'), hint = tx.querySelector('.fhint'), bar = tx.querySelector('.fbar'), btn2 = tx.querySelector('.fbtn.alt'); let text = '', sub2 = '', err = false, frac = -1, act = '', label = '', act2 = '', label2 = '';
+  const getLabel = pv ? t('fileGetOrig') : t('fileGet');
+  if (m.from === S.id) { // the sender: who has it, and until when it can be had
     const o = xfOut.get(f.id), n = xfActive(f.id);
-    if (!o) text = t('fileGoneMe'); else { text = n ? plural('dl', n) : t('fileAvailMe'); act = 'withdraw'; label = t('fileWithdraw'); }
+    if (!o) text = t('fileGoneMe'); else { text = n ? plural('dl', n) : o.got.size ? t('fileSavedBy', { n: o.got.size }) : t('fileNoOne'); sub2 = t('fileAvailMe'); act = 'withdraw'; label = t('fileWithdraw'); }
   } else {
-    const rx = xfRecvOf(f.id), res = xfRes.get(f.id), here = peers.has(m.from);
+    const rx = xfRecvOf(f.id), res = xfRes.get(f.id), here = peers.has(m.from), held = xfHeld.get(f.id);
     if (rx) { act = 'cancel'; label = t('fileCancel'); if (rx.state === 'receiving') { frac = rx.got / rx.size; text = t('fileProg', { done: fmtSize(rx.got), total: fmtSize(rx.size), pct: Math.floor(frac * 100) }); } else { text = t('fileConnecting'); frac = 0; } }
-    else if (res?.state === 'done') { text = t('fileDone'); if (here) { act = 'get'; label = t('fileAgain'); } }
+    else if (res?.state === 'done') {
+      if (res.saved) { text = t('fileDone'); if (here) { act = 'get'; label = t('fileAgain'); } } // a write that was seen to finish
+      else {
+        text = t('fileGot'); // received, in this tab; nobody has seen it saved
+        if (held) {
+          const inApp = IOS && !canShareFiles(); sub2 = inApp ? t('fileInApp') : IOS ? t('fileGotShare') : t('fileGotAuto');
+          if (IOS) { act = 'save'; label = t('fileSave'); if (held.tried) { act2 = 'again'; label2 = t('fileSaveAgain'); } } else { act = 'again'; label = t('fileSaveAgain'); }
+        } else if (here) { act = 'get'; label = t('fileAgain'); }
+      }
+    }
     else if (res?.state === 'fail') { text = xfFailText(res.why, m.from); err = true; if (here) { act = 'retry'; label = t('fileRetry'); } }
     else if (!here) text = t('fileGone', { name: m.name });
-    else { text = t('fileAvail', { name: m.name }); act = 'get'; label = t('fileGet'); }
+    else { text = t('fileAvail', { name: m.name }); act = 'get'; label = getLabel; }
   }
-  note.textContent = text; note.classList.toggle('err', err); bar.hidden = frac < 0; if (frac >= 0) { bar.style.setProperty('--p', frac.toFixed(3)); bar.setAttribute('aria-valuenow', String(Math.floor(frac * 100))); bar.setAttribute('aria-label', text); }
-  btn.hidden = !act; btn.classList.toggle('danger', act === 'withdraw');
-  if (btn.dataset.xf !== act) { btn.dataset.xf = act; btn.innerHTML = svg(act === 'get' ? 'download' : act === 'retry' ? 'reset' : 'x', 'ic-s') + '<span class="fl"></span>'; delete btn.dataset.sure; }
-  if (!(act === 'withdraw' && btn.dataset.sure)) btn.querySelector('.fl').textContent = label;
+  note.textContent = text; note.hidden = !text; note.classList.toggle('err', err); hint.textContent = sub2; hint.hidden = !sub2; bar.hidden = frac < 0; if (frac >= 0) { bar.style.setProperty('--p', frac.toFixed(3)); bar.setAttribute('aria-valuenow', String(Math.floor(frac * 100))); bar.setAttribute('aria-label', text); }
+  const fact = btn.parentNode; fact.hidden = !act; // no button, no row
+  btn.hidden = !act; btn.classList.toggle('danger', act === 'withdraw'); btn.classList.toggle('primary', act === 'save' || (act === 'get' && !xfRes.has(f.id)));
+  const setBtn = (b, a, l) => { if (b.dataset.xf !== a) { b.dataset.xf = a; b.innerHTML = svg(a === 'get' || a === 'save' || a === 'again' ? 'download' : a === 'retry' ? 'reset' : 'x', 'ic-s') + '<span class="fl"></span>'; delete b.dataset.sure; } };
+  setBtn(btn, act, label); if (!(act === 'withdraw' && btn.dataset.sure)) btn.querySelector('.fl').textContent = label;
+  btn2.hidden = !act2; if (act2) { setBtn(btn2, act2, label2); btn2.querySelector('.fl').textContent = label2; }
 }
 
 // -- search: this page only, nothing is sent anywhere. Case-insensitive, Ё = Е, matches are wrapped in <mark> built from text nodes (never from HTML)
@@ -3540,7 +3632,7 @@ addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { verCheck, ver, xfHeld, an: () => AN, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby') setAmbient('lobby', true); });
