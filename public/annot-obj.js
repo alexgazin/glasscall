@@ -57,7 +57,7 @@ export function installObjects(A, X) {
   function drawObj(ctx, sf, o) {
     const b = box(sf, o); ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(rad(o.r)); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (o.k === 't') {
-      const L = b.L; ctx.font = `600 ${L.fs}px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = o.c; ctx.strokeStyle = haloOf(o.c); ctx.lineWidth = Math.max(2, L.fs * 0.2); ctx.miterLimit = 2;
+      const L = b.L; ctx.font = `600 ${L.fs}px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = o.c; ctx.strokeStyle = haloOf(o.c); ctx.lineWidth = Math.max(2, L.fs * 0.15); ctx.miterLimit = 2;
       L.lines.forEach((ln, i) => { const x = -L.W / 2 + L.pad, y = -L.H / 2 + L.pad + (i + 0.5) * L.lh; if (ln) { ctx.strokeText(ln, x, y); ctx.fillText(ln, x, y); } });
     } else {
       const S = b.W; stickerPath(ctx, o.st, S);
@@ -66,7 +66,7 @@ export function installObjects(A, X) {
     }
     ctx.restore();
   }
-  const isLive = (k) => k === A.sel || (A.edit && key(A.edit.o.from, A.edit.o.id) === k) || (A.og && key(A.og.o.from, A.og.o.id) === k);
+  const isLive = (k) => k === A.sel || (A.edit && key(A.edit.o.from, A.edit.o.id) === k) || (A.og?.o && key(A.og.o.from, A.og.o.id) === k);
   O.hash = () => { let h = A.objs.size | 0; for (const [k, o] of A.objs) { if (isLive(k)) continue; h = (Math.imul(h, 31) + o.x * 3 + o.y * 7 + o.w * 11 + o.r * 13 + (o.fs || 0) + (o.t ? o.t.length * 17 + o.t.charCodeAt(0) + o.t.charCodeAt(o.t.length - 1) * 5 : o.st.charCodeAt(0)) + o.id.charCodeAt(0) + o.c.charCodeAt(2) * 3) | 0; } return h; };
   O.paintCommitted = (ctx, sf) => { for (const [k, o] of A.objs) if (!isLive(k) && !(A.edit?.inPlace && key(A.edit.o.from, A.edit.o.id) === k)) drawObj(ctx, sf, o); };
   O.paintLive = (ctx, sf, now) => {
@@ -74,10 +74,10 @@ export function installObjects(A, X) {
   };
   O.paintSel = (ctx, sf) => { const s = A.sel && A.objs.get(A.sel); if (s && A.drawing && !A.edit?.inPlace) drawSel(ctx, sf, s); if (A.edit?.inPlace && A.edit.sf === sf) placeEdit(A.edit); };
   O.draw = (ctx, sf) => { for (const o of A.objs.values()) drawObj(ctx, sf, o); }; // (a picture to save, a recording: all of them, no frames)
-  const HR = () => (coarse.matches ? 10 : 6.5);
+  const HR = () => (coarse.matches ? 8 : 6);
   function handles(sf, o) { // positions in the object's own space (px, unzoomed); the handles keep their size on screen
     const b = box(sf, o), k = V(sf).k, hw = b.W / 2, hh = b.H / 2, h = [{ n: 'scale', l: [-hw, -hh] }, { n: 'scale', l: [hw, -hh] }, { n: 'scale', l: [hw, hh] }, { n: 'scale', l: [-hw, hh] }];
-    if (o.k === 't') h.push({ n: 'stretch', l: [hw, 0], s: 1 }, { n: 'stretch', l: [-hw, 0], s: -1 });
+    if (o.k === 't' && b.H * k >= 46) h.push({ n: 'stretch', l: [hw, 0], s: 1 }, { n: 'stretch', l: [-hw, 0], s: -1 }); // (a one-line label is too low for side handles next to the corner ones: its width follows the words, or the corners)
     h.push({ n: 'rotate', l: [0, -hh - (coarse.matches ? 34 : 26) / k] }); return { b, h, k };
   }
   function drawSel(ctx, sf, o) {
@@ -107,7 +107,7 @@ export function installObjects(A, X) {
     const k = key(from, m.id), old = A.objs.get(k); if (old && (isLive(k) && from === mineId())) return old;
     const o = old || { from, id: m.id }; Object.assign(o, { k: m.k, x: m.x, y: m.y, w: m.w, r: m.r, c: m.c }); if (m.k === 't') { o.t = String(m.t || ''); o.fs = m.fs; } else o.st = m.st; o._l = null; if (!own) o._sent = true; A.objs.set(k, o); return o;
   }
-  const gone = (k) => { if (A.sel === k) A.sel = ''; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); if (A.og && key(A.og.o.from, A.og.o.id) === k) A.og = null; A.objs.delete(k); };
+  const gone = (k) => { if (A.sel === k) A.sel = ''; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); if (A.og?.o && key(A.og.o.from, A.og.o.id) === k) A.og = null; A.objs.delete(k); };
   O.onMsg = (m) => { // true: handled here
     const me0 = mineId();
     if (m.a === 'ob') { if (m.from === me0 && !m.by) return true; const had = A.objs.has(key(m.from, m.id)); const o = put(m.from, m, false); if (!had) env.objNew?.(m.from, o); dirty(); return true; }
@@ -157,17 +157,17 @@ export function installObjects(A, X) {
       if (A.edit) { closeEdit(false); }
       measure(sf); const p = lpx(sf, e), sel = A.sel && A.objs.get(A.sel);
       e.preventDefault(); try { sf.cv.setPointerCapture(e.pointerId); } catch {}
-      const start = (type2, o, extra) => { A.og = { type: type2, o, o0: { x: o.x, y: o.y, w: o.w, fs: o.fs, r: o.r }, pid: e.pointerId, p0: p, sf, moved: false, touch: e.pointerType === 'touch', ...extra }; };
+      const start = (type2, o, extra) => { A.og = { type: type2, o, o0: o ? { x: o.x, y: o.y, w: o.w, fs: o.fs, r: o.r } : null, pid: e.pointerId, p0: p, sf, moved: false, touch: e.pointerType === 'touch', ...extra }; };
       if (sel && canMod(sel)) { const h = hitHandle(sf, sel, p); if (h) { const b = box(sf, sel); start(h.n, sel, { h, d0: Math.max(4, Math.hypot(p[0] - b.cx, p[1] - b.cy)), b0: b }); return true; } }
       const o = topHit(sf, p);
       if (o) { const was = A.sel === key(o.from, o.id); select(o); if (canMod(o)) start('move', o, { was }); return true; }
-      const pt = unit(sf, p);
-      if (A.tool === 'k') { placeSticker(sf, pt); return true; }
-      const n = create(sf, 't', pt); if (n) { select(n); A.mine.push('o:' + n.id); A.redoSt = []; openEdit(sf, n, true); }
+      start('create', null, { pt: unit(sf, p) }); // (made when the finger LIFTS, still and alone: a second finger is a pinch, a drag is not a tap)
       return true;
     }
     const g = A.og; if (!g || e.pointerId !== g.pid) return false;
+    if (type === 'move' && g.type === 'create') { const p = lpx(g.sf, e); if (Math.hypot((p[0] - g.p0[0]) * V(g.sf).k, (p[1] - g.p0[1]) * V(g.sf).k) > 8) g.moved = true; return true; }
     if (type === 'move') { e.preventDefault(); const sf2 = g.sf; measure(sf2); const p = lpx(sf2, e), o = g.o; if (!g.moved && Math.hypot((p[0] - g.p0[0]) * V(sf2).k, (p[1] - g.p0[1]) * V(sf2).k) < 4) return true; g.moved = true; dragTo(sf2, g, p); send(o, false); dirty(); return true; }
+    if (type === 'up' && g.type === 'create') { A.og = null; if (g.moved || e.type === 'pointercancel') return true; if (A.tool === 'k') placeSticker(g.sf, g.pt); else { const n = create(g.sf, 't', g.pt); if (n) { select(n); A.mine.push('o:' + n.id); A.redoSt = []; openEdit(g.sf, n, true); } } return true; }
     if (type === 'up') { const o = g.o; A.og = null; clearTimeout(o._tt); if (g.moved) { send(o, true); A.redoSt = []; env.changed?.(); } else if (g.type === 'move' && g.was && o.k === 't' && canMod(o)) openEdit(g.sf, o, false); syncUI(); dirty(); return true; }
     return false;
   };
@@ -193,7 +193,7 @@ export function installObjects(A, X) {
     o.x = g.o0.x + ((mid[0] - g.m0[0]) / sf.rect.w) * MAXC; o.y = g.o0.y + ((mid[1] - g.m0[1]) / sf.rect.h) * MAXC; fitIn(o); o._l = null; send(o, false); dirty();
   };
   O.twoEnd = (g) => { if (g?.moved) { clearTimeout(g.o._tt); send(g.o, true); env.changed?.(); } dirty(); };
-  O.cancelDrag = () => { const g = A.og; if (!g) return; A.og = null; if (g.moved) { clearTimeout(g.o._tt); send(g.o, true); } dirty(); };
+  O.cancelDrag = () => { const g = A.og; if (!g) return; A.og = null; if (g.type !== 'create' && g.moved) { clearTimeout(g.o._tt); send(g.o, true); } dirty(); };
 
   // ---------- the text editor: a real textarea ----------
   const docked = () => phoneQ.matches || coarse.matches;
@@ -201,7 +201,7 @@ export function installObjects(A, X) {
   function openEdit(sf, o, isNew) {
     closeEdit(false); const ta = document.createElement('textarea'), dock = docked(); ta.className = 'an-ta' + (dock ? ' docked' : ''); ta.value = o.t || ''; ta.rows = 1; ta.setAttribute('aria-label', tr('anTextAria')); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('spellcheck', 'false'); ta.setAttribute('enterkeyhint', 'enter'); ta.setAttribute('inputmode', 'text'); ta.maxLength = TEXT_MAX; ta.placeholder = tr('anTextPh'); ta.lang = document.documentElement.lang || 'ru';
     const E = (A.edit = { sf, o, ta, isNew, inPlace: !dock, orig: { t: o.t || '', w: o.w, fs: o.fs, x: o.x, y: o.y }, tm: 0, left: 0, top: 0, bar: null }); o._l = null;
-    if (dock) { const bar = document.createElement('div'); bar.className = 'an-ted'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', tr('anTextEdit'));
+    if (dock) { const bar = document.createElement('div'); bar.className = 'an-ted'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', tr('anTextEdit'));
       bar.innerHTML = `<button type="button" class="an-k an-ted-x" data-ed="del" aria-label="${tr('anTextDel')}">${ico('trash')}</button>`; bar.appendChild(ta); bar.insertAdjacentHTML('beforeend', `<button type="button" class="an-k an-dn an-ted-ok" data-ed="ok" aria-label="${tr('anDone')}">${ico('done')}</button>`);
       document.body.appendChild(bar); E.bar = bar; placeDock(E); const vv = window.visualViewport; E.vv = () => placeDock(E); vv?.addEventListener('resize', E.vv); vv?.addEventListener('scroll', E.vv); }
     else { sf.box.appendChild(ta); const b = box(sf, { ...o, t: o.t || 'Аy' }); E.left = b.cx - b.W / 2; E.top = b.cy - b.H / 2; E.cx = b.cx; E.cy = b.cy; }
@@ -209,7 +209,7 @@ export function installObjects(A, X) {
     if (E.bar) { E.bar.addEventListener('pointerdown', (e) => { if (e.target !== ta) e.preventDefault(); }); E.bar.addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (!b) return; if (b.dataset.ed === 'ok') closeEdit(false); else closeEdit(true); }); }
     if (!dock) placeEdit(E); syncUI(); onInput(E, true); ta.focus({ preventScroll: true }); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch {} dirty(); env.live?.(tr('anTextEdit'));
   }
-  function placeDock(E) { const vv = window.visualViewport, bar = E.bar; if (!bar) return; const w = vv ? vv.width : innerWidth, top = vv ? vv.offsetTop : 0, left = vv ? vv.offsetLeft : 0, h = vv ? vv.height : innerHeight; bar.style.left = Math.round(left + 6) + 'px'; bar.style.width = Math.round(w - 12) + 'px'; bar.style.top = 'auto'; bar.style.bottom = 'auto'; bar.style.transform = `translateY(${Math.round(top + h - bar.offsetHeight - 6)}px)`; }
+  function placeDock(E) { const vv = window.visualViewport, bar = E.bar; if (!bar) return; const w = vv ? vv.width : innerWidth, top = vv ? vv.offsetTop : 0, left = vv ? vv.offsetLeft : 0, h = vv ? vv.height : innerHeight; const bw = Math.min(w - 12, 600); bar.style.left = Math.round(left + (w - bw) / 2) + 'px'; bar.style.width = Math.round(bw) + 'px'; bar.style.top = 'auto'; bar.style.bottom = 'auto'; bar.style.transform = `translateY(${Math.round(top + h - bar.offsetHeight - 6)}px)`; }
   function placeEdit(E) { // the textarea sits exactly over the object (same size, same turn), also while the picture is zoomed
     const sf = E.sf, o = E.o; measure(sf); sf.box.scrollTop = 0; sf.box.scrollLeft = 0; const L = lay(sf, { ...o, t: E.ta.value || ' ' }), v = V(sf), k = v.k; if (o.auto) { const need = Math.min(0.7 * sf.rect.w, natural(sf, { ...o, t: E.ta.value || ' ' })); if (Math.abs(need - L.W) > 1) { o.w = Math.max(MIN_W, Math.round((Math.max(need, (MIN_W / MAXC) * sf.rect.w) / sf.rect.w) * MAXC)); o._l = null; } }
     const L2 = lay(sf, { ...o, t: E.ta.value || ' ' }), W = L2.W, H = L2.H, cx = o.auto ? E.left + W / 2 : E.cx, cy = o.auto ? E.top + H / 2 : E.cy, ta = E.ta;

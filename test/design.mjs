@@ -88,5 +88,29 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
   await V.click('#bMore'); await V.click('#mBoard'); await V.waitForSelector('#boardSheet'); await V.waitForTimeout(900); await shot(V, 'w1-phone-board-stage'); await audit(V, 'w1-phone-board-stage');
   await V.evaluate(() => window.__glass.an().setDrawing(true)); await V.waitForTimeout(400); await shot(V, 'w1-phone-board-keys'); await audit(V, 'w1-phone-board-keys');
 }
+
+// wave 2: text and stickers (editor over the page, the bar of the selected object, stickers on the phone's flyout, the phone's editor above the keyboard), the timer and poll chips, the people list, a muted student
+{
+  const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
+  const where = (p, nx, ny) => AN(p, (a, [nx, ny]) => { const sf = [...a.surfaces][0]; a.measure(sf); const bb = sf.box.getBoundingClientRect(); return { x: bb.left + sf.rect.x + sf.rect.w * nx, y: bb.top + sf.rect.y + sf.rect.h * ny }; }, [nx, ny]);
+  const P = await mk('desktop', 'Mia', '/r/design-w2'), V = await mk('phone', 'Ben', '/r/design-w2'), S = await mk('desktop', 'Sam', '/r/design-w2'); for (const p of [P, V, S]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
+  await P.evaluate(() => localStorage.setItem('gc-shh', '9')); await P.click('#bShare'); await V.waitForSelector('.tile.share .an-fab', { timeout: 9000 }); await S.waitForSelector('#deskRail .an-fab, .tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500);
+  for (const p of [V, S]) await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
+  await AN(P, (a) => { a.setDrawing(true); a.setTool('t'); }); await P.waitForTimeout(300); const w = await where(P, 0.15, 0.55); await P.mouse.click(w.x, w.y); await P.waitForTimeout(300); await P.keyboard.insertText('Привет, мир!\nHello'); await P.waitForTimeout(250);
+  await shot(P, 'w2-text-editing'); await audit(P, 'w2-text-editing'); await P.keyboard.press('Control+Enter'); await P.waitForTimeout(400); await shot(P, 'w2-text-selected'); await audit(P, 'w2-text-selected');
+  await P.click('.an-bar [data-act="k:s"]'); const w2 = await where(P, 0.7, 0.3); await P.mouse.click(w2.x, w2.y); await P.waitForTimeout(300); await P.click('.an-bar [data-act="k:c"]'); await P.mouse.click(w2.x + 120, w2.y + 60); await P.waitForTimeout(400); await AN(P, (a) => a.O.deselect()); await P.waitForTimeout(300); await shot(P, 'w2-desk-stickers'); await audit(P, 'w2-desk-stickers');
+  // the phone: bar, flyout with stickers, selected object, editor above the keyboard
+  await V.click('.tile.share .an-fab, .an-fab'); await V.waitForSelector('.an-bar.an-compact'); await V.waitForTimeout(400); await shot(V, 'w2-phone-bar'); await audit(V, 'w2-phone-bar');
+  await V.click('.an-bar [data-act="fly:m"]'); await V.waitForTimeout(300); await shot(V, 'w2-phone-flyout'); await audit(V, 'w2-phone-flyout'); await V.click('.an-bar [data-act="fly:m"]');
+  await V.click('.an-bar [data-act="t:t"]'); const vw = await where(V, 0.12, 0.7); const cdp = await V.context().newCDPSession(V); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [vw] }); await V.waitForTimeout(40); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await V.waitForSelector('.an-ted textarea'); await V.keyboard.insertText('Я здесь'); await V.waitForTimeout(300);
+  await shot(V, 'w2-phone-editor'); await audit(V, 'w2-phone-editor'); await V.click('.an-ted-ok'); await V.waitForTimeout(400); await shot(V, 'w2-phone-selected'); await audit(V, 'w2-phone-selected');
+  // the leader's helpers: the menu, a timer, a poll, the list of people; a muted student
+  await P.keyboard.press('Escape'); await P.waitForTimeout(200); await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); await P.click('#dmPeople'); await P.waitForTimeout(400); await shot(P, 'w2-share-menu-people'); await audit(P, 'w2-share-menu-people');
+  await P.click('#dmPeopleList [data-mu]'); await P.waitForTimeout(500); await shot(P, 'w2-people-muted'); await audit(P, 'w2-people-muted'); await audit(S, 'w2-viewer-S'); await audit(V, 'w2-viewer-V');
+  await P.click('#dmTimer [data-s="180"]'); await P.waitForSelector('#lessonChips .dk-tmr', { timeout: 6000 }); await P.click('#deskChip'); await P.waitForSelector('#deskMenu', { state: 'visible' }); await P.click('#dmPoll'); await P.waitForSelector('#lessonChips .dk-poll', { timeout: 6000 }); await P.waitForTimeout(600);
+  await shot(P, 'w2-leader-chips'); await audit(P, 'w2-leader-chips'); await shot(V, 'w2-phone-chips'); await audit(V, 'w2-phone-chips'); await shot(S, 'w2-student-chips'); await audit(S, 'w2-student-chips');
+  const sv = await S.evaluate(() => [...document.querySelectorAll('.dk-pv')].length); if (sv) { await S.click('.dk-pv[data-v="1"]'); await S.waitForTimeout(300); await shot(S, 'w2-student-voted'); await audit(S, 'w2-student-voted'); }
+  await V.setViewportSize({ width: 844, height: 390 }); await V.waitForTimeout(800); await shot(V, 'w2-land-chips'); await audit(V, 'w2-land-chips');
+}
 fs.writeFileSync(`${OUT}/axe.json`, JSON.stringify(issues, null, 1)); console.log(Object.keys(issues).length ? JSON.stringify(issues, null, 1).slice(0, 6000) : 'axe: no violations');
 await b.close(); srv.kill();

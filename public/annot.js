@@ -30,7 +30,7 @@ const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
   const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0, flashes: [],
     cur: null, snap: null, pend: new Set(), pendDel: new Set(), pendCl: null, armAt: 0 }; // cur = the stroke in your hand; pend / pendDel / pendCl = what the server has not seen (socket gap): sent again when the picture is rebuilt
-  const FB = { anMuted: 'Ведущий отключил вам рисование', anCanvasAria: 'Пометки на странице', anTextsAria: 'Надписи на странице', anText: 'Надпись', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
+  const FB = { anMutedShort: 'Рисование отключено', anMuted: 'Ведущий отключил вам рисование', anCanvasAria: 'Пометки на странице', anTextsAria: 'Надписи на странице', anText: 'Надпись', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
   const tr = (k, v) => { const r = env.t(k, v); return r && r !== k ? r : FB[k] || r; };
   const key = (from, id) => from + ':' + id;
   const me = () => env.me();
@@ -409,7 +409,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     else if (sf.fab) { sf.fab.remove(); sf.fab = null; }
     const mute = !!A.sess && !A.canDraw() && !desk && sf.host; // may not draw: say so, quietly, for as long as it is so (the desk says it in its panel)
     if (mute && !sf.off) { sf.off = document.createElement('span'); sf.off.className = 'an-off'; sf.off.setAttribute('role', 'status'); sf.host.appendChild(sf.off); } else if (!mute && sf.off) { sf.off.remove(); sf.off = null; }
-    if (sf.off) sf.off.textContent = A.muted() ? tr('anMuted') : tr('deskNoDraw');
+    if (sf.off) sf.off.textContent = A.muted() ? tr('anMutedShort') : tr('deskNoDraw');
     if (!on) { if (sf.bar) { sf.bar.remove(); sf.bar = null; sf.host.style.removeProperty('--an-b'); sf.host.style.removeProperty('--an-r'); sf.bro?.disconnect(); } return; }
     const compact = !desk && (!!sf.compact || phoneQ.matches); sf.isCompact = compact; // a phone: one row of keys that floats over the picture (it never takes room from it); the rest in a flyout
     if (!sf.bar) { sf.bar = document.createElement('div'); sf.bar.className = 'an-bar' + (desk ? ' in-desk' : ''); sf.bar.setAttribute('role', 'toolbar'); sf.bar.setAttribute('aria-label', env.t('anBar')); (sf.barHost || sf.host).appendChild(sf.bar); sf.bar.addEventListener('pointerdown', (e) => e.stopPropagation()); sf.bar.addEventListener('click', (e) => e.stopPropagation());
@@ -468,7 +468,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     bar.onclick = barClick(sf, owner);
     if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
   }
-  A.repaintBars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); for (const sf of A.surfaces) if (sf.fab) sf.fab.querySelector('span').textContent = env.t('anDraw'); for (const sf of A.surfaces) if (sf.off) sf.off.textContent = A.muted() ? tr('anMuted') : tr('deskNoDraw'); };
+  A.repaintBars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); for (const sf of A.surfaces) if (sf.fab) sf.fab.querySelector('span').textContent = env.t('anDraw'); for (const sf of A.surfaces) if (sf.off) sf.off.textContent = A.muted() ? tr('anMutedShort') : tr('deskNoDraw'); };
   A.setNote = (txt) => { for (const sf of A.surfaces) { sf.note = txt || ''; if (sf.bar) paintBar(sf); } };
 
   // ---------- keyboard ----------
