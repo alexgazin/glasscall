@@ -879,13 +879,17 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .pop-react .vr{width:1px;height:20px;background:var(--line-2);margin:0 4px}
 .pop-react .row-hand{width:auto;min-height:36px;padding:0 8px 0 10px;border-radius:var(--r-pill);gap:8px}
 .emoji-row{display:flex;gap:2px}
-.emoji-row > button{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;transition:scale var(--d-press) var(--ease-out),background-color var(--d-hover-out)}
+.emoji-row > button{position:relative;flex:0 1 36px;min-width:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;transition:scale var(--d-press) var(--ease-out),background-color var(--d-hover-out)}
 .emoji-row > button:active{scale:.9;background:rgba(241,235,222,.12)}
 @media (hover:hover) and (pointer:fine){ .emoji-row > button:hover{background:rgba(241,235,222,.1)} }
 .is-up .row-hand,.row.is-up{color:var(--champagne)}
 .sheet-quick{display:grid;gap:8px;padding:8px 4px 4px;border-top:1px solid var(--line);margin-top:4px}
 .sheet-quick .emoji-row{justify-content:space-between}
 .pair{display:flex;gap:8px}
+.pair .btn{flex:1 1 0;min-width:0;padding-inline:12px;gap:8px;white-space:nowrap}
+.pair .btn > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:340px){.pair{gap:6px}.pair .btn{padding-inline:8px;gap:6px;font-size:var(--t-13)}}
+.fx-empty{grid-column:1/-1;margin:8px 0;padding:18px 0;text-align:center;color:var(--stone);font-size:var(--t-13)}
 .pop:not(.is-sheet) .sheet-quick .btn.tonal{height:40px}
 
 /* reactions: the one sanctioned playful moment — transform and opacity only */
@@ -1064,10 +1068,10 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   /* overlays come from the right edge instead of the bottom */
   .panel,.pop.sheetable{left:auto;right:0;top:0;bottom:0;width:min(380px,56vw);height:auto!important;max-height:none!important;border-radius:var(--r-20) 0 0 var(--r-20);transform:translateX(100%);padding:max(8px,var(--safe-t)) var(--safe-r) max(8px,var(--safe-b)) 0;box-shadow:var(--edge),var(--toplight),-20px 0 60px -20px rgba(6,4,2,.9)}
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transform:translateX(100%)}
-  #morePop,#tilePop{padding:max(8px,var(--safe-t)) calc(12px + var(--safe-r)) max(8px,var(--safe-b)) 12px}
+  #morePop,#tilePop,#zoomPop{padding:max(8px,var(--safe-t)) calc(12px + var(--safe-r)) max(8px,var(--safe-b)) 12px}
   .grab{display:none}
   .panel-head{padding:8px 12px 8px 20px}
-  .fx-live{display:none}
+  .fx-live{height:76px;margin:0 20px 4px}
   /* home: the form sits beside the pane in one row */
   .home .masthead,.ended .masthead{right:auto;width:62vw}
   .masthead{padding-top:calc(max(10px,var(--safe-t)) + 2px)}

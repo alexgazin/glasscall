@@ -142,7 +142,7 @@ const I18N = {
     fxKinds: 'Виды эффектов', fxCats: 'Категории', fxSearchL: 'Поиск эффектов', search: 'Поиск эффектов…',
     tabEnh: 'Улучшения', tabBg: 'Фон', tabFace: 'Превращения', tabMask: 'Реквизит', tabFilter: 'Фильтры', all: 'Все',
     fxFace: 'Покажите лицо в~кадре: маски и~эффекты лица следят за~ним.',
-    fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не~найдено: сядьте ближе к~камере и~включите свет.', fxError: 'Не~удалось загрузить эффекты.', fxNoCam: 'Включите камеру, чтобы увидеть эффект.', fxNoFilter: 'Не~поддерживается этим браузером',
+    fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не~найдено: сядьте ближе к~камере и~включите свет.', fxError: 'Не~удалось загрузить эффекты.', fxNoCam: 'Включите камеру, чтобы увидеть эффект.', fxNoFilter: 'Не~поддерживается этим браузером', fxEmpty: 'Ничего не~найдено',
     diagOk: 'Всё в~порядке: картинка идёт без~ограничений.',
     presentFaces: 'Камера остаётся включённой: собеседники видят и экран, и ваше лицо.', presentNoCam: 'Камера выключена. Включите её, чтобы собеседник видел и ваше лицо.', faceOld: '{names}: старая версия страницы, вместо лица видят только экран.',
     youSendScreen: 'Вы отправляете экран', theirScreen: 'Экран', shLevel: 'Экран на слабой связи', shLv1: 'меньше кадров', shLv2: 'ещё меньше кадров', shLv3: 'меньше кадров и размер', shLv4: 'минимум, чтобы текст читался',
@@ -294,7 +294,7 @@ const I18N = {
     fxKinds: 'Kinds of effects', fxCats: 'Categories', fxSearchL: 'Search effects', search: 'Search effects…',
     tabEnh: 'Enhance', tabBg: 'Background', tabFace: 'Transform', tabMask: 'Props', tabFilter: 'Filters', all: 'All',
     fxFace: 'Keep your face in the picture: masks and face effects follow it.',
-    fxLoading: 'Loading the neural networks…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load the effects.', fxNoCam: 'Turn the camera on to see the effect.', fxNoFilter: 'Not supported by this browser',
+    fxLoading: 'Loading the neural networks…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load the effects.', fxNoCam: 'Turn the camera on to see the effect.', fxNoFilter: 'Not supported by this browser', fxEmpty: 'Nothing found',
     diagOk: 'All good: the picture runs without limits.',
     presentFaces: 'Your camera stays on: they see both your screen and your face.', presentNoCam: 'Your camera is off. Turn it on so they can see your face too.', faceOld: '{names}: old version of the page, they see only the screen instead of your face.',
     youSendScreen: 'You are sending the screen', theirScreen: 'Screen', shLevel: 'Screen on a weak link', shLv1: 'fewer frames', shLv2: 'even fewer frames', shLv3: 'fewer frames and smaller', shLv4: 'the least that keeps text readable',
@@ -469,13 +469,14 @@ async function getTrack(kind) {
   return null;
 }
 // audio: raw mic -> (RNNoise) -> outgoing track
+let audGen = 0, vidGen = 0; // a start that was overtaken (a second click, a device switch, leaving) must not leave its track running
 async function startAudio() {
-  stopAudio(); const raw = await getTrack('audio'); S.rawAudio = raw; guardTrack(raw, 'mic'); if (!raw) { S.audioTrack = null; return null; }
+  stopAudio(); const my = ++audGen; const raw = await getTrack('audio'); if (my !== audGen) { raw?.stop(); return S.audioTrack; } S.rawAudio = raw; guardTrack(raw, 'mic'); if (!raw) { S.audioTrack = null; return null; }
   S.audioTrack = raw;
   if (S.denoise && !S.studio) { try { S.audioPipe = await Aud.denoise(raw); S.audioTrack = S.audioPipe.track; } catch (e) { console.warn('denoise unavailable', e); } }
   S.audioTrack.enabled = S.micOn; S.rec?.addAudio(S.audioTrack); S.watchTrack?.stop(); S.watchTrack = raw.clone(); if (S.live) armMuteWatch(); return S.audioTrack;
 }
-function stopAudio() { stopMuteWatch?.(); stopMuteWatch = null; S.watchTrack?.stop(); S.watchTrack = null; S.audioPipe?.stop(); S.audioPipe = null; S.rawAudio?.stop(); S.audioTrack?.stop(); S.rawAudio = S.audioTrack = null; }
+function stopAudio() { audGen++; stopMuteWatch?.(); stopMuteWatch = null; S.watchTrack?.stop(); S.watchTrack = null; S.audioPipe?.stop(); S.audioPipe = null; S.rawAudio?.stop(); S.audioTrack?.stop(); S.rawAudio = S.audioTrack = null; }
 const sendAudio = (tr) => (S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => p.aSender?.replaceTrack(tr).catch(() => {}))));
 // Protocol 5: the screen goes on a line of its own, so while someone presents the camera stays on air. That holds per connection (a mesh peer that has the 4th line) or for the whole room (SFU:
 // everybody must know 'sharev'). For a peer that does not, the screen still REPLACES the camera on the one video line, exactly as before: it sees the share, never the face.
@@ -497,11 +498,11 @@ async function swapAudio() {
 const maxProcW = () => (IS_MOBILE && !(S.zoom > 1.001) ? 1280 : 1920);
 const sharpNow = () => S.sharp || S.zoom > 2; // a zoomed far scene is detailed and mostly still: detail first (resolution held, frame rate gives way), as with "sharpness first"
 async function startVideo() {
-  stopVideo(); let raw = await getTrack('video'); if (!raw) return null;
+  stopVideo(); const my = ++vidGen; let raw = await getTrack('video'); if (!raw) return null; if (my !== vidGen) { raw.stop(); return S.videoTrack; }
   if (IS_MOBILE && S.facing === 'environment' && !S.devices.cam && !S.rearChecked) { raw = (await rearPick(raw)) || raw; if (raw.readyState === 'ended') raw = await getTrack('video'); if (!raw) return null; }
-  S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
+  if (my !== vidGen) { raw.stop(); return S.videoTrack; } S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
 }
-function stopVideo() { Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
+function stopVideo() { vidGen++; Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
 async function refreshPipeline() { // returns true when the outgoing track changed
   if (!S.rawVideo) return false; const before = S.videoTrack;
   if (Fx.isActive()) { S.videoTrack = Fx.running() ? Fx.track() : await Fx.start(S.rawVideo, { maxW: maxProcW() }); }
@@ -846,7 +847,8 @@ $('#lobbyGrid').addEventListener('scroll', () => $('#lobby').classList.toggle('s
 $('#lobbyName').oninput = () => { $('#previewAvatar').textContent = initial($('#lobbyName').value || S.name); };
 $('#lobbyName').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#joinBtn').click(); } });
 $('#pvMic').onclick = (e) => { kbdFlag(e, $('#pvMic')); S.micOn = !S.micOn; if (S.audioTrack) S.audioTrack.enabled = S.micOn; lobbySync(); live(t(S.micOn ? 'liveMicOn' : 'liveMicOff')); refreshTip(); };
-$('#pvCam').onclick = async (e) => { kbdFlag(e, $('#pvCam')); S.camOn = !S.camOn; if (S.camOn) await startVideo(); else stopVideo(); attachPreview(); live(t(S.camOn ? 'liveCamOn' : 'liveCamOff')); refreshTip(); };
+let pvCamBusy = false;
+$('#pvCam').onclick = async (e) => { if (pvCamBusy) return; pvCamBusy = true; try { kbdFlag(e, $('#pvCam')); S.camOn = !S.camOn; if (S.camOn) await startVideo(); else stopVideo(); attachPreview(); live(t(S.camOn ? 'liveCamOn' : 'liveCamOff')); refreshTip(); } finally { pvCamBusy = false; } };
 $('#pvFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#pvFlip')); if (S.camOn) { await startVideo(); attachPreview(); } syncFlip(); };
 $('#pvFx').onclick = (e) => openOverlay('fx', $('#pvFx'), e.detail === 0);
 $('#openDevices').onclick = (e) => openOverlay('devices', $('#openDevices'), e.detail === 0);
@@ -2777,17 +2779,24 @@ async function setOutgoingVideo(track) { // track = the camera; a connection who
   await sendVideo(track);
   renderSelf(); broadcastState(); updateControls(); applyQuality();
 }
+let micBusy = false, camBusy = false; // one click at a time: a second click while the device is still opening would start a second capture
 $('#bMic').onclick = async (e) => {
-  kbdFlag(e, $('#bMic')); cancelReacquire('mic');
-  if (!S.audioTrack) { await swapAudio(); S.micOn = true; if (S.audioTrack) S.audioTrack.enabled = true; } else { S.micOn = !S.micOn; S.audioTrack.enabled = S.micOn; }
-  broadcastState(); updateControls(); live(t(S.micOn && S.audioTrack ? 'liveMicOn' : 'liveMicOff')); refreshTip();
+  if (micBusy) return; micBusy = true;
+  try {
+    kbdFlag(e, $('#bMic')); cancelReacquire('mic');
+    if (!S.audioTrack) { await swapAudio(); S.micOn = true; if (S.audioTrack) S.audioTrack.enabled = true; } else { S.micOn = !S.micOn; S.audioTrack.enabled = S.micOn; }
+    broadcastState(); updateControls(); live(t(S.micOn && S.audioTrack ? 'liveMicOn' : 'liveMicOff')); refreshTip();
+  } finally { micBusy = false; }
 };
 const camFail = () => toast({ kind: 'err', icon: 'alert', text: t('noCam'), dwell: 5000, actions: [{ label: t('camRetry'), run: () => $('#bCam').click() }] });
 $('#bCam').onclick = async (e) => {
-  kbdFlag(e, $('#bCam')); cancelReacquire('cam');
-  if (S.videoTrack) { stopVideo(); await setOutgoingVideo(null); } // (while you present the camera is yours to switch as ever: the share is on its own line)
-  else { if (!(await startVideo())) return camFail(); await setOutgoingVideo(S.videoTrack); }
-  live(t(S.videoTrack ? 'liveCamOn' : 'liveCamOff')); refreshTip();
+  if (camBusy) return; camBusy = true;
+  try {
+    kbdFlag(e, $('#bCam')); cancelReacquire('cam');
+    if (S.videoTrack) { stopVideo(); await setOutgoingVideo(null); } // (while you present the camera is yours to switch as ever: the share is on its own line)
+    else { if (!(await startVideo())) return camFail(); await setOutgoingVideo(S.videoTrack); }
+    live(t(S.videoTrack ? 'liveCamOn' : 'liveCamOff')); refreshTip();
+  } finally { camBusy = false; }
 };
 async function flipCamera() {
   if (!S.videoTrack) return; S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#bFlip')); zoomReset(); // the other lens has its own field of view: zoom starts again from 1x
@@ -3707,7 +3716,7 @@ function placeInk(instant) { // the hairline under the tabs runs to its new plac
   const l = Math.min(inkBox.l, to.l), r = Math.max(inkBox.l + inkBox.w, to.l + to.w); ink.style.transitionDuration = '170ms'; set({ l, w: r - l });
   clearTimeout(ink._t); ink._t = setTimeout(() => { ink.style.transitionDuration = ''; set(to); }, 110); inkBox = to;
 }
-$$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { fxTab = b.dataset.tab; renderFx(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: EASE_OUT }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
+$$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: EASE_OUT }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
 function renderFx() {
   $$('#fxTabs [role="tab"]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === fxTab)));
   const isEnh = fxTab === 'enh'; $('#fxSearchWrap').hidden = isEnh; $('#fxRandom').hidden = isEnh;
@@ -3720,6 +3729,7 @@ function renderFx() {
   const items = all.filter((i) => (i.id === 'none' || fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab]) && (!q || i.ru.toLowerCase().includes(q) || i.en.toLowerCase().includes(q)));
   $('#fxGrid').innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id); return `<button class="fx-chip" type="button" data-id="${esc(i.id)}" aria-pressed="${isEnh ? !!Fx.cfg[i.id] : Fx.cfg[fxTab] === i.id}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${i.id === 'none' ? svg('none') : `<i class="e" aria-hidden="true">${i.e}</i>`}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i[lang])}</span></button>`; }).join('');
   $$('#fxGrid .fx-chip').forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
+  if (!items.some((i) => i.id !== 'none')) $('#fxGrid').insertAdjacentHTML('beforeend', `<p class="fx-empty" role="status">${esc(t('fxEmpty'))}</p>`);
   fxHint(); placeInk(true);
 }
 $('#fxSearch').oninput = (e) => { fxQuery = e.target.value; renderFx(); };
