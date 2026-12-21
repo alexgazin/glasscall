@@ -9,9 +9,12 @@ const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--us
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];
 const sh = (c) => execSync(c, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).toString();
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
-const mk = async (name, room, { viewport = { width: 1280, height: 800 }, fsa = false, route } = {}) => {
-  const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'], acceptDownloads: true });
-  await ctx.addInitScript(([useFsa]) => {
+const SHOTS = '/tmp/claude-0/s/107279260170/scratchpad/design/chatfix-shots'; execSync(`mkdir -p ${SHOTS}`);
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+const mk = async (name, room, { viewport = { width: 1280, height: 800 }, fsa = false, route, ios = false, share = true } = {}) => { // ios: WebKit-like (an iPhone user agent, no showSaveFilePicker); share: a faked navigator.share (window.__shareMode: ok | abort | fail), absent when false (an in-app browser)
+  const ctx = await b.newContext({ locale: 'ru-RU', viewport: ios ? { width: 390, height: 844 } : viewport, permissions: ['camera', 'microphone'], acceptDownloads: true, ...(ios ? { userAgent: IPHONE, hasTouch: true, isMobile: true } : {}) });
+  await ctx.addInitScript(([useFsa, ios, share]) => {
+    if (ios) { window.__shared = []; window.__shareMode = 'ok'; if (share) { navigator.canShare = () => true; navigator.share = async (d) => { const f = d.files && d.files[0]; window.__shared.push({ name: f && f.name, type: f && f.type, size: f && f.size, n: d.files.length }); if (window.__shareMode === 'abort') throw new DOMException('cancelled', 'AbortError'); if (window.__shareMode === 'fail') throw new DOMException('no', 'NotAllowedError'); }; } }
     window.__noIdle = true; window.__wsBytes = 0; // every byte this page sends to / gets from the server
     const send = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { window.__wsBytes += typeof d === 'string' ? d.length : d.byteLength || 0; return send.call(this, d); };
     const AE = WebSocket.prototype.addEventListener; WebSocket.prototype.addEventListener = function (t, f, o) { if (t === 'message') { const g = f; f = (e) => { window.__wsBytes += typeof e.data === 'string' ? e.data.length : 0; return g(e); }; } return AE.call(this, t, f, o); };
@@ -20,14 +23,15 @@ const mk = async (name, room, { viewport = { width: 1280, height: 800 }, fsa = f
       window.__fsa = { chunks: [], closed: false, aborted: false, name: '' };
       window.showSaveFilePicker = async (o) => { window.__fsa.name = o?.suggestedName; return { createWritable: async () => ({ write: async (u) => { window.__fsa.chunks.push(new Uint8Array(u)); }, close: async () => { window.__fsa.closed = true; }, abort: async () => { window.__fsa.aborted = true; } }) }; };
     } else delete window.showSaveFilePicker; // Safari and Firefox have none: the download goes through a Blob and <a download>
-  }, [fsa]);
+  }, [fsa, ios, share]);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message + ' ' + String(e.stack).split('\n').slice(1, 3).join(' | '))); if (route) await route(p);
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); return p;
 };
-const open = async (p) => { if ((await p.getAttribute('#chat', 'data-open')) !== 'true') { await p.waitForSelector('#chat', { state: 'hidden' }).catch(() => {}); await p.click('#bChat'); } await p.waitForSelector('#chat[data-open="true"]'); };
+const open = async (p) => { if ((await p.getAttribute('#chat', 'data-open')) !== 'true') { await p.waitForSelector('#chat', { state: 'hidden' }).catch(() => {}); if (await p.isVisible('#bChat')) await p.click('#bChat'); else { await p.click('#bMore'); await p.click('#mChat'); } } await p.waitForSelector('#chat[data-open="true"]'); };
 const nb = (s) => String(s).replace(/\u00a0/g, ' '); // the Russian strings use no-break spaces
+const settle = async (p) => { let last = -1, n = 0; for (let i = 0; i < 50; i++) { const v = await p.evaluate(() => document.querySelector('#chatLog').scrollTop); if (v === last) { if (++n >= 3) return; } else n = 0; last = v; await wait(100); } }; // the log has stopped scrolling
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(150); } return false; };
-const conn = (room, id, name = id) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`); w.msgs = []; w.closed = 0; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('close', (c) => { w.closed = c; }); w.on('open', () => { w.send(JSON.stringify({ type: 'join', room, id, name, v: 2 })); setTimeout(() => res(w), 300); }); w.on('error', rej); });
+const conn = (room, id, name = id, extra = {}) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`); w.msgs = []; w.closed = 0; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('close', (c) => { w.closed = c; }); w.on('open', () => { w.send(JSON.stringify({ type: 'join', room, id, name, v: 2, ...extra })); setTimeout(() => res(w), 300); }); w.on('error', rej); });
 const J = (w, o) => w.send(JSON.stringify(o)); const all = (w, t) => w.msgs.filter((m) => m.type === t);
 const attachFile = (p, name, buffer, mime = 'application/octet-stream') => p.setInputFiles('#fAny', { name, mimeType: mime, buffer });
 // a big file made inside the page (Playwright refuses buffers over 50 MB): n bytes of a repeating pattern
@@ -65,7 +69,8 @@ try {
   const d1 = await dl, path1 = await d1.path(); const got = fs.readFileSync(path1);
   check(got.length === data.length && sha(got) === want, `3 MB arrives intact peer to peer (sha-256 equal, ${got.length} bytes)`);
   check(d1.suggestedFilename() === 'report v2.bin', 'the saved name is the card name');
-  check(await until(async () => (await B.innerText('#chatLog .fcard')).includes('Сохранено')), 'card says "Сохранено"');
+  check(await until(async () => (await B.innerText('#chatLog .fcard')).includes('Файл получен')) && !(await B.innerText('#chatLog .fcard')).includes('Сохранено'), 'without a "save as" dialog nothing confirms a save: the card says "Файл получен", never "Сохранено"');
+  check((await B.locator('#chatLog .fcard [data-xf="again"]').count()) === 1 && /Сохранить ещё раз/.test(await B.innerText('#chatLog .fcard')), 'and offers "Сохранить ещё раз" (the bytes are still in this tab)');
   const bytes = (await B.evaluate(() => window.__wsBytes)) - b0 + ((await A.evaluate(() => window.__wsBytes)) - a0);
   check(bytes < 80 * 1024, `the server saw only signalling: ${bytes} bytes over both sockets for a 3 MB file`);
   check(await until(async () => !(await A.innerText('#chatLog .fcard')).includes('скачива')), 'sender status returns to "available" after the transfer');
@@ -102,7 +107,8 @@ try {
   const mode = await C.evaluate(() => window.__glass.S.sfuMode); const dl4 = C.waitForEvent('download'); await C.locator('#chatLog .msg:has(.fcard)').last().locator('[data-xf="get"]').click(); const d4 = await dl4;
   check(sha(fs.readFileSync(await d4.path())) === sha(data2), `a file arrives in a room of 3 (sfuMode=${mode})`);
   // two receivers at once
-  const dl5 = B.waitForEvent('download'), dl6 = C.waitForEvent('download'); await B.locator('#chatLog .msg:has(.fcard)').last().locator('[data-xf="get"]').click(); await C.locator('#chatLog .msg:has(.fcard)').last().locator('[data-xf="get"]').click();
+  const D = await mk('Дина', 'cf-1'); await open(D); await D.waitForFunction(() => document.querySelectorAll('#chatLog .fcard').length >= 3, null, { timeout: 8000 }); // (the room's history brings the cards; C has already downloaded this file, so a new person is the second receiver)
+  const dl5 = B.waitForEvent('download'), dl6 = D.waitForEvent('download'); await B.locator('#chatLog .msg:has(.fcard)').last().locator('[data-xf="get"]').click(); await D.locator('#chatLog .msg:has(.fcard)').last().locator('[data-xf="get"]').click();
   const [d5, d6] = await Promise.all([dl5, dl6]); check(sha(fs.readFileSync(await d5.path())) === sha(data2) && sha(fs.readFileSync(await d6.path())) === sha(data2), 'two receivers can download the same file at the same time');
   // identity: a transfer listens only to the person it was made with, whatever a third party sends with the right transfer id
   const Sa = await mk('Сергей', 'cf-spoof'), Sb = await mk('Тоня', 'cf-spoof'); await open(Sa); await open(Sb); await Sa.waitForTimeout(1200); const X = await conn('cf-spoof', 'evil-x', 'Злоумышленник'); const sbId = await Sb.evaluate(() => window.__glass.S.id);
@@ -114,11 +120,40 @@ try {
   const F = await mk('Фёдор', 'cf-fsa', { fsa: true }), G = await mk('Галя', 'cf-fsa'); await open(F); await open(G); await G.waitForTimeout(1200);
   const data3 = pattern(1024 * 1024 + 7); await attachFile(G, 'fsa.dat', data3); await G.waitForSelector('#chatTray:not([hidden])'); await sendTray(G); await F.waitForSelector('#chatLog .fcard'); await F.click('#chatLog .fcard [data-xf="get"]');
   check(await F.waitForFunction(() => window.__fsa.closed, null, { timeout: 10000 }).then(() => true, () => false), 'with showSaveFilePicker the stream goes to the chosen file and is closed');
+  check(await until(async () => /Сохранено/.test(await F.innerText('#chatLog .fcard')) && !/Файл получен/.test(await F.innerText('#chatLog .fcard'))), 'only here, where the write was seen to finish, the card says "Сохранено"');
   check(sha(Buffer.from(await F.evaluate(() => { const c = window.__fsa.chunks, n = c.reduce((s, x) => s + x.length, 0), u = new Uint8Array(n); let o = 0; for (const x of c) { u.set(x, o); o += x.length; } return [...u]; }))) === sha(data3) && (await F.evaluate(() => window.__fsa.name)) === 'fsa.dat', 'the bytes written through the picker equal the sent ones');
   // the sender closes: the others see the file as unavailable
   await C.evaluate(() => document.querySelector('#bLeave').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   const Lv = await mk('Лев', 'cf-gone'), Mi = await mk('Мила', 'cf-gone'); await open(Lv); await open(Mi); await Lv.waitForTimeout(1200); await attachFile(Lv, 'gone.txt', Buffer.from('abc')); await Lv.waitForSelector('#chatTray:not([hidden])'); await sendTray(Lv); await Mi.waitForSelector('#chatLog .fcard');
   await Lv.dblclick('#bLeave').catch(() => {}); check(await Mi.waitForFunction(() => /Файл недоступен: Лев не\sв\sзвонке/.test(document.querySelector('#chatLog .fcard').innerText) && !document.querySelector('#chatLog .fcard [data-xf="get"]'), null, { timeout: 8000 }).then(() => true, () => false), 'when the sender leaves, the card says "Файл недоступен: Лев не в звонке" and has no download button');
+
+
+  // ============ SAVE STATES (iPhone: nothing is claimed that cannot be seen) ============
+  // WebKit-like: an iPhone user agent, no showSaveFilePicker, a faked navigator.share. The file arrives in the tab; the share sheet is opened only by a tap on "Сохранить".
+  const Zs = await mk('Зина', 'cf-ios'), Is = await mk('Иван', 'cf-ios', { ios: true }); await open(Zs); await open(Is); await Zs.waitForTimeout(1200);
+  const dlsI = []; Is.on('download', (d) => dlsI.push(d.suggestedFilename()));
+  const zip = pattern(1024 * 1024 + 11); await attachFile(Zs, 'lesson.zip', zip, 'application/zip'); await Zs.waitForSelector('#chatTray:not([hidden])'); await sendTray(Zs); await Is.waitForSelector('#chatLog .fcard');
+  await Is.click('#chatLog .fcard [data-xf="get"]'); check(await until(async () => /Файл получен/.test(await Is.innerText('#chatLog .fcard')), 15000), 'iPhone-like: after the transfer the card says "Файл получен"');
+  await wait(600); let ic = nb(await Is.innerText('#chatLog .fcard')); check(!/Сохранено/.test(ic) && dlsI.length === 0, 'it never says "Сохранено", and nothing was downloaded behind the user\'s back (no automatic <a download>)');
+  check((await Is.locator('#chatLog .fcard [data-xf="save"].primary').count()) === 1 && /Сохранить/.test(ic) && /iPhone/.test(ic) && (await Is.evaluate(() => window.__shared.length)) === 0, 'the primary button is "Сохранить" (the share sheet), not opened by itself');
+  check(await until(async () => /Скачали: 1/.test(nb(await Zs.innerText('#chatLog .fcard')))), 'the sender counts the transfer: "Скачали: 1"');
+  await Is.screenshot({ path: SHOTS + '/phone-file-received.png' });
+  await Is.click('#chatLog .fcard [data-xf="save"]'); await wait(300); const sh1 = await Is.evaluate(() => window.__shared);
+  check(sh1.length === 1 && sh1[0].name === 'lesson.zip' && sh1[0].type === 'application/zip' && sh1[0].size === zip.length && sh1[0].n === 1, 'a tap on "Сохранить" opens the share sheet with the file (name, size, a type taken from the extension)');
+  ic = nb(await Is.innerText('#chatLog .fcard')); check(/Файл получен/.test(ic) && !/Сохранено/.test(ic) && dlsI.length === 0 && (await Is.locator('#chatLog .fcard [data-xf="again"]').count()) === 1, 'after the sheet: still "Файл получен" (nobody knows what was chosen), and now also "Сохранить ещё раз"');
+  await Is.evaluate(() => { window.__shareMode = 'abort'; }); await Is.click('#chatLog .fcard [data-xf="save"]'); await wait(300);
+  check((await Is.evaluate(() => window.__shared.length)) === 2 && dlsI.length === 0 && /Файл получен/.test(await Is.innerText('#chatLog .fcard')) && !/Сохранено/.test(await Is.innerText('#chatLog .fcard')), 'AbortError (the sheet was closed): no fallback download, the card stays "Файл получен"');
+  await Is.evaluate(() => { window.__shareMode = 'fail'; }); const dlF = Is.waitForEvent('download'); await Is.click('#chatLog .fcard [data-xf="save"]'); const dF = await dlF; const fb = fs.readFileSync(await dF.path()); check(dF.suggestedFilename() === 'lesson.zip' && sha(fb) === sha(zip), `any other share failure falls back to a plain download of the same bytes (${dF.suggestedFilename()}, ${fb.length} of ${zip.length} bytes)`);
+  const dlA = Is.waitForEvent('download'); await Is.click('#chatLog .fcard [data-xf="again"]'); const dA = await dlA; check(sha(fs.readFileSync(await dA.path())) === sha(zip) && !/Сохранено/.test(await Is.innerText('#chatLog .fcard')), '"Сохранить ещё раз" downloads it again, still without claiming "Сохранено"');
+  await attachFile(Zs, 'скан.pdf', Buffer.from('%PDF-1.4 x'), 'application/pdf'); await Zs.waitForSelector('#chatTray:not([hidden])'); await sendTray(Zs); await Is.waitForFunction(() => document.querySelectorAll('#chatLog .fcard').length === 2);
+  await Is.evaluate(() => { window.__shareMode = 'ok'; }); await Is.click('#chatLog .msg:has(.fcard) >> nth=1 >> [data-xf="get"]'); await Is.waitForSelector('#chatLog .msg:has(.fcard) >> nth=1 >> [data-xf="save"]'); await Is.click('#chatLog .msg:has(.fcard) >> nth=1 >> [data-xf="save"]'); await wait(300);
+  check((await Is.evaluate(() => window.__shared.at(-1))).type === 'application/pdf', 'a PDF is offered to the sheet as application/pdf');
+  // an in-app browser (no navigator.share): instructions instead of a silent nothing
+  const Ia = await mk('Инна', 'cf-ios', { ios: true, share: false }); await open(Ia); await Ia.waitForFunction(() => document.querySelectorAll('#chatLog .fcard').length >= 2); const dlsA = []; Ia.on('download', (d) => dlsA.push(d.suggestedFilename()));
+  await Ia.click('#chatLog .msg:has(.fcard) >> nth=1 >> [data-xf="get"]'); await Ia.waitForSelector('#chatLog .msg:has(.fcard) >> nth=1 >> [data-xf="save"]', { timeout: 15000 }); const icA = nb(await Ia.innerText('#chatLog .msg:has(.fcard) >> nth=1'));
+  check(/Файл получен/.test(icA) && /Safari/.test(icA) && /удержать/.test(icA) && !/Сохранено/.test(icA), 'an in-app browser (no share): "Файл получен" and the instruction to open the call in Safari / press and hold');
+  await Ia.click('#chatLog .msg:has(.fcard) >> nth=1 >> [data-xf="save"]'); await wait(500); check(dlsA.length === 1 && !/Сохранено/.test(await Ia.innerText('#chatLog .msg:has(.fcard) >> nth=1')), '"Сохранить" there tries a plain download and still claims nothing');
+  for (const pg of [Zs, Is, Ia]) { await pg.dblclick('#bLeave').catch(() => {}); await pg.context().close(); } // (a context left open keeps a fake camera running: it would slow the smooth scrolling that the search checks wait for)
 
   // ============ IMAGES ============
   const P = await mk('Пётр', 'ci-1'), Q = await mk('Ника', 'ci-1', { viewport: { width: 390, height: 844 } }); await P.waitForTimeout(1500); await open(P); await open(Q);
@@ -147,8 +182,21 @@ try {
   await P.waitForSelector('.quote'); check((await P.innerText('.quote')).includes('Изображение'), 'a reply to an image quotes "📷 Изображение"');
   // "send as a file" keeps the original through the p2p path
   await P.setInputFiles('#fPhoto', { name: 'orig.jpg', mimeType: 'image/jpeg', buffer: big }); await P.waitForFunction(() => /\d+×\d+ · /.test(document.querySelector('#traySub').textContent), null, { timeout: 15000 }); await P.click('#trayAs');
-  check((await P.getAttribute('#trayAs', 'aria-pressed')) === 'true' && /КБ/.test(await P.innerText('#traySub')), 'the "as a file" switch shows the original size'); await sendTray(P);
-  await Q.waitForSelector('#chatLog .fcard'); const dl7 = Q.waitForEvent('download'); await Q.click('#chatLog .fcard [data-xf="get"]'); const d7 = await dl7; check(sha(fs.readFileSync(await d7.path())) === sha(big), 'the original photo arrives byte for byte through the file path');
+  check((await P.getAttribute('#trayAs', 'aria-pressed')) === 'true' && /КБ/.test(await P.innerText('#traySub')), 'the "as a file" switch shows the original size'); const nQ0 = await Q.locator('#chatLog .msg').count(); const liveOld = await conn('ci-1', 'raw-live', 'Живой'), liveNew = await conn('ci-1', 'raw-live2', 'Живой2', { rx: 1 }); await sendTray(P); await wait(500);
+  { const mo = all(liveOld, 'chat').at(-1), mn = all(liveNew, 'chat').at(-1); check(mo?.file && mo.img === undefined && mn?.file && mn.img?.d && mo.text === mn.text && mo.text.startsWith('📎 orig.jpg'), 'live: a page with the new protocol gets preview + card in one message, an older page only the card (and a readable line)'); liveOld.close(); liveNew.close(); }
+  await Q.waitForSelector('#chatLog .fcard.withimg'); await wait(300);
+  check((await Q.locator('#chatLog .msg').count()) === nQ0 + 1 && (await Q.locator('#chatLog .fcard.withimg').count()) === 1, 'a picture sent as a file arrives as ONE message (preview + original together)');
+  check(await Q.waitForFunction(() => document.querySelector('#chatLog .fcard.withimg .img-btn img')?.naturalWidth > 0, null, { timeout: 6000 }).then(() => true, () => false), 'the compressed preview is shown like a normal image bubble');
+  const cap = nb(await Q.innerText('#chatLog .fcard.withimg')); check(/Оригинал · [\d,]+ (КБ|МБ) · JPG/.test(cap) && /Файл доступен, пока Пётр в звонке/.test(cap) && /Скачать оригинал/.test(cap), `caption "Оригинал · size · JPG", who has it, and the button "Скачать оригинал" (${cap.replace(/\n/g, ' | ')})`);
+  check(await Q.evaluate(() => [...document.querySelectorAll('#chatLog .fcard.withimg .fmeta > *')].every((e) => e.hidden || e.getBoundingClientRect().height > 0)), 'no empty rows inside the card');
+  const own = nb(await P.innerText('#chatLog .fcard.withimg')); check(/Пока никто не скачал/.test(own) && /Файл доступен, пока вы в звонке и не закрыли вкладку/.test(own) && (await P.locator('#chatLog .fcard.withimg [data-xf="withdraw"]').count()) === 1, 'the sender sees "Пока никто не скачал", that it is available while they stay in the call with the tab open, and "Отозвать"');
+  const rawX = await conn('ci-1', 'raw-x', 'Сырой3', { rx: 1 }); const rawL = await conn('ci-1', 'raw-l', 'Старый3'); const hl = all(rawL, 'chat-history')[0].msgs.find((m) => m.file?.name === 'orig.jpg'); check(hl && !hl.img && hl.file.size > 100000, 'an older page (no rx flag) is given the file card alone, not a picture it could not download the original of'); rawL.close(); const hx = all(rawX, 'chat-history')[0].msgs.find((m) => m.file && m.img); check(hx && hx.text.startsWith('📎 orig.jpg') && hx.img.d && hx.file.name === 'orig.jpg', 'the server keeps it as one message: the preview bytes and the card; its text line is the file (for an older page)'); rawX.close();
+  await Q.click('#chatLog .fcard.withimg .img-btn'); check(await Q.waitForSelector('#imgView', { state: 'visible', timeout: 2000 }).then(() => true, () => false), 'a tap on the preview opens the viewer'); await Q.keyboard.press('Escape');
+  await Q.locator('#chatLog .msg:has(.fcard.withimg) .mk').first().evaluate((e) => e.click()); check((await Q.locator('#chatLog .msg.sel [data-act="save"]').count()) === 0 && (await Q.locator('#chatLog .msg.sel [data-act="reply"]').count()) === 1, 'its menu has no "Сохранить" of the preview (the original is the button)'); await Q.keyboard.press('Escape');
+  await Q.screenshot({ path: SHOTS + '/phone-image-as-file.png' });
+  const dl7 = Q.waitForEvent('download'); await Q.click('#chatLog .fcard.withimg [data-xf="get"]'); const d7 = await dl7; check(sha(fs.readFileSync(await d7.path())) === sha(big), 'the original photo arrives byte for byte through the file path');
+  check(await until(async () => /Скачали: 1/.test(nb(await P.innerText('#chatLog .fcard.withimg')))), 'the sender\'s card counts it: "Скачали: 1"'); check(await until(async () => /Файл получен/.test(await Q.innerText('#chatLog .fcard.withimg'))), 'the receiver\'s card says "Файл получен"');
+  await P.screenshot({ path: SHOTS + '/desktop-image-as-file.png' });
   // EXIF orientation: a 600x300 picture marked "rotate 90" comes out portrait
   const small = await photo(P, 600, 300, 0.9); await P.setInputFiles('#fPhoto', { name: 'rot.jpg', mimeType: 'image/jpeg', buffer: exifRotated(small) }); await P.waitForFunction(() => /\d+×\d+ · /.test(document.querySelector('#traySub').textContent), null, { timeout: 10000 });
   const [, w2, h2] = /(\d+)×(\d+)/.exec(await P.innerText('#traySub')); check(+h2 > +w2, `EXIF orientation is honoured (600x300 + rotate 90 -> ${w2}x${h2})`); await P.click('#trayX'); check(await P.isHidden('#chatTray'), 'the tray can be dismissed');
@@ -161,8 +209,8 @@ try {
   check(await P.waitForFunction(() => document.querySelector('#trayName')?.textContent === 'pasted.bin', null, { timeout: 3000 }).then(() => true, () => false), 'paste attaches a file'); await P.click('#trayX');
   // delete frees the image
   await P.locator('#chatLog .msg.own:has(.img-btn) .mk').first().evaluate((e) => e.click()); await P.click('#chatLog .msg.sel [data-act="del"]'); await P.click('#chatLog .msg.sel [data-act="del"]');
-  check(await Q.waitForFunction(() => !document.querySelector('#chatLog .img-btn'), null, { timeout: 10000 }).then(() => true, () => false) && await P.waitForFunction(() => !document.querySelector('#chatLog .img-btn'), null, { timeout: 10000 }).then(() => true, () => false), 'a deleted image becomes the placeholder for both');
-  const raw2 = await conn('ci-1', 'raw-2', 'Сырой2'); const h2s = all(raw2, 'chat-history')[0].msgs; check(h2s.find((m) => m.del && !m.img) && !h2s.some((m) => m.img?.d), 'the server dropped the bytes of the deleted image');
+  check(await Q.waitForFunction(() => !document.querySelector('#chatLog .imgbox .img-btn'), null, { timeout: 10000 }).then(() => true, () => false) && await P.waitForFunction(() => !document.querySelector('#chatLog .imgbox .img-btn'), null, { timeout: 10000 }).then(() => true, () => false), 'a deleted image becomes the placeholder for both (the picture sent as a file stays)');
+  const raw2 = await conn('ci-1', 'raw-2', 'Сырой2'); const h2s = all(raw2, 'chat-history')[0].msgs; check(h2s.find((m) => m.del && !m.img) && !h2s.some((m) => m.img?.d && !m.file), 'the server dropped the bytes of the deleted image');
 
   // ============ SERVER: validation, limits, memory cap ============
   const R = await conn('srv-1', 'r1', 'Один'), R2 = await conn('srv-1', 'r2', 'Два'), R3 = await conn('srv-1', 'r3', 'Три'); const nImg = (w) => all(w, 'chat').filter((m) => m.img).length;
@@ -207,13 +255,13 @@ try {
   await U.fill('#chatSearchIn', 'елк'); await U.waitForTimeout(400); check((await U.locator('#chatLog mark').count()) === 4 && (await U.locator('#chatLog .fcard mark').count()) === 1, 'е finds ё, and a file name is searched too (4 matches, one of them in "Отчёт_Ёлки.pdf")');
   await U.press('#chatSearchIn', 'Enter'); check(/^1 из 4$/.test(await U.innerText('#chatSearchN')), 'Enter goes to the next match (wraps around)'); await U.press('#chatSearchIn', 'Shift+Enter'); check(/^4 из 4$/.test(await U.innerText('#chatSearchN')), 'Shift+Enter goes back');
   await U.click('#chatSearchPrev'); check(/^3 из 4$/.test(await U.innerText('#chatSearchN')), 'the buttons jump too'); await U.click('#chatSearchNext'); await U.click('#chatSearchNext'); check(/^1 из 4$/.test(await U.innerText('#chatSearchN')) && (await U.locator('#chatLog mark.cur').count()) === 1, 'exactly one current match, shown as such');
-  await U.waitForTimeout(700); check(await U.evaluate(() => { const m = document.querySelector('#chatLog mark.cur').getBoundingClientRect(), l = document.querySelector('#chatLog').getBoundingClientRect(); return m.top >= l.top - 2 && m.bottom <= l.bottom + 2; }), 'the current match is scrolled into view');
+  await settle(U); const mv = await U.evaluate(() => { const m = document.querySelector('#chatLog mark.cur').getBoundingClientRect(), l = document.querySelector('#chatLog').getBoundingClientRect(); return [m.top, m.bottom, l.top, l.bottom, document.querySelector('#chatLog').scrollTop, document.querySelector('#chatLog').scrollHeight]; }); check(mv[0] >= mv[2] - 2 && mv[1] <= mv[3] + 2, 'the current match is scrolled into view ' + JSON.stringify(mv));
   await U.fill('#chatSearchIn', 'вадим'); await U.waitForTimeout(400); check((await U.locator('#chatLog .who mark').count()) >= 1, 'author names are searched');
   await U.fill('#chatSearchIn', '<img'); await U.waitForTimeout(400); check((await U.locator('#chatLog mark').count()) === 1 && (await U.locator('#chatLog .txt img').count()) === 0 && !(await U.evaluate(() => window.__x)), 'user text is never parsed as HTML: the highlight is a <mark> around a text node');
   await U.fill('#chatSearchIn', 'ничегонет'); await U.waitForTimeout(400); check((await U.innerText('#chatSearchN')) === 'Ничего нет' && (await U.locator('#chatLog mark').count()) === 0, 'no match: "Ничего нет"');
   await U.fill('#chatSearchIn', 'заполнение'); await U.waitForTimeout(400); await say(V, 'ещё заполнение'); await U.waitForTimeout(500); check((await U.locator('#chatLog mark').count()) === 26, 'a new message is searched while the field is open');
   await U.keyboard.press('Escape'); check(await U.isHidden('#chatSearch') && (await U.locator('#chatLog mark').count()) === 0 && await U.isVisible('#chat') && (await U.evaluate(() => document.activeElement.id)) === 'chatSearchBtn', 'Esc closes the search (not the chat), removes the highlights and returns focus');
-  check(Math.abs((await U.evaluate(() => document.querySelector('#chatLog').scrollTop)) - sc0) < 3, 'the scroll position is restored');
+  await settle(U); check(Math.abs((await U.evaluate(() => document.querySelector('#chatLog').scrollTop)) - sc0) < 3, 'the scroll position is restored');
   check((await U.evaluate(() => document.querySelector('#chatLog .txt').childNodes.length)) >= 1 && (await U.innerText('#chatLog .msg .txt')).includes('Привет, ЁЛКА в лесу'), 'the text is whole again after the highlights go');
 
   // ============ OLD CLIENT ============
@@ -222,6 +270,8 @@ try {
   const N = await mk('Новый', 'cf-old'); await open(N); await O.click('#bChat'); await O.waitForTimeout(500); await N.waitForTimeout(1200);
   await N.setInputFiles('#fPhoto', { name: 'p.jpg', mimeType: 'image/jpeg', buffer: await photo(N, 800, 600) }); await N.waitForFunction(() => /\d+×\d+ · /.test(document.querySelector('#traySub').textContent), null, { timeout: 10000 }); await sendTray(N); await N.waitForSelector('#chatTray', { state: 'hidden' });
   await attachFile(N, 'док.pdf', Buffer.from('x'.repeat(2048))); await N.waitForSelector('#chatTray:not([hidden])'); await sendTray(N);
+  await N.setInputFiles('#fPhoto', { name: 'q.jpg', mimeType: 'image/jpeg', buffer: await photo(N, 800, 600) }); await N.waitForFunction(() => /\d+×\d+ · /.test(document.querySelector('#traySub').textContent), null, { timeout: 10000 }); await N.click('#trayAs'); await sendTray(N); await N.waitForSelector('#chatTray', { state: 'hidden' });
+  check(await O.waitForFunction(() => /📎 q\.jpg \(\d+(,\d)? КБ\)/.test(document.querySelector('#chatLog')?.innerText), null, { timeout: 5000 }).then(() => true, () => false), 'a picture sent as a file shows on an older page as a readable line "📎 q.jpg (… КБ)"');
   check(await O.waitForFunction(() => /📷 Изображение/.test(document.querySelector('#chatLog')?.innerText) && /📎 док\.pdf \(2 КБ\)/.test(document.querySelector('#chatLog').innerText), null, { timeout: 5000 }).then(() => true, () => false), 'an older client shows "📷 Изображение" and "📎 док.pdf (2 КБ)" as plain lines');
   await O.fill('#chatInput', 'от старого'); await O.press('#chatInput', 'Enter'); check(await N.waitForFunction(() => document.querySelector('#chatLog')?.innerText.includes('от старого'), null, { timeout: 4000 }).then(() => true, () => false), 'and still talks to the new one');
   check(await O.evaluate(() => !document.querySelector('#chatLog .img-btn')), 'no crash, no image element in the older client');

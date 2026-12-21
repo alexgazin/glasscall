@@ -24,7 +24,15 @@ for (const kind of ['desktop', 'phone']) {
   await A.click('#bMic'); await A.click('#bCam'); await A.waitForTimeout(500); await shot(A, `${kind}-5-muted`); await A.click('#bMic'); await A.click('#bCam'); await A.waitForTimeout(400);
   await A.click('#bMore'); await A.waitForTimeout(300); await shot(A, `${kind}-6-menu`); await audit(A, `${kind}-menu`);
   await A.click('#mSettings'); await A.waitForTimeout(400); await shot(A, `${kind}-7-settings`); await audit(A, `${kind}-settings`); await A.click('#sheetClose');
-  await openChat(A); await openChat(B); await B.fill('#chatInput', 'Привет! Меня видно?'); await B.press('#chatInput', 'Enter'); await A.waitForTimeout(500); await shot(A, `${kind}-8-chat`); await audit(A, `${kind}-chat`); await A.click('#chatClose');
+  await openChat(A); await openChat(B); await B.fill('#chatInput', 'Привет! Меня видно?'); await B.press('#chatInput', 'Enter'); await A.waitForTimeout(500); await shot(A, `${kind}-8-chat`); await audit(A, `${kind}-chat`);
+  // chat states: a reaction, a file card, a picture sent as a file, the open menu (shots + axe)
+  await B.setInputFiles('#fAny', { name: 'zadanie.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 ' + 'x'.repeat(30000)) }); await B.waitForFunction(() => document.querySelector('#chatSend').getAttribute('aria-disabled') === 'false'); await B.click('#chatSend');
+  const png = await B.evaluate(async () => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const g = c.getContext('2d'); g.fillStyle = '#2a6'; g.fillRect(0, 0, 900, 600); g.fillStyle = '#fff'; g.font = '60px sans-serif'; g.fillText('x² + y² = r²', 80, 320); const bl = await new Promise((r) => c.toBlob(r, 'image/png')); return [...new Uint8Array(await bl.arrayBuffer())]; });
+  await B.setInputFiles('#fPhoto', { name: 'доска.png', mimeType: 'image/png', buffer: Buffer.from(png) }); await B.waitForFunction(() => /\d+×\d+ · /.test(document.querySelector('#traySub').textContent), null, { timeout: 10000 }); await B.click('#trayAs'); await B.click('#chatSend');
+  await A.waitForSelector('#chatLog .fcard.withimg'); await A.locator('#chatLog .msg').first().locator('.txt').click(); await A.click('#chatLog .msg.sel [data-rxp="👍"]'); await A.waitForTimeout(700);
+  await shot(A, `${kind}-8b-chat-files`); await audit(A, `${kind}-chat-files`);
+  await A.locator('#chatLog .fcard.withimg .fsub').click(); await A.waitForTimeout(350); await shot(A, `${kind}-8c-chat-menu`); await audit(A, `${kind}-chat-menu`); await A.keyboard.press('Escape');
+  await A.click('#chatClose');
   await A.click('#bMore'); await A.click('#mFx'); await A.waitForTimeout(500); await shot(A, `${kind}-9-effects`); await audit(A, `${kind}-effects`); await A.click('#fxClose');
   await A.click('#bMore'); await A.click('#mStats'); await A.waitForTimeout(2500); await shot(A, `${kind}-10-stats`); await A.click('#statsClose');
   await A.click('.tile.self'); await A.waitForTimeout(700); await shot(A, `${kind}-10b-self-pinned`); await audit(A, `${kind}-self-pinned`); // yourself as the big picture: label, Back chip, zoom control

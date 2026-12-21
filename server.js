@@ -225,8 +225,8 @@ function imgTrim(room) { // the images of a room's history may weigh IMG_ROOM_MA
   let total = 0; for (const h of room.hist) total += h.img?.buf?.length || 0;
   for (const h of room.hist) { if (total <= IMG_ROOM_MAX) break; if (h.img?.buf) { total -= h.img.buf.length; h.img = { gone: true, w: h.img.w, h: h.img.h }; } }
 }
-const histOut = (h) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}),
-  ...(h.img ? { img: h.img.buf ? { d: h.img.buf.toString('base64'), n: h.img.buf.length, m: h.img.mime, w: h.img.w, h: h.img.h } : { gone: 1, w: h.img.w, h: h.img.h } } : {}), ...(h.file ? { file: h.file } : {}) });
+const histOut = (h, rx1) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}),
+  ...(h.img && (rx1 || !h.file) ? { img: h.img.buf ? { d: h.img.buf.toString('base64'), n: h.img.buf.length, m: h.img.mime, w: h.img.w, h: h.img.h } : { gone: 1, w: h.img.w, h: h.img.h } } : {}), ...(h.file ? { file: h.file } : {}) });
 const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
@@ -381,7 +381,7 @@ wss.on('connection', (ws, req) => {
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD }); send(ws, info(room));
-      if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map(histOut) }); // only to a seated member
+      if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1)) }); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -418,7 +418,10 @@ wss.on('connection', (ws, req) => {
       if (img) out.img = { d: m.img.d, n: img.buf.length, m: img.mime, w: img.w, h: img.h }; if (file) out.file = file;
       hist.push({ id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
       if (img) imgTrim(room);
-      broadcast(room, out);
+      if (img && file) { // a picture sent as a file: pages that know it get the preview and the card, an older page only the card (it would show the picture and lose the original)
+        const full = JSON.stringify(out), card = JSON.stringify({ ...out, img: undefined });
+        for (const [, p] of room.peers) if (!p.gone && p.ws?.readyState === 1 && !(p.rx1 && p.ws.bufferedAmount > 2 * IMG_MAX)) p.ws.send(p.rx1 ? full : card);
+      } else broadcast(room, out);
     } else if (m.type === 'chat-edit' || m.type === 'chat-del') { // only the author, and the author is the seat that sent it (never a field of the message)
       const h = room.hist?.find((x) => x.id === +m.id); if (!/^\d{1,9}$/.test(String(m.id ?? '')) || !h || h.del || h.from !== peerId) return;
       if (m.type === 'chat-del') { h.del = true; h.text = ''; h.img = null; h.file = null; h.rx.clear(); for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = ''; return broadcast(room, { type: 'chat-del', id: h.id, from: peerId }); }
