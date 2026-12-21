@@ -45,7 +45,7 @@ const inter = (a, c) => a[0] < c[2] - 1 && a[2] > c[0] + 1 && a[1] < c[3] - 1 &&
 const boxes = (p) => p.evaluate(() => { const r = (el) => { const x = el.getBoundingClientRect(); return [x.left, x.top, x.right, x.bottom]; }; const lead = document.querySelector('#presentCard, #boardCard, .tile.share'); const oth = [...document.querySelectorAll('#grid .tile')].filter((t) => t !== lead && !t.classList.contains('pip')).map(r);
   const a = window.__glass.an(), sf = a && [...a.surfaces][0], bar = document.querySelector('.an-bar'); let pic = null; if (sf) { a.measure(sf); const bb = sf.box.getBoundingClientRect(); pic = [bb.left + sf.rect.x, bb.top + sf.rect.y, bb.left + sf.rect.x + sf.rect.w, bb.top + sf.rect.y + sf.rect.h]; }
   return { lead: lead && r(lead), oth, pic, bar: bar && r(bar), vw: innerWidth, vh: innerHeight }; });
-const layoutOk = (L) => L.lead && L.oth.length > 0 && L.oth.every((o) => !inter(o, L.lead) && o[2] - o[0] > 38 && o[3] - o[1] > 38 && o[0] >= -1 && o[1] >= -1 && o[2] <= L.vw + 1 && o[3] <= L.vh + 1) && (!L.bar || !L.pic || !inter(L.bar, L.pic));
+const layoutOk = (L, floats) => L.lead && L.oth.length > 0 && L.oth.every((o) => !inter(o, L.lead) && o[2] - o[0] > 38 && o[3] - o[1] > 38 && o[0] >= -1 && o[1] >= -1 && o[2] <= L.vw + 1 && o[3] <= L.vh + 1) && (floats || !L.bar || !L.pic || !inter(L.bar, L.pic));
 const SH = '/tmp/claude-0/s/107279260170/scratchpad/annot/shots/';
 try {
   // ---------- a lesson: Маша presents, Петя (desktop, other size) and Катя (a phone, portrait) watch ----------
@@ -127,7 +127,7 @@ try {
   // resize / rotate keep coordinates
   await B.setViewportSize({ width: 700, height: 900 }); await wait(500); check(near(await ink(B, 0.2, 0.64), GREEN, 60), 'a viewer window resized to another aspect keeps the ink on the same spot of the picture');
   if (!(await AN(C, (a) => a.drawing))) await C.click('.an-fab'); await C.setViewportSize({ width: 844, height: 390 }); await wait(900); check(near(await ink(C, 0.2, 0.64), GREEN, 60), 'a phone turned to landscape keeps it too');
-  const LL = await boxes(C); if (!(layoutOk(LL) && LL.bar && LL.bar[0] >= LL.pic[2] - 2)) console.log('land', JSON.stringify(LL)); check(layoutOk(LL) && LL.bar && LL.bar[0] >= LL.pic[2] - 2, 'phone landscape: the toolbar is a rail to the right of the picture, faces stay outside the share');
+  const LL = await boxes(C); const wide = LL.pic && (LL.pic[2] - LL.pic[0]) / LL.vw >= 0.75 && (LL.pic[3] - LL.pic[1]) / LL.vh >= 0.9; if (!(layoutOk(LL, true) && wide && LL.bar && LL.bar[0] >= LL.lead[0] - 1 && LL.bar[2] <= LL.lead[2] + 1)) console.log('land', JSON.stringify(LL)); check(layoutOk(LL, true) && wide && LL.bar && LL.bar[0] >= LL.lead[0] - 1 && LL.bar[2] <= LL.lead[2] + 1, 'phone landscape: the picture takes the screen (>= 75% of the width, full height), the compact keys float over it inside its tile, the faces are a strip outside the share');
   await C.screenshot({ path: SH + 'test-phone-land.png' });
   await C.setViewportSize({ width: 390, height: 844 }); await wait(500);
   // share stop clears everything
@@ -163,7 +163,7 @@ try {
   const paper = await ink(A, 0.9, 0.9); check(near(paper, hex('#f1ebde'), 6), 'the board is a sheet of paper (ivory) and the ink sits on it');
   check(await A.evaluate(() => { const a = window.__glass.an(), sf = [...a.surfaces][0]; a.measure(sf); return Math.abs(sf.rect.w / sf.rect.h - a.sess.ar / 100) < 0.02; }), 'the board has the opener\'s aspect ratio for everybody');
   const LBd = await boxes(A); check(layoutOk(LBd), 'board: faces stay in the strip, toolbar below the paper');
-  const LBc = await boxes(C); check(layoutOk(LBc), 'board on a phone: same');
+  const LBc = await boxes(C); if (!layoutOk(LBc, true)) console.log('LBc', JSON.stringify(LBc)); check(layoutOk(LBc, true), 'board on a phone: same');
   await A.screenshot({ path: SH + 'test-board.png' });
   await A.click('#boardClose'); check(await until(async () => (await sess(B)) === null && (await sess(D)) === null) && !(await B.isVisible('#boardCard')), 'closing the board closes it for everybody');
   await B.click('#bMore'); await B.click('#mBoard'); await until(async () => (await sess(A))?.kind === 'board'); await B.keyboard.press('Escape'); await stroke(B, [[0.1, 0.3], [0.3, 0.3]]);

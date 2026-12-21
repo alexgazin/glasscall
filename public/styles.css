@@ -1127,6 +1127,12 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-scene="watching"] .toasts{bottom:auto}
   .toast{bottom:auto;top:0;transform-origin:50% 100%}
   body.has-toast .topbar{opacity:0;pointer-events:none}
+  /* a phone on its side watching a share: the picture takes the screen (full height, no band for the caption or the top bar), the faces are a narrow strip, the dock stays on the edge */
+  .grid[data-layout="lead"].has-share{padding-top:6px;padding-bottom:6px;grid-template-columns:minmax(0,1fr) 88px!important;grid-template-rows:repeat(var(--k,3),minmax(0,66px)) minmax(0,1fr)!important}
+  .grid[data-layout="lead"].has-share > :not(.lead){grid-column:2;max-height:66px!important}
+  .grid[data-layout="lead"].has-share > .lead .tile-media{inset:0!important}
+  .grid[data-layout="lead"].has-share > .lead > .tile-foot,.grid[data-layout="lead"].has-share > .lead::after{display:none}
+  body[data-scene="watching"] .topbar{display:none}
 }
 
 /* ───────── The call's hard limit: while live video is on screen nothing animates but transform and opacity ─────────
@@ -1174,6 +1180,37 @@ video.media{display:block;background:transparent}
 .an-cv.on{pointer-events:auto;cursor:crosshair;touch-action:none;-webkit-user-select:none;user-select:none}
 .an-cv.on[data-tool="x"]{cursor:cell}.an-cv.on[data-tool="l"]{cursor:pointer}
 .an-flags{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+/* the phone's keys: one row that floats over the picture (it takes no room from it); colours, widths and the rest come in a flyout */
+.an-bar.an-compact{position:absolute;left:50%;bottom:10px;top:auto;right:auto;translate:-50% 0;margin:0;width:max-content;max-width:calc(100% - 12px);z-index:8;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;padding:4px;border-radius:var(--r-20);--side:0}
+.tile.share .an-bar.an-compact{left:50%;right:auto;bottom:46px;margin:0;width:max-content;max-width:calc(100% - 12px)}
+.an-compact .an-row{display:flex;align-items:center;gap:0}
+.an-compact .an-k,.an-compact .an-cdot{width:44px;height:44px;flex:none}
+.an-compact .an-g{display:flex;align-items:center;gap:2px;padding:0;border:0;flex:none}
+.an-compact .an-g + .an-g{padding:0;border:0}
+.an-compact .an-cdot{position:relative;display:grid;place-items:center;border-radius:50%}
+.an-compact .an-cdot::before{content:"";width:24px;height:24px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--onyx-2),0 0 0 3.5px var(--champagne-line),inset 0 0 0 1px rgba(241,235,222,.34)}
+.an-compact .an-cdot.open::before{box-shadow:0 0 0 2px var(--onyx-2),0 0 0 4px var(--champagne),inset 0 0 0 1px rgba(241,235,222,.34)}
+.an-compact .an-fly{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 2px 6px;border-bottom:1px solid var(--line);width:100%}
+.an-compact .an-fly .an-sw{width:44px;height:44px}.an-compact .an-fly .an-wd{width:44px;height:44px}
+.an-compact .an-fly .an-ink{flex-wrap:nowrap}
+.an-compact .an-ask{margin:2px 6px 4px;text-align:center;font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2)}
+.an-compact .an-note{display:none}
+.an-compact .an-k.armed{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1px rgba(249,142,139,.55)}
+.an-compact .an-k.an-u,.an-compact .an-k.an-r{display:grid}
+.an-compact [aria-disabled="true"]{opacity:.4}
+.desk-plate > .an-fab,.tile.lead > .an-fab{position:absolute;right:10px;bottom:10px;z-index:8}
+.an-bar.an-compact ~ .an-fab{display:none}
+@media (max-height:480px) and (orientation:landscape){
+  .an-bar.an-compact,.tile.share .an-bar.an-compact{left:6px;top:50%;bottom:auto;translate:0 -50%;flex-direction:row;align-items:center;max-width:none;max-height:calc(100% - 12px)}
+  .an-compact .an-fly{border-bottom:0}
+  .an-compact .an-row{flex-direction:column}
+  .an-compact .an-k,.an-compact .an-cdot{width:40px;height:40px}
+  .an-compact .an-fly{flex-direction:column;border-top:0;border-left:1px solid var(--line);padding:2px 2px 2px 4px;width:auto}
+  .an-compact .an-fly .an-ink{display:grid;grid-template-columns:repeat(4,40px)}
+  .an-compact .an-fly .an-sw,.an-compact .an-fly .an-wd{width:40px;height:40px}
+  .an-compact .an-fly .an-wid{display:flex}
+  .an-compact .an-fly > .an-g:not(.an-ink):not(.an-wid){display:grid;grid-template-columns:repeat(3,40px)}
+}
 .an-zoomed{overflow:hidden}
 .an-zchip{position:absolute;top:8px;right:8px;z-index:7;min-width:44px;height:36px;padding:0 12px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float);font:600 var(--t-15)/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
 .an-zchip::after{content:"";position:absolute;inset:-4px -2px}
@@ -1460,12 +1497,35 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"] .an-bar.in-desk{grid-template-columns:repeat(9,44px);justify-content:start}
 #grid[data-desk="bottom"] .an-dn{grid-column:auto;padding:0 14px}
 #grid[data-desk="bottom"] .an-sep{display:none}
-#grid[data-desk="stack"]{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--plate-h,45%) minmax(0,1fr)}
+/* a phone, a narrow window: the picture is the whole stage; under it ONE small strip (faces, time and menu, Stop, the switch). The drawing keys float over the picture. Nothing folds, nothing changes size. */
+#grid[data-desk="stack"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 64px;gap:6px}
 #grid[data-desk="stack"] > .desk-plate,#grid[data-desk="stack"] > .tile.lead{grid-column:1;grid-row:1}
-#grid[data-desk="stack"] > .dk-rail{grid-column:1;grid-row:2}
-#grid[data-desk="stack"] .dk-faces{flex:none;min-height:0;display:flex;flex-direction:row;height:112px;overflow-x:auto;scrollbar-width:none}
-#grid[data-desk="stack"] .dk-faces > .tile{width:auto;flex:1 1 0;min-width:88px;height:100%;min-height:0;aspect-ratio:auto;grid-column:auto}
-#grid[data-desk="stack"] .an-bar.in-desk{grid-template-columns:repeat(auto-fill,44px)}
+#grid[data-desk="stack"] > .dk-rail{grid-column:1;grid-row:2;flex-direction:row;align-items:center;gap:6px;overflow:hidden;min-height:0}
+#grid[data-desk="stack"] .dk-faces,#grid[data-desk="strip"] .dk-faces{flex:1 1 0;min-width:0;min-height:0;height:100%;display:flex;flex-direction:row;gap:6px;overflow:hidden}
+#grid[data-desk="stack"] .dk-faces > .tile,#grid[data-desk="strip"] .dk-faces > .tile{flex:1 1 0;width:auto;max-width:64px;height:100%;aspect-ratio:auto;min-width:40px;min-height:0;max-height:none;border-radius:var(--r-14);grid-column:auto}
+#grid[data-desk="stack"] .dk-faces > .tile .media,#grid[data-desk="strip"] .dk-faces > .tile .media{object-position:50% 32%}
+#grid[data-desk="stack"] .dk-faces > .tile .tile-foot,#grid[data-desk="strip"] .dk-faces > .tile .tile-foot{left:4px;bottom:4px;max-width:calc(100% - 8px)}
+#grid[data-desk="stack"] .dk-faces > .tile .zoomctl,#grid[data-desk="strip"] .dk-faces > .tile .zoomctl,#grid[data-desk="stack"] .dk-faces > .tile .zhud,#grid[data-desk="strip"] .dk-faces > .tile .zhud,#grid[data-desk="stack"] .dk-zoom,#grid[data-desk="strip"] .dk-zoom{display:none}
+#grid[data-desk="stack"] .dk-head,#grid[data-desk="strip"] .dk-head{flex:none}
+#grid[data-desk="stack"] .dk-chip,#grid[data-desk="strip"] .dk-chip{flex:none;width:auto;gap:6px;padding:0 8px 0 10px}
+#grid[data-desk="stack"] .dk-chip .ic,#grid[data-desk="strip"] .dk-chip .ic{margin-left:0}
+#grid[data-desk="stack"] .dk-fl,#grid[data-desk="strip"] .dk-fl{display:none}
+#grid[data-desk="stack"] .dk-vk,#grid[data-desk="strip"] .dk-vk,#grid[data-desk="stack"] .dk-card,#grid[data-desk="strip"] .dk-card{display:none}
+#grid[data-desk="stack"] .dk-stop,#grid[data-desk="strip"] .dk-stop{order:5;flex:none;width:44px;height:44px;padding:0;border-radius:50%}
+#grid[data-desk="stack"] .dk-stop span,#grid[data-desk="strip"] .dk-stop span{display:none}
+#grid[data-desk="stack"] .dk-row,#grid[data-desk="strip"] .dk-row{flex:none;width:44px;min-height:44px;height:44px;padding:0;justify-content:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line-2)}
+#grid[data-desk="stack"] .dk-row .dk-l,#grid[data-desk="strip"] .dk-row .dk-l,#grid[data-desk="stack"] .dk-row .switch,#grid[data-desk="strip"] .dk-row .switch{display:none}
+#grid[data-desk="stack"] .dk-row .dk-ri,#grid[data-desk="strip"] .dk-row .dk-ri{display:block}
+#grid[data-desk="stack"] .dk-row[aria-checked="true"],#grid[data-desk="strip"] .dk-row[aria-checked="true"]{background:var(--champagne-tint);color:var(--champagne);box-shadow:inset 0 0 0 1.5px var(--champagne-line)}
+#grid[data-desk="strip"]{grid-template-columns:minmax(0,1fr) 88px;grid-template-rows:minmax(0,1fr);gap:6px}
+#grid[data-desk="strip"] > .desk-plate,#grid[data-desk="strip"] > .tile.lead{grid-column:1;grid-row:1}
+#grid[data-desk="strip"] > .dk-rail{grid-column:2;grid-row:1;flex-direction:column;align-items:stretch;gap:6px;overflow:hidden;min-height:0}
+#grid[data-desk="strip"] .dk-faces{flex:1 1 0;min-height:0;flex-direction:column;height:auto}
+#grid[data-desk="strip"] .dk-faces > .tile{width:100%;max-width:none;min-width:0;height:auto;aspect-ratio:4/3;flex:0 1 auto;min-height:0}
+#grid[data-desk="strip"] .dk-head{order:-1}
+#grid[data-desk="strip"] .dk-chip{width:100%;justify-content:center;gap:4px;padding:0 4px}
+#grid[data-desk="strip"] .dk-dot,#grid[data-desk="strip"] #deskInvite{display:none}
+#grid[data-desk="strip"] .dk-stop,#grid[data-desk="strip"] .dk-row{align-self:center}
 @media (max-height:480px) and (orientation:landscape){#grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px)}}
 @media (max-height:699.98px){#grid[data-desk="side"] .dk-rail.an-open .dk-vk{display:none}}   /* a short window: while the keys are open the view keys step aside (the chip menu has the same rows) */
 

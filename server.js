@@ -527,7 +527,7 @@ wss.on('connection', (ws, req) => {
       for (const [, p] of room.peers) if (!p.gone && p.ws?.readyState === 1) { if (p.rx1) p.ws.send(nw); else for (const om of olds) p.ws.send(om); }
     } else if (m.type === 'an') { // drawing: see the notes above anOp
       if (!ANNOT_ON) return; // the kill switch
-      if (m.a === 'open') { if (!room.an) anStart(room, 'board', peerId, Number.isFinite(m.ar) ? Math.max(100, Math.min(180, Math.round(m.ar))) : 160); /* ar = the board's aspect ratio x100, the opener's choice */ else if (room.an.kind === 'board') anSend(ws, room); }
+      if (m.a === 'open') { if (!room.an) anStart(room, 'board', peerId, Number.isFinite(m.ar) ? Math.max(60, Math.min(180, Math.round(m.ar))) : 160); /* ar = the board's aspect ratio x100, the opener's choice */ else if (room.an.kind === 'board') anSend(ws, room); }
       else anOp(room, peerId, m);
     } else if (m.type === 'react') {
       const e = String(m.emoji || ''); if (EMOJI_RE.test(e)) broadcast(room, { type: 'react', from: peerId, emoji: e });

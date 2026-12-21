@@ -25,7 +25,7 @@ const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
   const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0,
     cur: null, snap: null, pend: new Set(), pendDel: new Set(), pendCl: null, armAt: 0 }; // cur = the stroke in your hand; pend / pendDel / pendCl = what the server has not seen (socket gap): sent again when the picture is rebuilt
-  const FB = { anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×' }; // (a page that is a version behind has no words for the newer keys)
+  const FB = { anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
   const tr = (k, v) => { const r = env.t(k, v); return r && r !== k ? r : FB[k] || r; };
   const key = (from, id) => from + ':' + id;
   const me = () => env.me();
@@ -52,6 +52,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   }
   const toPx = (sf, x, y) => [sf.rect.x + (x / MAXC) * sf.rect.w, sf.rect.y + (y / MAXC) * sf.rect.h];
   // Readability. A thin pen on a big page, drawn on a small screen, would be a hairline: every width has a floor in screen pixels (a touch screen a little more than a mouse), and every line has a thin halo of the opposite lightness so ink reads on a dark page and on a light one.
+const phoneQ = typeof matchMedia === 'function' ? matchMedia('(max-width:699.98px), (max-height:480px) and (orientation:landscape)') : { matches: false, addEventListener() {} };
 const coarse = typeof matchMedia === 'function' ? matchMedia('(pointer:coarse)') : { matches: false };
 const FLOOR_T = [2.5, 4, 7], FLOOR_M = [2, 3, 5], FLOOR_H = [9, 13, 18]; // thin / middle / thick: a pen, the touch set, the mouse set, and the marker
 const floorPx = (w) => { const i = w >= 85 ? (w >= 300 ? 2 : w >= 160 ? 1 : 0) : w >= 60 ? 2 : w >= 30 ? 1 : 0; return w >= 85 ? FLOOR_H[i] : (coarse.matches ? FLOOR_T : FLOOR_M)[i]; };
@@ -173,7 +174,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   A.measure = measure;
   A.attach = (opt) => { // { box: element the canvas fills, video?: element whose picture is annotated, host: element that gets the toolbar, kind }
     for (const o of A.surfaces) if (o.box === opt.box) { // the same picture: only the places for the keys may have moved (the desk rail is rebuilt when a share restarts)
-      if (o.host !== opt.host || o.barHost !== opt.barHost || o.fabHost !== opt.fabHost) { o.host?.classList.remove('an-open', 'an-eraser'); o.bar?.remove(); o.bar = null; o.fab?.remove(); o.fab = null; o.off?.remove(); o.off = null; o.host = opt.host; o.barHost = opt.barHost; o.fabHost = opt.fabHost; applyMode(o); }
+      if (o.host !== opt.host || o.barHost !== opt.barHost || o.fabHost !== opt.fabHost || !!o.compact !== !!opt.compact) { o.host?.classList.remove('an-open', 'an-eraser'); o.bar?.remove(); o.bar = null; o.fab?.remove(); o.fab = null; o.off?.remove(); o.off = null; o.host = opt.host; o.barHost = opt.barHost; o.fabHost = opt.fabHost; o.compact = opt.compact; applyMode(o); }
       return o;
     }
     const cv = document.createElement('canvas'); cv.className = 'an-cv'; const fl = document.createElement('div'); fl.className = 'an-flags'; opt.box.append(cv, fl);
@@ -185,7 +186,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   A.detachAll = () => { for (const sf of [...A.surfaces]) A.detach(sf); };
   const applyMode = (sf) => { const on = A.drawing && A.canDraw(); sf.cv.classList.toggle('on', on); sf.cv.style.touchAction = on ? 'none' : ''; sf.cv.dataset.tool = A.tool; sf.host?.classList.toggle('an-open', on); sf.host?.classList.toggle('an-eraser', on && A.tool === 'x'); sf.box.classList.toggle('an-live', on); buildUI(sf); };
   A.refresh = () => { if (A.drawing && !A.canDraw()) A.drawing = false; for (const sf of A.surfaces) applyMode(sf); dirty(); };
-  A.setDrawing = (on) => { A.armAt = 0; A.drawing = !!on && A.canDraw(); if (A.drawing) A.penSeen = false; A.refresh(); env.changed?.(); return A.drawing; };
+  A.setDrawing = (on) => { A.armAt = 0; if (!on) A.fly = ''; A.drawing = !!on && A.canDraw(); if (A.drawing) A.penSeen = false; A.refresh(); env.changed?.(); return A.drawing; };
   A.setTool = (tl) => { A.tool = tl; A.refresh(); };
 
   // ---------- local drawing ----------
@@ -355,16 +356,42 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (mute && !sf.off) { sf.off = document.createElement('span'); sf.off.className = 'an-off'; sf.off.setAttribute('role', 'status'); sf.host.appendChild(sf.off); } else if (!mute && sf.off) { sf.off.remove(); sf.off = null; }
     if (sf.off) sf.off.textContent = tr('deskNoDraw');
     if (!on) { if (sf.bar) { sf.bar.remove(); sf.bar = null; sf.host.style.removeProperty('--an-b'); sf.host.style.removeProperty('--an-r'); sf.bro?.disconnect(); } return; }
+    const compact = !desk && (!!sf.compact || phoneQ.matches); sf.isCompact = compact; // a phone: one row of keys that floats over the picture (it never takes room from it); the rest in a flyout
     if (!sf.bar) { sf.bar = document.createElement('div'); sf.bar.className = 'an-bar' + (desk ? ' in-desk' : ''); sf.bar.setAttribute('role', 'toolbar'); sf.bar.setAttribute('aria-label', env.t('anBar')); (sf.barHost || sf.host).appendChild(sf.bar); sf.bar.addEventListener('pointerdown', (e) => e.stopPropagation()); sf.bar.addEventListener('click', (e) => e.stopPropagation());
       sf.bar.addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const bs = [...sf.bar.querySelectorAll('button')].filter((b) => !b.disabled), i = bs.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); bs[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); });
-      if (!desk) { sf.bro = new ResizeObserver(() => { const h = sf.bar.offsetHeight, w = sf.bar.offsetWidth, side = sf.bar.classList.contains('side') || getComputedStyle(sf.bar).getPropertyValue('--side').trim() === '1'; sf.host.style.setProperty('--an-b', side ? '0px' : h + 'px'); sf.host.style.setProperty('--an-r', side ? w + 'px' : '0px'); dirty(); }); sf.bro.observe(sf.bar); } }
+      if (!desk && !compact) { sf.bro = new ResizeObserver(() => { const h = sf.bar.offsetHeight, w = sf.bar.offsetWidth, side = sf.bar.classList.contains('side') || getComputedStyle(sf.bar).getPropertyValue('--side').trim() === '1'; sf.host.style.setProperty('--an-b', side ? '0px' : h + 'px'); sf.host.style.setProperty('--an-r', side ? w + 'px' : '0px'); dirty(); }); sf.bro.observe(sf.bar); } }
+    if (compact) { sf.bro?.disconnect(); sf.bro = null; sf.host.style.removeProperty('--an-b'); sf.host.style.removeProperty('--an-r'); }
+    sf.bar.classList.toggle('an-compact', compact); sf.host.classList.toggle('an-cmp', compact);
     paintBar(sf);
   }
+  phoneQ.addEventListener?.('change', () => { for (const sf of A.surfaces) { const was = sf.bar; if (was) { was.remove(); sf.bar = null; } applyMode(sf); } });
   const btn = (cls, tip, key, icon, label, pressed) => `<button type="button" class="an-k ${cls}" data-tip="${tip}" ${key ? `data-key="${key}" aria-keyshortcuts="${key}"` : ''} aria-label="${label}"${pressed != null ? ` aria-pressed="${pressed}"` : ''}>${icon}</button>`;
   const WN = ['anWidthThin', 'anWidthMid', 'anWidthThick'];
+  const barClick = (sf, owner) => (e) => { const b = e.target.closest('[data-act]'); if (!b) return; const [a, v] = b.dataset.act.split(':'); e.stopPropagation();
+      if (a === 'fly') { A.fly = A.fly === v ? '' : v; paintBar(sf); const nb = sf.bar?.querySelector(`[data-act="fly:${v}"]`); if (nb && e.detail === 0) nb.focus(); return; }
+      if (a !== 'clear') A.fly = '';
+      if (a === 't') A.setTool(v); else if (a === 'c') { A.color = v; A.refresh(); } else if (a === 'w') { A.wi = v === 'next' ? (A.wi + 1) % WIDTHS.length : +v; A.refresh(); }
+      else if (a === 'undo') { A.undo(); A.refresh(); } else if (a === 'redo') { A.redo(); A.refresh(); } else if (a === 'clear') { if (!A.count(!owner)) return; if (A.armAt > performance.now()) { A.armAt = 0; clearTimeout(A.armT); A.fly = ''; const n = A.clear(owner); if (n) env.cleared?.({ all: owner, n }); } else { A.armAt = performance.now() + 3000; clearTimeout(A.armT); A.armT = setTimeout(() => { A.armAt = 0; bars(); }, 3000); } A.refresh(); } else if (a === 'done') { const kb = e.detail === 0; A.setDrawing(false); env.afterDone?.(); if (kb) sf.fab?.focus(); }
+      const nb = sf.bar?.querySelector(`[data-act="${b.dataset.act}"]`); if (nb && e.detail === 0) nb.focus(); };
+  function paintCompact(sf, owner, col, armed, cn, focused) { // the phone's keys: pen, marker, oval, eraser, colour, undo, more, done. The colour key and "more" open one flyout each (colours and widths; laser, rectangle, arrow, redo, bin).
+    const T = tr, fly = A.fly || '', MAIN = ['p', 'h', 'o', 'x'], tl = (id) => TOOLS.find((x) => x[0] === id), hiddenOn = !MAIN.includes(A.tool);
+    const tk = (id) => { const [, ic, k0, hk] = tl(id), k = id === 'x' && owner ? 'anEraseAll' : k0; return btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `); };
+    let h = `<div class="an-row" role="group" aria-label="${T('anTools')}">` + MAIN.map(tk).join('')
+      + `<button type="button" class="an-sw an-cdot${fly === 'c' ? ' open' : ''}" data-act="fly:c" style="--c:${col}" aria-label="${T('anColor')}" aria-expanded="${fly === 'c'}"></button>`
+      + btn('an-u', 'anUndo', 'Ctrl+Z', ico('undo'), T('anUndo')).replace('<button ', `<button data-act="undo"${A.mine.length ? '' : ' aria-disabled="true"'} `)
+      + `<button type="button" class="an-k an-mo${hiddenOn || fly === 'm' ? ' on' : ''}" data-act="fly:m" aria-label="${T('anMore')}" aria-expanded="${fly === 'm'}" data-tip="anMore"><svg class="ic ic-m" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>`
+      + btn('an-dn', 'anDone', 'Esc', ico('done'), T('anDone')).replace('<button ', '<button data-act="done" ') + '</div>';
+    if (fly === 'c') h += `<div class="an-fly" role="group" aria-label="${T('anColor')}"><div class="an-g an-ink">` + PAL.map((c, i) => `<button type="button" class="an-sw${c === col ? ' on' : ''}" data-act="c:${c}" style="--c:${c}" aria-label="${T('anColorN', { n: i + 1 })}" aria-pressed="${c === col}"></button>`).join('') + `</div><div class="an-g an-wid" role="group" aria-label="${T('anWidth')}">` + WIDTHS.map((w, i) => `<button type="button" class="an-wd${A.wi === i ? ' on' : ''}" data-act="w:${i}" aria-label="${T('anWidthN', { n: i + 1 })}" aria-pressed="${A.wi === i}"><i style="--d:${[2, 4, 7][i]}px"></i></button>`).join('') + '</div></div>';
+    if (fly === 'm') h += `<div class="an-fly" role="group" aria-label="${T('anMore')}"><div class="an-g">` + ['l', 'r', 'a'].map(tk).join('') + btn('an-r', 'anRedo', 'Ctrl+Shift+Z', ico('redo'), T('anRedo')).replace('<button ', `<button data-act="redo"${A.redoSt.length ? '' : ' aria-disabled="true"'} `)
+      + btn('an-cl' + (armed ? ' armed' : ''), owner ? 'anClearAll' : 'anClear', '', ico('trash'), T(armed ? (owner ? 'anClearAsk' : 'anClearAskMine') : owner ? 'anClearAll' : 'anClear')).replace('<button ', `<button data-act="clear"${cn ? '' : ' aria-disabled="true"'} `) + '</div>' + (armed ? `<p class="an-ask" role="status">${T(owner ? 'anClearLine' : 'anClearLineMine')}</p>` : '') + '</div>';
+    if (sf.note) h += `<p class="an-note">${sf.note}</p>`;
+    sf.bar.innerHTML = h; sf.bar.style.setProperty('--c', col); sf.bar.onclick = barClick(sf, owner);
+    if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
+  }
   function paintBar(sf) {
     const bar = sf.bar, T = tr, owner = A.isMod(), col = A.col(), desk = !!sf.barHost, armed = A.armAt > performance.now(), cn = A.count(!owner);
     const focused = bar.contains(document.activeElement) ? document.activeElement.dataset.act : null;
+    if (sf.isCompact) return paintCompact(sf, owner, col, armed, cn, focused);
     let h = '';
     h += `<div class="an-g an-tools" role="group" aria-label="${T('anTools')}">` + TOOLS.map(([id, ic, k0, hk]) => { const k = id === 'x' && owner ? 'anEraseAll' : k0; return btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `); }).join('') + '</div>';
     if (desk) h += '<i class="an-sep" aria-hidden="true"></i>';
@@ -381,10 +408,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (!desk) h += ask;
     if (sf.note) h += `<p class="an-note">${sf.note}</p>`;
     bar.innerHTML = h; bar.style.setProperty('--c', col);
-    bar.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b) return; const [a, v] = b.dataset.act.split(':'); e.stopPropagation();
-      if (a === 't') A.setTool(v); else if (a === 'c') { A.color = v; A.refresh(); } else if (a === 'w') { A.wi = v === 'next' ? (A.wi + 1) % WIDTHS.length : +v; A.refresh(); }
-      else if (a === 'undo') { A.undo(); A.refresh(); } else if (a === 'redo') { A.redo(); A.refresh(); } else if (a === 'clear') { if (!A.count(!owner)) return; if (A.armAt > performance.now()) { A.armAt = 0; clearTimeout(A.armT); const n = A.clear(owner); if (n) env.cleared?.({ all: owner, n }); } else { A.armAt = performance.now() + 3000; clearTimeout(A.armT); A.armT = setTimeout(() => { A.armAt = 0; bars(); }, 3000); } A.refresh(); } else if (a === 'done') { const kb = e.detail === 0; A.setDrawing(false); env.afterDone?.(); if (kb) sf.fab?.focus(); }
-      const nb = sf.bar?.querySelector(`[data-act="${b.dataset.act}"]`); if (nb && e.detail === 0) nb.focus(); };
+    bar.onclick = barClick(sf, owner);
     if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
   }
   A.repaintBars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); for (const sf of A.surfaces) if (sf.fab) sf.fab.querySelector('span').textContent = env.t('anDraw'); for (const sf of A.surfaces) if (sf.off) sf.off.textContent = tr('deskNoDraw'); };

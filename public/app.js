@@ -87,7 +87,7 @@ const I18N = {
     anColor: 'Цвет', anColorN: 'Цвет {n}', anWidth: 'Толщина', anWidthN: 'Толщина {n}', anUndo: 'Отменить', anClear: 'Стереть мои линии', anClearAll: 'Стереть всё', anPerm: 'Все могут рисовать', anPermTip: 'Все могут рисовать', anDone: 'Готово',
     anEraseAll: 'Ластик: стирает любые линии', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.',
     anCleared: 'Ваши линии стёрты', anClearedAll: 'Всё стёрто', anRestore: 'Вернуть', anRestoreFail: 'Вернуть не получилось: прошло слишком много времени или нет связи.',
-    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
+    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
     anPermOn: 'Теперь рисовать могут все.', anPermOff: 'Теперь рисует только ведущий.', anOldHost: 'У ведущего старая версия страницы: ваши рисунки он не увидит.', anOldViewer: '{names}: старая версия страницы, рисунки не видны.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Показ', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
@@ -232,7 +232,7 @@ const I18N = {
     anColor: 'Colour', anColorN: 'Colour {n}', anWidth: 'Thickness', anWidthN: 'Thickness {n}', anUndo: 'Undo', anClear: 'Clear my strokes', anClearAll: 'Clear everything', anPerm: 'Everyone can draw', anPermTip: 'Everyone can draw', anDone: 'Done',
     anEraseAll: 'Eraser: removes any stroke', anClearAsk: 'Clear everything?', anClearAskMine: 'Clear mine?', anClearLine: 'Clear everything? Tap again.', anClearLineMine: 'Clear your strokes? Tap again.',
     anCleared: 'Your strokes are cleared', anClearedAll: 'Everything is cleared', anRestore: 'Undo', anRestoreFail: 'Could not bring them back: too much time has passed, or there is no connection.',
-    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
+    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
     anPermOn: 'Everyone can draw now.', anPermOff: 'Only the presenter draws now.', anOldHost: 'The presenter has an old version of the page: they will not see your drawings.', anOldViewer: '{names}: old version of the page, drawings are not shown.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Sharing', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
@@ -976,7 +976,7 @@ const dock$ = () => $('#dock');
 function deskModeFor(g, lay, sharer) {
   if (!DESK_ON) return '';
   const gw = g.clientWidth, gh = g.clientHeight; if (!gw || !gh) return deskMode;
-  if (S.sharing || lay === 'present') return gw < 700 ? 'stack' : gw / gh < 1.45 ? 'bottom' : 'side';
+  if (S.sharing || lay === 'present') return gw < 700 ? 'stack' : gh < 480 ? 'strip' : gw / gh < 1.45 ? 'bottom' : 'side'; // (a phone on its side: the picture and a narrow strip)
   if (lay === 'lead' && sharer && gw >= 700 && gh >= 480) return gw / gh < 1.45 ? 'bottom' : 'side'; // a phone watching keeps the strip layout (its own design comes later)
   return '';
 }
@@ -1024,7 +1024,7 @@ function deskPlace(main) { // the faces move into the panel (the same elements: 
   const faces = [...tiles.values()].filter((x) => x !== main).sort((a, b) => faceOrder(a) - faceOrder(b));
   const remotes = faces.filter((x) => !x.isSelf).length; holder.dataset.n = String(Math.min(5, faces.length - (remotes === 1 ? 1 : 0)));
   faces.forEach((x, i) => {
-    x.el.classList.toggle('inset', x.isSelf && remotes === 1);
+    x.el.classList.toggle('inset', x.isSelf && remotes === 1 && deskMode !== 'stack' && deskMode !== 'strip');
     if (holder.children[i] === x.el) return; const was = x.el.parentElement === holder;
     holder.insertBefore(x.el, holder.children[i] || null); void was; requestAnimationFrame(() => { if (x.video.paused && x.video.srcObject) playTile(x); }); // (moved in the DOM: make sure it still plays)
   });
@@ -1072,12 +1072,12 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
 }
 function deskFrame(g) { // data on the grid that the CSS reads
   g.dataset.desk = deskMode; const mode = S.sharing ? pvMode() : 'big';
-  g.dataset.rail = S.fold ? 'fold' : S.sharing && mode !== 'big' ? 'whole' : S.faces === 'L' ? 'large' : '';
-  $('#call').dataset.desk = deskMode; g.dataset.faces = S.fold ? 'H' : S.faces;
-  if (deskMode === 'stack') g.style.setProperty('--plate-h', Math.round(Math.min((g.clientWidth - 16) * 9 / 16, g.clientHeight * 0.55)) + 'px'); else g.style.removeProperty('--plate-h');
+  const fixed = deskMode === 'stack' || deskMode === 'strip'; // (a phone, a narrow window: one small strip under the picture, no folding and no face sizes)
+  g.dataset.rail = fixed ? '' : S.fold ? 'fold' : S.sharing && mode !== 'big' ? 'whole' : S.faces === 'L' ? 'large' : '';
+  $('#call').dataset.desk = deskMode; g.dataset.faces = fixed ? 'N' : S.fold ? 'H' : S.faces; g.style.removeProperty('--plate-h');
 }
 function setFaces(v) { S.fold = v === 'H'; if (v !== 'H') { S.faces = v; localStorage.setItem('glass.faces', v); } localStorage.setItem('glass.fold', S.fold ? '1' : '0'); layout(); deskMenuSync(); live(t(S.fold ? 'foldPanel' : 'unfoldPanel')); }
-function deskFold() { if (!deskMode) return; setFaces(S.fold ? S.faces : 'H'); }
+function deskFold() { if (!deskMode || deskMode === 'stack' || deskMode === 'strip') return; setFaces(S.fold ? S.faces : 'H'); }
 function deskFull() {
   const d = deskPlateInfo(); if (!d || !d.plate.requestFullscreen) return; closeOverlay(true);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else d.plate.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
@@ -1090,6 +1090,7 @@ function deskMenuSync() {
   $('#dmStop').hidden = !presenter; $('#dmOther').hidden = !presenter; $('#dmPic').hidden = !presenter; $('#dmSave').hidden = false; $('#dmFull').hidden = !document.documentElement.requestFullscreen; $('#dmSep1').hidden = !presenter;
   $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
   $('#dmFoldL').textContent = t(S.fold ? 'unfoldPanel' : 'foldPanel'); void owner;
+  const fixed = deskMode === 'stack' || deskMode === 'strip' || deskMode === 'bottom'; $('#dmFaces').hidden = fixed; $('#dmFold').hidden = fixed; // (on a phone the strip is what it is: no face sizes, no folding)
 }
 $('#dmStop').onclick = () => { closeOverlay(true); stopShareAsk(); };
 $('#dmOther').onclick = () => { closeOverlay(true); startShare(); };
@@ -1158,7 +1159,8 @@ function anPerm() { // the presenter's (or the board opener's) switch: "Everyone
 function anSurfaces() {
   if (!deskMode) return anSurfacesLegacy();
   if (!AN) return; const sess = AN.sess, want = new Set(), rail = $('#deskRail'); if (!rail) return;
-  const slot = { host: rail, barHost: $('#deskDraw', rail), fabHost: $('#deskIdle', rail) }, add = (box, o) => { want.add(box); AN.attach({ box, ...slot, ...o }); };
+  const pl = deskMode === 'stack' || deskMode === 'strip' ? deskPlateInfo()?.plate : null; // a phone: the keys float over the picture (a pill, and one row of compact keys), the strip under it stays small
+  const slot = pl ? { host: pl, fabHost: pl, compact: true } : { host: rail, barHost: $('#deskDraw', rail), fabHost: $('#deskIdle', rail) }, add = (box, o) => { want.add(box); AN.attach({ box, ...slot, ...o }); };
   if (sess?.kind === 'share') {
     if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), kind: 'preview' }); } }
     else { const tl = screens.get(sess.owner) || tiles.get(sess.owner); if (tl && !tl.isSelf && tl.el.classList.contains('share')) add($('.tile-media', tl.el), { video: tl.video, kind: 'share' }); }
@@ -1186,7 +1188,7 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 }
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
-  return anP ||= import('/annot.js?v=5').then((m) => {
+  return anP ||= import('/annot.js?v=6').then((m) => {
     AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, changed: () => {}, cleared: anCleared, warn: anWarn, evicted: anEvicted, stroke: (on) => { if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; return null; });
@@ -2694,7 +2696,7 @@ const closeMoreSoon = () => setTimeout(() => { if (open?.name === 'more') closeO
 $('#mCaps').onclick = () => { S.caps ? stopCaps() : startCaps(); $('#caps').hidden = !S.caps; updateControls(); closeMoreSoon(); };
 $('#mRec').onclick = () => { S.rec ? stopRec() : startRec(); updateControls(); closeMoreSoon(); };
 $('#mPip').onclick = () => { closeOverlay(true); togglePip(); };
-$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.isMod()) AN.closeBoard(); return; } if (!(await anLoad())) return; const g = grid(); AN.openBoard(Math.round(100 * Math.max(1, Math.min(1.8, g.clientWidth / Math.max(1, g.clientHeight))))); };
+$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.isMod()) AN.closeBoard(); return; } if (!(await anLoad())) return; const g = grid(); const narrow = g.clientWidth < 700; AN.openBoard(Math.round(100 * Math.max(narrow ? 0.6 : 1, Math.min(1.8, narrow ? g.clientWidth / Math.max(1, g.clientHeight - 96) : g.clientWidth / Math.max(1, g.clientHeight))))); };
 $('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); closeMoreSoon(); };
 $('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }, 300); updateControls(); };
 $('#mSnap').onclick = () => { closeOverlay(); const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };

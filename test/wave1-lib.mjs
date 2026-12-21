@@ -1,0 +1,21 @@
+// Screenshots of the Wave 1 states: phone 390x844 and 844x390, desktop 1440x900. Not part of the test run. FAKE face video is the default fake device.
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
+import { FAKE_SHARE } from './annot-lib.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const PORT = 3293; const OUT = process.env.OUT || '/tmp/claude-0/s/107279260170/scratchpad/design/wave1-shots/'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
+const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
+const VP = { desk: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
+const mk = async (kind, name, room) => { const ctx = await b.newContext({ locale: 'ru-RU', ...VP[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); await ctx.addInitScript(FAKE_SHARE);
+  const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('PAGEERR', name, e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.kind = kind; p.cdp = await ctx.newCDPSession(p); return p; };
+const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
+const until = async (fn, ms = 9000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(100); } return false; };
+const touch = (p, type, pts) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) });
+const where = (p, nx, ny) => AN(p, (a, [nx, ny]) => { const sf = [...a.surfaces][0]; a.measure(sf); const v = sf.view || { k: 1, x: 0, y: 0 }, bb = sf.box.getBoundingClientRect(); return { x: bb.left + v.k * (sf.rect.x + nx * sf.rect.w) + v.x, y: bb.top + v.k * (sf.rect.y + ny * sf.rect.h) + v.y }; }, [nx, ny]);
+const mouseLine = async (p, pts) => { const P = []; for (const q of pts) P.push(await where(p, q[0], q[1])); await p.mouse.move(P[0].x, P[0].y); await p.mouse.down(); for (let i = 1; i < P.length; i++) await p.mouse.move(P[i].x, P[i].y, { steps: 8 }); await p.mouse.up(); };
+const fingerLine = async (p, pts) => { const P = []; for (const q of pts) P.push(await where(p, q[0], q[1])); await touch(p, 'touchStart', [P[0]]); for (let i = 1; i < P.length; i++) for (let k = 1; k <= 8; k++) await touch(p, 'touchMove', [{ x: P[i - 1].x + ((P[i].x - P[i - 1].x) * k) / 8, y: P[i - 1].y + ((P[i].y - P[i - 1].y) * k) / 8 }]); await touch(p, 'touchEnd', []); };
+const circle = (cx, cy, rx, ry) => Array.from({ length: 25 }, (_, i) => [cx + rx * Math.cos((i / 24) * Math.PI * 2 - 2.2), cy + ry * Math.sin((i / 24) * Math.PI * 2 - 2.2)]);
+const shot = (p, n) => p.screenshot({ path: OUT + n + '.png' });
+const killToasts = (p) => p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
+export { mk, AN, until, touch, where, mouseLine, fingerLine, circle, shot, wait, killToasts, b, srv, want, OUT };
