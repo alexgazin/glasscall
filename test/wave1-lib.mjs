@@ -1,11 +1,12 @@
 // Screenshots of the Wave 1 states: phone 390x844 and 844x390, desktop 1440x900. Not part of the test run. FAKE face video is the default fake device.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
-import { FAKE_SHARE } from './annot-lib.mjs';
+import fs from 'node:fs'; import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 3293; const OUT = process.env.OUT || '/tmp/claude-0/s/107279260170/scratchpad/design/wave1-shots/'; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await wait(900);
-const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
+const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m';
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(fs.existsSync(FACE) ? [`--use-file-for-fake-video-capture=${FACE}`] : []), '--no-sandbox'] });
 const VP = { desk: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
 const mk = async (kind, name, room) => { const ctx = await b.newContext({ locale: 'ru-RU', ...VP[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('PAGEERR', name, e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.kind = kind; p.cdp = await ctx.newCDPSession(p); return p; };

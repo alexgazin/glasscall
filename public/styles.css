@@ -1380,6 +1380,7 @@ video.media{display:block;background:transparent}
 .dk-faces[data-n="3"] > .tile,.dk-faces[data-n="4"] > .tile,.dk-faces[data-n="5"] > .tile{aspect-ratio:16/10;min-height:0}
 .dk-faces[data-n="3"] > .tile:first-child,.dk-faces[data-n="4"] > .tile:first-child,.dk-faces[data-n="5"] > .tile:first-child{grid-column:1/-1}
 #grid[data-rail="large"] .dk-faces > .tile,#grid[data-rail="whole"] .dk-faces[data-n="1"] > .tile,#grid[data-rail="whole"] .dk-faces[data-n="2"] > .tile{aspect-ratio:4/3}
+.dk-faces > .tile .media{object-position:50% 32%}
 .dk-faces > .tile.inset{position:absolute;right:6px;bottom:6px;width:40px;height:52px;min-height:0;aspect-ratio:auto;z-index:3;border-radius:var(--r-10);flex:none}
 .dk-faces > .tile.inset .tile-foot,.dk-faces > .tile.inset .ring,.dk-faces > .tile.inset .tile-veil,.dk-faces > .tile.inset .zoomctl,.dk-faces > .tile.inset .zhud{display:none}
 .dk-faces > .tile.inset .tile-off .monogram{scale:.45}
