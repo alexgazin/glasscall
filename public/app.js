@@ -55,8 +55,6 @@ const I18N = {
     noteFull: 'В~комнате нет свободных мест. Попросите хозяина освободить место или создайте свой звонок.',
     noteDeclined: 'Хозяин комнаты вас не~впустил.', noteDeclinedP: 'Напишите ему или попробуйте войти чуть позже.', deniedNamesP: 'Попросите хозяина добавить вас или войдите под тем именем, которое он~знает.', noteLocked: 'Комната закрыта: хозяин пока никого не~впускает.',
     deniedNames: 'Вашего имени нет в~списке гостей этой комнаты.', deniedOther: 'Эта комната открыта в~другой вкладке этого браузера, и~она заняла ваше место. Закройте лишнюю вкладку или войдите заново.', passEmpty: 'Введите пароль комнаты.', protRestored: 'Защита комнаты сбросилась (например, после перезапуска сервера) и~включена снова.', protReset: 'Защита комнаты сбросилась. Включите её заново: «Ещё» › «Защита».', deniedMany: 'Слишком много попыток. Подождите минуту и~попробуйте снова.', deniedTaken: 'Не~удалось войти. Попробуйте ещё раз.',
-    ambMotion: 'Движение света', ambStop: 'Остановить свет', ambPlay: 'Оживить свет',
-    ambHint: 'На~экранах без~видео. Через минуту без~движений замирает само.',
     titleHome: 'Glass — звонки для своих', titleEnded: 'Звонок окончен — Glass',
     leaveRoom: 'Выйти из~комнаты', and: 'и',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', micAndCam: 'Микрофон и камера', micLevel: 'Уровень микрофона', default: 'По~умолчанию',
@@ -224,8 +222,6 @@ const I18N = {
     noteFull: 'The room is full. Ask the host to free a place, or start a call of your own.',
     noteDeclined: 'The host did not let you in.', noteDeclinedP: 'Write to them, or try again a little later.', deniedNamesP: 'Ask the host to add you, or join under the name they know.', noteLocked: 'The room is closed: the host is not letting anyone in for now.',
     deniedNames: 'Your name is not on the guest list of this room.', deniedOther: 'This room is open in another tab of this browser and that tab took your seat. Close the extra tab or join again.', passEmpty: 'Enter the room password.', protRestored: 'The room protection was reset (for example by a server restart) and is on again.', protReset: 'The room protection was reset. Turn it on again: More › Protection.', deniedMany: 'Too many attempts. Wait a minute and try again.', deniedTaken: 'Could not join. Please try again.',
-    ambMotion: 'Moving light', ambStop: 'Stop the light', ambPlay: 'Bring the light back',
-    ambHint: 'On screens without video. Comes to rest by itself after a minute.',
     titleHome: 'Glass — calls for your people', titleEnded: 'Call ended — Glass',
     leaveRoom: 'Leave the room', and: 'and',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', micAndCam: 'Microphone and camera', micLevel: 'Microphone level', default: 'Default',
@@ -782,9 +778,8 @@ function speakLevel(tile, l, allow = true) {
 // A GPU draws it for next to nothing; a software rasteriser (no GPU, a blocklisted driver) would burn the processor the call needs: then the baked still, like without WebGL
 const gpuOk = (() => { try { if (localStorage.getItem('gc-amb-sw') === '1') return true; const c = document.createElement('canvas'), g = c.getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!g) return false; const di = g.getExtension('WEBGL_debug_renderer_info'), r = String(g.getParameter(di ? di.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); g.getExtension('WEBGL_lose_context')?.loseContext(); return !/SwiftShader|llvmpipe|softpipe|lavapipe|Software|Basic Render/i.test(r); } catch { return false; } })();
 let amb = null;
-try { if (gpuOk) { amb = createAmbient($('#ambient'), { quality: S.quality === 'saver' ? 'eco' : 'auto' }); if (localStorage.getItem('gc-amb') === '0') amb.pause(); } else $('#ambient').classList.add('no-gl'); }
+try { if (gpuOk) { amb = createAmbient($('#ambient'), { quality: S.quality === 'saver' ? 'eco' : 'auto' }); localStorage.removeItem('gc-amb'); /* (there used to be a switch) */ } else $('#ambient').classList.add('no-gl'); }
 catch (e) { console.warn('ambient', e); $('#ambient').classList.add('no-gl'); }
-if (!amb) { $('#ambToggle').hidden = true; $('#ambBtn').hidden = true; }
 function ambScene(name) {
   const wide = !mNarrow.matches, short = mShort.matches;
   const S2 = {
@@ -824,9 +819,6 @@ function setAmbient(name, instant) {
   if (name !== ambName || instant) amb?.scene(ambScene(name), instant || ambFirst || ambName === null);
   ambName = name; ambFirst = false;
 }
-function syncAmbToggle() { const on = !amb?.paused(); $('#ambToggle').setAttribute('aria-pressed', String(on)); $('#ambBtn').setAttribute('aria-checked', String(on)); }
-function setAmbMotion(on) { if (on) amb?.resume(); else amb?.pause(); localStorage.setItem('gc-amb', on ? '1' : '0'); syncAmbToggle(); }
-$('#ambToggle').onclick = () => setAmbMotion(!!amb?.paused());
 
 // ---------------- Views: home ----------------
 let homeNoteKey = null, homeErrKey = null, entered = false;
@@ -4230,7 +4222,7 @@ async function openSheet() {
 }
 function renderQuality() { $$('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality))); $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]); }
 function setOtherMon(on) { S.otherMon = !!on; try { localStorage.setItem('glass.mon2', on ? '1' : '0'); } catch {} renderSwitches(); if (S.sharing) layout(); live(t('monT')); }
-function renderSwitches() { const sw = $('#secShowWrap'); if (sw) sw.hidden = !S.stageUsed; $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['soundsBtn', S.sounds], ['ambBtn', !amb?.paused()], ['simpleBtn', S.simple]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
+function renderSwitches() { const sw = $('#secShowWrap'); if (sw) sw.hidden = !S.stageUsed; $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['soundsBtn', S.sounds], ['simpleBtn', S.simple]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
 function placeThumbs(instant) { // one gliding thumb, moved by transform
   $$('.seg').forEach((seg) => {
     const on = seg.querySelector('[aria-checked="true"]'), th = seg.querySelector('.seg-thumb'); if (!on || !seg.offsetWidth) return;
@@ -4246,7 +4238,6 @@ $('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; localStorage.setIt
 $('#monBtn').onclick = () => setOtherMon(!S.otherMon);
 $('#soundsBtn').onclick = () => { S.sounds = !S.sounds; try { localStorage.setItem('gc-sounds', S.sounds ? '1' : '0'); } catch {} renderSwitches(); if (S.sounds) snd('hand', true); };
 $('#glowBtn').onclick = () => { S.glow = !S.glow; localStorage.setItem('gc-glow', S.glow ? '1' : '0'); renderSwitches(); glowSync(); };
-$('#ambBtn').onclick = () => { setAmbMotion(!!amb?.paused()); renderSwitches(); };
 $('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };
 $('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); if (was) for (const p of [...peers.values()]) renegotiate(p); };
 
@@ -4466,6 +4457,6 @@ addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
 window.__glass = { calls: () => callsM, callsLoad, gm: () => GM, fm: () => FM, mw: () => MW, pipMode, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
-applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
+applyI18n(); renderSwitches(); zoomUI();
 simpleBoot(); boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });

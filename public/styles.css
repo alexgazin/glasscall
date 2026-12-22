@@ -356,7 +356,6 @@ details.adv[open] > summary{border-bottom-color:transparent}
 .face-code .field{flex:1;min-width:0}
 .face-code .textbtn{align-self:center;padding:19px 4px}
 .colophon{position:absolute;left:max(var(--gutter),var(--safe-l));bottom:calc(max(24px,var(--safe-b)) + 4px);font-size:var(--t-13);color:var(--stone);max-width:40ch}
-.amb-toggle{--key:36px;color:var(--stone)}
 
 /* the one orchestrated entrance: once per visit, only when scripting runs, from a visible default */
 .js.enter .display .ln > span{animation:line-up 900ms var(--ease-out) both}
@@ -2072,7 +2071,6 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .home .mast-r{gap:16px}
 @media (min-width:700px) and (min-height:480.02px){
   .home-say .lede{max-width:44ch}
-  .amb-toggle{position:fixed;right:max(20px,var(--safe-r));bottom:max(20px,var(--safe-b));--key:40px}
 }
 @media (min-width:700px) and (min-height:480.02px) and (orientation:landscape){
   .home-body{top:54px;bottom:calc(max(24px,var(--safe-b)) + 44px);grid-template-columns:minmax(0,1fr) minmax(340px,420px);grid-template-rows:minmax(0,1fr) auto auto;column-gap:clamp(32px,6vw,96px)}

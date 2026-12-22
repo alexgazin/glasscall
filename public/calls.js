@@ -158,10 +158,11 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
   }
   const out = (s) => { const o = $('.p-out', body); if (o) { o.innerHTML = warnBox(s); o.scrollIntoView({ block: 'nearest' }); } };
   async function copy(s) { try { await navigator.clipboard.writeText(s); toast({ icon: 'check', text: t('pCopied'), dwell: 2600 }); } catch { toast({ kind: 'err', icon: 'alert', text: s, sticky: true, actions: [{ label: t('gotIt') }] }); } }
-  let busyBtn = null, busyAt = 0; body.onclick = async (ev) => {
+  body.onclick = async (ev) => {
     const ico = ev.target.closest('[data-ico]'); if (ico) { if (ico.dataset.ico === 'photo') { if (ico.getAttribute('aria-pressed') === 'true' || !$('.is-photo', ico)) return void ownPic(); } else cur.emo = ico.dataset.ico; $$('[data-ico]', body).forEach((y) => y.setAttribute('aria-pressed', String(y === ico))); return; }
-    const b = ev.target.closest('[data-pa]'); if (!b || busyBtn?.isConnected && Date.now() - busyAt < 15000) return; // one press at a time, but a press that never ends (iOS may never answer the share sheet or the question about notifications) must not hold the other keys: a new view, or 15 seconds, frees them
-    if (b.dataset.pa === 'send') return void press('send', b); busyBtn = b; busyAt = Date.now(); b.classList.add('busy'); try { await press(b.dataset.pa, b); } finally { b.classList.remove('busy'); if (busyBtn === b) busyBtn = null; }
+    const b = ev.target.closest('[data-pa]'); if (!b || b.classList.contains('busy') && Date.now() - b._at < 15000) return;
+    // only the pressed key waits, never the others: iOS may not answer at all when a share sheet, a photo chooser or the question about notifications is left
+    if (['send', 'photo', 'push', 'toggle'].includes(b.dataset.pa)) return void press(b.dataset.pa, b); b._at = Date.now(); b.classList.add('busy'); setTimeout(() => b.classList.remove('busy'), 15000); try { await press(b.dataset.pa, b); } finally { b.classList.remove('busy'); }
   };
   async function press(a, b) {
     if (a === 'add' || a === 'enter' || a === 'me') { if (a === 'enter' && location.pathname === '/add') history.replaceState({}, '', '/'); mode = a; draw(); }
