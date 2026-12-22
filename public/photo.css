@@ -1,0 +1,36 @@
+/* the group photo (photo.js): loaded with it, never in a plain call. Tokens are the ones of styles.css. */
+.gp{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:var(--ivory);background:var(--onyx-0);padding:max(12px,var(--safe-t)) max(12px,var(--safe-r)) max(16px,calc(var(--safe-b) + 8px)) max(12px,var(--safe-l));box-shadow:0 var(--vpaint,0) 0 0 var(--onyx-0);overflow:hidden}
+.gp[open]{display:flex;flex-direction:column;gap:16px}
+.gp::backdrop{background:var(--onyx-0)}
+.gp-stage{position:relative;flex:1;min-height:0;min-width:0;display:grid;place-items:center}
+.gp-stage canvas,.gp-stage img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:3px;box-shadow:0 24px 60px -24px rgba(0,0,0,.9)}
+.gp-stage img{max-width:100%;max-height:100%;width:auto;height:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.gp-stage [hidden]{display:none}
+.gp-n{display:grid;place-items:center;min-height:88px;color:var(--ivory);font:300 88px/1 var(--serif);font-variant-numeric:lining-nums;text-align:center} /* 3, 2, 1 take the place of the words: the faces stay free, nothing moves */
+.gp-n:empty{display:none}
+.gp-n:not(:empty) + .gp-w{display:none}
+.gp-bar{flex:none;display:grid;gap:14px;width:100%;max-width:560px;margin:0 auto}
+.gp-w{text-align:center;display:grid;gap:4px;min-height:88px;align-content:center}
+.gp-w h2{outline:none}
+.gp-w p{margin:0;font:400 var(--t-15)/1.4 var(--sans);color:var(--ivory-2);text-wrap:balance}
+.gp-w p:empty{display:none}
+.gp-w .gp-s{color:var(--champagne);font-variant-numeric:tabular-nums;min-height:1.4em}
+.gp-b{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-height:52px}
+.gp-b .btn{flex:1 1 0;min-width:136px;max-width:260px;padding:0 14px}
+.gp-b .textbtn{flex:1 1 100%;text-align:center;padding:10px 0 6px}
+.gp-wait{flex:1 1 0;min-width:136px;max-width:260px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;font:500 var(--t-15)/1.2 var(--sans);color:var(--champagne)}
+.gp button:focus-visible{outline:2px solid var(--champagne);outline-offset:3px}
+@media (min-width:700px) and (min-height:480.02px){.gp{padding:max(24px,var(--safe-t)) 24px max(28px,var(--safe-b))}.gp[open]{gap:20px}}
+@media (max-width:359.98px){.gp-b .btn,.gp-wait{min-width:124px}}
+/* a phone on its side: the words and the keys stand beside the picture */
+@media (max-height:480px) and (orientation:landscape){
+  .gp[open]{flex-direction:row;align-items:center;gap:16px}
+  .gp-stage{align-self:stretch}
+  .gp-bar{width:clamp(180px,30vw,240px);margin:0}
+  .gp-n{justify-items:start}
+  .gp-w{text-align:left}.gp-w p{text-wrap:pretty}
+  .gp-b{flex-direction:column;align-items:stretch;gap:10px}
+  .gp-b .btn,.gp-wait{flex:none;max-width:none;width:100%;height:48px}
+  .gp-b .btn.primary{order:-1}
+  .gp-b .textbtn{flex:none;text-align:left}
+}

@@ -63,7 +63,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
 <link rel="stylesheet" href="/styles.css?v=47">
 <!-- the page's code and its static imports are fetched side by side, not one level after another (the URLs match the imports exactly, the server puts the build id into every ?v=) -->
-<link rel="modulepreload" href="/app.js?v=54">
+<link rel="modulepreload" href="/app.js?v=55">
 <link rel="modulepreload" href="/fx.js">
 <link rel="modulepreload" href="/audio.js">
 <link rel="modulepreload" href="/sfu.js">
@@ -107,6 +107,7 @@
   <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10a2 2 0 1 0 0 4M17 10a2 2 0 1 0 0 4"/></symbol>
   <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><rect x="12" y="11" width="6" height="5" rx="1"/></symbol>
   <symbol id="i-snap" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" stroke-width="2.600"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -400,6 +401,7 @@
         <button class="row" role="menuitem" type="button" id="mPip"><svg class="ic ic-m"><use href="#i-pip"/></svg><span class="row-l" data-i18n="pip">Картинка в картинке</span></button>
         <button class="row" role="menuitem" type="button" id="mBoard"><svg class="ic ic-m"><use href="#i-board"/></svg><span class="row-l" data-i18n="boardOpen">Доска</span></button>
         <button class="row" role="menuitem" type="button" id="mWords" hidden><svg class="ic ic-m"><use href="#i-copy"/></svg><span class="row-l" data-i18n="words">Слова</span><span class="row-v tnum" id="mWordsV"></span></button>
+        <button class="row" role="menuitem" type="button" id="mGames" hidden><svg class="ic ic-m"><use href="#i-dice"/></svg><span class="row-l" data-i18n="games">Игры</span><span class="row-v" id="mGamesV"></span></button>
         <button class="row" role="menuitem" type="button" id="mSnap"><svg class="ic ic-m"><use href="#i-snap"/></svg><span class="row-l" data-i18n="snap">Сделать снимок</span></button>
         <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mCaps"><svg class="ic ic-m"><use href="#i-cc"/></svg><span class="row-l" data-i18n="caps">Субтитры</span><span class="switch" aria-hidden="true"></span></button>
         <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mFit" aria-keyshortcuts="F" hidden><svg class="ic ic-m"><use href="#i-fit"/></svg><span class="row-l" data-i18n="fit">Кадр целиком</span><kbd class="kbd only-fine">F</kbd><span class="switch" aria-hidden="true"></span></button>
@@ -648,6 +650,6 @@
 <div class="toasts" id="toasts" role="region" data-i18n-attr="aria-label:notifications" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="sr" id="live" aria-live="polite"></div>
-<script type="module" src="/app.js?v=54"></script>
+<script type="module" src="/app.js?v=55"></script>
 </body>
 </html>

@@ -1036,6 +1036,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   /* phones: the room's name gives way first. In a group the count takes its place; when the link is weak, the words do. */
   body[data-scene="group"] .chip-room .room,body[data-scene="sharing"] .chip-room .room,body[data-scene="watching"] .chip-room .room,.chip-room.has-net .room{display:none}
   body[data-scene="group"] .chip-room .room + *,body[data-scene="sharing"] .chip-room .room + *,body[data-scene="watching"] .chip-room .room + *,.chip-room.has-net .room + *{border-left:0}
+  body[data-scene="group"] .chip-room .count[hidden] + .net[hidden] + .timer{border-left:0} /* (a game of two: no name and no number of people before the time) */
   .chip-room .count .ic{display:block}.chip-room .count .w{display:none}
   /* the whole landscape frame as a plate: the name set under it, and a visible way to make it larger */
   .grid[data-layout="solo"] > .tile.main.contain{align-content:center;padding-bottom:10dvh}

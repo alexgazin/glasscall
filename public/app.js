@@ -104,6 +104,7 @@ const I18N = {
     anPoll: 'Опрос', anPollN: 'Быстрый опрос', anPollStartAria: 'Начать опрос', anPollN2: 'Опрос: 2 варианта', anPollN3: 'Опрос: 3 варианта', anPollN4: 'Опрос: 4 варианта', anPollAnswered: 'Ответили {n} из {m}', anPollHintLead: 'Задайте вопрос голосом: ученики ответят кнопками', anPollAnswer: 'Ответьте:', anPollMineL: 'Ваш ответ:', anPollMine: 'Ваш ответ: {l}', anPollClosed: 'Опрос закрыт', anPollStartedLead: 'Опрос начался. Задайте вопрос голосом', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итоги опроса', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
     anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть пометки: {name}', anMarksOf: 'Стёрты пометки: {name}', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
+    games: 'Игры', gpRow: 'Общее фото', gmOverT: 'Закончить игру?', gmOverP: 'Показ и~доска занимают место игры: она закончится у~всех.', gmOverY: 'Закончить и~продолжить', gmOverN: 'Играть дальше', gmNoLoad: 'Не~загрузилось. Проверьте связь и~попробуйте ещё раз.',
     words: 'Слова', myWords: 'Мои слова', fileFail: 'Файл не~получилось сохранить', fileOpened: 'Файл открыт в~новой вкладке: сохраните его оттуда', fileDownloaded: 'Файл отправлен в~загрузки браузера',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
@@ -269,6 +270,7 @@ const I18N = {
     anPoll: 'Poll', anPollN: 'Quick poll', anPollStartAria: 'Start a poll', anPollN2: 'Poll: 2 options', anPollN3: 'Poll: 3 options', anPollN4: 'Poll: 4 options', anPollAnswered: 'Answered {n} of {m}', anPollHintLead: 'Ask your question aloud: students answer with the buttons', anPollAnswer: 'Answer:', anPollMineL: 'Your answer:', anPollMine: 'Your answer: {l}', anPollClosed: 'Poll closed', anPollStartedLead: 'The poll has started. Ask your question aloud', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Poll results', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
     anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase marks: {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
+    games: 'Games', gpRow: 'Group photo', gmOverT: 'End the game?', gmOverP: 'A share or a board takes the place of the game: it ends for everybody.', gmOverY: 'End it and go on', gmOverN: 'Go on playing', gmNoLoad: 'It did not load. Check the connection and try again.',
     words: 'Words', myWords: 'My words', fileFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
@@ -845,7 +847,7 @@ $('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#j
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); GM?.words(); GP?.words(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -1278,7 +1280,7 @@ async function saveOut(blob, name) { // a finished file to the person: the share
   S.lastImg = { name, size: blob.size, type: blob.type }; const img = blob.type.startsWith('image/'), W = { fail: img ? 'imgFail' : 'fileFail', open: img ? 'imgOpened' : 'fileOpened', done: img ? 'imgDownloaded' : 'fileDownloaded' }; // (lastImg: for tests)
   let file = null; try { file = new File([blob], name, { type: blob.type }); } catch {}
   if (file && (IS_MOBILE || isTouch()) && navigator.canShare?.({ files: [file] })) { // a phone: the share sheet is the way to the photo album
-    try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { if (e?.name !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); }
+    try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { if (e?.name !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); return 'kept'; } // ('kept': nothing was taken, whoever shows the file keeps it on the screen)
     return;
   }
   const url = URL.createObjectURL(blob);
@@ -1490,10 +1492,33 @@ function wordsLoad() {
   }).catch((e) => { console.warn('words', e); wdP = null; staleProbe('/words.js?v=1'); return null; });
 }
 async function wordsOpen(tr, k) { (await wordsLoad())?.open(false, tr, k); }
+// ---- the group photo (photo.js) and the games (games.js): each is loaded with its first message or by the row in More, never before; an ordinary call with neither carries only these lines
+const cssLoad = (href) => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = ok; document.head.appendChild(l); });
+let GP = null, gpP = null, GM = null, gmP = null; const gpQ = [], gmQ = [];
+const playName = (id) => (id === S.id ? S.name : dispName(id) || peers.get(id)?.name || '…'), lessonNow = () => !!AN?.sess || S.sharing || [...peers.values()].some((p) => p.state?.sharing), gameOn = () => !!GM?.on() && peers.size > 0;
+const playTone = (f, d, len, v) => { if (!S.sounds) return; try { const ctx = ensureAudioCtx(), t0 = ctx.currentTime + 0.02 + d, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + len + 0.05); } catch {} };
+function photoMsg(m) { if (GP) return GP.onMsg(m); if (m.a === 'off' && m.snap) return; m.t0 = performance.now(); gpQ.push(m); photoLoad(); }
+function photoLoad() {
+  return GP ? Promise.resolve(GP) : (gpP ||= Promise.all([import('/photo.js?v=1'), cssLoad('/photo.css?v=1')]).then(([m]) => { addStrings(m.STR);
+    GP = m.createPhoto({ t, esc, svg, live, toast, send: (o) => wsSend({ type: 'gp', ...o }), me: () => S.id, tile: (id) => tiles.get(id === S.id ? 'self' : id), name: playName, initial, hue: (id) => getComputedStyle(document.documentElement).getPropertyValue('--p-' + hueOf(id)).trim() || '#c79a72', mirror: () => S.facing === 'user', tone: playTone, still: () => RM.matches, ios: IS_IOS, stamp: stampName, save: saveOut, backlog: () => S.ws?.bufferedAmount || 0, before: () => { closeOverlay(true, true); wakeUI(); } });
+    for (const q of gpQ.splice(0)) GP.onMsg(playQ(q)); return GP; }).catch((e) => { console.warn('photo', e); gpP = null; gpQ.length = 0; staleProbe('/photo.js?v=1'); return null; }));
+}
+function gameMsg(m) { if (GM) return GM.onMsg(m); if (m.a === 'off') { gmQ.length = 0; return; } m.t0 = performance.now(); gmQ.push(m); gamesLoad(); }
+const playQ = (q) => { if (q.rem) q.rem = Math.max(1, q.rem - (performance.now() - q.t0)); return q; }; // (a message that waited for its module: the time left has run on)
+function gamesLoad() {
+  return GM ? Promise.resolve(GM) : (gmP ||= Promise.all([import('/games.js?v=1'), cssLoad('/games.css?v=1')]).then(([m]) => { addStrings(m.STR); OVER.games = '#games';
+    GM = m.createGames({ t, esc, svg, live, toast, send: (o) => wsSend({ type: 'gm', ...o }), me: () => S.id, name: playName, lang: () => lang, chime: () => playTone(784, 0, 0.6, 0.05), lesson: lessonNow, layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout, 300); wakeUI(); }, opened: () => { if (open?.name === 'more') closeOverlay(); }, close: () => { if (open?.name === 'games') closeOverlay(); }, isOpen: () => open?.name === 'games', menu: playMenu });
+    for (const q of gmQ.splice(0)) GM.onMsg(playQ(q)); return GM; }).catch((e) => { console.warn('games', e); gmP = null; gmQ.length = 0; staleProbe('/games.js?v=1'); return null; }));
+}
+function playMenu() { // two rows of More: "Игры" (there is somebody to play with, no lesson is on) and one row for pictures: the photo of everybody, or, alone and in a lesson, the picture of one tile as before (that one is always on the tile itself too)
+  const l = lessonNow(), many = peers.size > 0 && S.playOn && !S.simple; $('#mGames').hidden = !many || l; $('#mGamesV').textContent = GM?.G.s ? GM.kind() : ''; const g = many && !l; $('#mSnap').dataset.k = g ? 'all' : ''; $('#mSnap .row-l').textContent = t(g ? 'gpRow' : 'snap');
+}
+const gameAsk = (run) => (gameOn() ? ask('gmOverT', 'gmOverP', 'gmOverY', 'gmOverN', run) : run()); // a share or a board never ends a game silently
 function wordsMenu() { // the row in the lesson menu: the leader always has it, a student once there are words. A phone that watches a share has no lesson menu: there it is a row of More, only while the lesson runs
   const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (S.hostId === S.id || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
 }
 function wordsLinks() { const h = hasWords(); $('#endedWords').hidden = !h; $('#homeWords').hidden = !h; }
+$('#mGames').onclick = async (e) => { const k = e.detail === 0; closeOverlay(true, true); const g = await gamesLoad(); if (!g) return toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); g.prepare(); openOverlay('games', $('#bMore'), k); };
 $('#dmWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#deskChip'), k); }; $('#mWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#bMore'), k); };
 $('#endedWords').onclick = (e) => wordsOpen($('#endedWords'), e.detail === 0); $('#homeWords').onclick = (e) => wordsOpen($('#homeWords'), e.detail === 0);
 // ---- the notebook: pages of the board and files opened on it (annot-book.js, annot-book.css with a board; annot-pdf.js and pdf.js only when a file has been chosen)
@@ -1578,7 +1603,7 @@ function boardCardLegacy() {
   const own = AN.canClose(); $('#boardClose').hidden = !own; $('#boardClose').textContent = t('boardClose'); c.querySelector('h2').textContent = t('boardTitle');
   $('#boardSub').textContent = (own ? '' : t('boardBy', { name: peers.get(sess.owner)?.name || '' }) + ' · ') + t(sess.allow ? 'boardSub1' : 'boardSub0'); return c;
 }
-function anRow() { wordsMenu(); // the "Whiteboard" row of More: not while a screen is shared, and only its opener closes it
+function anRow() { wordsMenu(); playMenu(); // the "Whiteboard" row of More: not while a screen is shared, and only its opener closes it
   const r = $('#mBoard'); if (!r) return; const sharing = S.sharing || [...peers.values()].some(shReal), b = AN?.sess?.kind === 'board', own = b && AN.canClose();
   const may = S.hostId === S.id || S.roomInfo.boardOpen !== false; // the host opens a board; everybody else only when the host has allowed it
   r.hidden = !S.annotOn || sharing || (b && !own) || (!b && !may); $('.row-l', r).textContent = t(own ? 'boardCloseRow' : 'boardOpen');
@@ -1592,6 +1617,7 @@ function layout() {
   else if (sharer) { lay = 'lead'; main = scr || sharer; }
   else if (AN?.sess?.kind === 'board') lay = 'present'; // a whiteboard is the lead, the people stay in the strip // viewers get the share as the lead tile, whole, in 1:1 and in groups
   else if (!remotes.length) lay = 'alone';
+  else if (GM?.on()) lay = 'play'; // a game: its card is the lead, everybody's picture beside it (public/games.js places both)
   else if (remotes.length === 1 && self) { lay = 'solo'; main = S.pin === 'self' ? self : remotes[0]; } // swapped: you are the big picture and the friend is the thumbnail
   else { main = tiles.get(S.pin) || (S.view === 'speaker' ? tiles.get(S.activeId) || remotes[0] : null); lay = main ? 'lead' : 'grid'; }
   if (S.pin && main?.id !== S.pin) S.pin = null;
@@ -1614,7 +1640,7 @@ function layout() {
   S.lastLay = lay; g.dataset.layout = lay; g.dataset.selfview = sv ? '1' : ''; zoomUI(); g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
-  g.classList.toggle('portrait', w < h);
+  g.classList.toggle('portrait', w < h); if (lay !== 'play') GM?.off();
   const flow = every.filter((x) => !x.el.classList.contains('pip') && !x.el.classList.contains('leaving')); const n = Math.max(1, flow.length);
   if (lay === 'grid') {
     const aspect = w < h ? 0.75 : 1.6; let best = 1, bestA = 0;
@@ -1625,7 +1651,8 @@ function layout() {
       g.style.gridTemplateColumns = `repeat(${best * 2},minmax(0,1fr))`;
       flow.forEach((x, i) => { const row = Math.floor(i / best), inRow = row === rowsN - 1 ? n - row * best : best; x.el.style.gridRow = String(row + 1); x.el.style.gridColumn = `${1 + (best - inRow) + 2 * (i % best)} / span 2`; });
     }
-  } else if (deskMode) { g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
+  } else if (lay === 'play') GM.place({ g, w, h, tiles: flow.map((x) => x.el) });
+  else if (deskMode) { g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
   } else if (lay === 'lead' || lay === 'present') { // the lead takes the left, the strip fills the height; in portrait the strip is a row under the lead
     const k = lay === 'present' ? flow.length : flow.length - 1;
     g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; g.style.setProperty('--k', Math.max(1, k)); g.style.setProperty('--kc', Math.max(1, Math.min(4, k)));
@@ -1637,7 +1664,7 @@ function layout() {
   const total = all.length, cnt = $('#count'); cnt.hidden = total < 3;
   if (!cnt.hidden && cnt.dataset.n !== String(total) + lang) { cnt.dataset.n = String(total) + lang; cnt.innerHTML = svg('users', 'ic-s') + `<span class="n">${total}</span><span class="w">${esc(plural('people', total).replace(/^\d+\s*/, ''))}</span>`; cnt.setAttribute('aria-label', plural('people', total)); }
   $('#lockIco').hidden = !(S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted);
-  $('#mView').hidden = total < 3 || !!sharer || S.sharing || lay === 'present'; $('#mViewT').textContent = t(lay === 'lead' ? 'viewSpeaker' : 'viewGrid');
+  $('#mView').hidden = total < 3 || !!sharer || S.sharing || lay === 'present' || lay === 'play'; $('#mViewT').textContent = t(lay === 'lead' ? 'viewSpeaker' : 'viewGrid');
   $('#mFit').hidden = lay !== 'solo'; if (main && lay === 'solo') $('#mFit').setAttribute('aria-checked', String(main.el.classList.contains('contain')));
   if (S.entered && !$('#call').hidden) setAmbient(lay === 'alone' && !S.sharing ? 'alone' : null);
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
@@ -1974,7 +2001,7 @@ document.addEventListener('focusout', hideTip);
 const kbdFlag = (e, btn) => btn.classList.toggle('kbd-off', !!e && e.detail === 0); // toggled from the keyboard: nothing animates
 
 // ---------------- Signaling ----------------
-const PROTO = 6; // 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
+const PROTO = 7; // 7 = the group photo and the games of a call ('gp', 'gm': an older page is neither asked nor counted). 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 const browserId = () => { try { let b = localStorage.getItem('gc-bt'); if (!/^[\w-]{16,64}$/.test(b || '')) { b = (crypto.randomUUID ? crypto.randomUUID() : uid()).replace(/[^\w-]/g, '').slice(0, 48).padEnd(16, '0'); localStorage.setItem('gc-bt', b); } return b; } catch { return ''; } }; // the browser's own random id: a ban from a room is tied to it (and to the seat token)
@@ -2032,7 +2059,7 @@ const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // wha
 function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
-    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; updateHost(); annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
+    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; updateHost(); S.playOn = m.play === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     S.protCheck = true; if (!S.prot && !m.resumed && m.host === S.id && !m.peers.length && S.pass) S.prot = { pass: S.pass, locked: false, approve: false, allowed: [] }; // the creator's own password is part of the protection it may have to restore
     S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
@@ -2060,6 +2087,7 @@ function onWS(m) {
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; if (p.away) presenterGone(p); renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
+  else if (m.type === 'gm') gameMsg(m); else if (m.type === 'gp') photoMsg(m);
   else if (m.type === 'pg') AN?.P.onRelay(String(m.from), m.x);
   else if (m.type === 'signal') { if (m.data && typeof m.data === 'object' && m.data.pgs) AN?.P.onSignal(String(m.from), m.data.pgs); else if (m.data && typeof m.data === 'object' && m.data.xf) onXf(String(m.from), m.data.xf); else onSignal(m.from, m.data); }
   else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); p.busy = new Set(); p.wait?.clear(); p.tries = 0; } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
@@ -2968,7 +2996,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
   closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); boardCard();
+  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); gpQ.length = gmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
@@ -3098,7 +3126,7 @@ async function newLinkMove() { // a fresh room for the person who leads: the lin
   const go = () => { leave(false); goRoom(room); toast({ icon: copied ? 'check' : 'alert', text: t(copied ? 'newLinkCopied' : 'newLinkNo', { url }), dwell: 14000, ...(copied ? {} : { sticky: true, actions: [{ label: t('gotIt') }] }) }); };
   if (S.sharing) stopShareAsk(go); else go();
 }
-$('#bShare').onclick = () => { if (S.sharing) return stopShareAsk(); const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; hostNote(); afterHostNote(shareHint); startShare(); };
+$('#bShare').onclick = () => { if (S.sharing) return stopShareAsk(); const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; gameAsk(() => { hostNote(); afterHostNote(shareHint); startShare(); }); };
 $('#bLeave').onclick = () => (S.simple ? ask('simpleLeaveT', '', 'simpleLeaveY', 'simpleLeaveN', () => leave()) : leave()); // one tap; the ended screen ignores input for 600 ms, so a double tap cannot fall through
 async function copyLink(btn, share) {
   const url = roomLink(S.room);
@@ -3128,10 +3156,10 @@ const closeMoreSoon = () => setTimeout(() => { if (open?.name === 'more') closeO
 $('#mCaps').onclick = () => { S.caps ? stopCaps() : startCaps(); $('#caps').hidden = !S.caps; updateControls(); closeMoreSoon(); };
 $('#mRec').onclick = () => { S.rec ? stopRec() : startRec(); updateControls(); closeMoreSoon(); };
 $('#mPip').onclick = () => { closeOverlay(true); togglePip(); };
-$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) boardClose(); return; } hostNote(); openBoard(); };
+$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) boardClose(); return; } gameAsk(() => { hostNote(); openBoard(); }); };
 $('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); closeMoreSoon(); };
 $('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }, 300); updateControls(); };
-$('#mSnap').onclick = () => { closeOverlay(); const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
+$('#mSnap').onclick = async () => { const all = $('#mSnap').dataset.k === 'all'; closeOverlay(all, all); if (all) { const p = await photoLoad(); if (!p?.start()) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return; } const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
 function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: from the sender's tile, transform and opacity only, at most six in the air
   const layer = $('#reactLayer'); if (layer.childElementCount >= 6) return;
   const tl = tiles.get(fromId === S.id ? 'self' : fromId), c = $('#callMain').getBoundingClientRect(), r = tl?.el.getBoundingClientRect() || c;
@@ -3142,7 +3170,7 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 
 // ---- calm UI: the panels leave after 3.5 s of stillness so the picture is all you see; any movement, tap or key brings them back. Hidden chrome is inert.
 let idleTimer = null; const IDLE_MS = 3500;
-const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
+const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || gameOn() || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
 function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); $$('.chrome').forEach((x) => { x.inert = on; }); if (on) { hideTip(); $('#dock').classList.remove('gliding'); } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
@@ -4193,7 +4221,7 @@ addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { gm: () => GM, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 simpleBoot(); boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });
