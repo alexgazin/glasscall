@@ -55,7 +55,7 @@ const I18N = {
     noteFull: 'В~комнате нет свободных мест. Попросите хозяина освободить место или создайте свой звонок.',
     noteDeclined: 'Хозяин комнаты вас не~впустил.', noteDeclinedP: 'Напишите ему или попробуйте войти чуть позже.', deniedNamesP: 'Попросите хозяина добавить вас или войдите под тем именем, которое он~знает.', noteLocked: 'Комната закрыта: хозяин пока никого не~впускает.',
     deniedNames: 'Вашего имени нет в~списке гостей этой комнаты.', deniedOther: 'Эта комната открыта в~другой вкладке этого браузера, и~она заняла ваше место. Закройте лишнюю вкладку или войдите заново.', passEmpty: 'Введите пароль комнаты.', protRestored: 'Защита комнаты сбросилась (например, после перезапуска сервера) и~включена снова.', protReset: 'Защита комнаты сбросилась. Включите её заново: «Ещё» › «Защита».', deniedMany: 'Слишком много попыток. Подождите минуту и~попробуйте снова.', deniedTaken: 'Не~удалось войти. Попробуйте ещё раз.',
-    titleHome: 'Glass — звонки для своих', titleEnded: 'Звонок окончен — Glass',
+    callKind: 'Видеозвонок', titleHome: 'Glass — звонки для своих', titleEnded: 'Звонок окончен — Glass',
     leaveRoom: 'Выйти из~комнаты', and: 'и',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', micAndCam: 'Микрофон и камера', micLevel: 'Уровень микрофона', default: 'По~умолчанию',
     devices: 'Звук и~камера', devDefault: 'По~умолчанию', effects: 'Эффекты', fxNone: 'Нет', fxOff: 'Без~эффекта',
@@ -222,7 +222,7 @@ const I18N = {
     noteFull: 'The room is full. Ask the host to free a place, or start a call of your own.',
     noteDeclined: 'The host did not let you in.', noteDeclinedP: 'Write to them, or try again a little later.', deniedNamesP: 'Ask the host to add you, or join under the name they know.', noteLocked: 'The room is closed: the host is not letting anyone in for now.',
     deniedNames: 'Your name is not on the guest list of this room.', deniedOther: 'This room is open in another tab of this browser and that tab took your seat. Close the extra tab or join again.', passEmpty: 'Enter the room password.', protRestored: 'The room protection was reset (for example by a server restart) and is on again.', protReset: 'The room protection was reset. Turn it on again: More › Protection.', deniedMany: 'Too many attempts. Wait a minute and try again.', deniedTaken: 'Could not join. Please try again.',
-    titleHome: 'Glass — calls for your people', titleEnded: 'Call ended — Glass',
+    callKind: 'Video call', titleHome: 'Glass — calls for your people', titleEnded: 'Call ended — Glass',
     leaveRoom: 'Leave the room', and: 'and',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', micAndCam: 'Microphone and camera', micLevel: 'Microphone level', default: 'Default',
     devices: 'Sound and camera', devDefault: 'Default', effects: 'Effects', fxNone: 'None', fxOff: 'No~effect',
@@ -409,8 +409,10 @@ function tokSet(room, tok) { try { const o = JSON.parse(localStorage.getItem(TOK
 const roomLink = (room) => `${location.origin}/r/${room}`;
 // "Мои комнаты": permanent rooms of this device: [{ c: code, k: the creator's key, n: name, e: emoji, at }] (made and edited in public/home.js; shown and used here)
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
-const callNames = {}; // a call to a friend: its room is called by the friend's name, on this page only
-const roomLabel = (code) => { if (callNames[code]) return callNames[code].n; const r = myRooms().find((x) => x.c === code); return r ? r.n : code || ''; }; // the name is only on this device: everybody else sees the code
+const CALL_ID = /^call-[a-z2-7]{24}$/, callNames = {}; // a call to a friend: its room is called by the friend's name. Kept on this device for a day, so a page that iOS has started again still knows whose call it is
+try { for (const [c, f] of Object.entries(JSON.parse(localStorage.getItem('gc-callnames') || '{}'))) if (CALL_ID.test(c) && f && typeof f.n === 'string' && Date.now() - f.at < 864e5) callNames[c] = f; } catch {}
+function nameCall(room, p) { callNames[room] = p; try { const o = {}; for (const [c, f] of Object.entries(callNames).slice(-5)) o[c] = { i: f.i, n: f.n, e: f.e, at: f.at || Date.now() }; localStorage.setItem('gc-callnames', JSON.stringify(o)); } catch {} }
+const roomLabel = (code) => { if (callNames[code]) return callNames[code].n; const r = myRooms().find((x) => x.c === code); return r ? r.n : CALL_ID.test(code) ? t('callKind') : code || ''; }; // the name is only on this device: everybody else sees the code
 function roomFace(code, px) { const f = callNames[code], r = f ? null : myRooms().find((x) => x.c === code); return f ? med(f.e, px, { photo: photos()['p:' + f.i] || photos()['u:' + f.i] }) : r ? med(r.e, px, { or: 'house', photo: photos()['r:' + code] }) : ''; } // the medallion beside that name
 function paintRoom(el, px, text = roomLabel(S.room)) { const h = roomFace(S.room, px) + esc(text) + lang + JSON.stringify(photos()).length; if (el._h === h) return; el._h = h; el.innerHTML = roomFace(S.room, px); el.append(Object.assign(document.createElement('span'), { className: 'nm-t', textContent: text })); }
 const cleanRoom = (s) => { // a code, a link or a whole pasted message: the first /r/<code>, else the first word that holds a code
@@ -871,7 +873,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= import('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: (room, p) => { callNames[room] = p; }, hasRooms: () => myRooms().length > 0,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, hasRooms: () => myRooms().length > 0,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { S.name = n; try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); return null; });
