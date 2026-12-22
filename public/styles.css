@@ -2568,3 +2568,94 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .fm-r::-webkit-slider-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 0 0 2.5px rgba(12,9,6,.55)}
 .fm-r::-moz-range-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 0 0 2.5px rgba(12,9,6,.55)}
 @media (forced-colors:active){ .dk-dot,.dk-ink-dot,.zs-mark::before{forced-color-adjust:none} }
+
+/* ────────────────────────────────────────────────────────────────────────────────────────────────
+   MOVEMENT (public/motion.js). One spring in four strengths: snap (keys, small thumbs), sheet (panels, sheets, tiles), pop (what a finger let go), soft (long ways).
+   Transitions stay transitions, so everything can turn round half-way; a sheet or a small window that was thrown gets the finger's own speed from the script.
+   ──────────────────────────────────────────────────────────────────────────────────────────────── */
+/*springs*/:root{--sp-snap:cubic-bezier(.22,.9,.3,1);--ds-snap:340ms;--sp-sheet:cubic-bezier(.22,.9,.3,1);--ds-sheet:510ms;--sp-pop:cubic-bezier(.22,.9,.3,1);--ds-pop:350ms;--sp-soft:cubic-bezier(.22,.9,.3,1);--ds-soft:410ms}
+@supports (transition-timing-function:linear(0,1)){:root{--sp-snap:linear(0,0.047,0.151,0.274,0.398,0.51,0.608,0.691,0.758,0.813,0.856,0.89,0.916,0.936,0.952,0.964,0.973,0.98,0.985,0.989,0.992,0.994,0.995,0.997,1);--sp-sheet:linear(0,0.045,0.145,0.265,0.386,0.497,0.595,0.677,0.746,0.801,0.846,0.881,0.909,0.93,0.947,0.96,0.97,0.977,0.983,0.987,0.99,0.993,0.995,0.996,1);--sp-pop:linear(0,0.04,0.139,0.268,0.407,0.543,0.666,0.771,0.857,0.924,0.973,1.007,1.029,1.041,1.046,1.045,1.042,1.036,1.03,1.023,1.018,1.012,1.008,1.005,1);--sp-soft:linear(0,0.022,0.077,0.152,0.238,0.327,0.415,0.498,0.575,0.644,0.706,0.759,0.805,0.844,0.877,0.904,0.927,0.945,0.959,0.971,0.979,0.986,0.992,0.995,1)}}/*end*/
+:is(.btn,.ib,.key,.room-go,.emo-pick button,.an-k,.dk-key,.fx-chip .th,.emoji-row > button){transition-timing-function:var(--sp-pop);transition-duration:var(--ds-pop),var(--d-hover-out),var(--d-hover-out),var(--d-hover)}
+:is(.btn,.ib,.key,.room-go,.emo-pick button,.an-k,.dk-key,.fx-chip .th,.emoji-row > button):active{transition-duration:70ms;transition-timing-function:var(--ease-out)}   /* down at once, up like a spring */
+.switch::after,.seg-thumb{transition-duration:var(--ds-snap);transition-timing-function:var(--sp-snap)}
+.dock-glide{transition:transform var(--ds-snap) var(--sp-snap),opacity 150ms var(--ease-out)}
+.toast{transition:transform var(--ds-sheet) var(--sp-sheet),opacity 240ms var(--ease-out)}
+.pop{transition:opacity 140ms var(--ease-out),transform var(--ds-snap) var(--sp-snap)}
+.panel{transition:opacity 180ms var(--ease-out),transform var(--ds-sheet) var(--sp-sheet)}
+@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){
+  .panel,.pop.sheetable{transition:transform var(--ds-sheet) var(--sp-sheet)}
+  .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition:transform var(--d-sheet-out) var(--ease-out)}
+  .panel.dragging,.pop.sheetable.dragging{transition:none}
+}
+.pop[data-open="false"]{transition-duration:var(--d-menu-out)}.pop.no-anim{transition:none}
+
+/* the key of lacquer: pressed, the light gathers under the finger (--lx, --ly from motion.js) */
+:is(.btn.primary,.btn.tonal,.room-go,.gmp-g):active{background-image:radial-gradient(90px circle at var(--lx,50%) var(--ly,0),rgba(255,214,140,.38),rgba(255,214,140,0)),var(--lit-on,none)}
+.btn.primary{--lit-on:linear-gradient(#e9e2d3,#ddd5c5)}
+.btn.primary:active{box-shadow:inset 0 2px 5px rgba(70,50,20,.42),inset 0 -1px 0 rgba(255,255,255,.5)}
+.dock.touching .dock-glide{opacity:1;z-index:2;pointer-events:none;transition:opacity 60ms}
+@media (hover:hover) and (pointer:fine){ .btn.primary:hover{background-image:radial-gradient(110px circle at var(--lx,50%) var(--ly,0),rgba(255,226,170,.5),rgba(255,226,170,0)),linear-gradient(#f6f1e6,#e9e2d3)} }
+
+/* screens without a video on them cross (home, the end of a call, leaving the lobby); taps go through to the page below */
+::view-transition{pointer-events:none}
+::view-transition-group(*){animation-duration:320ms;animation-timing-function:var(--sp-sheet)}
+::view-transition-old(root){animation:90ms linear both vt-out}
+::view-transition-new(root){animation:280ms linear 30ms both vt-in}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0}}
+.view:not([hidden]) > .masthead .wordmark{view-transition-name:wordmark}
+@media (prefers-reduced-motion:reduce){ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important} }
+
+/* the last picture of a call on its way into the lamp; a sheet of the notebook in the air */
+.last-pic{position:fixed;z-index:30;pointer-events:none;will-change:clip-path}
+.leaf-3d{position:absolute;z-index:4;pointer-events:none;perspective:1800px}
+.leaf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.leaf canvas{width:100%;height:100%}
+.leaf i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,24,8,.5),rgba(40,24,8,.08) 60%,rgba(40,24,8,.3))}
+
+/* a picture on its way back into the chat; the cover a game grew out of */
+.pic-home{position:fixed;inset:0;z-index:calc(var(--z-sheet) + 19);pointer-events:none;overflow:hidden}.pic-home img{position:absolute;object-fit:contain}
+.gm-from{position:absolute;inset:0;z-index:3;pointer-events:none;background:var(--onyx-1)}.gm-from .scene,.gm-from img{width:100%;height:100%;object-fit:cover;max-width:none}
+
+/* a message that was pulled aside comes back by itself */
+.msg{transition:translate var(--ds-pop) var(--sp-pop)}.msg.swiping{transition:none}
+.swipe-ic{scale:.8;transition:scale var(--ds-pop) var(--sp-pop)}.msg.armed .swipe-ic{scale:1.25}
+
+/* ---- living drawings, all of them over the pictures that are already here */
+.hero[data-hour="morning"] .hero-win img{filter:brightness(1.12) saturate(.88) hue-rotate(-5deg)}
+.hero[data-hour="day"] .hero-win img{filter:brightness(1.22) contrast(.95) saturate(.9)}
+.hero[data-hour="night"] .hero-win img{filter:brightness(.8) saturate(.94)}
+/* the ribbon between the windows: unlit at first, lit by a point of light that runs along it, once; then all of this is gone */
+.ribbon{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.ribbon.tall{--h:min(100cqh,100cqw * .7782);inset:calc((100cqh - var(--h)) * var(--py,.5)) 0 auto;height:var(--h)}
+@media (max-width:699.98px){ .ribbon.tall{--py:.7} }
+.ribbon path{fill:none;stroke-dasharray:1 1}.ribbon .rb-n{stroke:#0b0806;stroke-width:40;stroke-opacity:.66;filter:blur(9px)}.ribbon .rb-l{stroke:#ffe2a0;stroke-width:9;stroke-linecap:round;stroke-dasharray:.05 2;filter:blur(3px);opacity:0}
+.ribbon.go .rb-n{animation:rb-run 1.5s cubic-bezier(.4,.1,.4,1) both}.ribbon.go .rb-l{animation:rb-run 1.5s cubic-bezier(.4,.1,.4,1) both;opacity:.9}
+@keyframes rb-run{to{stroke-dashoffset:-1.04}}
+/* a second copy of a drawing, seen only in one place, that breathes (the cat) or is dark (the lamp) */
+.stage-art .twin{position:absolute;inset:0}.stage-art .twin::before{display:none!important}.stage-art .twin{animation:none!important}
+.twin-box{position:absolute;left:50%;top:50%;width:min(100cqw,100cqh);aspect-ratio:1;translate:-50% -50%}
+.twin-cat{-webkit-mask:radial-gradient(ellipse 27% 33% at 32% 64%,#000 55%,transparent);mask:radial-gradient(ellipse 27% 33% at 32% 64%,#000 55%,transparent)}
+.twin-cat .twin{animation:cat-breath 2.3s var(--ease-in-out-soft,cubic-bezier(.45,.05,.55,.95)) 1s 24 alternate!important;transform-origin:62% 92%}
+@keyframes cat-breath{to{transform:scale(1.022,1.014)}}
+.twin-lamp{-webkit-mask:radial-gradient(ellipse 34% 30% at 49% 39%,#000 62%,transparent);mask:radial-gradient(ellipse 34% 30% at 49% 39%,#000 62%,transparent);animation:lamp-off 520ms linear var(--lamp-at,720ms) both}
+.twin-lamp img{filter:brightness(.4) saturate(.7)}
+@keyframes lamp-off{0%{opacity:0}18%{opacity:.7}30%{opacity:.25}100%{opacity:1}}
+
+/* the interface steps back while somebody talks: it stays where it is, all of it, and comes back at the first touch, key or focus (calm() in app.js) */
+#call.calm :is(.topbar,.dock){opacity:.62;transition-duration:900ms}
+.on-stage #call.calm :is(.topbar,.dock),.on-stage #call.calm #deskKeys{opacity:.42;transition-duration:900ms}
+#deskKeys{transition:opacity 120ms var(--ease-out)}
+@media (prefers-contrast:more),(forced-colors:active){ #call.calm :is(.topbar,.dock,#deskKeys){opacity:1!important} }
+
+/* ---- what newer browsers can do by themselves */
+:is(.help,.room-note,.t-body,.present .lede,.gmp-how,.gmp-w small){text-wrap:pretty}
+@supports (corner-shape:squircle){ :is(.room-go,.room-card,.gmp-g,.mkr,.toast,.pop:not(.is-sheet),.panel:not(.is-sheet),.msg .txt){corner-shape:squircle}
+  .room-go,.room-card,.gmp-g,.mkr,.toast,.msg .txt{border-radius:calc(var(--r-14) * 1.4)}.pop:not(.is-sheet),.panel:not(.is-sheet){border-radius:calc(var(--r-20) * 1.35)} }
+@property --fa{syntax:"<length>";inherits:false;initial-value:0px}
+@property --fb{syntax:"<length>";inherits:false;initial-value:0px}
+@supports (animation-timeline:scroll()){ @media (max-width:699.98px){ .rooms-row{animation:edge-a linear both,edge-b linear both;animation-timeline:scroll(self inline);animation-range:0 40px,calc(100% - 40px) 100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent)} }
+  body:not([data-view="call"]) .panel-body{--fb:28px;animation:edge-a linear both;animation-timeline:scroll(self);animation-range:0 40px;-webkit-mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - 28px),transparent)} }
+@keyframes edge-a{from{--fa:0px}to{--fa:26px}}
+@keyframes edge-b{from{--fb:36px}to{--fb:0px}}
+@supports (interpolate-size:allow-keywords){ @media (prefers-reduced-motion:no-preference){ .lobby details.adv{interpolate-size:allow-keywords} .lobby details.adv::details-content{block-size:0;overflow:clip;transition:block-size var(--ds-sheet) var(--sp-sheet),content-visibility var(--ds-sheet) allow-discrete} .lobby details.adv[open]::details-content{block-size:auto} } }
+@media (prefers-reduced-motion:reduce){ .twin-cat,.ribbon{display:none} .twin-lamp{animation:none!important} :is(.msg,.swipe-ic){transition:none} #call.calm :is(.topbar,.dock){transition:none} }

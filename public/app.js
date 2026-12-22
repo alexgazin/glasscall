@@ -3,6 +3,7 @@ import * as Fx from '/fx.js';
 import * as Aud from '/audio.js';
 import { Sfu } from '/sfu.js';
 import { createAmbient } from '/ambient.js?v=1';
+import * as Mv from '/motion.js?v=1';
 import { med, photos, stk, stkName, stkSrc, hasStk, scene, scene2, cover, letterMed, drawLetter, MEDAL_DEFS, ART, ART2 } from '/art.js?v=1';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -477,9 +478,9 @@ function fan(on) { $('#toasts').classList.toggle('fan', on); pile.forEach((it) =
 })();
 function bindSwipe(item) { // thrown sideways with velocity; a request to enter is never thrown away by accident
   let s = null; const el = item.el;
-  el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; s = { id: e.pointerId, x0: e.clientX, t0: e.timeStamp, dx: 0 }; });
-  el.addEventListener('pointermove', (e) => { if (!s || e.pointerId !== s.id) return; s.dx = e.clientX - s.x0; if (Math.abs(s.dx) < 8) return; try { el.setPointerCapture(e.pointerId); } catch {} el.style.transition = 'none'; el.style.transform = `translateX(${s.dx}px)`; el.style.opacity = String(1 - Math.min(1, Math.abs(s.dx) / 220)); });
-  const up = (e) => { if (!s || e.pointerId !== s.id) return; const v = Math.abs(s.dx) / Math.max(1, e.timeStamp - s.t0), go = !item.o.knock && (Math.abs(s.dx) > 90 || (v > 0.5 && Math.abs(s.dx) > 24)); el.style.transition = el.style.transform = el.style.opacity = ''; if (go) dismiss(item, true); else if (isTouch() && Math.abs(s.dx) < 8 && pile.length > 1) fan(!$('#toasts').classList.contains('fan')); s = null; };
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; s = { id: e.pointerId, x0: e.clientX, dx: 0, trail: [{ t: e.timeStamp, x: e.clientX, y: 0 }] }; });
+  el.addEventListener('pointermove', (e) => { if (!s || e.pointerId !== s.id) return; s.dx = e.clientX - s.x0; s.trail.push({ t: e.timeStamp, x: e.clientX, y: 0 }); if (Math.abs(s.dx) < 8) return; try { el.setPointerCapture(e.pointerId); } catch {} el.style.transition = 'none'; el.style.transform = `translateX(${s.dx}px)`; el.style.opacity = String(1 - Math.min(1, Math.abs(s.dx) / 220)); });
+  const up = (e) => { if (!s || e.pointerId !== s.id) return; const v = (Mv.speed(s.trail, e.timeStamp)[0] / 1000) * Math.sign(s.dx), go = e.type === 'pointerup' && !item.o.knock && (Math.abs(s.dx) > 90 || (v > 0.5 && Math.abs(s.dx) > 24)); if (go && !RM.matches) { const w = el.offsetWidth + 40, o = Mv.spring('snap', Math.min(30, (v * 1000) / w)); el.animate([{ transform: `translateX(${s.dx}px)`, opacity: el.style.opacity || 1 }, { transform: `translateX(${Math.sign(s.dx) * w}px)`, opacity: 0 }], { duration: Math.min(200, o.duration), easing: 'ease-out', fill: 'forwards' }); } el.style.transition = el.style.transform = el.style.opacity = ''; if (go) dismiss(item, true); else if (isTouch() && Math.abs(s.dx) < 8 && pile.length > 1) fan(!$('#toasts').classList.contains('fan')); s = null; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 const knockPending = () => pile.some((p) => p.o.knock);
@@ -488,6 +489,7 @@ function swapLabel(btn, ms) { btn.classList.add('is-swapped'); clearTimeout(btn.
 
 function show(view) {
   for (const v of ['home', 'lobby', 'call', 'ended']) $('#' + v).hidden = v !== view;
+  if (view !== 'ended') $$('.last-pic').forEach((e) => e.remove());
   document.body.dataset.view = view; document.body.classList.toggle('in-call', view === 'call');
   if (view !== 'call') document.body.dataset.scene = '';
 }
@@ -842,9 +844,15 @@ const heroArt = () => { const a = ART, w = (x) => `srcset="${a}home-wide.${x} 11
 const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
 function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
 const hasNote = () => SHUT.includes(homeNoteKey);
-function hero() { const shut = SHUT.includes(homeNoteKey); paintArt($('#hero'), shut ? 'shut' : 'win', shut ? scene('s/closed', 'hero-shut', true) : heroArt()); }
+function hero() { const shut = SHUT.includes(homeNoteKey); paintArt($('#hero'), shut ? 'shut' : 'win', shut ? scene('s/closed', 'hero-shut', true) : heroArt()); $('#hero').dataset.hour = shut ? '' : Mv.hourOf(); if (!shut) ribbon(); }
+let ribboned = false; function ribbon() { // once per visit the golden ribbon between the two windows is drawn before your eyes; after that the page is a still picture again
+  if (ribboned) return; ribboned = true; if (!Mv.lively()) return; const im = $('#hero img'), tall = matchMedia('(max-width:699.98px),(max-height:480px) and (orientation:landscape),(orientation:portrait)').matches, d = tall ? 'M262 214C330 214 348 276 385 308S468 334 520 368' : 'M308 246C392 236 432 288 482 316S604 364 654 352 772 282 812 366';
+  $('#hero').querySelector('picture').insertAdjacentHTML('beforeend', `<svg class="ribbon${tall ? ' tall' : ''}" viewBox="0 0 ${tall ? '780 607' : '1120 630'}" aria-hidden="true"><path class="rb-n" pathLength="1" d="${d}"/><path class="rb-l" pathLength="1" d="${d}"/></svg>`);
+  const v = $('#hero .ribbon'), go = () => { v.classList.add('go'); setTimeout(() => v.remove(), 1700); }; addEventListener('resize', () => v.remove(), { once: true }); im.decode().then(() => setTimeout(go, 450), () => v.remove()); setTimeout(() => v.remove(), 9000);
+}
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
 const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
+document.addEventListener('visibilitychange', () => { const h = $('#hero'); if (!document.hidden && h.dataset.hour) h.dataset.hour = Mv.hourOf(); });
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
 function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
@@ -882,7 +890,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() =
 $('#roomNew').onclick = async (e) => (await homeLoad())?.newRoom($('#roomNew'), e.detail === 0);
 $('#a2hsOpen').onclick = async (e) => (await homeLoad())?.help($('#a2hsOpen'), e.detail === 0);
 async function quickJoin(room) { // one tap on a room of yours: the lobby is only passed through while the camera starts; it stays when the camera or the microphone is refused
-  if (!needName()) { live(t('errName')); return; } ensureAudioCtx(); history.pushState({}, '', roomPath(room)); S.quick = room; $('#joinBtn').classList.add('busy');
+  if (!needName()) { live(t('errName')); return; } if (!Mv.from(1500)) { const f = callNames[room]; Mv.forget(); Mv.stood($(f ? `[data-person="${CSS.escape(String(f.i))}"] .med` : `[data-room="${CSS.escape(room)}"] .med`)); } ensureAudioCtx(); history.pushState({}, '', roomPath(room)); S.quick = room; $('#joinBtn').classList.add('busy');
   await startLobby(room); const go = S.quick === room && S.room === room && !S.live && !$('#lobby').hidden && $('#preview').dataset.media !== 'denied'; S.quick = null; $('#joinBtn').classList.remove('busy'); if (go) $('#joinBtn').click();
 }
 function startHome(note) {
@@ -981,7 +989,7 @@ async function moveLobby(room, c, back) {
 }
 async function startLobby(room) {
   if (S.move && S.room && S.room !== room) S.move = null; $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
-  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
+  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
   $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
@@ -1000,7 +1008,7 @@ $('#pvFx').onclick = (e) => openOverlay('fx', $('#pvFx'), e.detail === 0);
 $('#openDevices').onclick = (e) => openOverlay('devices', $('#openDevices'), e.detail === 0);
 $('#retryMedia').onclick = () => acquire();
 $('#lobbyPass').oninput = () => { $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone'); };
-$('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; history.pushState({}, '', '/'); startHome(); };
+$('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; history.pushState({}, '', '/'); Mv.screens(() => { if (!S.room && !S.live) startHome(); }); };
 $('#joinBtn').onclick = () => {
   if (S.live) return;
   const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; if (S.move) ; else if (typed) localStorage.setItem('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
@@ -1023,7 +1031,7 @@ function makeScreenTile(p) {
   const tile = { id: p.id + '#screen', owner: p.id, el, video: el.querySelector('video'), name: p.name, isSelf: false, isScreen: true };
   const sized = () => onVideoSize(tile); tile.video.addEventListener('loadedmetadata', sized); tile.video.addEventListener('resize', sized);
   screens.set(p.id, tile); screenName(tile); grid().appendChild(el);
-  if (S.entered && !RM.matches) el.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT });
+  if (S.entered && !RM.matches) el.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], Mv.spring('sheet'));
   return tile;
 }
 function screenName(tile) { tile.name = peers.get(tile.owner)?.name || tile.name; const l = t('sharesScreen', { name: tile.name }); for (const n of tile.el.querySelectorAll('.nm')) n.textContent = l; tile.el.setAttribute('aria-label', l); }
@@ -1077,7 +1085,7 @@ function makeTile(id, name, isSelf) {
   tiles.set(id, tile); setTileName(tile, name);
   if (!isSelf && S.devices.spk && tile.video.setSinkId) tile.video.setSinkId(S.devices.spk).catch(() => {});
   const g = grid(), animate = S.entered && !RM.matches && g.dataset.layout === 'grid';
-  if (animate) flip(flowEls(), () => { g.appendChild(el); layout(); }, 300); else { g.appendChild(el); layout(); }
+  if (animate) flip(flowEls(), () => { g.appendChild(el); layout(); }); else { g.appendChild(el); layout(); }
   if (animate && !isSelf) el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 300, easing: EASE_OUT });
   return tile;
 }
@@ -1101,24 +1109,23 @@ function removeTile(id) {
   if (bye && S.entered && !S.leaving && !RM.matches && g.dataset.layout === 'grid' && el.isConnected && !el.classList.contains('pip')) {
     // the tile steps out of the flow at once and fades where it stood; the rest close the gap
     const r = el.getBoundingClientRect(), gr = g.getBoundingClientRect(), others = flowEls().filter((x) => x !== el);
-    flip(others, () => { el.classList.add('leaving'); el.style.gridColumn = el.style.gridRow = ''; Object.assign(el.style, { left: r.left - gr.left + 'px', top: r.top - gr.top + 'px', width: r.width + 'px', height: r.height + 'px' }); layout(); }, 300);
+    flip(others, () => { el.classList.add('leaving'); el.style.gridColumn = el.style.gridRow = ''; Object.assign(el.style, { left: r.left - gr.left + 'px', top: r.top - gr.top + 'px', width: r.width + 'px', height: r.height + 'px' }); layout(); });
     el.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: 200, easing: EASE_OUT, fill: 'forwards' }).onfinish = () => el.remove();
   } else { el.remove(); layout(); }
 }
 const flowEls = () => $$('.tile:not(.pip):not(.leaving), .present, .desk-plate', grid());
 const canPin = () => { if (S.simple) return false; const g = grid().dataset.layout; return g === 'grid' || (g === 'lead' && !$('.tile.share', grid())); };
-function togglePin(id) { const go = () => { S.pin = S.pin === id ? null : id; layout(); }; if (RM.matches) go(); else flip(flowEls(), go, 300); }
+function togglePin(id) { const go = () => { S.pin = S.pin === id ? null : id; layout(); }; if (RM.matches) go(); else flip(flowEls(), go); }
 /* FLIP: layout changes move things by transform only */
-function flip(els, mutate, dur) {
-  els = els.filter(Boolean); if (RM.matches || !S.entered) { mutate(); return; }
-  const first = els.map((e) => e.getBoundingClientRect()); mutate();
+function flip(els, mutate) { // (asked for again half-way, everything goes on from where it is on the screen)
+  els = els.filter(Boolean); if (RM.matches || !S.entered) { mutate(); return; } els.forEach((e) => e.classList.remove('flipping'));
+  const first = els.map((e) => e.getBoundingClientRect()); els.forEach((e) => Mv.stop(e, 'flip')); mutate();
   els.forEach((el, i) => {
     if (!el.isConnected) return; const f = first[i], l = el.getBoundingClientRect(); if (!f.width || !l.width) return;
     const dx = f.left - l.left, dy = f.top - l.top, sx = f.width / l.width, sy = f.height / l.height;
     if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return;
     if (Math.abs(sx - 1) > 0.08 || Math.abs(sy - 1) > 0.08) el.classList.add('flipping');
-    const an = el.animate([{ transformOrigin: '0 0', translate: `${dx}px ${dy}px`, scale: `${sx} ${sy}` }, { transformOrigin: '0 0', translate: '0 0', scale: '1 1' }], { duration: dur || 300, easing: EASE_IO });
-    an.onfinish = an.oncancel = () => el.classList.remove('flipping');
+    Mv.move(el, [{ transformOrigin: '0 0', translate: `${dx}px ${dy}px`, scale: `${sx} ${sy}` }, { transformOrigin: '0 0', translate: '0 0', scale: '1 1' }], Mv.spring('sheet'), 'flip', () => el.classList.remove('flipping'));
   });
 }
 // the presenter's stage: never the shared screen itself, a composed card instead
@@ -1566,6 +1573,7 @@ async function wordsOpen(tr, k) { (await wordsLoad())?.open(false, tr, k); }
 const cssLoad = (href) => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = ok; document.head.appendChild(l); });
 let GP = null, gpP = null, GM = null, gmP = null; const gpQ = [], gmQ = [];
 const playName = (id) => (id === S.id ? S.name : dispName(id) || peers.get(id)?.name || '…'), lessonNow = () => !!AN?.sess || S.sharing || [...peers.values()].some((p) => p.state?.sharing), gameOn = () => !!GM?.on() && peers.size > 0;
+Mv.quietWhen(() => !S.sounds);
 const playTone = (f, d, len, v) => { if (!S.sounds) return; try { const ctx = ensureAudioCtx(), t0 = ctx.currentTime + 0.02 + d, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len); o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + len + 0.05); } catch {} };
 function photoMsg(m) { if (GP) return GP.onMsg(m); if (m.a === 'off' && m.snap) return; m.t0 = performance.now(); gpQ.push(m); photoLoad(); }
 function photoLoad() {
@@ -1577,7 +1585,7 @@ function gameMsg(m) { if (GM) return GM.onMsg(m); if (m.a === 'off') { gmQ.lengt
 const playQ = (q) => { if (q.rem) q.rem = Math.max(1, q.rem - (performance.now() - q.t0)); return q; }; // (a message that waited for its module: the time left has run on)
 function gamesLoad() {
   return GM ? Promise.resolve(GM) : (gmP ||= Promise.all([import('/games.js?v=1'), cssLoad('/games.css?v=1')]).then(([m]) => { addStrings(m.STR); OVER.games = '#games';
-    GM = m.createGames({ t, esc, svg, live, toast, send: (o) => { if (o.a !== 'open' || !filmOn()) return wsSend({ type: 'gm', ...o }); ask('fmOverT', 'fmOverP', 'fmOverY', 'fmOverN', () => wsSend({ type: 'gm', ...o, over: true })); return true; }, me: () => S.id, name: playName, lang: () => lang, chime: () => playTone(784, 0, 0.6, 0.05), lesson: lessonNow, layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout, 300); wakeUI(); }, opened: () => { if (open?.name === 'more') closeOverlay(); }, close: () => { if (open?.name === 'games') closeOverlay(); }, isOpen: () => open?.name === 'games', menu: playMenu });
+    GM = m.createGames({ t, esc, svg, live, toast, send: (o) => { if (o.a !== 'open' || !filmOn()) return wsSend({ type: 'gm', ...o }); ask('fmOverT', 'fmOverP', 'fmOverY', 'fmOverN', () => wsSend({ type: 'gm', ...o, over: true })); return true; }, me: () => S.id, name: playName, lang: () => lang, chime: () => playTone(784, 0, 0.6, 0.05), lesson: lessonNow, layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout); wakeUI(); }, opened: () => { if (open?.name === 'more') closeOverlay(); }, close: () => { if (open?.name === 'games') closeOverlay(); }, isOpen: () => open?.name === 'games', menu: playMenu });
     for (const q of gmQ.splice(0)) GM.onMsg(playQ(q)); return GM; }).catch((e) => { console.warn('games', e); gmP = null; gmQ.length = 0; staleProbe('/games.js?v=1'); return null; }));
 }
 // ---- "Смотрим вместе" (film.js): loaded by its row in More or when somebody in the call offers a film; nothing of the other site is loaded before this person has agreed
@@ -1586,7 +1594,7 @@ function filmMsg(m) { if (FM) return FM.onMsg(m); if (m.a === 'c') return; if (m
 function filmLoad() {
   return FM ? Promise.resolve(FM) : (fmP ||= Promise.all([import('/film.js?v=1'), cssLoad('/film.css?v=1')]).then(([m]) => { addStrings(m.STR); OVER.film = '#film';
     FM = m.createFilm({ t, esc, svg, live, toast, send: (o) => wsSend({ type: 'wt', ...o }), me: () => S.id, name: playName, lang: () => lang, host: niceHost, ios: IS_IOS, studio: () => S.studio, sink: () => S.devices.spk, lesson: lessonNow, talking: () => { for (const x of tiles.values()) if (!x.isSelf && x.speaking) return true; return false; }, store: (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } },
-      layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout, 300); applyQuality(); wakeUI(); }, opened: () => { if (open?.name === 'more' || open?.name === 'games') closeOverlay(); }, close: () => { if (open?.name === 'film') closeOverlay(); }, isOpen: () => open?.name === 'film', panel: () => filmOpen(false), menu: playMenu, game: (run) => (gameOn() || GM?.G.s ? ask('gmOverT', 'gmFilmP', 'gmOverY', 'gmOverN', () => run(true)) : run(false)) });
+      layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout); applyQuality(); wakeUI(); }, opened: () => { if (open?.name === 'more' || open?.name === 'games') closeOverlay(); }, close: () => { if (open?.name === 'film') closeOverlay(); }, isOpen: () => open?.name === 'film', panel: () => filmOpen(false), menu: playMenu, game: (run) => (gameOn() || GM?.G.s ? ask('gmOverT', 'gmFilmP', 'gmOverY', 'gmOverN', () => run(true)) : run(false)) });
     for (const q of fmQ.splice(0)) FM.onMsg(q); return FM; }).catch((e) => { console.warn('film', e); fmP = null; fmQ.length = 0; staleProbe('/film.js?v=1'); return null; }));
 }
 async function filmOpen(byKey) { closeOverlay(true, true); const f = await filmLoad(); if (!f) return toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); f.prepare(); openOverlay('film', $('#bMore'), byKey); if (byKey || !isTouch()) setTimeout(() => $('#fmpIn')?.focus({ preventScroll: true }), 80); }
@@ -1719,7 +1727,8 @@ function layout() {
     applyFit(x);
     tileAria(x);
   }
-  if (lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], { duration: 420, easing: EASE_OUT }); // someone arrives: the picture settles in
+  const wasRing = lay === 'solo' && S.lastLay === 'alone' && S.entered && !!callNames[S.room] && Mv.stood($('#waitArt .wreath-face')); if (wasRing) requestAnimationFrame(() => Mv.carry(personAt())); // they have answered: the face goes from the ring into the middle of their picture, and the picture will open out of it
+  else if (lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], { duration: 420, easing: EASE_OUT }); // someone arrives: the picture settles in
   S.lastLay = lay; g.dataset.layout = lay; g.dataset.selfview = sv ? '1' : ''; zoomUI(); g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
@@ -1758,7 +1767,7 @@ addEventListener('orientationchange', () => setTimeout(layout, 200));
 setInterval(() => { // active speaker (speaker view)
   if (document.hidden || S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
   for (const tl of tiles.values()) if (!tl.isSelf && now - tl.lastLoud < 1200 && (!best || tl.lastLoud > best.lastLoud)) best = tl;
-  const cur = tiles.get(S.activeId); if (best && best.id !== S.activeId && (!cur || now - cur.lastLoud > 2000)) { S.activeId = best.id; flip(flowEls(), layout, 300); }
+  const cur = tiles.get(S.activeId); if (best && best.id !== S.activeId && (!cur || now - cur.lastLoud > 2000)) { S.activeId = best.id; flip(flowEls(), layout); }
 }, 500);
 
 // ---- 1:1: the remote picture is the stage. Whole or filled; a plate on a phone; the afterglow in the bands
@@ -1843,7 +1852,7 @@ function selfView(on, byKey) {
   const me = tiles.get('self'); if (!me || (S.pin === 'self') === on) return; const lay = grid().dataset.layout;
   if (on && !(lay === 'solo' || ((lay === 'grid' || lay === 'lead') && canPin()))) return;
   const go = () => { S.pin = on ? 'self' : null; layout(); };
-  if (RM.matches) go(); else flip([...tiles.values()].map((x) => x.el), go, 300);
+  if (RM.matches) go(); else flip([...tiles.values()].map((x) => x.el), go);
   live(t(on ? 'liveSelfOn' : 'liveSelfOff')); wakeUI();
   if (byKey) requestAnimationFrame(() => { const f = (on ? pipEl() : me.el); if (f && f.tabIndex >= 0) f.focus({ preventScroll: true }); });
 }
@@ -1861,7 +1870,7 @@ function layoutPip(instant) {
 }
 function springPip(pip, to, vx, vy) {
   cancelAnimationFrame(pipState.raf);
-  const w = (2 * Math.PI) / 0.4, z = Math.hypot(vx, vy) > 700 ? 0.8 : 1; let x = pipState.x, y = pipState.y, last = performance.now(); // response 0.4 s; a little overshoot only after a real flick
+  const w = (2 * Math.PI) / Mv.SPRINGS.sheet.r, z = Math.hypot(vx, vy) > 700 ? 0.8 : 1; let x = pipState.x, y = pipState.y, last = performance.now(); // response 0.4 s; a little overshoot only after a real flick
   (function step(now) {
     const dt = Math.min(0.032, (now - last) / 1000); last = now;
     for (let i = 0; i < 2; i++) { const hh = dt / 2; vx += (-w * w * (x - to[0]) - 2 * z * w * vx) * hh; x += vx * hh; vy += (-w * w * (y - to[1]) - 2 * z * w * vy) * hh; y += vy * hh; }
@@ -1881,7 +1890,7 @@ function bindPip(tile) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.trail[0].x, e.clientY - drag.trail[0].y) < 6) return; // a movement threshold
     if (!drag.moved) { drag.moved = true; pip.classList.add('dragging'); }
-    drag.trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY }); if (drag.trail.length > 6) drag.trail.shift();
+    drag.trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY }); if (drag.trail.length > 12) drag.trail.shift();
     setPip(pip, e.clientX - drag.ox, e.clientY - drag.oy, 1.03);
   });
   let swapAt = 0, dragAt = 0;
@@ -1891,11 +1900,11 @@ function bindPip(tile) {
       if (e.type === 'pointerup' && !idleAtDown) { swapAt = e.timeStamp; swapPip(pip); } return;
     }
     dragAt = e.timeStamp;
-    const a = d.trail[0], b = d.trail[d.trail.length - 1], dt = Math.max(1, b.t - a.t), vx = ((b.x - a.x) / dt) * 1000, vy = ((b.y - a.y) / dt) * 1000;
+    const [vx, vy] = Mv.speed(d.trail, e.timeStamp);
     const k = 0.998 / (1 - 0.998) / 1000, px = pipState.x + vx * k, py = pipState.y + vy * k; // momentum projection, deceleration 0.998
     const slots = pipSlots(pip); let bestC = 'br', bd = Infinity;
     for (const c of Object.keys(slots)) { const dd = Math.hypot(slots[c][0] - px, slots[c][1] - py); if (dd < bd) { bd = dd; bestC = c; } }
-    pipState.corner = bestC; grid().dataset.pip = bestC;
+    if (pipState.corner !== bestC) Mv.buzz(8); pipState.corner = bestC; grid().dataset.pip = bestC;
     if (RM.matches) setPip(pip, slots[bestC][0], slots[bestC][1]); else springPip(pip, slots[bestC], vx, vy);
   };
   pip.addEventListener('pointerup', end); pip.addEventListener('pointercancel', end);
@@ -1929,10 +1938,10 @@ function openOverlay(name, trigger, byKey) {
   if (open) closeOverlay(true, true);
   const kind = kindOf(el), inCall = document.body.dataset.view === 'call';
   onOpen(name);
-  clearTimeout(el._t); el.hidden = false; el.style.transform = ''; el.style.left = el.style.top = '';
+  clearTimeout(el._t); clearTimeout(el._v); el.hidden = false; el.style.transform = el.style.transitionDuration = el.style.transitionTimingFunction = ''; el.style.left = el.style.top = '';
   el.classList.toggle('is-sheet', kind === 'sheet'); el.classList.toggle('no-anim', !!byKey && kind === 'pop'); // opened from the keyboard: no animation
   if (kind === 'pop') placePop(el, trigger || $('#bMore'));
-  if (kind === 'panel' && inCall && !(name === 'words' && matchMedia('(max-width:1099.98px) and (orientation:portrait)').matches)) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); }, 320);
+  if (kind === 'panel' && inCall && !(name === 'words' && matchMedia('(max-width:1099.98px) and (orientation:portrait)').matches)) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); });
   void el.offsetWidth; el.dataset.open = 'true';
   if (kind === 'sheet') { const sc = $('#scrim'); sc.hidden = false; sc.style.opacity = ''; void sc.offsetWidth; sc.dataset.open = 'true'; $('#app').inert = true; }
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
@@ -1951,7 +1960,7 @@ function closeOverlay(instant, keepFocus) {
   clearTimeout(o.el._t); o.el._t = setTimeout(() => { o.el.hidden = true; o.el.removeAttribute('data-open'); o.el.style.transform = ''; }, ms);
   if (instant) { o.el.hidden = true; o.el.removeAttribute('data-open'); }
   if (o.kind === 'sheet') { const sc = $('#scrim'); sc.dataset.open = 'false'; sc.style.opacity = ''; $('#app').inert = false; setTimeout(() => { if (!open || open.kind !== 'sheet') sc.hidden = true; }, instant ? 0 : 320); }
-  if (o.kind === 'panel' && $('#call').classList.contains('has-panel')) flip(panelFlipSet(), () => { $('#call').classList.remove('has-panel'); layout(); }, 280);
+  if (o.kind === 'panel' && $('#call').classList.contains('has-panel')) flip(panelFlipSet(), () => { $('#call').classList.remove('has-panel'); layout(); });
   if (o.trigger?.hasAttribute('aria-expanded')) o.trigger.setAttribute('aria-expanded', 'false');
   if (!keepFocus && o.trigger && o.trigger.isConnected && (o.byKey || o.el.contains(document.activeElement))) o.trigger.focus({ preventScroll: true }); // focus returns to what opened it
   onClose(o.name); wakeUI();
@@ -1972,19 +1981,22 @@ document.addEventListener('keydown', (e) => { // menus are operable from the key
   document.addEventListener('pointerdown', (e) => {
     if (!open || open.kind !== 'sheet') return; const grip = e.target.closest?.('.grab, .panel-head, .pop-title'); if (!grip || !open.el.contains(grip) || e.target.closest('button')) return;
     const side = sheetMode() === 'side';
-    d = { id: e.pointerId, p0: side ? e.clientX : e.clientY, size: side ? open.el.offsetWidth : open.el.offsetHeight, side, trail: [{ t: e.timeStamp, p: side ? e.clientX : e.clientY }], el: open.el };
+    d = { id: e.pointerId, p0: side ? e.clientX : e.clientY, size: side ? open.el.offsetWidth : open.el.offsetHeight, side, trail: [{ t: e.timeStamp, x: side ? e.clientX : e.clientY, y: 0 }], el: open.el };
+    { const m = new DOMMatrix(getComputedStyle(d.el).transform), at = side ? m.m41 : m.m42; if (at > 1) d.p0 -= at; d.dp = Math.max(0, at); if (at > 1) d.el.style.transform = `translate${side ? 'X' : 'Y'}(${at}px)`; } // (caught while it is still coming up: it stays under the finger)
     d.el.classList.add('dragging'); try { grip.setPointerCapture(e.pointerId); } catch {}
   });
   document.addEventListener('pointermove', (e) => {
     if (!d || e.pointerId !== d.id) return; const p = d.side ? e.clientX : e.clientY; let dp = p - d.p0;
     if (dp < 0) dp = ((dp * d.size * 0.55) / (d.size + 0.55 * Math.abs(dp))) * 0.35; // rubber band
     d.dp = dp; d.el.style.transform = (d.side ? 'translateX(' : 'translateY(') + dp.toFixed(1) + 'px)'; $('#scrim').style.opacity = String(Math.max(0, 1 - Math.max(0, dp) / d.size));
-    d.trail.push({ t: e.timeStamp, p }); if (d.trail.length > 5) d.trail.shift();
+    d.trail.push({ t: e.timeStamp, x: p, y: 0 }); if (d.trail.length > 12) d.trail.shift();
   });
   const up = (e) => {
-    if (!d || e.pointerId !== d.id) return; const a = d.trail[0], b = d.trail[d.trail.length - 1], v = (b.p - a.p) / Math.max(1, b.t - a.t);
+    if (!d || e.pointerId !== d.id) return; const v = Mv.speed(d.trail, e.timeStamp)[0] / 1000; // px per ms
     const el = d.el, dp = d.dp || 0, size = d.size; d = null; el.classList.remove('dragging');
-    if (dp > size * 0.4 || v > 0.11) closeOverlay(); else { el.style.transform = ''; $('#scrim').style.opacity = ''; }
+    const out = e.type === 'pointerup' && (v > 0.11 || (dp > size * 0.4 && v > -0.11)), way = out ? size - dp : dp, sp = Mv.spring(out ? 'snap' : 'sheet', way > 4 ? Math.max(-12, Math.min(30, ((out ? v : -v) * 1000) / way)) : 0); // the spring starts with the speed of the finger
+    if (!RM.matches) { const ms = out ? Math.min(320, sp.duration) : sp.duration; Object.assign(el.style, { transitionDuration: ms + 'ms', transitionTimingFunction: sp.easing }); clearTimeout(el._v); el._v = setTimeout(() => { el.style.transitionDuration = el.style.transitionTimingFunction = ''; }, ms + 30); }
+    if (out) closeOverlay(); else { el.style.transform = ''; $('#scrim').style.opacity = ''; }
   };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 })();
@@ -2028,7 +2040,7 @@ function tileAct(a, tl) {
   g.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || open || e.target.closest?.('.an-cv.on')) return; /* drawing: a finger held still is a pen at rest */ const el = e.target.closest('.tile'); if (!el || el.classList.contains('pip') || el.classList.contains('selfview') || e.target.closest('button')) return; // (on your own big picture a held finger is a pan or a pinch)
     const tl = tiles.get(el.dataset.id); if (!tl) return;
-    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; swallowTileClick = true; setTimeout(() => { swallowTileClick = false; }, 800); try { navigator.vibrate?.(8); } catch {} openTileMenu(tl, $('#bMore')); }, 500) };
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; swallowTileClick = true; setTimeout(() => { swallowTileClick = false; }, 800); Mv.buzz(8); openTileMenu(tl, $('#bMore')); }, 500) };
   });
   const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
   g.addEventListener('pointermove', (e) => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancel(); });
@@ -2080,6 +2092,9 @@ document.addEventListener('focusout', hideTip);
     dock.style.setProperty('--gx', x + 'px'); dock.classList.add('gliding');
   });
   dock.addEventListener('pointerleave', () => dock.classList.remove('gliding'));
+  let id = null; const at = (e) => { const d = dock.getBoundingClientRect(), g = $('.dock-glide', dock); if (d.width > d.height) g.style.transform = `translateX(${Math.max(0, Math.min(d.width - g.offsetWidth, e.clientX - d.left - g.offsetWidth / 2)).toFixed(1)}px)`; }, off = () => { if (id === null) return; id = null; dock.classList.remove('touching'); $('.dock-glide', dock).style.transform = ''; }; // by finger: the light lies under it while it is down
+  dock.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' || dock.offsetHeight > dock.offsetWidth || !e.target.closest('.key')) return; id = e.pointerId; at(e); dock.classList.add('touching'); }, { passive: true });
+  dock.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); }, { passive: true }); addEventListener('pointerup', off, true); addEventListener('pointercancel', off, true);
 })();
 const kbdFlag = (e, btn) => btn.classList.toggle('kbd-off', !!e && e.detail === 0); // toggled from the keyboard: nothing animates
 
@@ -2449,7 +2464,7 @@ function renderBadges(tl, st) { setState(tl, 'hand', !!st.hand); setState(tl, 'r
 function setLink(tl, want) {
   if (want === tl.linkWant) return; tl.linkWant = want; clearTimeout(tl.linkT);
   const cur = tl.el.dataset.link || '', now = performance.now();
-  const apply = () => { if (want) { tl.el.dataset.link = want; tl.linkAt = performance.now(); } else delete tl.el.dataset.link; };
+  const apply = () => { if (want) { tl.el.dataset.link = want; tl.linkAt = performance.now(); } else { const r = !tl.opened && S.entered && /^(first|connecting)$/.test(cur) ? $('.v-conn .monogram', tl.el)?.getBoundingClientRect() : null; delete tl.el.dataset.link; if (r?.width) { tl.opened = true; if (tl.video.videoWidth && !tl.el.classList.contains('cam-off') && !tl.el.classList.contains('pip')) Mv.openFrom($('.tile-media', tl.el), { left: r.left + r.width * 0.18, top: r.top + r.height * 0.18, width: r.width * 0.64, height: r.height * 0.64 }); } } }; // (the first picture opens out of the medallion that kept its place)
   if (want === cur) return;
   if (want === 'reconnecting' && !cur) tl.linkT = setTimeout(apply, 300);
   else if (cur === 'reconnecting' && now - (tl.linkAt || 0) < 500) tl.linkT = setTimeout(apply, 500 - (now - tl.linkAt));
@@ -2999,14 +3014,16 @@ function enterCall() {
   if (S.entered) { if ($('#call').hidden) { show('call'); layout(); } return; }
   const pvr = $('#preview').getBoundingClientRect(); S.entered = true; S.startedAt = Date.now(); $('#timer').textContent = '00:00';
   clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
-  show('call'); document.title = `${roomLabel(S.room)} — Glass`; layout(); renderSelf(); updateControls(); wakeUI(); callNews(); darkWatch();
+  const own = !!callNames[S.room]; Mv.forget(); if (own) Mv.stood($('#lobbyRoom .med')); show('call'); document.title = `${roomLabel(S.room)} — Glass`; layout(); renderSelf(); updateControls(); wakeUI(); callNews(); darkWatch();
   try { const rs = JSON.parse(sessionStorage.getItem('gc-reshare') || 'null'); sessionStorage.removeItem('gc-reshare'); if (rs && rs.room === S.room && Date.now() - rs.at < 10 * 60e3 && navigator.mediaDevices?.getDisplayMedia) setTimeout(() => S.live && !S.sharing && toast({ icon: 'share', text: t('reshareAsk'), dwell: 25000, actions: [{ label: t('reshare'), primary: true, run: () => startShare() }, { label: t('gotIt') }] }), 1800); } catch {} // (a reload during a share: one tap brings it back)
   if (RM.matches) return;
-  const pip = pipEl(); if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], { duration: 640, easing: EASE_DRAWER }); }
-  if (!$('#waiting').hidden) $('#waiting').animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { duration: 700, delay: 180, easing: EASE_OUT, fill: 'backwards' });
+  const flew = own && Mv.carry(personAt()); if (!flew) Mv.forget();
+  const pip = pipEl(); if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], Mv.spring('soft')); }
+  if (!$('#waiting').hidden) (flew ? $('.alone-say') : $('#waiting')).animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { duration: 700, delay: 180, easing: EASE_OUT, fill: 'backwards' });
   $('#dock').animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 260, easing: EASE_OUT, fill: 'backwards' });
   $('#topbar').animate([{ opacity: 0, translate: '0 -8px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 260, easing: EASE_OUT, fill: 'backwards' });
 }
+const personAt = () => { for (const e of [$('#waitArt .wreath-face'), $('.tile.main .v-conn .med')]) if (e?.offsetWidth) return e; return null; }; // the face that stands for the other person now: in the laurel ring while we call, in the medallion while the picture is on its way
 const callNews = () => dispatchEvent(new Event('gc-call')); // public/calls.js listens: a call was entered or left, somebody came in
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
@@ -3133,6 +3150,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
 function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
   try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered, ms = wasIn ? Date.now() - S.startedAt : 0, met = [...S.met]; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
+  const mt = wasIn && !toHome ? mainTile() : null, pic = mt && !mt.isSelf && !mt.el.classList.contains('cam-off') && !mt.el.dataset.link ? Mv.still(mt.video, !mt.el.classList.contains('contain')) : null; // (one still of the last moment, on this screen only, for half a second)
   holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
@@ -3140,12 +3158,13 @@ function leave(toHome, note) {
   stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
-  $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
+  $('#call').classList.remove('idle', 'has-panel');  clearTimeout(idleTimer);
   history.pushState({}, '', '/'); S.room = null;
-  if (toHome || !wasIn) startHome(note); else showEnded(ms, met); callNews();
+  if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); const a = $('#endedArt').getBoundingClientRect(), d = Math.min(a.width, a.height); if (d > 100 && !S.movedTo) Mv.drawIn(pic, a.left + a.width / 2, a.top + a.height / 2 - d * 0.1, d * 0.09); } callNews();
 }
 function showEnded(ms, names) {
-  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); paintArt($('#endedArt'), S.movedTo ? 'moved' : 'ended', scene(S.movedTo ? 's/calling' : 's/ended', '', true)); setAmbient('ended'); document.title = t('titleEnded');
+  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); { const a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), S.movedTo ? 'moved' : 'ended', S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`); } // (the lamp of the picture goes out: a dark copy of its shade comes up)
+  setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? 'mvTitle' : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
   $('#endedLede').textContent = S.movedTo ? t('mvLede') : names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
@@ -3157,11 +3176,11 @@ function onMoved(m) { // this seat goes on from another device: a quiet end here
   if (S.entered) leave(false); else leave(true);
 }
 $('#rejoin').onclick = () => { const mv = S.movedTo; if (mv?.c) { S.movedTo = null; history.pushState({}, '', roomPath(mv.room)); return moveLobby(mv.room, mv.c, true); } if (S.lastRoom) goRoom(S.lastRoom); else startHome(); };
-$('#endedHome').onclick = () => startHome();
+$('#endedHome').onclick = () => Mv.screens(() => { if (!S.room && !S.live) startHome(); });
 function sayBye(always) { try { const sent = wsSend({ type: 'bye' }); if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function setKey(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
 function updateControls() {
-  const micOn = S.micOn && !!S.audioTrack, camOn = !!S.videoTrack;
+  const micOn = S.micOn && !!S.audioTrack, camOn = !!S.videoTrack; $('#call').classList.remove('calm');
   setKey($('#bMic'), micOn); setKey($('#bCam'), camOn); setKey($('#bShare'), S.sharing);
   $('#bReact').classList.toggle('live', S.hand); $('#reactPop').classList.toggle('is-up', S.hand);
   for (const b of [$('#handBtn'), $('#mHand')]) { b.classList.toggle('is-swapped', S.hand); b.classList.toggle('is-up', S.hand); b.setAttribute(b.id === 'mHand' ? 'aria-checked' : 'aria-pressed', String(S.hand)); }
@@ -3187,7 +3206,8 @@ async function setOutgoingVideo(track) { // track = the camera; a connection who
   renderSelf(); broadcastState(); updateControls(); applyQuality();
 }
 let micBusy = false, camBusy = false; // one click at a time: a second click while the device is still opening would start a second capture
-$('#bMic').onclick = async (e) => {
+$('#bMic').onclick = async (e) => { if (e?.isTrusted) Mv.buzz(S.micOn ? 14 : 8); // (off is felt a little longer than on)
+ 
   if (micBusy) return; micBusy = true;
   try {
     kbdFlag(e, $('#bMic')); cancelReacquire('mic');
@@ -3333,7 +3353,7 @@ $('#mRec').onclick = () => { S.rec ? stopRec() : startRec(); updateControls(); c
 $('#mPip').onclick = () => { closeOverlay(true); togglePip(); };
 $('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) boardClose(); return; } gameAsk(() => { hostNote(); openBoard(); }); };
 $('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); closeMoreSoon(); };
-$('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }, 300); updateControls(); };
+$('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }); updateControls(); };
 $('#mSnap').onclick = async () => { const all = $('#mSnap').dataset.k === 'all'; closeOverlay(all, all); if (all) { const p = await photoLoad(); if (!p?.start()) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return; } const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
 function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: from the sender's tile, transform and opacity only, at most six in the air
   const layer = $('#reactLayer'); if (layer.childElementCount >= 6) return;
@@ -3347,17 +3367,21 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 // ---- calm UI: the panels leave after 3.5 s of stillness so the picture is all you see; any movement, tap or key brings them back. Hidden chrome is inert.
 let idleTimer = null; const IDLE_MS = 3500;
 const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || gameOn() || FM?.on() || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
-function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); $$('.chrome').forEach((x) => { x.inert = on; }); if (on) { hideTip(); $('#dock').classList.remove('gliding'); } }
+function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); c.classList.remove('calm'); if (on) // (unseen and out of the way of taps, but never taken from a keyboard or a screen reader: the microphone and Leave are always there for them; focus brings everything back)
+    { hideTip(); $('#dock').classList.remove('gliding'); } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
   const c = $('#call'); if (!c || c.hidden) return;
   if (S.deskTight && AN?.down && c.classList.contains('idle')) return; // while a stroke is down the dock stays away
   if (S.focusMode) { if (e && e.type === 'pointermove') return; S.focusMode = false; }
-  if (c.classList.contains('idle')) setIdle(false); clearTimeout(idleTimer); idleTimer = setTimeout(() => (uiPinned() ? wakeUI() : setIdle(true)), IDLE_MS);
+  if (c.classList.contains('idle')) setIdle(false); if (!(e?.type === 'pointermove' && AN?.down)) c.classList.remove('calm'); idleSoon();
 }
+function idleSoon() { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!uiPinned()) return setIdle(true); calm(); idleSoon(); }, IDLE_MS); }
+// where the panels have to stay (a group with a card, a share, a board) they grow dim while somebody talks, in a lesson more; at full strength again with the first touch, move, key or focus. Never while your microphone is off, something is recorded, a menu is open or somebody knocks, and never in the simple view
+function calm() { const now = performance.now(); $('#call').classList.toggle('calm', !window.__noIdle && S.autoHide && !S.simple && !open && S.micOn && !!S.audioTrack && $('#recFlag').hidden && !knockPending() && !$('.chrome:hover') && !document.activeElement?.closest?.('.chrome') && peers.size > 0 && [...tiles.values()].some((x) => x.speaking || now - x.lastLoud < 5000)); }
 let idleAtDown = false;
 document.addEventListener('pointerdown', () => { idleAtDown = !$('#call').hidden && $('#call').classList.contains('idle'); }, true);
-document.addEventListener('click', (e) => { if (idleAtDown) { idleAtDown = false; if (e.target.closest?.('.an-fab, .an-bar, .toast')) return; e.stopPropagation(); e.preventDefault(); } }, true); // the tap that wakes the UI must not also pin a tile or press a button
+document.addEventListener('click', (e) => { if (idleAtDown) { idleAtDown = false; if (e.target.closest?.('.an-fab, .an-bar, .toast, .chrome')) return; /* (.chrome: hidden keys take no pointer, so this press comes from a screen reader) */ e.stopPropagation(); e.preventDefault(); } }, true); // the tap that wakes the UI must not also pin a tile or press a button
 ['pointermove', 'touchstart'].forEach((ev) => document.addEventListener(ev, wakeUI, { passive: true }));
 document.addEventListener('keydown', (e) => { if (e.code !== 'KeyH') wakeUI(e); });
 document.addEventListener('focusin', (e) => { if (e.target.closest?.('.chrome, .zoomctl')) wakeUI(); });
@@ -3545,12 +3569,12 @@ chatLog.addEventListener('click', (ev) => {
 // swipe a message to the right (touch): reply
 (() => {
   let g = null;
-  const end = (reply) => { if (!g) return; const { el, dx } = g; g = null; el.classList.remove('swiping'); el.style.removeProperty('--sw'); el.querySelector('.swipe-ic')?.remove(); if (reply && dx > 56) { closeMenus(); setCtx('reply', +el.dataset.mid); } };
-  chatLog.addEventListener('pointerdown', (e) => { const el = e.pointerType === 'touch' && e.target.closest('.msg[data-mid]'); if (!el || el.classList.contains('deleted') || e.target.closest('a, button')) return; g = { el, x: e.clientX, y: e.clientY, dx: 0, on: null }; });
+  const end = (reply) => { if (!g) return; const { el, dx } = g; g = null; el.classList.remove('swiping', 'armed'); el.style.removeProperty('--sw'); el.querySelector('.swipe-ic')?.remove(); if (reply && dx > 56) { closeMenus(); setCtx('reply', +el.dataset.mid); } };
+  chatLog.addEventListener('pointerdown', (e) => { const el = e.pointerType === 'touch' && e.target.closest('.msg[data-mid]'); if (!el || e.clientX < 28 || el.classList.contains('deleted') || e.target.closest('a, button')) return; /* (the edge of the screen belongs to the phone: there a swipe means back) */ g = { el, x: e.clientX, y: e.clientY, dx: 0, on: null }; });
   chatLog.addEventListener('pointermove', (e) => {
     if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (g.on === null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.on = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.4; if (!g.on) return end(false); g.el.classList.add('swiping'); g.el.insertAdjacentHTML('afterbegin', svg('reply', 'ic-s swipe-ic')); }
-    g.dx = Math.max(0, dx); g.el.style.setProperty('--sw', Math.min(72, g.dx * .6) + 'px'); g.el.classList.toggle('armed', g.dx > 56);
+    g.dx = Math.max(0, dx); g.el.style.setProperty('--sw', Math.min(72, g.dx * .6) + 'px'); if (g.dx > 56 !== g.el.classList.contains('armed')) { g.el.classList.toggle('armed'); if (g.dx > 56) Mv.buzz(8); }
   });
   chatLog.addEventListener('pointerup', () => end(true)); chatLog.addEventListener('pointercancel', () => end(false));
 })();
@@ -3739,9 +3763,15 @@ function openViewer(id, from) {
   const m = chatMsgs.get(id); if (!m?.img?.url) return; const v = $('#imgView'), im = $('#imgViewImg'), who = (m.from === S.id ? S.name : m.name) || '';
   viewer.id = id; viewer.from = from; im.src = m.img.url; im.alt = t('imgFrom', { name: who }); im.style.removeProperty('--dy'); $('#imgViewCap').textContent = who + ' · ' + hhmm(m.ts);
   viewer.app = $('#app').inert; viewer.chat = $('#chat').inert; $('#app').inert = true; $('#chat').inert = true; v.hidden = false; $('#imgViewX').focus({ preventScroll: true });
+  Mv.stop(im); if (!RM.matches) im.decode().then(() => { const k = viewer.id === id && !v.hidden && !(parseFloat(im.style.getPropertyValue('--dy')) > 0) && thumbWay(from, im.getBoundingClientRect()); if (k) Mv.move(im, [k, { transform: 'none', clipPath: 'inset(0px round 10px)' }], Mv.spring('sheet')); }, () => {}); // the small picture itself grows into the large one
+}
+function thumbWay(btn, b) { const a = btn?.isConnected && $('img', btn)?.getBoundingClientRect(), l = chatLog.getBoundingClientRect(); if (!a?.width || !b.width || a.bottom < l.top || a.top > l.bottom) return null; const s = Math.max(a.width / b.width, a.height / b.height); return { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${s})`, clipPath: `inset(${Math.max(0, (b.height - a.height / s) / 2)}px ${Math.max(0, (b.width - a.width / s) / 2)}px round ${14 / s}px)` }; }
+function backToThumb(im, btn) { // the viewer is gone at once, focus and taps are back in the chat; a copy of the picture goes home over it
+  const b = im.getBoundingClientRect(), k = thumbWay(btn, b), h = mkEl('div', 'pic-home'), i = im.cloneNode(); if (!b.width) return; i.removeAttribute('id'); i.alt = ''; h.setAttribute('aria-hidden', 'true'); h.append(i); Object.assign(i.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' }); $$('.pic-home').forEach((e) => e.remove()); document.body.append(h);
+  const o = Mv.spring('snap'), end = () => h.remove(); h.animate([{ background: 'rgba(14,12,10,.9)' }, { background: 'rgba(14,12,10,0)' }], { duration: 220, fill: 'forwards' }); Mv.move(i, k ? [{ transform: 'none', clipPath: 'inset(0px round 10px)' }, k] : [{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)' }], k ? o : { duration: 180 }, 'm', end); setTimeout(end, o.duration + 300);
 }
 function closeViewer(quiet) {
-  const v = $('#imgView'); if (v.hidden) return; v.hidden = true; $('#imgViewImg').removeAttribute('src'); $('#app').inert = viewer.app; $('#chat').inert = viewer.chat; viewer.id = 0;
+  const v = $('#imgView'); if (v.hidden) return; if (!quiet && !RM.matches) backToThumb($('#imgViewImg'), viewer.from); v.hidden = true; $('#imgViewImg').removeAttribute('src'); $('#app').inert = viewer.app; $('#chat').inert = viewer.chat; viewer.id = 0;
   const f = viewer.from; viewer.from = null; if (!quiet && f?.isConnected) f.focus({ preventScroll: true });
 }
 window.addEventListener('keydown', (e) => {
@@ -3750,9 +3780,9 @@ window.addEventListener('keydown', (e) => {
 }, true);
 (() => {
   const v = $('#imgView'), im = $('#imgViewImg'); let g = null, moved = false;
-  v.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; g = { id: e.pointerId, y: e.clientY, dy: 0 }; moved = false; });
-  v.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; g.dy = Math.max(0, e.clientY - g.y); if (g.dy > 8) { moved = true; im.style.setProperty('--dy', g.dy + 'px'); } });
-  const up = () => { if (!g) return; const dy = g.dy; g = null; if (dy > 90) closeViewer(); else im.style.removeProperty('--dy'); };
+  v.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; g = { id: e.pointerId, y: e.clientY, dy: 0, trail: [] }; moved = false; });
+  v.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; g.dy = Math.max(0, e.clientY - g.y); g.trail.push({ t: e.timeStamp, x: 0, y: e.clientY }); if (g.dy > 8) { moved = true; im.style.setProperty('--dy', g.dy + 'px'); } });
+  const up = (e) => { if (!g) return; const dy = g.dy, v = Mv.speed(g.trail, e.timeStamp)[1]; g = null; if (e.type === 'pointerup' && (dy > 90 || (dy > 24 && v > 500))) return closeViewer(); im.style.removeProperty('--dy'); if (dy > 8 && !RM.matches) Mv.move(im, [{ translate: `0 ${dy}px` }, { translate: '0 0' }], Mv.spring('pop', Math.max(-8, Math.min(8, -v / dy))), 'dy'); };
   v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
   v.addEventListener('click', (e) => { if (moved) { moved = false; return; } closeViewer(); });
 })();

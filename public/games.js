@@ -1,5 +1,6 @@
 // Glass — three small games for an ordinary call, behind one row "Игры" in More: "Крокодил" (one draws, the others guess), "Крестики-нолики", "Угадай слово". The faces stay in sight: the game takes the larger part of the screen, everybody's picture stands beside it (or above it on a phone held upright).
 // The server keeps the rules, the turns and the secret word (server-play.js); this page only shows what it was told. The sheet for drawing is the game's own, nothing of the lesson board is used or opened. Loaded with the first game, never in a plain call.
+import { spring, move } from './motion.js?v=1';
 import { cover, scene, scene2, stk } from '/art.js?v=1';
 const COVER = { croc: 'crocodile', ttt: 'ttt', word: 'word' }; // (drawn by hand, asked for when the panel is opened)
 export const STR = {
@@ -38,7 +39,7 @@ export function createGames(x) { // x: what the page lends, see gamesLoad in app
   card.innerHTML = `<header class="gm-h"><h2 id="gmH" tabindex="-1"></h2><span class="gm-time tnum" id="gmTime" role="timer" hidden></span><button type="button" class="ib ib-quiet" data-g="x" id="gmX">${svg('x')}</button></header><div class="gm-main" id="gmMain"></div><div class="gm-side" id="gmSide"></div><div class="gm-ask" id="gmAsk" hidden></div>`;
   const $ = (s) => card.querySelector(s), main = $('#gmMain'), side = $('#gmSide'); const set = (el, h) => { if (el._h === h) return false; const f = el.contains(document.activeElement) ? document.activeElement : null, k = f?.dataset.g, i = f?.dataset.i; el.innerHTML = el._h = h; if (f) ((k && el.querySelector(`[data-g="${k}"]${i !== undefined ? `[data-i="${i}"]` : ''}:not([disabled])`)) || $('#gmH')).focus({ preventScroll: true }); return true; };
   function place({ g, w, h, tiles }) { // called by the layout of the call: where the card and the faces stand
-    if (card.parentElement !== g) g.appendChild(card); const n = tiles.length, k = G.s.k, up = w < h * 1.02; let gap = parseFloat(getComputedStyle(g).columnGap) || 8;
+    if (card.parentElement !== g) { g.appendChild(card); grow(); } const n = tiles.length, k = G.s.k, up = w < h * 1.02; let gap = parseFloat(getComputedStyle(g).columnGap) || 8;
     if (up) { // upright: the faces in a row above (two rows from five people on), the game under them
       const cols = n <= 4 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols), cw = (w - gap * (cols - 1)) / cols, need = k === 'croc' ? Math.min(w, 640) * 0.8 + 160 : k === 'ttt' ? Math.min(w, 520) + 116 : w < 560 ? Math.min(440, w * 0.62 + 250) : w * 0.86, fh = Math.floor(Math.max(rows > 1 ? 66 : 84, Math.min((h - need - gap * rows) / rows, cw * 1.25, h * 0.36 / rows)));
       g.style.gridTemplateColumns = `repeat(${cols * 2},minmax(0,1fr))`; g.style.gridTemplateRows = `repeat(${rows},${fh}px) minmax(0,1fr)`;
@@ -50,6 +51,14 @@ export function createGames(x) { // x: what the page lends, see gamesLoad in app
     requestAnimationFrame(size);
   }
   function off() { if (card.isConnected) card.remove(); }
+  let from = null; // the picture that was pressed in the list of games, and where it stood
+  function grow() { // the card grows out of that picture (for the others in the call it simply comes forward)
+    const f = from && performance.now() - from.at < 3000 ? from : null; from = null; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; requestAnimationFrame(() => {
+      const b = card.getBoundingClientRect(); if (!b.width) return; if (!f) return move(card, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], spring('sheet'));
+      const s = Math.max(f.r.width / b.width, f.r.height / b.height), q = document.createElement('span'); q.className = 'gm-from'; q.innerHTML = f.h; q.setAttribute('aria-hidden', 'true'); card.append(q); const end = () => q.remove(), o = spring('soft');
+      move(card, [{ transform: `translate(${f.r.left + f.r.width / 2 - b.left - b.width / 2}px,${f.r.top + f.r.height / 2 - b.top - b.height / 2}px) scale(${s})`, clipPath: `inset(${Math.max(0, (b.height - f.r.height / s) / 2)}px ${Math.max(0, (b.width - f.r.width / s) / 2)}px round ${10 / s}px)` }, { transform: 'none', clipPath: 'inset(0px 0px round 20px)' }], o);
+      q.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], { duration: o.duration, fill: 'forwards' }).onfinish = end; setTimeout(end, o.duration + 400); });
+  }
 
   // ---------- the drawing sheet ----------
   let cv = null, cx = null, pen = null, out = [], outT = 0;
@@ -157,8 +166,8 @@ export function createGames(x) { // x: what the page lends, see gamesLoad in app
     }
     if (body._h !== h) { const f = body.contains(document.activeElement) ? document.activeElement.dataset : null; body.innerHTML = body._h = h; if (f) (body.querySelector(`[data-p="${f.p}"]${f.i ? `[data-i="${f.i}"]` : ''}`) || el.querySelector('#gmpT')).focus({ preventScroll: true }); }
   }
-  const start = (k) => { if (x.send({ a: 'open', k, lv: G.lv, lg: G.lg })) x.close(); else toast({ kind: 'err', icon: 'alert', text: t('gmNet'), dwell: 3500 }); };
-  el.addEventListener('click', (e) => { if (e.target.closest?.('#gmpBack')) { const k = G.pick; G.pick = ''; draw(); body.querySelector(`[data-i="${k}"]`)?.focus({ preventScroll: true }); return; } const b = e.target.closest?.('[data-p]'); if (!b || b.disabled) return; const a = b.dataset.p, i = b.dataset.i; if (a === 'k') { if (i === 'ttt') return start(i); G.pick = i; draw(); el.querySelector('#gmpT').focus({ preventScroll: true }); } else if (a === 'lv' || a === 'lg') { G[a] = i; keep(); draw(); } else if (a === 'go') start(G.pick); else if (a === 'join') { x.send({ a: 'join', q: G.s?.q }); x.close(); } else if (a === 'end') { x.send({ a: 'end', q: G.s?.q }); } });
+  const start = (k, pic) => { const p = pic?.querySelector('picture'), r = p?.getBoundingClientRect(); from = r?.width ? { r, h: p.outerHTML, at: performance.now() } : null; if (x.send({ a: 'open', k, lv: G.lv, lg: G.lg })) x.close(); else toast({ kind: 'err', icon: 'alert', text: t('gmNet'), dwell: 3500 }); };
+  el.addEventListener('click', (e) => { if (e.target.closest?.('#gmpBack')) { const k = G.pick; G.pick = ''; draw(); body.querySelector(`[data-i="${k}"]`)?.focus({ preventScroll: true }); return; } const b = e.target.closest?.('[data-p]'); if (!b || b.disabled) return; const a = b.dataset.p, i = b.dataset.i; if (a === 'k') { if (i === 'ttt') return start(i, b); G.pick = i; draw(); el.querySelector('#gmpT').focus({ preventScroll: true }); } else if (a === 'lv' || a === 'lg') { G[a] = i; keep(); draw(); } else if (a === 'go') start(G.pick, body); else if (a === 'join') { x.send({ a: 'join', q: G.s?.q }); x.close(); } else if (a === 'end') { x.send({ a: 'end', q: G.s?.q }); } });
   el.addEventListener('keydown', (e) => { const g = e.target.closest?.('[role="radiogroup"]'); if (!g || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const l = [...g.children], n = l[(l.indexOf(e.target) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length]; n.click(); });
   return { onMsg, on, place, off, G, card, kind: () => (G.s ? t(NAME[G.s.k]) : ''), prepare() { G.pick = ''; draw(); }, words() { if (on()) { main._h = side._h = ''; if (G.s.k === 'croc' && G.s.ph !== 'ready') side.innerHTML = ''; render(); } if (x.isOpen()) draw(); }, leave() { G.s = null; G.ink = []; G.gs = []; G.quit = false; pen = null; off(); } };
 }
