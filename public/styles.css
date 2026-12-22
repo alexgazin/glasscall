@@ -2378,6 +2378,10 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
   .switch{background:Canvas}.switch::after{background:CanvasText!important}[aria-checked="true"] > .switch::before{background:Highlight}
   .key .swap-ico > .ic:last-child{color:ButtonText}.an-k.on,.an-k[aria-pressed="true"],.key[aria-expanded="true"],#bShare[aria-pressed="true"],.pill[aria-pressed="true"],.fx-chip[aria-pressed="true"] .th{outline:3px solid Highlight;outline-offset:-1px}
 }
+
+@media (max-width:1454.98px){ #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip:has(.dk-fl:not([hidden])) > .ic{display:none} } /* (a sign of a weak line or a recording takes the place of the arrow: both do not fit into 160 px) */
+
+/* ====================================================================================================================================
    One hand: what every screen shares. The corner (a double line and a small fan) stands only around the camera of the lobby, on dialogs, on the map of marks, where a file is dropped and on the printed photo.
    The head (serif, a star, an engraved line) starts every sheet, dialog, card on the stage and popover with a title.
    ==================================================================================================================================== */
@@ -2468,7 +2472,3 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
 } }
 @media (prefers-contrast:more){ .title-room::after{background:none} }
 @media (forced-colors:active){ .toast > .ic,.sec-h.has-ic > .ic{background:none} .is-wide::after{forced-color-adjust:none} }
-=======
-@media (max-width:1454.98px){ #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip:has(.dk-fl:not([hidden])) > .ic{display:none} } /* (a sign of a weak line or a recording takes the place of the arrow: both do not fit into 160 px) */
-
-/* =============================================================================================================================
