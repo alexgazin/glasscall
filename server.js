@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { createPlay } from './server-play.js';
 import { createWatch } from './server-watch.js';
+import { createCalls } from './server-calls.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, 'public');
@@ -35,6 +36,7 @@ const ADMIN_TOKEN = String(process.env.ADMIN_TOKEN || '').length >= 16 ? String(
 const tokenOk = (given) => { const a = crypto.createHash('sha256').update(String(given)).digest(), b = crypto.createHash('sha256').update(ADMIN_TOKEN).digest(); return crypto.timingSafeEqual(a, b); };
 const rl = new Map(); // tiny per-key sliding counters (IP+purpose)
 function rateOk(ip, what, max, windowMs) { const k = ip + '|' + what, now = Date.now(); let e = rl.get(k); if (!e || now - e.t > windowMs) e = { t: now, n: 0 }; e.n++; rl.set(k, e); return e.n <= max; }
+rateOk.count = (ip, what) => { const e = rl.get(ip + '|' + what); return e && Date.now() - e.t <= 600000 ? e.n : 0; }; // how many so far, without counting this one
 function rlCost(key, what, cost, max, windowMs) { const k = key + '|' + what, now = Date.now(); let e = rl.get(k); if (!e || now - e.t > windowMs) e = { t: now, n: 0 }; e.n += cost; rl.set(k, e); return e.n <= max; } // like rateOk, one request may cost more than one
 // Wrong passwords are counted per address AND room (a classroom behind one address, or a neighbour on the same Wi-Fi, never locks an honest person out of ANOTHER room), and a RIGHT password is always checked before any block applies:
 // the block only changes what a wrong guess is answered with. Guessing stays expensive: every check costs, and a check made while blocked costs six times as much.
@@ -185,6 +187,9 @@ const BUILD = String(process.env.BUILD_ID || '').replace(/[^\w.-]/g, '').slice(0
   const h = crypto.createHash('sha1'); const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const rel = path.relative(PUBLIC, f); h.update(rel + '\0'); if (/\.(html|js|mjs|css|svg|webmanifest|json)$/.test(e.name)) h.update(fs.readFileSync(f)); else h.update(String(fs.statSync(f).size)); } } };
   try { walk(PUBLIC); } catch {} return h.digest('hex').slice(0, 12);
 })();
+// The service worker (public/sw.js: notifications and the "no internet" screen, never a copy of the site). SW=0 takes it away everywhere: the address then serves a worker that removes itself, and every page that is opened removes it too.
+const SW_ON = !/^(0|off|false|no)$/i.test(String(process.env.SW ?? '1').trim());
+const SW_BYE = "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.registration.unregister()));";
 const NOT_FOUND_HTML = Buffer.from('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Страница не найдена — Glass</title>' +
   '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0906;color:#f1ebde;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 20px;color:#a49d95}a{display:inline-block;padding:14px 26px;border-radius:999px;background:#f1ebde;color:#0c0906;text-decoration:none;font-weight:600}</style>' +
   '<main><h1>Такой страницы нет</h1><p>Ссылка устарела или набрана с ошибкой.<br>Page not found.</p><a href="/">На главную</a></main>');
@@ -214,8 +219,10 @@ const server = http.createServer(async (req, res) => {
       for (const [pid, p] of room?.peers || []) if (p.token === token) { try { p.ws?.terminate(); } catch {} removePeer(rid, pid); break; }
       res.writeHead(204, headers); return res.end();
     }
-    // /r/<room> -> app shell
-    let rel; try { rel = url.pathname.startsWith('/r/') || url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname); } catch { res.writeHead(400, headers); return res.end('Bad request'); }
+    if (url.pathname === '/api/calls' && calls.on) return await calls.api(req, res, headers, ipOf(req)); // people one can call (server-calls.js); without its keys and its file this path does not exist
+    if (url.pathname === '/sw.js' && !SW_ON) { res.writeHead(200, { ...headers, 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(SW_BYE); }
+    // /r/<room>, /add#<invitation> -> app shell
+    let rel; try { rel = url.pathname.startsWith('/r/') || url.pathname === '/' || url.pathname === '/add' ? '/index.html' : decodeURIComponent(url.pathname); } catch { res.writeHead(400, headers); return res.end('Bad request'); }
     if (rel.includes('\0')) return notFound(res, headers); // a NUL byte in a path makes fs throw: it is simply not a file
     const file = path.normalize(path.join(PUBLIC, rel)); if (file === path.join(PUBLIC, 'film.html')) headers = FILM_HEADERS;
     if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403, headers); return res.end(); }
@@ -224,11 +231,11 @@ const server = http.createServer(async (req, res) => {
       const ext = path.extname(file), pinned = ['.html', '.js', '.mjs'].includes(ext) && !rel.startsWith('/vendor/'); // pinned: the "?v=" tokens inside carry the build id (see below)
       const qv = url.searchParams.get('v'); if ((ext === '.js' || ext === '.mjs') && qv && qv !== BUILD && !/^\d{1,4}$/.test(qv)) { res.writeHead(409, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('stale build'); } // a page of an older build asks for a module of its own build: it is not given the new one (it would run next to an old app.js); the page shows "new version available"
       const mined = ext === '.js' && minifiable(file) ? minCache.get(minKey(file, st)) : null; // (the minified copy, when it is ready)
-      const tag = etagOf(st, ext, pinned).replace(/"$/, mined ? '-m"' : '"'); // revalidate cheaply instead of re-downloading
+      const tag = etagOf(st, ext, pinned).replace(/"$/, (mined ? '-m' : '') + (ext === '.html' ? SHELL_TAG : '') + '"'); // revalidate cheaply instead of re-downloading
       const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name)
       if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
       (mined ? Promise.resolve(mined) : fs.promises.readFile(file)).then((data) => {
-        if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
+        if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD).replace('__CALLS__', calls.key).replace('__SW__', SW_ON ? '1' : '0'); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
         const ae = String(req.headers['accept-encoding'] || '');
         if (ext !== '.wasm' && GZ_EXT.includes(ext) && /\bbr\b/.test(ae)) { const key = 'br|' + file + tag, z = brReady.get(key); if (z) { res.writeHead(200, { ...h, 'content-encoding': 'br', vary: 'Accept-Encoding' }); return res.end(z); } brotliWarm(key, data); }
         if (GZ_EXT.includes(ext) && /\bgzip\b/.test(ae)) {
@@ -323,6 +330,8 @@ const cleanLine = (v) => String(v ?? '').slice(0, 1000).normalize('NFC').replace
 const take = (o, key, cap, perMs, cost = 1) => { const now = Date.now(), b = ((o.tb ||= {})[key] ||= { n: cap, t: now }); b.n = Math.min(cap, b.n + ((now - b.t) / perMs) * cap); b.t = now; if (b.n < cost) return false; b.n -= cost; return true; }; // token bucket: cap at once, cap per perMs
 const watch = createWatch({ send, take, V: 8, game: { on: (room) => !!room.gm, end: (room, pid) => play.endFor(room, pid) } }); // "Смотрим вместе" (server-watch.js): 8 = the protocol level of a page that knows it
 const play = createPlay({ send, take, cleanLine, V: 7, film: watch }); // the group photo and the games of a family call (server-play.js): 7 = the protocol level of a page that knows them
+const calls = createCalls({ rateOk, cleanLine, send, env: { ...process.env, SW: SW_ON ? '1' : '0' }, seatIn: (tok) => peerIndex.get(tok) || null, present: (id) => !!rooms.get(id)?.peers.size }); // "Позвонить другу" (server-calls.js)
+const SHELL_TAG = '-c' + tokHash(calls.key + SW_ON).slice(0, 6); // (the page says whether the feature is there: another answer is another page)
 const humanSize = (n) => { const f = (x, d) => x.toFixed(d).replace(/\.0$/, '').replace('.', ','); return n < 1024 ? n + ' Б' : n < 1048576 ? f(n / 1024, n < 10240 ? 1 : 0) + ' КБ' : f(n / 1048576, n < 10485760 ? 1 : 0) + ' МБ'; }; // (the text line is for older clients, which speak Russian)
 const cleanName = (v) => { // a file name is shown and offered to "save as": no path, no control or bidi characters, no leading dots, no trailing dots or spaces, <= 120 characters keeping the extension
   let s = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc/\\:*?"<>|]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '');
@@ -654,7 +663,7 @@ function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, { type: 'peer-left', id: pid });
   if (room.peers.size) { anSync(room); sfuShrink(room); fixHost(room); watch.gone(room, pid); return play.gone(room, pid); }
-  play.drop(room); watch.drop(room); clearTimeout(room.anT); if (keepRoom) anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; tombSave(roomId, room);
+  play.drop(room); watch.drop(room); clearTimeout(room.anT); if (keepRoom) anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; calls.left(roomId); tombSave(roomId, room);
   const guarded = room.approve || room.locked || room.hash || room.allowed; // a protected room never lets a waiting stranger in just because everyone stepped away
   for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); k.ws.pend?.delete(kid); if (k.ws.readyState !== 1) continue; if (guarded) send(k.ws, { type: 'denied', reason: 'locked' }); else k.ws.joinNow(k.m); } // nobody is left to answer the knock
 }
@@ -666,14 +675,14 @@ function grace(rid, pid, stage) { // see AWAY_MS / SOFT_MS / GRACE_MS
 }
 
 // Per-kind limits per socket: [burst, refill window in ms] (a token bucket: `burst` at once, `burst` per window afterwards). Honest use stays far below these.
-const TYPE_LIMITS = { snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000] };
+const TYPE_LIMITS = { snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000], line: [6, 30000], 'line-st': [30, 10000], 'line-got': [20, 10000] };
 wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.raw = 400; ws.tokens = 20; ws.sig = 300; ws.drops = 0; ws.lastRefill = Date.now(); const ip = ipOf(req); ws.ip = ip;
   { let n = 0; for (const o of wss.clients) if (o.ip === ip) n++; if (n > IP_SOCKETS_MAX) { ws.close(1013, 'too many connections'); return; } } // sockets one address may hold open (a classroom behind one address fits easily)
   ws.on('pong', () => (ws.isAlive = true));
   let roomId = null, peerId = null;
 
-  const leave = () => { // socket gone: keep the seat for a while instead of tearing the call down
+  const leave = () => { calls.unline(ws); // socket gone: keep the seat for a while instead of tearing the call down
     if (ws.pend) { for (const [kid, rid] of ws.pend) { const r = rooms.get(rid); if (r?.pending.get(kid)?.ws === ws) { r.pending.delete(kid); const h = knockSeat(r); if (h) send(h.ws, { type: 'knock-cancel', id: kid }); } } ws.pend.clear(); } // every knock this socket still had waiting
     if (!roomId) return; const room = rooms.get(roomId); const me = room?.peers.get(peerId); const rid = roomId, pid = peerId;
     if (me && me.ws === ws && !me.gone) { me.gone = true; me.goneAt = Date.now(); me.graceT = setTimeout(grace, ws.dead ? 0 : AWAY_MS, rid, pid, 0); } // a socket the ping check gave up on has been silent for 10 s already
@@ -684,6 +693,7 @@ wss.on('connection', (ws, req) => {
   const joinAsync = (m, approved, work) => { ws.joining = true; work().then((pre) => { ws.joining = false; if (pre && ws.readyState === 1 && !roomId) { try { handle(m, approved, pre); } catch (e) { console.warn('ws join', e.message); } } }).catch(() => { ws.joining = false; send(ws, { type: 'denied', reason: 'too-many' }); }); };
   const handle = (m, approved = false, pre = null) => { // `approved` comes only from the host's admit action, never from the wire
     if (m.type === 'ping') return send(ws, { type: 'pong' }); // app-level heartbeat (browsers hide protocol pings from the page); answered before 'join' too
+    if (m.type === 'line' || m.type === 'line-st' || m.type === 'line-got') return calls.line(ws, m); // an open page of somebody who can be called (a socket of its own)
     if (m.type === 'join') {
       if (roomId || ws.joining) return;
       const id = cleanRoom(m.room); const pid = /^[\w-]{1,36}$/.test(String(m.id ?? '')) ? String(m.id) : ''; const name = cleanNick(m.name) || 'Guest';
@@ -771,7 +781,7 @@ wss.on('connection', (ws, req) => {
       send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
       if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1)) }); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
-      broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid);
+      broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid); if (peers.length) calls.joined(id);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
       play.sync(room, ws, pid); watch.sync(room, ws, pid); // (a game that is going on, a photo that is being called)
       if (reclaim) { broadcast(room, { type: 'host', id: pid }, pid); knocks(room, ws); anSync(room); }
@@ -946,7 +956,8 @@ setInterval(() => { // 10 s: a vanished phone is noticed (and shown as "reconnec
     ws.isAlive = false; try { ws.ping(); } catch {}
   }
 }, 10000);
-if (TOMB_FILE) { setInterval(tombWrite, 5000).unref(); for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { tombDirty = true; tombWrite(); process.exit(0); }); }
+if (TOMB_FILE) setInterval(tombWrite, 5000).unref();
+if (TOMB_FILE || calls.on) for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { tombDirty = true; tombWrite(); calls.flush(); process.exit(0); });
 process.on('uncaughtException', (e) => console.error('uncaught', e));
 process.on('unhandledRejection', (e) => console.error('unhandled', e));
 
