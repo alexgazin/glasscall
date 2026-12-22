@@ -59,7 +59,7 @@ export function createWords(x) { // x: what the page lends, see wordsLoad in app
   function unkeep(o) { const L = x.room() + '|' + dayOf(), a = mine(), b = a.filter((r) => !(keyOf(r.w, r.t) === keyOf(o[1], o[2]) && r.l === L && (r.n || 1) === 1)); if (b.length !== a.length) save(b); } // a word the leader took back (a slip) goes here too, unless it was yours from an earlier lesson
   // ---------- what the server says ----------
   function onMsg(m) {
-    if (m.a === 'off') { if (W.g) { W.g = null; W.done = []; } drop(); paint(); return; }
+    if (m.a === 'off') { hush(); if (W.g) { W.g = null; W.done = []; } drop(); paint(); return; }
     if (W.room !== x.room()) { W.room = x.room(); W.list = []; W.g = null; W.done = []; W.told = W.seenQ = W.finQ = 0; }
     if (m.a === 'wl') {
       const l = clean(m.l); if (m.snap && !l.length && W.list.length && x.lead() && !W.wiped) { const old = W.list; W.list = []; send('wa', old.map((o) => [o[1], o[2]])); return; } // the server was restarted: the leader's page still knows the list and puts it back
@@ -76,10 +76,11 @@ export function createWords(x) { // x: what the page lends, see wordsLoad in app
   const count = () => { const s = x.students(); return [W.done.filter((id) => s.includes(id)).length, Math.max(s.length, 0)]; };
   function arrived() { if (x.lead() || W.told || x.simple()) return; W.told = 1; if (x.isOpen()) return; W.toast = toast({ icon: 'copy', text: t('wdArrived'), dwell: 7000, actions: [{ label: t('wdOpen'), primary: true, run: () => open() }] }); } // said once in a lesson; the rest is quiet
   function round(g, fin) { // the leader started a round (or ended it)
-    if (!g) { if (W.g && !x.lead() && W.play?.q === W.g.q && !W.play.end) note(t('cdOver')); W.g = null; W.done = []; return; }
+    if (!g) { if (W.g && !x.lead() && W.play?.q === W.g.q && !W.play.end) note(t('cdOver')); W.g = null; W.done = []; hush(); return; }
     if (W.g?.q === g.q) return; W.g = { q: g.q, m: g.m === 'f' ? 'f' : 'c' }; W.done = []; if (fin) W.finQ = g.q; if (x.lead() || x.simple() || fin || W.seenQ === g.q) return; W.seenQ = g.q;
-    const go = () => { if (W.g?.q === g.q) { join(); if (!x.isOpen()) open(true); } }; if (x.isOpen() || !x.busy()) go(); else W.toast = toast({ icon: 'copy', text: t('cdGo'), dwell: 15000, actions: [{ label: t('cdStart'), primary: true, run: go }] }); // (somebody is typing or has something open: they are asked, not interrupted)
+    const go = () => { if (W.g?.q === g.q) { join(); if (!x.isOpen()) open(true); } }; if (x.isOpen() || !x.busy()) go(); else W.toast = toast({ icon: 'copy', text: t('cdGo'), sticky: true, actions: [{ label: t('cdStart'), primary: true, run: go }] }); // (somebody is typing or has something open: they are asked, not interrupted)
   }
+  const hush = () => { if (W.toast) { x.dismiss(W.toast, true); W.toast = null; } };
   const join = () => { if (W.g) begin(W.g.m, W.list, W.g.q); };
   // ---------- what the leader does ----------
   const drop = () => { for (const p of W.pq.values()) clearTimeout(p.t); W.pq.clear(); };
@@ -176,6 +177,6 @@ export function createWords(x) { // x: what the page lends, see wordsLoad in app
     }
   });
   const S = syn(); if (S) { const load = () => { try { VO.list = [...S.getVoices()].filter((v) => /^en([-_]|$)/i.test(v.lang)); } catch {} if (x.isOpen() && W.view === 'list') paint(); }; load(); S.addEventListener?.('voiceschanged', load); }
-  function open(keepView, trigger, byKey) { if (!keepView) W.view = 'list'; if (W.toast) { x.dismiss(W.toast, true); W.toast = null; } draw(); x.show(trigger, byKey); if (W.view === 'play') focusT(); if (lead() && W.view === 'list' && !x.touch()) setTimeout(() => $('#wdW')?.focus({ preventScroll: true }), 80); }
-  return { onMsg, open, relang: () => { body.dataset.v = ''; paint(); }, W, n: () => W.list.length, leave: () => { W.list = []; W.g = null; W.done = []; W.play = null; W.view = 'list'; W.edit = 0; fill('', ''); W.room = ''; drop(); W.told = 0; W.note = ''; }, boardChanged: () => { if (x.isOpen() && W.view === 'list' && lead()) { const s = JSON.stringify(cands()); if (s !== JSON.stringify(W.cands || [])) paint(); } } };
+  function open(keepView, trigger, byKey) { if (!keepView) W.view = 'list'; hush(); draw(); x.show(trigger, byKey); if (W.view === 'play') focusT(); if (lead() && W.view === 'list' && !x.touch()) setTimeout(() => $('#wdW')?.focus({ preventScroll: true }), 80); }
+  return { onMsg, open, relang: () => { body.dataset.v = ''; paint(); }, W, n: () => W.list.length, leave: () => { W.list = []; W.g = null; W.done = []; W.play = null; hush(); W.view = 'list'; W.edit = 0; fill('', ''); W.room = ''; drop(); W.told = 0; W.note = ''; }, boardChanged: () => { if (x.isOpen() && W.view === 'list' && lead()) { const s = JSON.stringify(cands()); if (s !== JSON.stringify(W.cands || [])) paint(); } } };
 }
