@@ -1016,7 +1016,7 @@ function syncScreen(p, want) { // the screen tile of a person whose screen has i
   if (sc.video.srcObject !== p.shStream) { sc.video.srcObject = p.shStream; playTile(sc); }
 }
 let AN = null, anP = null; const anQ = []; // the drawing engine (public/annot.js), loaded the first time a share or a board starts
-const STATE = { pinned: { ico: 'pin', key: 'stPinned' }, hand: { ico: 'hand', key: 'stHand', accent: true }, share: { ico: 'share', key: 'stShare' }, weak: { ico: 'signal-low', key: 'stWeak' }, rec: { ico: 'rec', key: 'stRec' } };
+const STATE = { pinned: { ico: 'pin-on', key: 'stPinned' }, hand: { ico: 'hand', key: 'stHand', accent: true }, share: { ico: 'share', key: 'stShare' }, weak: { ico: 'signal-low', key: 'stWeak' }, rec: { ico: 'rec', key: 'stRec' } };
 function setState(tl, key, on) { // the state chips beside the name: one recipe, one class each
   const el = tl.el || tl, have = el.querySelector(`.state[data-s="${key}"]`);
   if (key === 'pinned' || key === 'hand') el.classList.toggle(key, !!on);
@@ -1982,7 +1982,7 @@ let tileFor = null, swallowTileClick = false;
 function openTileMenu(tl, trigger, byKey) {
   tileFor = tl; $('#tilePopName').textContent = tl.isSelf ? t('you') : tl.name;
   const pinRow = $('#tilePop [data-tile="pin"]'); pinRow.hidden = !canPin() || tl.el.classList.contains('share');
-  $('#tPinL').textContent = t(S.pin === tl.id ? 'unpin' : 'pin');
+  $('#tPinL').textContent = t(S.pin === tl.id ? 'unpin' : 'pin'); $('#tPin').classList.toggle('is-on', S.pin === tl.id);
   $('#tilePop [data-tile="fit"]').setAttribute('aria-checked', String(tl.el.classList.contains('contain')));
   $('#tilePop [data-tile="fit"]').hidden = (tl.isSelf && !tl.el.classList.contains('selfview')) || tl.el.classList.contains('share');
   const mod = S.hostId === S.id && !tl.isSelf && !tl.isScreen && !!peers.get(tl.id); // only the host sees these, and only on somebody else's face

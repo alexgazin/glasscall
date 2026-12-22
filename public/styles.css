@@ -132,9 +132,12 @@ img,canvas{display:block;-webkit-user-drag:none;-webkit-user-select:none;user-se
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* numbers that change: tabular, tracked in so Onest's narrow 1 leaves no hole. Never on running text. */
 .tnum{font-variant-numeric:tabular-nums lining-nums;letter-spacing:var(--tnum-track)}
-.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
-.ic-m{width:18px;height:18px;stroke-width:1.7}
-.ic-s{width:14px;height:14px;stroke-width:2.2}   /* small glyphs are drawn heavier so they do not go wiry */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;display:block;--i2:#cf9d4b}
+.ic-m{stroke-width:1.25}
+.ic-s{width:14px;height:14px;stroke-width:1.7;--ih:0}   /* small glyphs are drawn heavier so they do not go wiry, without the finest lines */
+/* the parts of a drawing (scripts/icons.mjs): t a wash of gold, s solid ink, x a cut, b g h gold lines from broad to fine, f a small solid detail */
+._t{fill:var(--i2);fill-opacity:.22;stroke:none}._s{fill:currentColor;stroke:none}._f{fill:var(--i2);stroke:none}._x{stroke:var(--ix,#a91f2c);stroke-width:.75}
+._b,._g,._h{stroke:var(--i2)}._b{stroke-width:1.5}._g{stroke-width:1.1}._h{stroke-width:.9;opacity:var(--ih,1)}
 :focus{outline:none}
 :focus-visible{outline:2px solid var(--champagne);outline-offset:2px}   /* instant, never animated */
 @media (hover:hover),(pointer:fine){ .only-touch{display:none!important} }
@@ -468,7 +471,7 @@ body[data-scene="alone"] .call{background:transparent}
 /* the tile's one key: opens its actions (pin, whole picture, snapshot). Mouse and keyboard only; by finger it is a long press. */
 .tile-key{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:28px;height:28px;border-radius:var(--r-10);background:var(--chip);box-shadow:var(--edge);color:var(--ivory);opacity:0;transition:opacity var(--d-hover-out),scale var(--d-press) var(--ease-out)}
 .tile-key::before{content:"";position:absolute;inset:-8px -6px}
-.tile-key .ic{width:16px;height:16px;stroke-width:1.8}
+.tile-key .ic{width:18px;height:18px;stroke-width:1.4;--ih:0}
 .tile-key:active{scale:.94}
 .tile:focus-within .tile-key,.tile-key[aria-expanded="true"]{opacity:1}
 @media (hover:hover) and (pointer:fine){ .tile:hover .tile-key{opacity:1;transition-duration:var(--d-hover)} .tile-key:hover{background:rgba(39,34,30,.96)} }
@@ -662,7 +665,7 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar{top:max(16px,ca
 .key-leave{width:60px;border-radius:var(--r-pill);margin-left:16px;background:linear-gradient(var(--rouge-up),var(--rouge));color:var(--ivory);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(60,0,8,.4)}
 .key-leave:active{background:var(--rouge)}
 .key-leave::before{inset:-4px -4px -4px 0}
-.key-leave .ic{width:24px;height:24px}
+.key .ic{width:24px;height:24px}.key-leave .ic{width:28px;height:28px}
 .dock-mini{position:static;transform:none;height:auto}
 @media (hover:hover) and (pointer:fine){
   .dock-mini .key:hover{background:linear-gradient(rgba(241,235,222,.17),rgba(241,235,222,.11))}
@@ -879,7 +882,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .fx-chip[aria-pressed="true"]{color:var(--ivory)}
 .fx-chip[aria-pressed="true"] .th{outline:1.5px solid var(--champagne);outline-offset:-1.5px}
 .fx-chip .tick{position:absolute;right:6px;top:6px;width:18px;height:18px;border-radius:50%;background:var(--champagne);color:var(--champagne-ink);display:grid;place-items:center;opacity:0;scale:.6;transition:opacity 160ms,scale 200ms var(--ease-out)}
-.fx-chip .tick .ic{width:12px;height:12px;stroke-width:2.6}
+.fx-chip .tick .ic{width:12px;height:12px;stroke-width:2.4}
 .fx-chip[aria-pressed="true"] .tick{opacity:1;scale:1}
 
 /* ───────── Popovers grow from the key that opened them ───────── */
@@ -975,8 +978,8 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .dock:not(.dock-mini){gap:8px;bottom:max(12px,calc(var(--safe-b) + 4px))}
   .dock:not(.dock-mini) .dock-group{gap:8px}
   .dock:not(.dock-mini) .key-leave{margin-left:12px}                           /* 8 + 12 = 20 px visible, 18 px between the two hit areas */
-  .key .ic{width:22px;height:22px;stroke-width:1.7}
-  .key-leave .ic{width:26px;height:26px}
+  .key .ic{width:26px;height:26px}
+  .key-leave .ic{width:30px;height:30px}
   .dock-mini{gap:8px}
   .pop:not(.is-sheet) .row{min-height:44px}
   .emoji-row > button{width:44px;height:44px;font-size:26px}
@@ -1027,6 +1030,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .chip-room{max-width:calc(100vw - 16px - 52px)}
   /* phones: the room's name gives way first. In a group the count takes its place; when the link is weak, the words do. */
   body[data-scene="group"] .chip-room .room,body[data-scene="sharing"] .chip-room .room,body[data-scene="watching"] .chip-room .room,.chip-room.has-net .room{display:none}
+  :is(body[data-scene="group"],body[data-scene="sharing"],body[data-scene="watching"]) .chip-room > :is(.room + .count,.room + .count[hidden] + .net,.room + .count[hidden] + .net[hidden] + .timer),.chip-room.has-net > :is(.room + .count,.room + .count[hidden] + .net){border-left:0} /* (what is first now carries no divider) */
   body[data-scene="group"] .chip-room .room + *,body[data-scene="sharing"] .chip-room .room + *,body[data-scene="watching"] .chip-room .room + *,.chip-room.has-net .room + *{border-left:0}
   body[data-scene="group"] .chip-room .count[hidden] + .net[hidden] + .timer{border-left:0} /* (a game of two: no name and no number of people before the time) */
   .chip-room .count .ic{display:block}.chip-room .count .w{display:none}
@@ -1411,7 +1415,7 @@ video.media{display:block;background:transparent}
 .dk-stop{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:40px;flex:none;border-radius:var(--r-pill);background:var(--onyx-3);box-shadow:var(--edge),var(--toplight);font:500 var(--t-13)/1 var(--sans);color:var(--ivory);white-space:nowrap;transition:background-color var(--d-hover-out),scale var(--d-press) var(--ease-out)}
 .dk-stop[hidden]{display:none}
 .dk-stop:active{scale:.97;background:var(--onyx-4)}
-.dk-stop .ic{width:15px;height:15px;stroke-width:2;color:var(--champagne)}
+.dk-stop .ic{width:18px;height:18px;stroke-width:1.4;color:var(--champagne)}
 .dk-stop #stopShare .ic,.dk-stop .ic{flex:none}
 @media (hover:hover) and (pointer:fine){.dk-stop:hover{background:var(--onyx-4)}}
 .dk-rail button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px;box-shadow:0 0 0 4px var(--onyx-0)}
@@ -1889,7 +1893,7 @@ body.simple{--dock-h:96px}
 .simple #dock .key{width:clamp(88px,27.5vw,116px);height:80px;border-radius:20px;display:grid;grid-template-rows:32px auto;align-content:center;justify-items:center;gap:4px;margin:0;padding:0 4px}
 .simple #dock .key::before{inset:0}
 .simple #dock .key .fill{border-radius:inherit}
-.simple #dock .key .ic{width:30px;height:30px}
+.simple #dock .key .ic{width:34px;height:34px}
 .simple #dock .kw{display:block;position:relative;z-index:1;font:500 var(--t-15)/1.15 var(--sans);text-align:center;text-wrap:balance}
 .simple-off{position:absolute;z-index:var(--z-chrome);top:max(8px,calc(var(--safe-t) + 4px));right:max(8px,var(--safe-r));height:40px;font-size:var(--t-15)}
 .simple .grid[data-layout="solo"] > .tile.main > .tile-foot{left:max(12px,var(--safe-l));bottom:calc(max(12px,var(--safe-b) + 4px) + 108px)}
@@ -2186,3 +2190,107 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 .room-go .med{--m:40px!important}
 @supports not (width:1cqw){ .hero .hero-win{inset:0;width:auto;height:auto;translate:none}.wait-ring{--w:min(78vw,38vh)!important} }   /* (a Safari older than 16 has no container units) */
 @media (max-height:480px) and (orientation:landscape){ .panel .panel-body{padding-top:12px} }
+
+/* ====================================================================================================================================
+   The chrome in the hand of the drawings: lacquer lit by a lamp from below, a line of gold engraved along the edge, keys like small enamel discs in a gold ring.
+   Same sizes and places as before: nothing here is taller or wider, nothing moves, no filter and no blur (it lies over live video).
+   ==================================================================================================================================== */
+:root{
+  --lac:radial-gradient(70% 150% at 50% 125%,rgba(222,160,74,.24),rgba(222,160,74,0) 72%),linear-gradient(#2a2118,#15100b);
+  --hair:inset 0 0 0 1px rgba(206,158,86,.36);                       /* the thin line around a chip, a menu, a message */
+  --engrave:linear-gradient(100deg,#8f6429,#efd49b 17%,#a4742f 38%,#c99a50 58%,#f3dcab 80%,#8f6429);
+  --k-face:radial-gradient(circle at 50% 8%,#453829,#2b2219 56%,#1c1510);
+  --k-ring:inset 0 0 0 1px rgba(206,158,86,.42),inset 0 2px 1px -1px rgba(255,238,205,.2),0 1px 2px rgba(6,4,2,.55);
+  --k-lit:radial-gradient(circle at 50% 22%,#8b6630,#553d1c 58%,#392812);
+  --k-lit-ring:inset 0 0 0 1px #dcb168,inset 0 2px 1px -1px rgba(255,238,205,.4),0 0 9px rgba(226,172,88,.34);
+  --k-press:inset 0 0 0 1px rgba(206,158,86,.6),inset 0 2px 5px rgba(6,4,2,.75);
+  --k-off:radial-gradient(circle at 50% 8%,#fffaf0,#efe6d4 60%,#dccfb6);
+  --rule:linear-gradient(90deg,rgba(206,158,86,0),rgba(206,158,86,.5) 18%,rgba(206,158,86,.5) 82%,rgba(206,158,86,0));
+}
+@supports (color:color-mix(in srgb,red,red)){ .ic{--i2:color-mix(in srgb,currentColor 14%,#d3a04c)} }
+/* gold on ivory and on gold is a darker gold; on red it is a warm ivory */
+:is(.btn.primary,.ib-send,.an-dn,.fbtn.primary,.chip-accent,.fm-tap,.is-pz,.ring-yes,.fx-chip .tick,.key[aria-pressed="false"] .swap-ico) .ic{--i2:#8a5d1c}
+:is(.key-leave,.ring-no) .ic{--i2:#ffdcae}
+:is(.t-err,.danger,.notice,.p-warn) > .ic,.ib-send[aria-disabled="true"] .ic{--i2:currentColor}
+
+/* the bar */
+.dock,.an-bar,.zs-v,.toast,.pop,.tip,.dk-lc,.att-menu,.mention-list,.emo-grid,.rx-pick,.rx-more{--edge:var(--hair)}
+.dock,.an-bar,.zs-v{background:var(--lac);box-shadow:var(--toplight),var(--float)}
+.dock::after,.an-bar::after,.zs-v::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--engrave);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.72;pointer-events:none}
+.dock-sep{position:relative;height:26px;background:linear-gradient(rgba(206,158,86,0),#a4742f 30%,#a4742f 70%,rgba(206,158,86,0))}
+.dock-sep::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;translate:-50% -50%;background:#d9ab60;clip-path:var(--star)}
+.dock-glide{background:radial-gradient(circle at 50% 30%,rgba(240,200,130,.26),rgba(240,200,130,.08))}
+
+/* the keys */
+.key{background:var(--k-face);box-shadow:var(--k-ring)}
+.key:active{background:var(--k-face);box-shadow:var(--k-press)}
+.key .fill{background:var(--k-off);box-shadow:inset 0 0 0 1px #b98a43,inset 0 0 0 2.5px #f6eedd,inset 0 0 0 3px rgba(150,104,40,.38)}
+#bShare[aria-pressed="true"],.key.live,.key[aria-expanded="true"]{background:var(--k-lit);color:#fbe9c6;box-shadow:var(--k-lit-ring)}
+.key[aria-expanded="true"]:active{box-shadow:var(--k-press)}
+#bShare[aria-pressed="true"] .ic,.key.live .ic,.key[aria-expanded="true"] .ic{--i2:#f0c77c}
+.duo > .ic:first-child,[aria-pressed="true"] > .duo > .ic:last-child,.is-on > .duo > .ic:last-child{display:none}[aria-pressed="true"] > .duo > .ic:first-child,.is-on > .duo > .ic:first-child{display:block}
+.key-leave,.key-leave:active{background:radial-gradient(130% 150% at 50% -10%,#dd4a54,#b8232f 52%,#8a1320);box-shadow:inset 0 0 0 1px rgba(255,205,150,.5),inset 0 2px 1px -1px rgba(255,235,220,.5),0 1px 3px rgba(6,4,2,.6)}
+.key-leave:active{box-shadow:inset 0 0 0 1px rgba(255,205,150,.5),inset 0 3px 7px rgba(50,0,6,.7)}
+.key-leave::after{content:"";position:absolute;inset:3px;border-radius:inherit;border:1px solid rgba(255,214,164,.3);pointer-events:none}
+@media (hover:hover) and (pointer:fine){
+  .dock-mini .key:hover{background:radial-gradient(circle at 50% 8%,#5a4a35,#382c20 56%,#261d15)}
+  .key[aria-pressed="false"]:hover .fill{background:radial-gradient(circle at 50% 8%,#fffdf8,#f8f0e0 60%,#e8dcc5)}
+  #bShare[aria-pressed="true"]:hover,.key.live:hover,.key[aria-expanded="true"]:hover{background:radial-gradient(circle at 50% 22%,#9d7539,#644922 58%,#432f16)}
+  .key-leave:hover{background:radial-gradient(130% 150% at 50% -10%,#ea5862,#c92c39 52%,#9b1826)}
+}
+.badge{box-shadow:0 0 0 1px #7d5823,0 0 0 2.5px #1d1610;background:linear-gradient(#f3dcab,#d3a04c)}
+
+/* the lesson panel, the drawing tools, the film */
+.dk-key::before{background:var(--k-face);box-shadow:var(--k-ring)}
+.dk-key:active::before{box-shadow:var(--k-press)}
+.dk-key[aria-pressed="true"]{color:#fbe9c6}.dk-key[aria-pressed="true"]::before{background:var(--k-lit);box-shadow:var(--k-lit-ring)}
+.dk-chip:not(.is-pz),.dk-stop,.an-fab{background:var(--lac);box-shadow:var(--hair),var(--toplight)}
+.dk-chip:not(.is-pz):active,.dk-stop:active,.an-fab:active{background:var(--lac);box-shadow:var(--k-press)}
+.an-k{background:var(--k-face);box-shadow:var(--k-ring)}
+.an-k:active{box-shadow:var(--k-press)}
+.an-k[aria-pressed="true"],.an-k.on{background:var(--k-lit);color:#fbe9c6;box-shadow:var(--k-lit-ring)}
+.an-k.an-dn,.an-k.an-dn:active{background:var(--k-off);box-shadow:inset 0 0 0 1px #b98a43,0 1px 2px rgba(6,4,2,.55)}
+.an-g + .an-g{border-image:linear-gradient(rgba(206,158,86,0),rgba(206,158,86,.6) 30%,rgba(206,158,86,.6) 70%,rgba(206,158,86,0)) 1}
+.an-sw::before{box-shadow:inset 0 0 0 1px rgba(255,238,205,.4),0 0 0 1px #15100b,0 0 0 2px rgba(206,158,86,.5)}
+.tile-key,.chip,.dk-lc{--edge:var(--hair)}
+.ib:not(.ib-quiet,.ib-ghost,.ib-send){background:var(--k-face);box-shadow:var(--k-ring)}
+.ib:not(.ib-quiet,.ib-ghost,.ib-send):active{box-shadow:var(--k-press)}
+.ib-ghost{box-shadow:var(--hair)}
+.ib-send:not([aria-disabled="true"]){background:var(--k-off);box-shadow:inset 0 0 0 1px #b98a43,0 1px 2px rgba(6,4,2,.5)}
+
+/* menus and sheets */
+.pop,.toast,.tip,.att-menu,.mention-list,.emo-grid,.rx-pick,.rx-more{background:linear-gradient(#261e16,#19130e)}
+.pop .menu-group + .menu-group,.sheet-quick,.pop.sheetable .menu-group + .menu-group{border-top-color:transparent;background:var(--rule) 0 0/100% 1px no-repeat}
+.dm-sep{background:var(--rule)!important}
+.pop .row > .ic:first-child,.pop .row > .duo > .ic,.dm-sl > .ic,#sheet .row > .ic:first-child,#peopleBody .row > .ic:first-child,#roomSheet .row > .ic:first-child,.iv-move > .ic:first-child{width:28px;height:28px;padding:4px;margin:0 0 0 -3px;border-radius:50%;color:var(--ivory);background:radial-gradient(circle at 50% 10%,#43351f,#291f13 66%);box-shadow:inset 0 0 0 1px rgba(206,158,86,.34)}
+.pop .row[aria-checked="true"] > .ic:first-child{background:var(--k-lit);box-shadow:inset 0 0 0 1px #dcb168;--i2:#f0c77c}
+.pop .row.danger > .ic:first-child{color:#ffb9b4;background:radial-gradient(circle at 50% 10%,#6d2027,#3b1216 66%);box-shadow:inset 0 0 0 1px rgba(249,142,139,.4);--ix:#5a1a20}
+.pop .row:active{background:rgba(222,170,92,.2)}
+@media (hover:hover) and (pointer:fine){ .pop .row:hover,.pop .row:focus-visible{background:linear-gradient(90deg,rgba(222,170,92,.17),rgba(222,170,92,.05))} }
+@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){
+  .panel,.pop.sheetable{background:radial-gradient(90% 180px at 50% 0,rgba(206,150,74,.13),rgba(206,150,74,0)),var(--onyx-1)}
+  .pop.sheetable .row > .ic:first-child,.pop.sheetable .row > .duo > .ic{width:32px;height:32px;padding:5px;margin:0 0 0 -4px}
+}
+.grab i{background:linear-gradient(90deg,#8f6429,#dfbb7b,#8f6429)}
+.pop-title{color:#d9b476}
+.kbd{background:rgba(222,170,92,.13);box-shadow:inset 0 0 0 1px rgba(206,158,86,.3)}
+
+/* switches, segments, tabs, sliders */
+.switch{background:linear-gradient(#120d09,#241c14);box-shadow:inset 0 0 0 1px #84745f,inset 0 2px 3px rgba(6,4,2,.6)}
+.switch::before{background:linear-gradient(#c28d3b,#eccb8c);box-shadow:inset 0 0 0 1px #8a5d1c}
+.switch::after{background:radial-gradient(circle at 50% 20%,#fffaf0,#d8ccb6);box-shadow:0 0 0 1px rgba(12,9,6,.5),0 1px 3px rgba(6,4,2,.6)}
+[aria-checked="true"] > .switch::after{background:radial-gradient(circle at 50% 20%,#4a371b,#22190a)}
+.seg{box-shadow:var(--hair)}
+.seg-thumb{background:linear-gradient(#4b3a22,#2f2417);box-shadow:inset 0 0 0 1px rgba(218,170,96,.6),0 1px 2px rgba(6,4,2,.5)}
+.tab-ink{height:2px}.tab-ink > b{background:linear-gradient(90deg,#a4742f,#f0d49a,#a4742f)}
+.pill{--edge:var(--hair)}.pill[aria-pressed="true"]{background:linear-gradient(#4b3a22,#2f2417);box-shadow:inset 0 0 0 1px rgba(218,170,96,.7)}
+.zs-fill{background:linear-gradient(90deg,#b07d33,#ecc987)}.zs[data-o="v"] .zs-fill{background:linear-gradient(0deg,#b07d33,#ecc987)}
+.zs-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 0 0 2.5px rgba(12,9,6,.55),0 2px 6px rgba(6,4,2,.55)}
+.btn.ghost{box-shadow:inset 0 0 0 1px #8b6f45}
+.btn.tonal{background:var(--k-face);box-shadow:var(--k-ring)}.btn.tonal:active{background:var(--k-face);box-shadow:var(--k-press)}
+.btn.tonal.is-up{background:var(--k-lit);color:#fbe9c6;box-shadow:var(--k-lit-ring)}
+@media (hover:hover) and (pointer:fine){ .btn.ghost:hover{box-shadow:inset 0 0 0 1px #c99a50} .btn.tonal:hover{background:radial-gradient(circle at 50% 8%,#5a4a35,#382c20 56%,#261d15)} .an-k:not(.on,.an-dn,[aria-pressed="true"]):hover,.dk-key:not([aria-pressed="true"]):hover::before,.ib:not(.ib-quiet,.ib-ghost,.ib-send):hover{background:radial-gradient(circle at 50% 8%,#5a4a35,#382c20 56%,#261d15)} .dk-chip:not(.is-pz):hover,.dk-stop:hover,.an-fab:hover{background:linear-gradient(#3a2e21,#20180f)} }
+/* the simple view: three plates */
+.simple #dock .key{border-radius:20px}.simple #dock .key-leave::after{border-radius:17px}
+@media (prefers-contrast:more){ :root{--hair:inset 0 0 0 1px #d9ab60} .dock::after,.an-bar::after{opacity:1} }
+@media (forced-colors:active){ .ic{--i2:currentColor;--ix:Canvas}._t{fill-opacity:.12}.dock::after,.an-bar::after,.zs-v::after,.key-leave::after{display:none}.key,.dk-key,.an-k{border:1px solid ButtonText} }

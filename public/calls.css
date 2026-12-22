@@ -55,7 +55,7 @@
 .ring-key{--k:clamp(68px,10.4dvh,88px);flex-direction:column;gap:10px;height:auto;padding:0;border-radius:20px;font:500 var(--t-15)/1.3 var(--sans);color:var(--ivory)}
 .ring-key::before{content:"";position:absolute;inset:-8px -20px}
 .ring-o{display:grid;place-items:center;width:var(--k);height:var(--k);border-radius:50%;transition:filter var(--d-hover)}
-.ring-o .ic{width:44%;height:44%;stroke-width:1.5}
+.ring-o .ic{width:50%;height:50%;stroke-width:1.1}
 .ring-yes .ring-o{color:var(--champagne-ink);background:radial-gradient(circle at 50% 30%,#fff3cf,#efcb7e 48%,#c98f3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(110,66,16,.35),0 0 0 5px rgba(12,9,6,.7),0 0 0 6px #a97c3c,0 14px 34px -12px rgba(6,4,2,.9)}
 .ring-no .ring-o{color:var(--ivory);background:linear-gradient(#d53b45,#a81f2d);box-shadow:inset 0 1px 0 rgba(255,220,200,.4),0 0 0 5px rgba(12,9,6,.7),0 0 0 6px rgba(200,80,80,.5),0 14px 34px -12px rgba(6,4,2,.9)}
 .is-live .ring-yes .ring-o{animation:ring-nod 3s var(--ease-in-out,ease-in-out) infinite}
