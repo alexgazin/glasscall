@@ -434,6 +434,7 @@ body[data-scene="alone"] .call{background:transparent}
 /* camera off: the letter in the medallion, on the plain ground, in the light of one warm lamp behind reeded glass (no picture is fetched) */
 .tile-off{position:absolute;inset:0;display:none;place-items:center;background:repeating-linear-gradient(90deg,rgba(12,9,6,.34) 0 1px,rgba(12,9,6,0) 1px 13px),radial-gradient(min(90cqmin,520px) circle at 50% 48%,rgba(196,128,56,.3),rgba(150,92,38,.12) 55%,rgba(12,9,6,0)),var(--onyx-1)}
 .tile.cam-off .tile-off{display:grid}
+.tile:not(.seen,.share,.cam-off,[data-link]) > .tile-off{display:grid;animation:offIn .25s ease 1s both}@keyframes offIn{from{opacity:0}}   /* connected, the camera is said to be on, but no frame has come for a second */
 .tile.cam-off .tile-media{visibility:hidden}
 /* the missing face (letterMed in art.js): the letter in a ring of rays; a laurel from the size where it can be seen. Its size is the size of the letter */
 .monogram{position:relative;display:grid;place-items:center;flex:none;width:3.03em;height:3.03em;font:400 clamp(1.25rem,21cqmin,5.5rem)/1 var(--serif);color:var(--ivory)}
@@ -2448,6 +2449,7 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 }
 
 @media (max-width:1454.98px){ #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip:has(.dk-fl:not([hidden])) > .ic{display:none} } /* (a sign of a weak line or a recording takes the place of the arrow: both do not fit into 160 px) */
+@media (max-width:1454.98px){ .big-text #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip{padding:0 10px;justify-content:center} .big-text #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip > .ic{display:none} } /* (large text: the words fill the key, the arrow gives way) */
 
 /* ====================================================================================================================================
    One hand: what every screen shares. The corner (a double line and a small fan) stands only around the camera of the lobby, on dialogs, on the map of marks, where a file is dropped and on the printed photo.

@@ -61,6 +61,8 @@ try {
   check((await T.locator('.dk-pc').count()) === 3 && (await T.locator('.dk-pv').count()) === 0, 'the presenter sees the three counts (no keys to answer)');
   await shot(P, 'l-poll-phone'); await S.click('.dk-pv[data-v="0"]'); await P.tap('.dk-pv[data-v="2"]'); await wait(500);
   check((await T.locator('.dk-pc').allInnerTexts()).map((x) => x.replace(/\s/g, '')).join(',') === 'А1,Б0,В1', 'one tap each: the presenter sees А1 Б0 В1: ' + (await T.locator('.dk-pc').allInnerTexts()).join(','));
+  await wait(1300); check(await S.locator('.dk-pv').count() === 0 && /ваш ответ А/.test(await S.innerText('.dk-pfold')), 'answered: a second later the poll is one chip and the task is in sight'); await S.click('[data-l="punfold"]'); await wait(200);
+  check(await T.evaluate(() => { const b = document.querySelector('#lessonChips'), r = document.querySelector('#deskRail'), q = b.getBoundingClientRect(), pg = document.querySelector('.desk-plate .pv').getBoundingClientRect(); return r.contains(b) && q.left >= pg.right && r.scrollHeight <= r.clientHeight + 1 && [...b.querySelectorAll('.dk-pc,.dk-lcx')].every((e) => e.getBoundingClientRect().right <= q.right); }), 'the leader on a laptop reads the timer and the answers in the panel: nothing lies on the page');
   check((await S.getAttribute('.dk-pv[data-v="0"]', 'aria-pressed')) === 'true' && (await S.locator('.dk-pc').count()) === 0, 'a student sees which one they chose and no counts at all');
   await S.click('.dk-pv[data-v="1"]'); await wait(400); check((await T.locator('.dk-pc').allInnerTexts()).map((x) => x.replace(/\s/g, '')).join(',') === 'А0,Б1,В1', 'changing the answer moves the count (А0 Б1 В1)');
   await shot(T, 'l-poll-desktop'); await shot(S, 'l-poll-laptop-student');
