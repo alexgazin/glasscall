@@ -2138,7 +2138,8 @@ body.simple{--dock-h:96px}
 .gmp-g{padding:8px 16px 8px 8px!important;gap:16px!important}
 .gmp-i{width:112px!important;height:84px!important;border-radius:var(--r-10)!important;background:var(--onyx-0)!important;overflow:hidden}
 .gmp-i .cover{width:112px;height:84px}
-.fm-ico{width:min(72cqw,240px)!important;height:auto!important;aspect-ratio:4/3;background:none!important;border-radius:0!important}
+.fm-ico{width:auto!important;height:clamp(0px,calc(100cqh - 318px),190px)!important;aspect-ratio:4/3;background:none!important;border-radius:0!important}.fm-ico .cover{height:100%}
+@container fm (max-height:372px){ .fm-ico{display:none!important} }
 .gp-cam{display:grid;justify-items:center;margin-bottom:-14px}.gp-cam .cover{width:112px;height:84px}
 .gp-cam:has(+ .gp-n:not(:empty)){display:none}
 @media (max-height:700px){ .gp-cam{display:none} }
@@ -2183,3 +2184,4 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 @media (max-width:699.98px){ .big-text .home-links{flex-wrap:nowrap;gap:0 16px}.big-text .home-links .textbtn{font-size:var(--t-13);white-space:nowrap} }
 @media (max-width:340px){ .big-text #home .face-new{flex-direction:column}.big-text #home .face-new .btn.lg{flex:none;height:44px}.big-text .home-links .textbtn{font-size:var(--t-12)} }
 .room-go .med{--m:40px!important}
+@supports not (width:1cqw){ .hero .hero-win{inset:0;width:auto;height:auto;translate:none}.wait-ring{--w:min(78vw,38vh)!important} }   /* (a Safari older than 16 has no container units) */
