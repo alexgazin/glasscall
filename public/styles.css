@@ -2044,7 +2044,7 @@ body.simple{--dock-h:96px}
 }
 @media (max-width:699.98px){
   .hero{width:calc(100% + 2 * var(--gutter));margin:0 calc(-1 * var(--gutter))}
-  .hero .hero-win img{object-position:50% 100%}
+  .hero .hero-win img{object-position:50% 70%}
   .home-say .display{font-size:min(9.7vw,3.25rem);line-height:1.1}.home-say .display .ln{display:inline-block}.home-say .display .ln:first-child{padding-right:.24em}
   .home-say .lede{margin-top:var(--s-8);font-size:var(--t-15)}
   .home-form{margin-top:var(--s-16)}
@@ -2177,3 +2177,4 @@ body.simple{--dock-h:96px}
 @media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .lobby-art{display:none} }
 .alone-say,.ended-say{position:relative;z-index:1}
 @media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){ .linkrow{justify-content:center} }
+body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl::after{content:"";position:absolute;inset:0;background:rgba(12,9,6,.7)}   /* (the baked still is as bright as a lamp: behind a picture it is turned down like the live light) */
