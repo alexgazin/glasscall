@@ -1,0 +1,43 @@
+/* "Позвонить другу": the sheet of people and the incoming call (public/calls.js brings this file) */
+.p-code{font:500 clamp(1.875rem,9vw,2.5rem)/1 var(--sans);letter-spacing:.06em;font-feature-settings:"tnum";text-align:center;padding:22px 8px;margin:0;border-radius:var(--r-14);background:rgba(241,235,222,.06);box-shadow:var(--edge);color:var(--ivory);white-space:nowrap;-webkit-user-select:text;user-select:text}
+.p-warn{display:flex;gap:10px;align-items:flex-start;margin:0;padding:12px 14px;border-radius:var(--r-14);background:var(--champagne-tint);font-size:var(--t-15);line-height:1.45;color:var(--ivory)}
+.p-warn .ic{flex:none;color:var(--champagne);margin-top:1px}
+.p-out:empty{display:none}
+.p-self{display:grid;gap:var(--s-12);margin-top:var(--s-8);padding-top:var(--s-16);border-top:1px solid var(--line)}
+.p-line{display:flex;gap:8px}.p-line .input{flex:1;min-width:0;letter-spacing:.06em}.p-line .btn{flex:none;height:auto;min-height:44px}
+.p-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:var(--s-12)}
+.p-steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;font-size:var(--t-15);line-height:1.45}
+.p-steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--champagne-line);color:var(--champagne);font-size:var(--t-13)}
+.p-steps .p-in{display:inline-block;padding:8px 0;margin:-8px 0;text-decoration:underline;text-underline-offset:3px;color:var(--ivory)}
+#peopleBody .sec-h{margin:var(--s-8) 0 0}
+#peopleBody .help{margin:0;line-height:1.5}
+#pHelp:empty{display:none}
+#peopleBody .row > .btn{margin-left:auto;flex:none;position:relative}
+#peopleBody .row > .btn::before{content:"";position:absolute;inset:-6px}
+#peopleBody .row-switch[disabled]{opacity:.5}
+
+.ringing{position:fixed;inset:0;width:100%;max-width:none;height:calc(100dvh + var(--vgap,0px));max-height:none;margin:0;padding:0;border:0;color:var(--ivory);background:radial-gradient(120% 62% at 50% 22%,#3a2817 0,#1d130b 46%,var(--onyx-0) 100%);overflow:hidden}
+.ringing::backdrop{background:var(--onyx-0)}
+.ring-in{height:100dvh;display:grid;grid-template-rows:1fr auto;padding:max(24px,var(--safe-t)) max(24px,var(--safe-r)) calc(max(24px,var(--safe-b)) + 16px) max(24px,var(--safe-l));gap:var(--s-24)}
+.ring-who{align-self:center;display:grid;justify-items:center;gap:var(--s-12);text-align:center;min-width:0}
+.ring-who .statement{max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ring-who .lede{color:var(--ivory-2)}
+.ring-face{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:rgba(12,9,6,.5);box-shadow:inset 0 0 0 1px var(--champagne-line);font-size:64px;line-height:1;margin-bottom:var(--s-16)}
+.is-live .ring-face::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--champagne);animation:ring-out 1.8s var(--ease-out) infinite}
+@keyframes ring-out{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.42)}}
+.ring-keys{display:grid;gap:var(--s-12);width:min(100%,420px);justify-self:center;justify-items:center}
+.ring-keys .btn{width:100%;height:64px;font-size:1.125rem;gap:10px}
+.ring-keys .textbtn{padding:14px 20px;color:var(--ivory-2)}
+.ring-no{background:var(--rouge);color:var(--ivory)}
+@media (max-height:560px) and (orientation:portrait),(max-height:480px){ .ring-face{width:96px;height:96px;font-size:46px;margin-bottom:var(--s-4)} .ring-keys .btn{height:56px} }
+@media (max-height:480px) and (orientation:landscape){ .ring-in{grid-template-rows:none;grid-template-columns:1fr minmax(240px,320px);align-items:center} .ring-who{gap:var(--s-8)} }
+@media (prefers-reduced-motion:reduce){ .is-live .ring-face::after{animation:none;opacity:.5;transform:scale(1.12)} }
+
+.ring-who:focus{outline:none}
+/* nobody answers: calling again comes first, the link after it */
+.calling #waitCopy{background:none;color:var(--ivory);box-shadow:inset 0 0 0 1px var(--line-field)}
+.calling .linkrow{margin-top:0}
+#waitAgain{margin-top:var(--s-8)}
+@media (max-width:699.98px){ #waitAgain{width:100%} }
+#peopleBody{grid-auto-rows:max-content}   /* (a long text never gives up its lines to the row below it) */
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .calling #waitCopy{display:none} .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:1.75rem} }   /* a small phone: the system's own "share" has copying in it */

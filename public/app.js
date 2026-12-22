@@ -150,7 +150,7 @@ const I18N = {
     audioSec: 'Звук', denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и~улицу. Голос остаётся.',
     spatial: 'Пространственный звук', spatialHint: 'Голос слышен с~той стороны, где человек на~экране. Лучше в~наушниках.',
     studio: 'Студийный звук', studioHint: 'Без~обработки, стерео: для музыки и~хорошего микрофона. Только в~наушниках.',
-    myRooms: 'Мои комнаты', roomPerm: 'Постоянная комната', a2hsOpen: 'На~экран «Домой»', ncT: 'Связь', ncRun: 'Проверяем…', ncFail: 'Не~проверена',
+    myPeople: 'Позвонить', peopleHub: 'Люди и~комнаты', personAdd: 'Добавить человека', myRooms: 'Мои комнаты', roomPerm: 'Постоянная комната', a2hsOpen: 'На~экран «Домой»', ncT: 'Связь', ncRun: 'Проверяем…', ncFail: 'Не~проверена',
     simpleT: 'Простой вид', simpleHint: 'В~звонке только три крупные кнопки со~словами: микрофон, камера, выход. Вернуться: «Обычный вид» вверху.', simpleOff: 'Обычный вид', simpleTitle: 'Звонок',
     simpleOffT: 'Вернуть обычный вид?', simpleOffP: 'Появятся все кнопки и~меню.', simpleOffY: 'Да, вернуть', simpleOffN: 'Оставить как есть', simpleLeaveT: 'Закончить разговор?', simpleLeaveY: 'Да, выйти', simpleLeaveN: 'Остаться',
     kwMic: 'Микрофон', kwMicOff: 'Микрофон выключен', kwCam: 'Камера', kwCamOff: 'Камера выключена', kwLeave: 'Выйти', simpleAlone: 'Подождите немного: когда кто‑нибудь войдёт, он~появится здесь сам.',
@@ -317,7 +317,7 @@ const I18N = {
     audioSec: 'Sound', denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise. Your voice stays.',
     spatial: 'Spatial sound', spatialHint: 'A voice comes from the side where the person is on screen. Best with headphones.',
     studio: 'Studio sound', studioHint: 'Unprocessed stereo, for music and a good microphone. Headphones only.',
-    myRooms: 'My rooms', roomPerm: 'A permanent room', a2hsOpen: 'Add to Home Screen', ncT: 'Connection', ncRun: 'Checking…', ncFail: 'Not checked',
+    myPeople: 'Call', peopleHub: 'People and rooms', personAdd: 'Add a person', myRooms: 'My rooms', roomPerm: 'A permanent room', a2hsOpen: 'Add to Home Screen', ncT: 'Connection', ncRun: 'Checking…', ncFail: 'Not checked',
     simpleT: 'Simple view', simpleHint: 'In a call only three large buttons with words: microphone, camera, leave. To go back: “Normal view” at the top.', simpleOff: 'Normal view', simpleTitle: 'Call',
     simpleOffT: 'Back to the normal view?', simpleOffP: 'All buttons and menus will appear.', simpleOffY: 'Yes, go back', simpleOffN: 'Keep it as it is', simpleLeaveT: 'End the conversation?', simpleLeaveY: 'Yes, leave', simpleLeaveN: 'Stay',
     kwMic: 'Microphone', kwMicOff: 'Microphone is off', kwCam: 'Camera', kwCamOff: 'Camera is off', kwLeave: 'Leave', simpleAlone: 'Wait a little: when someone joins, they appear here by themselves.',
@@ -395,7 +395,8 @@ function tokSet(room, tok) { try { const o = JSON.parse(localStorage.getItem(TOK
 const roomLink = (room) => `${location.origin}/r/${room}`;
 // "Мои комнаты": permanent rooms of this device: [{ c: code, k: the creator's key, n: name, e: emoji, at }] (made and edited in public/home.js; shown and used here)
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
-const roomLabel = (code) => { const r = myRooms().find((x) => x.c === code); return r ? `${r.e || ''} ${r.n}`.trim() : code || ''; }; // the name is only on this device: everybody else sees the code
+const callNames = {}; // a call to a friend: its room is called by the friend's name, on this page only
+const roomLabel = (code) => { if (callNames[code]) return callNames[code]; const r = myRooms().find((x) => x.c === code); return r ? `${r.e || ''} ${r.n}`.trim() : code || ''; }; // the name is only on this device: everybody else sees the code
 const cleanRoom = (s) => { // a code, a link or a whole pasted message: the first /r/<code>, else the first word that holds a code
   s = String(s || '').trim(); const m = /(?:^|[/\s])r\/([a-z0-9-]+)/i.exec(s); let c = m ? m[1] : '';
   if (!c) for (const w of s.split(/\s+/)) { if (/^[a-z][a-z0-9+.-]*:\/\//i.test(w)) continue; c = w.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (c) break; }
@@ -820,7 +821,8 @@ const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2h
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
 function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
-  document.body.classList.toggle('has-rooms', n > 0); $('#myRooms').hidden = !n; $('#roomNew').hidden = n > 0; $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any);
+  const f = CALLS ? myPeople() : 0, more = !!CALLS && !f; // one quiet line leads to both as long as there is nobody to call
+  document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any);
   if (ambName === 'home') setAmbient('home', true);
 }
 function homeLoad() {
@@ -829,6 +831,27 @@ function homeLoad() {
     homeM.render(); return homeM;
   }).catch((e) => { console.warn('home', e); homeP = null; staleProbe('/home.js?v=1'); return null; });
 }
+// ---- people one can call (public/calls.js): loaded when there are some, by an invitation or by a tap. Without the server's keys (or with CALLS=0) there is no trace of it.
+const metaOf = (n) => { const v = document.querySelector(`meta[name="${n}"]`)?.content || ''; return v.startsWith('__') ? '' : v; };
+const CALLS = metaOf('glass-calls'), SW = metaOf('glass-sw'); let callsM = null, callsP = null;
+const callKey = () => { try { return localStorage.getItem('gc-callkey'); } catch { return null; } };
+function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') || 'null')?.f?.length || 0; } catch { return 0; } }
+function callsLoad() {
+  if (!CALLS) return Promise.resolve(null);
+  return callsP ||= import('/calls.js?v=1').then(async (m) => {
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: (room, n) => { callNames[room] = n; }, hasRooms: () => myRooms().length > 0,
+      homeSync: () => homeRooms(myRooms().length), setName: (n) => { S.name = n; try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
+      open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
+  }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); return null; });
+}
+const inviteIn = (s) => (CALLS && (/\/add#[A-Za-z0-9-]{8}/.test(s) || /^\s*[A-HJ-NP-Z2-9]{4}-?[A-HJ-NP-Z2-9]{4}\s*$/.test(s)) ? s : ''); // an invitation typed where a room's code belongs
+$('#peopleNew').onclick = async (e) => (await callsLoad())?.show(myRooms().length ? 'add' : 'hub', $('#peopleNew'), e.detail === 0);
+// The service worker (public/sw.js): only for the Home Screen app and for people who can be called, long after the page is up. SW=0 on the server takes it away.
+let swP = null; const swOn = () => (swP ||= navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch((e) => { swP = null; throw e; }));
+if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => {
+  if (SW === '0') navigator.serviceWorker.getRegistrations().then((a) => a.forEach((r) => r.unregister()), () => {}); else if (INSTALLED || (CALLS && callKey())) swOn().catch(() => {});
+  if (CALLS && callKey()) callsLoad(); // (in a call too: somebody who calls meanwhile is mentioned quietly)
+}, 3000));
 $('#roomNew').onclick = async (e) => (await homeLoad())?.newRoom($('#roomNew'), e.detail === 0);
 $('#a2hsOpen').onclick = async (e) => (await homeLoad())?.help($('#a2hsOpen'), e.detail === 0);
 async function quickJoin(room) { // one tap on a room of yours: the lobby is only passed through while the camera starts; it stays when the camera or the microphone is refused
@@ -836,7 +859,7 @@ async function quickJoin(room) { // one tap on a room of yours: the lobby is onl
   await startLobby(room); const go = S.quick === room && S.room === room && !S.live && !$('#lobby').hidden && $('#preview').dataset.media !== 'denied'; S.quick = null; $('#joinBtn').classList.remove('busy'); if (go) $('#joinBtn').click();
 }
 function startHome(note) {
-  homeRooms(myRooms().length); if (myRooms().length) homeLoad().then((h) => h?.render());
+  homeRooms(myRooms().length); if (CALLS && myPeople()) callsLoad(); if (myRooms().length) homeLoad().then((h) => h?.render());
   show('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); setAmbient('home'); document.title = t('titleHome');
   if (!entered && !RM.matches) { entered = true; const h = document.documentElement; h.classList.add('enter'); setTimeout(() => h.classList.remove('enter'), 1700); }
   entered = true;
@@ -845,11 +868,11 @@ function needName() { const n = $('#homeName').value.trim(); if (!n) { nameError
 $('#newCall').onclick = () => { if (needName()) goRoom(newRoomId()); };
 $('#haveCode').onclick = () => homeFace('code');
 $('#codeBack').onclick = () => { homeFace('new'); $('#haveCode').focus(); };
-$('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
+$('#joinForm').onsubmit = (e) => { e.preventDefault(); if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -1844,7 +1867,7 @@ function bindPip(tile) {
 
 // ---------------- overlays: popover (wide), sheet (narrow / short), side panel ----------------
 let open = null;
-const OVER = { desk: '#deskMenu', zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices', home: '#homeSheet' };
+const OVER = { desk: '#deskMenu', zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices', home: '#homeSheet', people: '#peopleSheet' };
 const kindOf = (el) => (sheetMode() && (el.classList.contains('panel') || el.classList.contains('sheetable')) ? 'sheet' : el.classList.contains('panel') ? 'panel' : 'pop');
 function placePop(el, trigger) {
   const tr = trigger.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12;
@@ -2096,7 +2119,7 @@ function onWS(m) {
   else if (m.type === 'caps') annotCaps(m.annot !== false);
   else if (m.type === 'peer-joined') {
     const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
-    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } xfPeerBack(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
   else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
@@ -2888,7 +2911,7 @@ function enterCall() {
   if (S.entered) { if ($('#call').hidden) { show('call'); layout(); } return; }
   const pvr = $('#preview').getBoundingClientRect(); S.entered = true; S.startedAt = Date.now(); $('#timer').textContent = '00:00';
   clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
-  show('call'); document.title = `${roomLabel(S.room)} — Glass`; layout(); renderSelf(); updateControls(); wakeUI();
+  show('call'); document.title = `${roomLabel(S.room)} — Glass`; layout(); renderSelf(); updateControls(); wakeUI(); callNews();
   try { const rs = JSON.parse(sessionStorage.getItem('gc-reshare') || 'null'); sessionStorage.removeItem('gc-reshare'); if (rs && rs.room === S.room && Date.now() - rs.at < 10 * 60e3 && navigator.mediaDevices?.getDisplayMedia) setTimeout(() => S.live && !S.sharing && toast({ icon: 'share', text: t('reshareAsk'), dwell: 25000, actions: [{ label: t('reshare'), primary: true, run: () => startShare() }, { label: t('gotIt') }] }), 1800); } catch {} // (a reload during a share: one tap brings it back)
   if (RM.matches) return;
   const pip = pipEl(); if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], { duration: 640, easing: EASE_DRAWER }); }
@@ -2896,6 +2919,7 @@ function enterCall() {
   $('#dock').animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 260, easing: EASE_OUT, fill: 'backwards' });
   $('#topbar').animate([{ opacity: 0, translate: '0 -8px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 260, easing: EASE_OUT, fill: 'backwards' });
 }
+const callNews = () => dispatchEvent(new Event('gc-call')); // public/calls.js listens: a call was entered or left, somebody came in
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
   const vis = document.visibilityState !== 'hidden';
@@ -3030,7 +3054,7 @@ function leave(toHome, note) {
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
   history.pushState({}, '', '/'); S.room = null;
-  if (toHome || !wasIn) startHome(note); else showEnded(ms, met);
+  if (toHome || !wasIn) startHome(note); else showEnded(ms, met); callNews();
 }
 function showEnded(ms, names) {
   wordsLinks();  show('ended'); setAmbient('ended'); document.title = t('titleEnded');
@@ -4242,7 +4266,7 @@ async function pollStats() {
 }
 
 // ---------------- boot ----------------
-function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i); if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); } } // (?new=1: the app icon's own shortcut on Android)
+function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i); if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else if (location.pathname === '/add' || /^#(ring|back)=/.test(location.hash)) { const h = location.hash; S.ringTap = h.startsWith('#ring=') ? h.slice(6) : null; if (location.pathname !== '/add' || !CALLS) history.replaceState({}, '', '/'); startHome(); callsLoad().then((m) => m?.route(h)); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); } } // (?new=1: the app icon's own shortcut on Android)
 addEventListener('popstate', () => { if (S.live) return; boot(); });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
@@ -4250,7 +4274,7 @@ addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { gm: () => GM, fm: () => FM, mw: () => MW, pipMode, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { calls: () => callsM, callsLoad, gm: () => GM, fm: () => FM, mw: () => MW, pipMode, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 simpleBoot(); boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });

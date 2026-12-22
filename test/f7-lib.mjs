@@ -13,3 +13,8 @@ export async function pushService(vapidPublic) {
   }); await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const origin = `http://127.0.0.1:${srv.address().port}`;
   return { origin, got, subs, sub(answer) { const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); const auth = crypto.randomBytes(16), id = crypto.randomBytes(12).toString('hex'); subs.set(id, { ecdh, auth, answer }); return { id, json: { endpoint: `${origin}/p/${id}`, expirationTime: null, keys: { p256dh: ecdh.getPublicKey().toString('base64url'), auth: auth.toString('base64url') } } }; }, of: (id, k) => got.filter((g) => g.id === id && (!k || g.m?.k === k)), close: () => new Promise((r) => { srv.closeAllConnections(); srv.close(r); }) };
 }
+// Chromium on a test machine has no push service of its own: subscribe() answers with an address at the stand-in above (kept in localStorage like a browser keeps it); the service worker, the notifications and the permission are the real ones.
+export const fakeSubscribe = (json) => {
+  const make = (key) => ({ endpoint: json.endpoint, options: { applicationServerKey: Uint8Array.from(key).buffer, userVisibleOnly: true }, toJSON: () => json, unsubscribe: async () => { localStorage.removeItem('_sub'); return true; } });
+  if (!window.PushManager) return; PushManager.prototype.getSubscription = async () => { const k = localStorage.getItem('_sub'); return k ? make(JSON.parse(k)) : null; }; PushManager.prototype.subscribe = async (o) => { if (Notification.permission !== 'granted') throw new DOMException('no', 'NotAllowedError'); const k = [...new Uint8Array(o.applicationServerKey)]; localStorage.setItem('_sub', JSON.stringify(k)); return make(k); };
+};

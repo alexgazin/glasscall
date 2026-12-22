@@ -7,6 +7,8 @@
 <meta name="description" content="Приватные видеозвонки для своих: ссылка, имя — и вы в разговоре.">
 <meta name="theme-color" content="#0c0906">
 <meta name="glass-build" content="__BUILD__">
+<meta name="glass-calls" content="__CALLS__">
+<meta name="glass-sw" content="__SW__">
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -165,11 +167,18 @@
       <h1 class="display" id="homeTitle"><span class="ln"><span data-i18n="title1">Звонки</span></span><span class="ln"><span data-i18n="title2">для своих.</span></span></h1>
       <p class="lede rise r2" id="homeLede" data-i18n="homeLede"></p>
       <p class="notice rise r2" id="homeNote" role="alert" hidden><svg class="ic ic-m"><use href="#i-alert"/></svg><span></span></p>
+      <!-- people one can call with a tap: absent until there is somebody (public/calls.js fills the row) -->
+      <div class="mine rise r2" id="mine">
+      <section class="rooms" id="myPeople" aria-labelledby="myPeopleH" hidden>
+        <h2 class="rooms-h" id="myPeopleH" data-i18n="myPeople">Позвонить</h2>
+        <ul class="rooms-row" id="peopleRow"></ul>
+      </section>
       <!-- permanent rooms of this device: absent until there is one (public/home.js fills the row) -->
-      <section class="rooms rise r2" id="myRooms" aria-labelledby="myRoomsH" hidden>
+      <section class="rooms" id="myRooms" aria-labelledby="myRoomsH" hidden>
         <h2 class="rooms-h" id="myRoomsH" data-i18n="myRooms">Мои комнаты</h2>
         <ul class="rooms-row" id="roomsRow"></ul>
       </section>
+      </div>
 
       <div class="home-form rise r3" id="homeForm">
         <div class="field field-line">
@@ -194,6 +203,7 @@
         </div>
       </div>
       <p class="home-links rise r4" id="homeLinks" hidden>
+        <button class="textbtn" type="button" id="peopleNew" data-i18n="peopleHub" hidden>Люди и комнаты</button>
         <button class="textbtn" type="button" id="roomNew" data-i18n="roomPerm" hidden>Постоянная комната</button>
         <button class="textbtn" type="button" id="a2hsOpen" data-i18n="a2hsOpen" hidden>На экран «Домой»</button>
       </p>
