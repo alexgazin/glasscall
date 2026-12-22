@@ -4,6 +4,7 @@
 // layout change / change of the share's own resolution. Plain 2D canvas: it repaints only on change (rAF), the laser and the remote easing use rAF only while they are active.
 import { installObjects, STICKERS } from './annot-obj.js?v=2';
 import { installLesson } from './annot-lesson.js?v=2';
+import { shapeOf } from './annot-shape.js?v=1';
 import { installPages } from './annot-pages.js?v=1';
 export const PAL = ['#e5484d', '#3b8cff', '#f5a524', '#a66cff', '#1fa98a', '#14100d', '#ffffff']; // red blue amber violet teal ink white: the first five are the default colours of the first five seats. Chosen to stay apart for the common kinds of colour blindness: red (the teacher) is never next to a green of its own lightness, the green is a blue-green and comes last
 export const WIDTHS = [20, 38, 70]; // 1/10000 of the frame width: ~4, 7, 13 px on a 1920 px share (never under 1.6 px on screen)
@@ -31,7 +32,7 @@ const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
   const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0, flashes: [],
     cur: null, snap: null, pend: new Set(), pendDel: new Set(), pendCl: null, armAt: 0 }; // cur = the stroke in your hand; pend / pendDel / pendCl = what the server has not seen (socket gap): sent again when the picture is rebuilt
-  const FB = { anMutedShort: 'Рисование отключено', anMuted: 'Ведущий отключил вам рисование', anCanvasAria: 'Пометки на странице', anTextsAria: 'Надписи на странице', anText: 'Надпись', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
+  const FB = { anMutedShort: 'Рисование отключено', anMuted: 'Ведущий отключил вам рисование', anCanvasAria: 'Пометки на странице', anTextsAria: 'Надписи на странице', anText: 'Надпись', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anSee: 'Показать всем это место', anSeeDone: 'Показано', anShape_line: 'Ровная линия', anShape_ellipse: 'Ровный овал', anShape_rect: 'Ровный прямоугольник', anShape_triangle: 'Ровный треугольник', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
   const tr = (k, v) => { const r = env.t(k, v); return r && r !== k ? r : FB[k] || r; };
   const key = (from, id) => from + ':' + id;
   const me = () => env.me();
@@ -100,11 +101,25 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       let armed = false; b.addEventListener('pointerdown', (e) => { e.stopPropagation(); armed = true; }); b.addEventListener('pointerup', (e) => { e.stopPropagation(); if (armed) { armed = false; A.resetView(sf); } }); b.addEventListener('pointercancel', () => { armed = false; }); b.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) A.resetView(sf); }); sf.box.appendChild(b); sf.zchip = b; }
     else if (!on && sf.zchip) { sf.zchip.remove(); sf.zchip = null; }
     if (sf.zchip) sf.zchip.setAttribute('aria-label', tr('anZoomReset'));
+    const see = on && A.canShowPlace(); if (see && !sf.see) { const b = document.createElement('button'); b.type = 'button'; b.className = 'an-zchip an-see'; b.innerHTML = ico('eye', 'ic-s') + '<span></span>'; b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('pointerup', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); if (A.showPlace(sf)) { b.classList.add('ok'); b.lastChild.textContent = tr('anSeeDone'); clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('ok'); b.lastChild.textContent = tr('anSee'); }, 1800); } }); sf.box.appendChild(b); sf.see = b; }
+    else if (!see && sf.see) { sf.see.remove(); sf.see = null; } if (sf.see && !sf.see.classList.contains('ok')) sf.see.lastChild.textContent = tr('anSee');
     if (!inPaint) dirty();
   }
   A.setView = (sf, k, x, y) => { const v = V(sf); measure(sf); v.k = k; v.x = x; v.y = y; viewFit(sf); };
   A.resetView = (sf) => { const list = sf ? [sf] : [...A.surfaces]; for (const o of list) { const v = V(o); if (v.k === 1 && !v.x && !v.y) continue; v.k = 1; v.x = v.y = 0; o.viewSig = ''; viewFit(o); } };
   A.zoomed = () => [...A.surfaces].some((o) => V(o).k > 1);
+  // "Показать всем это место": the leader (the host, whoever shares or opened the board) has the picture enlarged and brings everybody to the same part of it, once. Nobody is held there.
+  A.canShowPlace = () => !!A.sess && (A.isHost() || A.isOwner()) && (env.others?.() ?? 1) > 0;
+  const part = (sf) => { const v = V(sf), r = sf.rect, fx = (x) => clampI((((x - v.x) / v.k - r.x) / r.w) * MAXC), fy = (y) => clampI((((y - v.y) / v.k - r.y) / r.h) * MAXC); return [fx(0), fy(0), fx(sf.W), fy(sf.H)]; }; // what of the page is in the window
+  A.showPlace = (sf) => { measure(sf); const p = part(sf); if (!A.canShowPlace() || p[2] - p[0] < 50 || p[3] - p[1] < 50) return false; return emit({ a: 'see', p }); };
+  function goPlace(sf, p) { measure(sf); const r = sf.rect, w = ((p[2] - p[0]) / MAXC) * r.w, h = ((p[3] - p[1]) / MAXC) * r.h, cx = r.x + ((p[0] + p[2]) / 2 / MAXC) * r.w, cy = r.y + ((p[1] + p[3]) / 2 / MAXC) * r.h, k = Math.max(1, Math.min(ZMAX, sf.W / w, sf.H / h)), v = V(sf), a = { ...v }, b = { k, x: sf.W / 2 - cx * k, y: sf.H / 2 - cy * k };
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches, t0 = performance.now(), go = (sf.going = {}); const step = (now) => { if (sf.going !== go || !A.surfaces.has(sf)) return; const t = still ? 1 : Math.min(1, (now - t0) / 420), e = 1 - (1 - t) ** 3; v.k = a.k + (b.k - a.k) * e; v.x = a.x + (b.x - a.x) * e; v.y = a.y + (b.y - a.y) * e; viewFit(sf); if (t < 1) requestAnimationFrame(step); else sf.going = null; }; step(t0 + (still ? 1 : 0)); }
+  A.seeNow = () => { const m = A.seeing; if (!m) return; A.seeing = null; if (A.cur || A.edit || !A.sess || m.s !== A.sess.s) return; if (A.sess.kind === 'board') { if (m.pg !== A.lead) return; if (A.look) A.follow(); } for (const sf of A.surfaces) if (sf.live) goPlace(sf, m.p); env.placeShown?.(m.from); };
+  function seeMsg(m) { if (!Array.isArray(m.p) || m.p.length !== 4 || !m.p.every((x) => Number.isInteger(x) && x >= 0 && x <= MAXC) || m.p[2] - m.p[0] < 50 || m.p[3] - m.p[1] < 50 || m.from === me().id) return; A.seeing = m; if (!A.cur && !A.edit) A.seeNow(); } // (somebody in the middle of a stroke goes there when it is finished; somebody typing on the picture is left alone)
+  function bindWheel(sf) { // a laptop: two fingers on the trackpad (or Ctrl and the wheel) enlarge the picture, two fingers move the enlarged one; without that a teacher at a laptop could not choose a place, and a student there could not leave it
+    sf.box.addEventListener('wheel', (e) => { const v = V(sf); if (A.cur || A.og || (!e.ctrlKey && !e.metaKey && v.k <= 1)) return; e.preventDefault(); sf.going = null; measure(sf); const b = sf.box.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, u = e.deltaMode === 1 ? 16 : 1;
+      if (e.ctrlKey || e.metaKey) { const k = Math.max(1, Math.min(ZMAX, v.k * Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * 0.01))), f = k / v.k; v.x = x - (x - v.x) * f; v.y = y - (y - v.y) * f; v.k = k; } else { v.x -= (e.shiftKey ? e.deltaY : e.deltaX) * u; v.y -= (e.shiftKey ? 0 : e.deltaY) * u; } viewFit(sf); }, { passive: false });
+  }
   function bindView(sf) { // touch only: a mouse and a pencil draw (or do nothing), they never pan
     const box = sf.box, ptr = new Map(); let g = null, tap = { t: 0, x: 0, y: 0 }, swallow = 0;
     const loc = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -112,7 +127,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const begin = () => { measure(sf); const v = V(sf); if (g?.og) A.O.twoEnd(g.og); if (ptr.size >= 2) { const m = two(), [pa, pb] = [...ptr.values()], og = A.O.twoStart(sf, pa, pb); g = og ? { mode: 3, og, moved: true } : { mode: 2, k0: v.k, c0: m.c, d0: m.d, x0: v.x, y0: v.y, moved: true }; } else if (ptr.size === 1) { const [p] = [...ptr.values()]; g = { mode: 1, s: p.slice(), last: p.slice(), moved: false, t: performance.now() }; } else g = null; };
     const mine = (e) => e.pointerType === 'touch';
     box.addEventListener('pointerdown', (e) => {
-      if (!mine(e) || e.target.closest?.('button, a')) return; ptr.set(e.pointerId, loc(e)); begin();
+      if (!mine(e) || e.target.closest?.('button, a')) return; sf.going = null; ptr.set(e.pointerId, loc(e)); begin();
     });
     box.addEventListener('pointermove', (e) => {
       if (!ptr.has(e.pointerId) || !g) return; ptr.set(e.pointerId, loc(e)); const v = V(sf);
@@ -236,9 +251,9 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const cv = document.createElement('canvas'); cv.className = 'an-cv'; cv.setAttribute('role', 'img'); const fl = document.createElement('div'); fl.className = 'an-flags'; opt.box.append(cv, fl); const sr = document.createElement('div'); sr.className = 'an-sr'; sr.setAttribute('role', 'group'); opt.box.appendChild(sr);
     const sf = { ...opt, cv, sr, ctx: cv.getContext('2d'), flagsEl: fl, fl: new Map(), live: true, rect: { x: 0, y: 0, w: 1, h: 1 } };
     sf.ro = new ResizeObserver(() => dirty()); sf.ro.observe(opt.box); sf.onVid = () => { dirty(); arWatch(sf); }; if (opt.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) opt.video.addEventListener(ev, sf.onVid);
-    bindView(sf); bindPointer(sf); A.surfaces.add(sf); applyMode(sf); dirty(); return sf;
+    bindView(sf); bindWheel(sf); bindPointer(sf); A.surfaces.add(sf); applyMode(sf); dirty(); return sf;
   };
-  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; if (A.edit?.sf === sf) A.O.closeEdit(false); sf.zchip?.remove(); A.resetView(sf); sf.zchip?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, sf.onVid); clearTimeout(sf.arT); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.osel?.remove(); sf.sr?.remove(); sf.layer = null; clearTimeout(sf.srT); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
+  A.detach = (sf) => { if (!sf || !A.surfaces.has(sf)) return; if (A.edit?.sf === sf) A.O.closeEdit(false); sf.zchip?.remove(); sf.see?.remove(); A.resetView(sf); sf.zchip?.remove(); sf.see?.remove(); sf.box.style.touchAction = ''; sf.ro.disconnect(); if (sf.video) for (const ev of ['loadedmetadata', 'resize', 'loadeddata']) sf.video.removeEventListener(ev, sf.onVid); clearTimeout(sf.arT); sf.bar?.remove(); sf.fab?.remove(); sf.off?.remove(); sf.osel?.remove(); sf.sr?.remove(); sf.layer = null; clearTimeout(sf.srT); sf.cv.remove(); sf.flagsEl.remove(); sf.host?.classList.remove('an-open'); sf.host?.classList.remove('an-eraser'); sf.host?.style.removeProperty('--an-b'); sf.host?.style.removeProperty('--an-r'); A.surfaces.delete(sf); if (!A.surfaces.size) A.down = false; };
   A.detachAll = () => { for (const sf of [...A.surfaces]) A.detach(sf); };
   const applyMode = (sf) => { const on = A.drawing && A.canDraw(); sf.cv.classList.toggle('on', on); sf.cv.style.touchAction = on ? 'none' : ''; sf.cv.dataset.tool = A.tool; sf.host?.classList.toggle('an-open', on); sf.host?.classList.toggle('an-eraser', on && A.tool === 'x'); sf.box.classList.toggle('an-live', on); buildUI(sf); };
   A.refresh = () => { if (A.drawing && !A.canDraw()) { A.drawing = false; A.penBack = A.away(); } else if (A.penBack && !A.away()) { A.penBack = false; if (A.canDraw()) A.drawing = true; } if (!A.drawing) A.O.deselect(true); for (const sf of A.surfaces) applyMode(sf); A.O.sync(); dirty(); };
@@ -255,13 +270,13 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     for (let i = 0; i < out.length; i += 160) emit({ a: 'p', id: st.id, p: out.slice(i, i + 160) }); c.sent = st.p.length;
   }
   function dropCur(tell) { // the stroke in your hand is not kept: gone here and (tell) at the server, so nobody keeps a half stroke the author no longer has
-    const c = A.cur; if (!c) return; A.cur = null; clearTimeout(c.timer); c.dead = true; A.down = false; env.stroke?.(false);
+    const c = A.cur; if (!c) return; A.cur = null; clearTimeout(c.timer); clearTimeout(c.hold); c.dead = true; A.down = false; env.stroke?.(false);
     if (c.st) { const id = c.st.id; A.strokes.delete(key(c.st.from, id)); A.mine = A.mine.filter((i) => i !== id); A.pend.delete(id); if (tell) emit({ a: 'u', id }); }
     dirty(); bars();
   }
   A.cancelStroke = () => dropCur(true); A.dropStroke = () => dropCur(false);
   A.finishStroke = () => { // the page is turned with a line in the hand: it ends where it is, on the page it belongs to
-    const c = A.cur; if (!c) return; if (c.laser) emit({ a: 'l', p: null }); if (c.st) { clearTimeout(c.timer); sendPts(c); c.st.done = true; stamp(c.st); emit({ a: 'e', id: c.st.id, ...(SHAPES.includes(c.st.t) ? { p: c.st.p.slice(2, 4) } : {}) }); }
+    const c = A.cur; if (!c) return; if (c.laser) emit({ a: 'l', p: null }); clearTimeout(c.hold); if (c.st) { clearTimeout(c.timer); sendPts(c); c.st.done = true; stamp(c.st); emit({ a: 'e', id: c.st.id, ...(SHAPES.includes(c.st.t) ? { p: c.st.p.slice(2, 4) } : {}) }); }
     if (c.erase && A.erased?.length) { A.mine.push({ er: A.erased }); A.redoSt = []; } A.erased = null; A.cur = null; A.down = false; env.stroke?.(false);
   };
   function stamp(st) { st.mt = performance.now(); }
@@ -271,6 +286,20 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     else { const out = []; let px = st.p[0], py = st.p[1]; for (let i = 2; i < st.p.length; i += 2) { out.push(st.p[i] - px, st.p[i + 1] - py); px = st.p[i]; py = st.p[i + 1]; } for (let i = 0; i < out.length; i += 160) emit({ a: 'p', id: st.id, p: out.slice(i, i + 160) }); if (st.done) emit({ a: 'e', id: st.id }); }
     if (live && A.cur?.st === st) { A.cur.sent = st.p.length; A.cur.dirtyG = false; }
   }
+  // Straight shapes: the pen held still at the end of a stroke turns it into the line, ellipse, rectangle or triangle it was meant to be. For the others it is one stroke going and another one coming, so every page follows.
+  const HOLD_MS = 620, HOLD_PX = 5; // (a trembling hand or pencil stays inside five pixels)
+  function holdWatch(sf, c, st, e) {
+    if (st.t !== 'p') return; if (c.hx != null && Math.hypot(e.clientX - c.hx, e.clientY - c.hy) < HOLD_PX) return; c.hx = e.clientX; c.hy = e.clientY; clearTimeout(c.hold);
+    c.hold = setTimeout(() => { if (A.cur === c && !c.dead) neaten(sf, c); }, HOLD_MS);
+  }
+  function neaten(sf, c) {
+    const raw = c.st, k = V(sf).k; if (raw.p.length < 6) return false; const px = []; for (let i = 0; i < raw.p.length; i += 2) { const q = toPx(sf, raw.p[i], raw.p[i + 1]); px.push([q[0] * k, q[1] * k]); }
+    const S = shapeOf(px); if (!S) return false; const p = []; for (const [x, y] of S.pts) p.push(clampI(((x / k - sf.rect.x) / sf.rect.w) * MAXC), clampI(((y / k - sf.rect.y) / sf.rect.h) * MAXC));
+    clearTimeout(c.timer); sendPts(c); raw.done = true; stamp(raw); const neat = { from: raw.from, id: rid(), t: 'p', c: raw.c, w: raw.w, p, done: true, shape: S.kind }; stamp(neat);
+    A.mine = A.mine.filter((i) => i !== raw.id); swap(raw, neat); A.mine.push({ sw: { raw, neat } }); A.redoSt = []; A.cur = { frozen: true, pid: c.pid, touch: c.touch, hold: 0 }; try { navigator.vibrate?.(8); } catch {} dirty(); bars(); env.changed?.(); env.live?.(tr('anShape_' + S.kind)); return true;
+  }
+  function swap(out, into) { const m = me().id; if (into) { A.strokes.set(key(m, into.id), into); resend(into, false); } if (out) { A.strokes.delete(key(m, out.id)); A.pend.delete(out.id); emit({ a: 'u', id: out.id }); } } // (first the new one, then the old one goes: nobody sees an empty moment)
+  function unswap(sw, back) { const from = back ? sw.neat : sw.raw, to = back ? sw.raw : sw.neat; if (!A.strokes.has(key(me().id, from.id))) return false; to.done = true; to.vis = null; stamp(to); swap(from, to); return true; }
   function bindPointer(sf) {
     const cv = sf.cv;
     const sched = () => { const c = A.cur; if (c && !c.timer) c.timer = setTimeout(() => A.cur === c && sendPts(c), 50); }; // ~20 messages a second, however fast the pointer reports
@@ -289,17 +318,17 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     });
     cv.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; }
-      if (A.og && A.O.pointer(sf, e, 'move')) return; const c = A.cur; if (!c || e.pointerId !== c.pid) return; e.preventDefault();
+      if (A.og && A.O.pointer(sf, e, 'move')) return; const c = A.cur; if (!c || e.pointerId !== c.pid) return; e.preventDefault(); if (c.frozen) return;
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null, list = evs && evs.length ? evs : [e];
       if (c.erase) { for (const ev of list) erase(sf, fromEv(sf, ev)); return; }
       if (c.laser) { const now = performance.now(); if (now - c.at > 36) { c.at = now; laser(fromEv(sf, e)); } return; }
       const st = c.st;
       for (const ev of list) { const p = fromEv(sf, ev); if (SHAPES.includes(st.t)) { st.p[2] = p[0]; st.p[3] = p[1]; c.dirtyG = true; stamp(st); continue; }
         const n = st.p.length, dx = p[0] - st.p[n - 2], dy = p[1] - st.p[n - 1]; if (dx * dx + dy * dy < 9 || n / 2 >= 2000) continue; st.p.push(p[0], p[1]); stamp(st); }
-      sched(); dirty();
+      holdWatch(sf, c, st, e); sched(); dirty();
     });
     const up = (e) => {
-      if (A.og && A.O.pointer(sf, e, 'up')) return; const c = A.cur; if (!c || (e.pointerId != null && e.pointerId !== c.pid)) return; A.cur = null; A.down = false; env.stroke?.(false); clearTimeout(c.timer);
+      if (A.og && A.O.pointer(sf, e, 'up')) return; const c = A.cur; if (!c || (e.pointerId != null && e.pointerId !== c.pid)) return; A.cur = null; A.down = false; env.stroke?.(false); clearTimeout(c.timer); clearTimeout(c.hold); A.seeNow(); if (c.frozen) return;
       if (c.erase) { if (A.erased?.length) { A.mine.push({ er: A.erased }); A.redoSt = []; bars(); } A.erased = null; return; } if (c.laser) { emit({ a: 'l', p: null }); return; }
       sendPts(c); const st = c.st;
       if (SHAPES.includes(st.t) && Math.abs(st.p[2] - st.p[0]) < 25 && Math.abs(st.p[3] - st.p[1]) < 25) { A.strokes.delete(key(st.from, st.id)); A.mine.pop(); A.pend.delete(st.id); emit({ a: 'u', id: st.id }); dirty(); return; } // a tap with a shape tool is no shape
@@ -325,7 +354,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const eo = A.O.eraseAt(sf, [x, y]); if (eo) { gone = true; if (eo.from === me().id) (A.erased || (A.erased = [])).push({ o: eo }); }
     if (gone) { dirty(); bars(); env.changed?.(); }
   }
-  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(); if (id && id.er) { if (A.unerase(id.er)) return true; continue; } if (typeof id === 'string' && id.startsWith('o:')) { if (A.O.undoObj(id.slice(2))) { if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true; } continue; } const k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
+  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(); if (id && id.sw) { if (!unswap(id.sw, true)) continue; A.mine.push(id.sw.raw.id); A.redoSt.push({ reSwap: id.sw }); dirty(); bars(); env.changed?.(); return true; } if (id && id.er) { if (A.unerase(id.er)) return true; continue; } if (typeof id === 'string' && id.startsWith('o:')) { if (A.O.undoObj(id.slice(2))) { if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true; } continue; } const k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
   A.unerase = (items) => { // the eraser is undone like a stroke: what one sweep took away (your own strokes and objects) comes back, and the sweep itself waits on the redo stack
     let n = 0; for (const it of items) {
       if (it.st) { const st = it.st, k = key(me().id, st.id); if (A.strokes.has(k)) continue; st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); A.mine.push(st.id); resend(st, false); n++; }
@@ -341,7 +370,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (!again.length) return false; A.mine.push({ er: again }); dirty(); bars(); env.changed?.(); return true;
   };
   A.redo = () => { // the stroke you took back comes again, to everybody, as a fresh stroke with the same id (the server forgot it when it was undone)
-    const st = A.redoSt.pop(); if (!st || !A.sess) return false; if (st.reErase) return A.reerase(st.reErase); if (st.objUndo) { const ok = A.O.redoObj(st.objUndo); bars(); env.changed?.(); return ok; } const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
+    const st = A.redoSt.pop(); if (!st || !A.sess) return false; if (st.reSwap) { if (!unswap(st.reSwap, false)) return false; A.mine = A.mine.filter((i) => i !== st.reSwap.raw.id); A.mine.push({ sw: st.reSwap }); dirty(); bars(); env.changed?.(); return true; } if (st.reErase) return A.reerase(st.reErase); if (st.objUndo) { const ok = A.O.redoObj(st.objUndo); bars(); env.changed?.(); return ok; } const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
     st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); A.mine.push(st.id); resend(st, false);
     dirty(); bars(); env.changed?.(); return true;
   };
@@ -384,7 +413,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     } });
     A.O.finishSnap(sn); A.pend.clear(); dirty(); bars();
   }
-  A.onMsg = (m) => { // a message about a page that is not on the screen is handled inside that page
+  A.onMsg = (m) => { if (m.a === 'see') { if (A.sess && m.s === A.sess.s) seeMsg(m); return; } // a message about a page that is not on the screen is handled inside that page
     if (Number.isInteger(m.pg) && A.sess?.kind === 'board' && m.pg !== A.pg && m.a !== 'sess' && m.a !== 'off') { if (m.s != null && m.s !== A.sess.s) return; if (m.a !== 'l') { A.inPage(m.pg, () => onMsg(m)); bars(); } return; }
     onMsg(m);
   };
@@ -409,7 +438,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       for (const o of m.strokes || []) {
         const k = key(o.from, o.id), own = o.from === me().id;
         if (A.snap && own) { A.snap.seen.set(k, { n: o.p.length, d: !!o.d }); if (A.strokes.has(k)) continue; } // (own ink is kept as it is here; it is compared when the picture is complete)
-        const st = { from: o.from, id: o.id, t: o.t, c: o.c, w: o.w, p: o.p.slice(), done: !!o.d }; A.strokes.set(k, st); if (own && !A.mine.includes(st.id)) A.mine.push(st.id);
+        const st = { from: o.from, id: o.id, t: o.t, c: o.c, w: o.w, p: o.p.slice(), done: !!o.d }; A.strokes.set(k, st); if (own && !A.mine.includes(st.id) && !A.mine.some((i) => i?.sw?.neat.id === st.id)) A.mine.push(st.id);
       }
       dirty(); bars(); return;
     }

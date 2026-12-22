@@ -1982,3 +1982,12 @@ body.simple{--dock-h:96px}
 .big-text .tile.share .an-fab{font-size:calc(var(--t-15) * var(--tsi,1))}
 @media (max-width:340px){ .big-text .alone .lede{font-size:var(--t-13)} }
 @media (max-height:480px) and (orientation:landscape){ .big-text #lobbyRows .row{font-size:var(--t-13);gap:8px} }
+
+/* the place the leader shows, the pause of a share */
+.an-see{right:60px;display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;font-weight:500;white-space:nowrap}
+.an-see.ok{background:var(--champagne);color:var(--champagne-ink)}
+.pz-bar{position:absolute;left:50%;top:12px;translate:-50% 0;z-index:9;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);padding:6px 6px 6px 14px;border-radius:var(--r-20);background:var(--champagne);color:var(--champagne-ink);font:500 var(--t-15)/1.25 var(--sans);box-shadow:var(--float)}
+.pz-bar .ic{flex:none}.pz-bar .btn{flex:none;height:36px;padding:0 16px;background:var(--champagne-ink);color:var(--ivory)}
+.pz-lab{position:absolute;left:10px;top:10px;z-index:6;pointer-events:none}
+.dk-chip.is-pz{background:var(--champagne);color:var(--champagne-ink)}.dk-chip.is-pz .dk-dot{background:currentColor;animation:none}
+.dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}

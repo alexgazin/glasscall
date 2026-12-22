@@ -454,6 +454,7 @@
     <p class="pop-title" id="deskMenuHead"></p>
     <div class="menu-group">
       <button class="row dm-first" role="menuitem" type="button" id="dmStop"><svg class="ic ic-m"><use href="#i-stop"/></svg><span class="row-l" data-i18n="shareStop">Остановить показ</span><kbd class="kbd only-fine">S</kbd></button>
+      <button class="row" role="menuitem" type="button" id="dmPause" hidden><svg class="ic ic-m"><use href="#i-pause"/></svg><span class="row-l" id="dmPauseL"></span></button>
       <button class="row" role="menuitem" type="button" id="dmOther"><svg class="ic ic-m"><use href="#i-window"/></svg><span class="row-l" data-i18n="shareOther">Показать другое окно</span></button>
       <i class="dm-sep" id="dmSep1" aria-hidden="true"></i>
       <button class="row" role="menuitem" type="button" id="dmPic"><svg class="ic ic-m"><use href="#i-eyeoff"/></svg><span class="row-l" id="dmPicL"></span></button>
@@ -639,7 +640,7 @@
   <aside class="panel" id="stats" aria-labelledby="statsH" hidden>
     <div class="grab only-sheet" aria-hidden="true"><i></i></div>
     <header class="panel-head"><h2 class="panel-title" id="statsH" data-i18n="stats">Связь и качество</h2><button class="ib ib-quiet" type="button" id="statsClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
-    <div class="panel-body" id="statsBody"></div>
+    <div class="panel-body" id="statsBody" tabindex="0" role="group" aria-labelledby="statsH"></div>
   </aside>
 
   <!-- ROOM PROTECTION, host only -->

@@ -393,7 +393,7 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
 function cleanState(s) { // peers relay each other's state: only booleans and small numeric arrays get through (it is rendered in the UI)
   const o = {}; if (!isObj(s)) return o;
-  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv']) if (typeof s[k] === 'boolean') o[k] = s[k]; // cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track
+  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv', 'pz']) if (typeof s[k] === 'boolean') o[k] = s[k]; // cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track, pz = the share is paused: the picture stands still on purpose
   const cr = nums(s.camRes, 3); if (cr) o.camRes = cr; if (Number.isInteger(s.tz) && s.tz >= -720 && s.tz <= 840) o.tz = s.tz; // (minutes ahead of UTC: the local time in the menu of a tile)
   if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other', 'net'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
   return o;
@@ -629,6 +629,8 @@ function anOp(room, pid, m) {
     for (const st of u.strokes) { const k = st.from + ':' + st.id; if (g.strokes.has(k) || g.strokes.size >= AN_STROKES || g.pts + st.p.length / 2 > AN_TOTAL_PTS) continue; g.strokes.set(k, st); anAdd(g, st.from, 1, st.p.length / 2); back.push(st); }
     for (const msg of anChunks(an, back, g)) anCast(room, an, g, msg);
     const bo = []; for (const o of u.objs || []) { const k = o.from + ':' + o.id; if (g.objs.has(k) || g.objs.size >= AN_OBJ_ROOM) continue; g.objs.set(k, o); bo.push(o); } for (const msg of anObjChunks(an, bo, g)) anCast(room, an, g, msg);
+  } else if (a === 'see') { // "Показать всем это место": the leader's part of the page, once; each page goes there by itself and is free to leave
+    if (!anLead(room, an, pid) || !Array.isArray(m.p) || m.p.length !== 4 || !m.p.every(pt) || m.p[2] - m.p[0] < 50 || m.p[3] - m.p[1] < 50 || !take(room.peers.get(pid), 'ansee', 6, 10000)) return; out({ a: 'see', s: an.s, p: m.p });
   } else if (a === 'l') { if (!can) return; if (m.p === null) return out({ a: 'l', p: null }); if (Array.isArray(m.p) && m.p.length === 2 && m.p.every(pt)) out({ a: 'l', p: m.p, ...(typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? { c: m.c } : {}) }); }
   else if (a === 'ob') anObj(room, an, g, pid, m, mod, can, id);
   else if (a === 'od') {
