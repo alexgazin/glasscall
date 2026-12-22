@@ -25,6 +25,7 @@ async function drawPdf(doc, no, long, job) { // one page of the file on a canvas
   const page = await wait(doc.getPage(no), 20000); try { const v1 = page.getViewport({ scale: 1 }); const v = page.getViewport({ scale: long / Math.max(v1.width, v1.height) }), w = Math.max(1, Math.floor(v.width)), h = Math.max(1, Math.floor(v.height)), [W, H, x, y] = frame(w, h), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { alpha: false }); g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
     const task = page.render({ canvas: cv, canvasContext: g, viewport: v, transform: x || y ? [1, 0, 0, 1, x, y] : undefined, background: PAPER }); if (job) job.task = task; await wait(task.promise, 60000).catch((e) => { task.cancel(); throw e; }); return cv; } finally { page.cleanup(); if (job) job.task = null; }
 }
+import { scene2 } from './art.js?v=1';
 export function parseRange(s, max) { // "3, 12-15" -> Set of numbers
   const out = new Set(); for (const p of String(s).split(/[,;\s]+(?![-–—])/)) { const m = /^\s*(\d{1,5})\s*(?:[-–—]\s*(\d{1,5}))?\s*$/.exec(p); if (!m) continue; let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a]; for (let i = Math.max(1, a); i <= Math.min(max, b); i++) out.add(i); } return out;
 }
@@ -40,12 +41,12 @@ export async function openFiles(files, E) { // E: { A, t, esc, toast, live, agai
   const fail = (k, v) => { E.lastFail = k; paint(t('imT'), `<p class="im-err" role="alert">${esc(t(k, v))}</p>`, B('cancel', 'imCancel') + B('other', 'imOther', 'primary')); };
   if (!A.canTurn()) return E.toast({ icon: 'alert', text: t('imLeader'), dwell: 3500 }); if (!list.length) return undefined;
   const pdf = list.find(isPdf), pics = list.filter((f) => !isPdf(f) && isPic(f)); if (!pdf && !pics.length) return fail('imKind'); if (!pdf) return make(pics.slice(0, Math.max(0, room())).map((f) => ({ run: () => fromPicture(f), name: f.name })), pics.length);
-  if (pdf.size > FILE_BIG) return fail('imBig'); paint(t('imT'), `<p class="im-wait" role="status"><i class="bk-spin" aria-hidden="true"></i>${esc(t('imOpen'))}</p>`, B('cancel', 'imCancel'));
+  if (pdf.size > FILE_BIG) return fail('imBig'); paint(t('imT'), `<p class="im-wait" role="status"><svg class="ic turns" aria-hidden="true"><use href="#i-spin"/></svg>${esc(t('imOpen'))}</p>`, B('cancel', 'imCancel'));
   let L; try { L = await engine(); } catch { if (!closed) fail('imNoEngine'); return undefined; } if (closed) return undefined;
   try {
     const data = new Uint8Array(await pdf.arrayBuffer()); if (closed) return undefined; const V = '/vendor/pdfjs/';
     load = L.getDocument({ data, isEvalSupported: false, enableXfa: false, disableRange: true, disableStream: true, disableAutoFetch: true, cMapUrl: V + 'cmaps/', cMapPacked: true, standardFontDataUrl: V + 'standard_fonts/', wasmUrl: V + 'wasm/', iccUrl: undefined, verbosity: 0 });
-    load.onPassword = (give, why) => { const bad = why === L.PasswordResponses.INCORRECT_PASSWORD; paint(t('imPassT'), `<form id="imPF"><p class="im-p">${esc(t('imPassP'))}</p><input class="input" id="imPass" type="password" autocomplete="off" maxlength="128" aria-label="${esc(t('imPassL'))}">${bad ? `<p class="im-err" role="alert">${esc(t('imPassBad'))}</p>` : ''}</form>`, B('cancel', 'imCancel') + B('go', 'imPassGo', 'primary')); const go = (e) => { e?.preventDefault(); const v = q('#imPass').value; if (v) give(v); }; q('#imPF').onsubmit = go; q('[data-i="go"]').onclick = go; q('#imPass').focus(); };
+    load.onPassword = (give, why) => { const bad = why === L.PasswordResponses.INCORRECT_PASSWORD; paint(t('imPassT'), `<form id="imPF" class="im-key">${scene2('key')}<div class="im-kf"><p class="im-p">${esc(t('imPassP'))}</p><input class="input" id="imPass" type="password" autocomplete="off" maxlength="128" aria-label="${esc(t('imPassL'))}">${bad ? `<p class="im-err" role="alert">${esc(t('imPassBad'))}</p>` : ''}</div></form>`, B('cancel', 'imCancel') + B('go', 'imPassGo', 'primary')); const go = (e) => { e?.preventDefault(); const v = q('#imPass').value; if (v) give(v); }; q('#imPF').onsubmit = go; q('[data-i="go"]').onclick = go; q('#imPass').focus(); };
     doc = await load.promise;
   } catch (e) { if (!closed) { kill(); fail('imBroken'); } return undefined; }
   if (closed) return kill(); const n = doc.numPages, free = room(); if (n < 1) return fail('imBroken'); if (free < 1) return fail('pgFull');

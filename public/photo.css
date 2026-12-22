@@ -3,6 +3,7 @@
 .gp[open]{display:flex;flex-direction:column;gap:16px}
 .gp::backdrop{background:var(--onyx-0)}
 .gp-stage{position:relative;flex:1;min-height:0;min-width:0;display:grid;place-items:center}
+.gp-cam{display:none!important}.gp[data-st="ask"] .gp-cam:not(:has(+ .gp-n:not(:empty))){display:grid!important}
 .gp-stage canvas,.gp-stage img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:3px;box-shadow:0 24px 60px -24px rgba(0,0,0,.9)}
 .gp-stage img{max-width:100%;max-height:100%;width:auto;height:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .gp-stage [hidden]{display:none}

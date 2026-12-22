@@ -1441,8 +1441,8 @@ function snd(kind, force) {
 const mmss = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const pollPool = () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId && !(AN?.sess?.kind === 'board' && p.id === AN.sess.owner)).length; // who can answer: everybody but the leader (the host, or who opened the board)
 function lessonPlace(box, plate) { // the chips take a free band above (else below) the picture; only when there is none do they lie on the picture, in its top corner
-  const d = deskPlateInfo(); const pic = d?.plate === plate ? d.box : null; if (!pic || pic.hidden) { box.style.removeProperty('--lt'); return; }
   const lab = $('.pz-lab', plate); box.style.setProperty('--lg', lab ? lab.offsetHeight + 12 + 'px' : '0px'); // (the quiet label of a paused share keeps its place: the chips stand under it)
+  const d = deskPlateInfo(); const pic = d?.plate === plate ? d.box : null; if (!pic || pic.hidden) { box.style.removeProperty('--lt'); return; }
   const pr = plate.getBoundingClientRect(), br = pic.getBoundingClientRect(), h = box.offsetHeight, above = br.top - pr.top, below = pr.bottom - br.bottom;
   if (!h || !br.height) return;
   if (above >= h + 12) box.style.setProperty('--lt', Math.round(Math.max(6, (above - h) / 2)) + 'px');
@@ -2469,7 +2469,7 @@ function renderPeerState(p) {
 // for a person whose socket is away, on the group server, while our own signalling is down, or in a background tab (timers are throttled there: the clock restarts when the tab comes back).
 const CONN_WAIT = 8000, CONN_FAIL = 20000;
 function connStage(p) {
-  if (!p.pc || p.sfuMode || p.gone || p.away || !S.live || S.ws?.readyState !== 1 || document.hidden) return '';
+  if (!p.pc || p.sfuMode || p.gone || p.away || !S.live || document.hidden) return ''; if (S.ws?.readyState !== 1) return p.everUp || pcUp(p.pc) || tiles.get(p.id)?.video.videoWidth ? '' : 'first';
   const age = performance.now() - (p.t0 || (p.t0 = performance.now())); if (p.everUp || pcUp(p.pc)) return !p.seen && camOn(p) && !shReal(p) && age < CONN_WAIT && !tiles.get(p.id)?.video.videoWidth ? 'first' : ''; // (connected, the first frame is on its way: the letter stands until it is here)
   return age >= CONN_FAIL ? 'fail' : age >= CONN_WAIT ? 'wait' : 'first';
 }
@@ -3230,7 +3230,7 @@ function thawShare(quiet) { // quiet: the share itself ends or changes, nothing 
 $('#dmPause').onclick = () => { closeOverlay(true); S.frozen ? thawShare() : freezeShare(); };
 function pauseMarks() { // the words on the picture: at the presenter over the plate, with the key to go on; at everybody else a quiet label
   const c = $('#presentCard'); let b = $('#pzBar');
-  if (S.sharing && S.frozen && c) { if (!b) { b = document.createElement('div'); b.id = 'pzBar'; b.className = 'pz-bar'; b.setAttribute('role', 'status'); b.innerHTML = `${svg('pause', 'ic-m')}<span></span><button class="btn sm" type="button"></button>`; b.lastChild.onclick = (e) => { e.stopPropagation(); thawShare(); }; } b.children[1].textContent = t('pzT'); b.lastChild.textContent = t('pzGo'); if (b.parentElement !== c) c.append(b); } else b?.remove();
+  if (S.sharing && S.frozen && c) { if (!b) { b = document.createElement('div'); b.id = 'pzBar'; b.className = 'pz-bar'; b.setAttribute('role', 'status'); b.innerHTML = `${svg('pause', 'ic-m')}<span></span><button class="btn sm primary" type="button"></button>`; b.lastChild.onclick = (e) => { e.stopPropagation(); thawShare(); }; } b.children[1].textContent = t('pzT'); b.lastChild.textContent = t('pzGo'); if (b.parentElement !== c) c.append(b); } else b?.remove();
   for (const p of peers.values()) { const face = tiles.get(p.id), tl = screens.get(p.id) || face, on = !!p.state?.pz && shReal(p); for (const x of [screens.get(p.id), face]) { if (!x) continue; let l = $('.pz-lab', x.el); const here = on && x === tl; if (here && !l) { l = document.createElement('span'); l.className = 'chip chip-sm pz-lab'; l.setAttribute('role', 'status'); l.innerHTML = svg('pause', 'ic-s') + `<span>${esc(t('pzSee'))}</span>`; ($('.tile-media', x.el) || x.el).append(l); } else if (!here) l?.remove(); } }
 }
 async function startShare() {
@@ -4162,7 +4162,7 @@ function startRec() {
   const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192000 }); const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `glass-${S.room}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${rec.mimeType.includes('mp4') ? 'mp4' : 'webm'}`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast(t('recSaved')); };
+  rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `glass-${S.room}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.${rec.mimeType.includes('mp4') ? 'mp4' : 'webm'}`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); toast({ icon: 'check', text: t('recSaved'), dwell: 4500 }); };
   const timer = setInterval(draw, 1000 / 30); rec.start(1000);
   S.rec = { rec, timer, nodes, addAudio }; broadcastState(); updateControls();
 }

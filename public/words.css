@@ -2,7 +2,7 @@
 .wd .panel-head{justify-content:flex-start;gap:8px}
 .wd .panel-title{flex:1;min-width:0;outline:none}
 .wd.has-back .panel-head{padding-left:12px}
-.wd .panel-body{gap:var(--s-16);padding-top:4px}
+.wd .panel-body{gap:var(--s-16);padding-top:14px}
 .wd-form,.wd-rest{display:grid;gap:8px;min-width:0}
 .wd-rest{gap:var(--s-16)}
 .wd-l2{display:flex;gap:8px}
@@ -15,7 +15,7 @@
 .wd-c{position:relative;min-height:32px;max-width:100%;padding:4px 12px;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line-2);font:500 var(--t-13)/1.3 var(--sans);color:var(--ivory);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wd-go{display:flex;flex-wrap:wrap;gap:8px}
 .wd-go .btn{flex:1 1 auto;min-width:0;height:44px;gap:8px;padding:0 16px;white-space:nowrap}
-.wd-run{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:var(--r-14);background:var(--champagne-tint);box-shadow:inset 0 0 0 1px var(--champagne-line)}
+.wd-run{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:inset 0 0 0 1px rgba(206,158,86,.5)}
 .wd-run span{flex:1;min-width:0;display:grid;gap:2px}
 .wd-run b{font:500 var(--t-15)/1.3 var(--sans);color:var(--ivory)}
 .wd-run small{font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2);font-variant-numeric:tabular-nums}
@@ -101,9 +101,13 @@
 #words:is([data-view="play"],[data-view="pick"]) .panel-body{-webkit-mask-image:none;mask-image:none}
 @media (max-width:359.98px){.wd-go .btn{padding:0 10px;gap:6px}.wd-go .btn .ic{display:none}.wd-go .btn + .btn{flex:0 1 auto}}
 /* the finish of the drawings: a card has an engraved frame, answers are enamel plates */
-.cd-card{position:relative;background:radial-gradient(90% 120% at 50% 118%,rgba(222,160,74,.2),rgba(222,160,74,0) 70%),linear-gradient(#2d241a,#1b140e);box-shadow:var(--hair),var(--toplight)}
-.cd-card::after{content:"";position:absolute;inset:6px;border-radius:14px;border:1px solid rgba(206,158,86,.36);pointer-events:none}
-.cd-card.is-open{background:radial-gradient(90% 120% at 50% 118%,rgba(236,180,96,.36),rgba(236,180,96,0) 70%),linear-gradient(#43331b,#2b2012);box-shadow:inset 0 0 0 1px #c99a50}
+/* a card is a card: ivory paper in a fine double line; it is turned over by its back, the owl */
+.cd-card,.cd-card.is-open{position:relative;background:linear-gradient(160deg,#fbf6ea,#efe5cd);box-shadow:inset 0 0 0 1px #a97c3c,0 10px 26px -14px rgba(6,4,2,.9);transform-style:preserve-3d}
+.cd-card::after{content:"";position:absolute;inset:6px;border-radius:14px;border:1.5px solid #b98a43;outline:.8px solid rgba(74,52,32,.55);outline-offset:-5px;pointer-events:none}
+.cd-card b{color:#14100d}.cd-card span{color:#5c4c36}
+.cd-back{position:absolute;inset:0;z-index:1;border-radius:inherit;background:#f1ebde center/100% 100% no-repeat;display:none}
+.is-turn .cd-back{display:block;background-image:url("/art/v2/g/card-back.webp")}
+.cd-card:active{filter:brightness(.97)}
 .cd-o:not(.is-ok,.is-no){background:linear-gradient(#2d241a,#1f1811);box-shadow:var(--hair),var(--toplight)}
 .cd-o i{box-shadow:inset 0 0 0 1px rgba(206,158,86,.6)}
 .cd-bar{background:#33281b}.cd-bar i{background:linear-gradient(90deg,#b07d33,#ecc987)}
