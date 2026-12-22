@@ -55,8 +55,8 @@ try {
     await T.click('#bShare'); await until(async () => (await AN(S0, (a) => a?.surfaces.size)) === 1, 12000); await kill(T); await kill(S0);
     await menu(T);
     const rows = await T.evaluate(() => ({ poll: document.querySelector('#dmPoll').innerText.replace(/\s+/g, ' '), timer: document.querySelector('#dmTimer').innerText.replace(/\s+/g, ' '), pb: [...document.querySelectorAll('#dmPoll button')].map((x) => x.textContent), tb: [...document.querySelectorAll('#dmTimer button')].map((x) => x.textContent) }));
-    check(/Быстрый опрос/.test(rows.poll) && /Нажмите/.test(rows.poll) && rows.pb.join('|') === '2 варианта|3 варианта|4 варианта', `poll row is labelled with an explainer (${rows.poll})`);
-    check(/Таймер/.test(rows.timer) && /Нажмите/.test(rows.timer) && rows.tb.join('|') === '1 мин|3 мин|5 мин|10 мин', `timer row is labelled with an explainer (${rows.timer})`);
+    check(/Быстрый опрос/.test(rows.poll) && /Вопрос задайте голосом/.test(rows.poll) && rows.pb.join('|') === '2 варианта|3 варианта|4 варианта', `poll row is labelled with an explainer (${rows.poll})`);
+    check(/Таймер/.test(rows.timer) && /обратный отсчёт/.test(rows.timer) && rows.tb.join('|') === '1 мин|3 мин|5 мин|10 мин', `timer row is labelled with an explainer (${rows.timer})`);
     await shot(T, 'teacher-menu-1280x720'); await T.click('#dmPoll [data-n="3"]'); await wait(900);
     await T.context().close(); void S0;
   }
