@@ -1027,7 +1027,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .present-actions .btn{flex:1 1 100%}
   .present-time{margin:4px 0 0}
   .alone{left:24px;right:24px;width:auto;top:auto;bottom:calc(max(12px,var(--safe-b) + 4px) + 64px + 152px);translate:none}
-  .linkrow .btn{flex:1 1 100%}
+  .linkrow .btn{flex:1 1 100%}.linkrow #waitShare,.linkrow #waitQr{flex:1 1 0;padding:0 8px}
   .url{flex-basis:100%}
   .caps{bottom:calc(max(12px,var(--safe-b) + 4px) + 64px)}
   .caps p{font-size:var(--t-15)}
@@ -1147,8 +1147,8 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .join-bar .btn.lg{height:46px}
   .alone{left:var(--gutter);right:auto;width:min(56vw,460px);top:50%;bottom:auto;translate:0 -50%;gap:var(--s-8)}
   .alone .lede{font-size:var(--t-15)}
-  .linkrow{margin-top:var(--s-8)}
-  .linkrow .btn{flex:0 0 auto}
+  .linkrow{margin-top:var(--s-8);gap:var(--s-8);width:max-content;max-width:calc(100vw - 96px - var(--gutter))}
+  .linkrow .btn,.linkrow #waitShare,.linkrow #waitQr{flex:0 0 auto}.linkrow #waitShare,.linkrow #waitQr{padding:0 16px}
   .url{flex-basis:100%}
   .present{padding:20px 24px;align-content:center;background:linear-gradient(100deg,rgba(12,9,6,.96) 0%,rgba(12,9,6,.93) 62%,rgba(12,9,6,.6) 100%),var(--onyx-1) url("/img/still-wide.jpg") 100% 50%/cover;gap:var(--s-8)}
   .present .lede{font-size:var(--t-15)}
@@ -1958,3 +1958,6 @@ body.simple{--dock-h:96px}
   .has-rooms .rooms-row{flex-wrap:nowrap;overflow-x:auto}
   .has-both .display{font-size:clamp(2.5rem,8vh,4rem)}.has-both .home-form{margin-top:var(--s-16)}.has-both .mine{margin-top:var(--s-16)}
 }
+
+/* a call that goes on here from another device: whose it is is known already, a password is not asked */
+.lobby.moving #adv{display:none}

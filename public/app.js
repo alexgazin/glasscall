@@ -65,6 +65,7 @@ const I18N = {
     tipMicOff: 'Выключить микрофон', tipMicOn: 'Включить микрофон', tipCamOff: 'Выключить камеру', tipCamOn: 'Включить камеру',
     flip: 'Сменить камеру', flipFront: 'Сменить камеру: сейчас фронтальная', flipBack: 'Сменить камеру: сейчас основная', flipNeedCam: 'Сменить камеру: сначала включите камеру',
     share: 'Показать экран', shareStop: 'Остановить показ', reactions: 'Реакции', chat: 'Чат', moreBtn: 'Ещё', leave: 'Выйти из~звонка',
+    mvJoin: 'Продолжить здесь', mvHint: 'Звонок перейдёт на~это устройство, а~на~компьютере закончится. Остальные не~заметят.', mvHintBack: 'Звонок вернётся сюда, а~на~телефоне закончится.', mvOld: 'Этот код больше не~действует. Покажите на~компьютере новый или войдите как обычно.', mvTitle: 'Звонок теперь на~телефоне', mvLede: 'Продолжайте там. Микрофон и~камера здесь выключены.', mvBack: 'Вернуть звонок сюда', mvGone: 'Тот звонок уже закончился. Можно войти как обычно.',
     invite: 'Пригласить', inviteTip: 'Скопировать ссылку на~звонок', copied: 'Скопировано', hideUi: 'Скрыть панели',
     timerAria: 'Длительность звонка', recOn: 'Запись', weak: 'Слабая связь',
     people_one: '{n} участник', people_few: '{n} участника', people_many: '{n} участников', people_other: '{n} участника',
@@ -72,7 +73,7 @@ const I18N = {
     liveFront: 'Фронтальная камера', liveBack: 'Основная камера', liveHandUp: 'Вы подняли руку', liveHandDown: 'Вы опустили руку', liveHandOther: '{name} поднимает руку',
     liveJoined: '{name} входит в~звонок', liveLeft: '{name} выходит из~звонка', liveCopied: 'Ссылка скопирована', liveSharing: 'Вы показываете экран',
     aloneTitle: 'Пока здесь только~вы.', aloneLede: 'Отправьте ссылку~— разговор начнётся, как~только кто‑нибудь войдёт.',
-    copyLink: 'Скопировать ссылку', shareLink: 'Поделиться…',
+    showQr: 'QR‑код', showQrA: 'Показать QR‑код', copyLink: 'Скопировать ссылку', shareLink: 'Поделиться…',
     tileSelfAria: 'Ваше окно. Нажмите, чтобы смотреть на~себя. Перетащите в~любой угол или двигайте стрелками.', tileBackAria: 'Вернуться к: {name}. Перетащите в~любой угол или двигайте стрелками.',
     viewingSelf: 'Ваша камера', selfBack: 'Назад', selfBackAria: 'Вернуться к обычному виду', liveSelfOn: 'Показана ваша камера', liveSelfOff: 'Обычный вид',
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
@@ -232,6 +233,7 @@ const I18N = {
     tipMicOff: 'Turn microphone off', tipMicOn: 'Turn microphone on', tipCamOff: 'Turn camera off', tipCamOn: 'Turn camera on',
     flip: 'Switch camera', flipFront: 'Switch camera: front camera now', flipBack: 'Switch camera: back camera now', flipNeedCam: 'Switch camera: turn the camera on first',
     share: 'Share screen', shareStop: 'Stop sharing', reactions: 'Reactions', chat: 'Chat', moreBtn: 'More', leave: 'Leave the call',
+    mvJoin: 'Continue here', mvHint: 'The call moves to this device and ends on the computer. The others will not notice.', mvHintBack: 'The call comes back here and ends on the phone.', mvOld: 'This code no longer works. Show a new one on the computer, or join as usual.', mvTitle: 'The call is on your phone now', mvLede: 'Go on there. The microphone and the camera here are off.', mvBack: 'Bring the call back here', mvGone: 'That call has already ended. You can join as usual.',
     invite: 'Invite', inviteTip: 'Copy the link to this call', copied: 'Copied', hideUi: 'Hide panels',
     timerAria: 'Call duration', recOn: 'Recording', weak: 'Weak connection',
     people_one: '{n} person', people_other: '{n} people',
@@ -239,7 +241,7 @@ const I18N = {
     liveFront: 'Front camera', liveBack: 'Back camera', liveHandUp: 'You raised your hand', liveHandDown: 'You lowered your hand', liveHandOther: '{name} raises a hand',
     liveJoined: '{name} is joining the call', liveLeft: '{name} is leaving the call', liveCopied: 'Link copied', liveSharing: 'You are sharing your screen',
     aloneTitle: 'Only you here, for now.', aloneLede: 'Send the link: the call starts as soon as someone joins.',
-    copyLink: 'Copy the link', shareLink: 'Share…',
+    showQr: 'QR code', showQrA: 'Show the QR code', copyLink: 'Copy the link', shareLink: 'Share…',
     tileSelfAria: 'Your window. Press to view yourself. Drag it to any corner or move it with the arrow keys.', tileBackAria: 'Back to {name}. Drag it to any corner or move it with the arrow keys.',
     viewingSelf: 'Your camera', selfBack: 'Back', selfBackAria: 'Back to the normal view', liveSelfOn: 'Showing your camera', liveSelfOff: 'Normal view',
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
@@ -885,7 +887,7 @@ function lobbyFace(which) { // the column has three faces: the form, the room's 
   $('#lobbySide').dataset.face = which; $('#formWrap').hidden = which !== 'form'; $('#passWrap').hidden = which !== 'pass'; $('#waitWrap').hidden = which !== 'wait';
   if (which !== 'form') { clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); }
 }
-function syncJoinLabel() { $('#joinBtn .btn-label').textContent = t($('#preview').dataset.media === 'denied' ? 'joinNoCam' : 'join'); }
+function syncJoinLabel() { $('#joinBtn .btn-label').textContent = t(S.move ? 'mvJoin' : $('#preview').dataset.media === 'denied' ? 'joinNoCam' : 'join'); }
 function syncFlip() { // the slot stays when the camera is off: Leave never moves
   const camOn = S.live ? !!S.videoTrack : S.camOn;
   for (const f of [$('#bFlip'), $('#pvFlip')]) { f.hidden = !IS_MOBILE; f.disabled = !camOn; f.setAttribute('aria-label', t(!camOn ? 'flipNeedCam' : S.facing === 'user' ? 'flipFront' : 'flipBack')); }
@@ -941,9 +943,16 @@ async function acquire() {
   else lobbyHint(denied ? null : !S.audioTrack && !S.videoTrack ? 'noMedia' : S.camOn && !S.videoTrack ? 'noCamNote' : null);
   syncJoinLabel(); await rebuildLobbyDevices(); if (!$('#lobby').hidden) setAmbient('lobby', true);
 }
+// "Продолжить на телефоне": this page was opened by a one-time code (or the computer takes its call back). The code says whose seat it is; nothing happens to the call before "Продолжить здесь" is pressed.
+async function moveLobby(room, c, back) {
+  let r = null; try { const q = await fetch('/api/move', { method: 'POST', cache: 'no-store', body: c }); if (q.ok) r = await q.json(); } catch {}
+  if (!r || r.room !== room) { S.move = null; S.moveNote = back ? 'mvGone' : 'mvOld'; toast({ icon: 'alert', text: t(S.moveNote), dwell: 9000 }); return startLobby(room); }
+  S.move = { c, back: !!back }; S.id = r.id; try { sessionStorage.setItem('gc-id', S.id); } catch {} S.moveName = r.name; return startLobby(room);
+}
 async function startLobby(room) {
+  if (S.move && S.room && S.room !== room) S.move = null; $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
   S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); $('#lobbyRoom').textContent = roomLabel(room); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
-  const nameIn = $('#lobbyName'); nameIn.value = S.name; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
+  const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
   $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
   syncJoinLabel(); lobbySync(); meterLvl = 0; meterShow(0);
@@ -964,7 +973,7 @@ $('#lobbyPass').oninput = () => { $('#advV').textContent = t($('#lobbyPass').val
 $('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; history.pushState({}, '', '/'); startHome(); };
 $('#joinBtn').onclick = () => {
   if (S.live) return;
-  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; if (typed) localStorage.setItem('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
+  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; if (S.move) ; else if (typed) localStorage.setItem('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
   const b = $('#joinBtn'); clearTimeout(S.busyT); S.busyT = setTimeout(() => b.classList.add('busy'), 200); // the indicator appears only if it takes a moment
   joinCall();
 };
@@ -1146,7 +1155,7 @@ function deskRail() {
   grid().appendChild(r);
   $('#stopShare', r).onclick = () => stopShareAsk(); $('#boardClose', r).onclick = () => boardClose();
   $('#deskChip', r).onclick = (e) => openOverlay('desk', e.currentTarget, e.detail === 0); $('#deskMore', r).onclick = (e) => openOverlay('desk', e.currentTarget, e.detail === 0);
-  $('#deskInvite', r).onclick = async (e) => { await copyLink(e.currentTarget, isTouch()); };
+  $('#deskInvite', r).onclick = (e) => invite(e.currentTarget, e.detail === 0);
   $('#deskSave', r).onclick = () => savePage(); $('#deskFull', r).onclick = () => deskFull(); $('#deskFold', r).onclick = () => deskFold();
   r._mo = new MutationObserver(() => deskFlags()); for (const id of ['#recFlag', '#netFlag']) r._mo.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   return r;
@@ -1954,7 +1963,7 @@ function onOpen(name) {
   else if (name === 'pages') setTimeout(() => BK?.opened(), 0);
   else if (name === 'tile') { /* filled by openTileMenu */ }
 }
-function onClose(name) { if (name === 'chat') chatClosed(); if (name === 'fx') $('#fxLive video').srcObject = null; if (name === 'tile') tileFor = null; }
+function onClose(name) { if (name === 'chat') chatClosed(); if (name === 'invite') IV?.closed(); if (name === 'fx') $('#fxLive video').srcObject = null; if (name === 'tile') tileFor = null; }
 
 // ---- one tile's own actions: a key on the tile (mouse, keyboard), a long press (touch)
 let tileFor = null, swallowTileClick = false;
@@ -2043,12 +2052,12 @@ const PROTO = 8; // 8 = one video for the call ('wt'). 7 = the group photo and t
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 const browserId = () => { try { let b = localStorage.getItem('gc-bt'); if (!/^[\w-]{16,64}$/.test(b || '')) { b = (crypto.randomUUID ? crypto.randomUUID() : uid()).replace(/[^\w-]/g, '').slice(0, 48).padEnd(16, '0'); localStorage.setItem('gc-bt', b); } return b; } catch { return ''; } }; // the browser's own random id: a ban from a room is tied to it (and to the seat token)
-function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, bt: browserId(), v: PROTO, rx: 1, resume: S.seat, own: myRooms().find((r) => r.c === S.room)?.k }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
+function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, bt: browserId(), v: PROTO, rx: 1, resume: S.seat, ...(S.move && !S.seat ? { move: S.move.c } : {}), own: myRooms().find((r) => r.c === S.room)?.k }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
 function dropWS() { const ws = S.ws; S.ws = null; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch {} }
 // The relay credentials (TURN) are handed only to someone who sits in a room: the seat token from 'joined' is the key. The first 'joined' waits for them at most 1.5 s (the messages behind it queue), after that the call
 // starts with STUN only and the connections that are still trying get the relay when it arrives (upgradeIce).
 function iceAfterJoin(token) {
-  S.token = token; if (S.iceAt && !iceStale()) return;
+  S.token = token; S.move = null; if (S.iceAt && !iceStale()) return;
   const got = fetchIce(); const gate = (S.iceGate = Promise.race([got, sleep(1500)]).then(() => { if (S.iceGate === gate) S.iceGate = null; if (!S.ice.length) S.ice = STUN_ONLY; })); got.then((ok) => ok && !S.leaving && upgradeIce());
 }
 function connectWS() {
@@ -2097,6 +2106,7 @@ const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // wha
 function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
+    if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
     S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     S.protCheck = true; if (!S.prot && !m.resumed && m.host === S.id && !m.peers.length && S.pass) S.prot = { pass: S.pass, locked: false, approve: false, allowed: [] }; // the creator's own password is part of the protection it may have to restore
     S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
@@ -2118,13 +2128,14 @@ function onWS(m) {
   } else if (m.type === 'an') onAn(m);
   else if (m.type === 'caps') annotCaps(m.annot !== false);
   else if (m.type === 'peer-joined') {
-    const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) closePeer(m.id); // the same person as a new page: the old connection leads nowhere
-    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); live(t('liveJoined', { name: m.name })); if (!old || old.n !== m.n) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
+    const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
   else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; if (p.away) presenterGone(p); renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
+  else if (m.type === 'move') IV?.onCode(m); else if (m.type === 'moved') onMoved(m);
   else if (m.type === 'gm') gameMsg(m); else if (m.type === 'wt') filmMsg(m); else if (m.type === 'gp') photoMsg(m);
   else if (m.type === 'pg') AN?.P.onRelay(String(m.from), m.x);
   else if (m.type === 'signal') { if (m.data && typeof m.data === 'object' && m.data.pgs) AN?.P.onSignal(String(m.from), m.data.pgs); else if (m.data && typeof m.data === 'object' && m.data.xf) onXf(String(m.from), m.data.xf); else onSignal(m.from, m.data); }
@@ -2150,13 +2161,14 @@ function onWS(m) {
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
   else if (m.type === 'full') leave(true, 'noteFull');
+  else if (m.type === 'denied' && m.reason === 'move') { const room = S.room; S.move = null; S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} leave(true); toast({ icon: 'alert', text: t('mvOld'), dwell: 9000 }); if (room) goRoom(room); } // (the code was used or has run out: the ordinary lobby)
   else if (m.type === 'denied') { if (m.reason === 'other-tab' || m.reason === 'taken') { S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} } leave(true, { locked: 'noteLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', removed: 'deniedRemoved', 'weak-pass': 'deniedWeak', taken: 'deniedTaken', 'other-tab': 'deniedOther', rejected: 'noteDeclined' }[m.reason] || 'noteLocked'); }
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
 function createSfuPeer(id, name, info = null) {
   const have = peers.get(id); if (have) { if (info && have.sfuInfo && have.sfuInfo.sessionId !== info.sessionId) { S.sfu?.dropOwner(id); have.got = new Set(); have.busy = new Set(); have.wait?.clear(); have.tries = 0; } if (info) have.sfuInfo = info; return have; } // a new session of theirs (learnt after a socket gap): what we pulled from the old one is dead
   const peer = { id, name, sfuMode: true, sfuInfo: info, got: new Set(), busy: new Set(), wait: new Set(), tries: 0, state: { mic: true, cam: true }, stream: new MediaStream(), shStream: new MediaStream(), stats: {} };
-  peers.set(id, peer); const tile = makeTile(id, name, false); tile.video.srcObject = peer.stream; renderPeerState(peer); layout(); return peer;
+  peers.set(id, peer); const tile = tiles.get(id) || makeTile(id, name, false); tile.video.srcObject = peer.stream; renderPeerState(peer); layout(); return peer;
 }
 // A new track takes the place of whatever of its kind the tile still holds. A stream that keeps an ended track next to a live one shows nothing new (Chrome), and the level meter and
 // the spatial route would stay on the dead one: after every rebuilt connection the tile would be a frozen frame without a voice.
@@ -2608,6 +2620,9 @@ function iceRestart(p) { // the one door for ICE restarts: never into a dead soc
 }
 // Last resort (DTLS broke, or ICE restarts got nowhere): a brand-new connection. Only the impolite side creates the m-lines, so one side alone must never rebuild:
 // the generation number travels in every signal, and whoever sees a higher one throws its connection away too. The tile stays.
+function keepFace(id) { // the last picture of somebody whose device changes: shown until the first frame from the new one
+  const v = tiles.get(id)?.video; if (!(v?.videoWidth > 0)) return; try { const k = Math.min(1, 960 / v.videoWidth), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); v.poster = c.toDataURL('image/jpeg', 0.8); const off = () => v.removeAttribute('poster'); v.addEventListener('loadeddata', off, { once: true }); setTimeout(off, 15000); } catch {}
+}
 function rebuildPeer(old, gen) { const { id, name, resets, resetNext, t0, everUp, autoReset } = old, seat = seatOf(old); closePeer(id, true); const p = Object.assign(createPeer(id, name, gen, old.v || 0, seat.state), seat, { resets, resetNext, t0, everUp, autoReset }); renderPeerState(p); return p; }
 function resetPeer(p) {
   const now = performance.now(); if (S.ws?.readyState !== 1 || now < (p.resetNext || 0)) return; if (!(p.v >= 2)) return iceRestart(p); // a tab on the old protocol would not follow
@@ -2890,7 +2905,7 @@ async function adaptTick() {
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
   ncStop();
-  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
+  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
   chatReset(); S.startedAt = Date.now(); armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
@@ -3059,11 +3074,16 @@ function leave(toHome, note) {
 function showEnded(ms, names) {
   wordsLinks();  show('ended'); setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
-  $('#endedLede').textContent = names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
+  { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? 'mvTitle' : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
+  $('#endedLede').textContent = S.movedTo ? t('mvLede') : names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing
   if (!RM.matches) $('.ended-body').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: 0.22 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE_OUT });
 }
-$('#rejoin').onclick = () => { if (S.lastRoom) goRoom(S.lastRoom); else startHome(); };
+function onMoved(m) { // this seat goes on from another device: a quiet end here, with a way back (also the answer to "that was not me")
+  S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} S.movedTo = m.back ? { c: m.back, room: S.room } : { room: S.room };
+  if (S.entered) leave(false); else leave(true);
+}
+$('#rejoin').onclick = () => { const mv = S.movedTo; if (mv?.c) { S.movedTo = null; history.pushState({}, '', roomPath(mv.room)); return moveLobby(mv.room, mv.c, true); } if (S.lastRoom) goRoom(S.lastRoom); else startHome(); };
 $('#endedHome').onclick = () => startHome();
 function sayBye(always) { try { const sent = wsSend({ type: 'bye' }); if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function setKey(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
@@ -3187,7 +3207,16 @@ async function copyLink(btn, share) {
   try { await navigator.clipboard.writeText(url); swapLabel(btn); live(t('liveCopied')); } // the label is the feedback; no toast
   catch { toast({ kind: 'err', icon: 'alert', text: t('copyFail'), sticky: true, actions: [{ label: t('gotIt') }] }); }
 }
-$('#copyLink').onclick = () => copyLink($('#copyLink'), isTouch()); $('#waitCopy').onclick = () => copyLink($('#waitCopy'), false); $('#waitShare').onclick = () => copyLink($('#waitCopy'), true);
+// "Пригласить": a computer copies the link at once and shows the QR code beside it; a phone gets one sheet with the same (public/invite.js). Without the module the key does what it always did.
+let IV = null, ivP = null;
+const ivLoad = () => (ivP ||= Promise.all([import('/invite.js?v=1'), cssLoad('/invite.css?v=1')]).then(([m]) => { addStrings(m.STR);
+  IV = m.createInvite({ $, t, esc, svg, send: wsSend, url: () => roomLink(S.room), copy: copyLink, share: isTouch() && !!navigator.share, canMove: () => !IS_MOBILE && !isTouch() && S.entered, sharing: () => S.sharing, rec: () => !!S.rec, refit: () => { if (open?.name === 'invite' && open.kind === 'pop') placePop(open.el, open.trigger); } }); OVER.invite = '#invitePop'; return IV; })
+  .catch((e) => { console.warn('invite', e); ivP = null; staleProbe('/invite.js?v=1'); return null; }));
+async function invite(btn, byKey) {
+  const touch = isTouch(); if (!touch && btn.id !== 'waitQr' && open?.name !== 'invite') copyLink(btn); const m = await ivLoad(); if (!m) return touch ? copyLink(btn, true) : undefined; if (!S.live || !btn.isConnected) return;
+  if (open?.name !== 'invite') m.open(); openOverlay('invite', btn, byKey);
+}
+$('#waitQr').onclick = (e) => invite($('#waitQr'), e.detail === 0); $('#copyLink').onclick = (e) => invite($('#copyLink'), e.detail === 0); $('#waitCopy').onclick = () => copyLink($('#waitCopy'), false); $('#waitShare').onclick = () => copyLink($('#waitCopy'), true);
 $('#hideUi').onclick = () => hideUiNow();
 
 // ---------------- reactions, hand, More ----------------
@@ -4266,7 +4295,7 @@ async function pollStats() {
 }
 
 // ---------------- boot ----------------
-function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i); if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else if (location.pathname === '/add' || /^#(ring|back)=/.test(location.hash)) { const h = location.hash; S.ringTap = h.startsWith('#ring=') ? h.slice(6) : null; if (location.pathname !== '/add' || !CALLS) history.replaceState({}, '', '/'); startHome(); callsLoad().then((m) => m?.route(h)); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); } } // (?new=1: the app icon's own shortcut on Android)
+function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i), mv = m && /^#move=([\w-]{22})$/.exec(location.hash); if (mv) { history.replaceState({}, '', location.pathname); moveLobby(cleanRoom(m[1]), mv[1]); } else if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else if (location.pathname === '/add' || /^#(ring|back)=/.test(location.hash)) { const h = location.hash; S.ringTap = h.startsWith('#ring=') ? h.slice(6) : null; if (location.pathname !== '/add' || !CALLS) history.replaceState({}, '', '/'); startHome(); callsLoad().then((m) => m?.route(h)); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); } } // (?new=1: the app icon's own shortcut on Android)
 addEventListener('popstate', () => { if (S.live) return; boot(); });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.

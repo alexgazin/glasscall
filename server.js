@@ -222,6 +222,10 @@ const server = http.createServer(async (req, res) => {
       for (const [pid, p] of room?.peers || []) if (p.token === token) { try { p.ws?.terminate(); } catch {} removePeer(rid, pid); break; }
       res.writeHead(204, headers); return res.end();
     }
+    if (url.pathname === '/api/move' && req.method === 'POST') { // whose call does this code carry on? (the lobby of the other device shows the name; the code itself is used up only by joining)
+      const out = (code, obj) => { res.writeHead(code, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); }; if (!rateOk(ipOf(req), 'move', 20, 60000)) return out(429, { error: 'slow down' });
+      let body = ''; for await (const c of req) { body += c; if (body.length > 64) break; } const e = moveSeat(body.trim()); return e ? out(200, { room: e.rid, id: e.pid, name: rooms.get(e.rid).peers.get(e.pid).name }) : out(404, { error: 'gone' });
+    }
     if (url.pathname === '/api/calls' && calls.on) return await calls.api(req, res, headers, ipOf(req)); // people one can call (server-calls.js); without its keys and its file this path does not exist
     if (url.pathname === '/sw.js' && !SW_ON) { res.writeHead(200, { ...headers, 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(SW_BYE); }
     // /r/<room>, /add#<invitation> -> app shell
@@ -660,7 +664,7 @@ function anOp(room, pid, m) {
 }
 
 function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a reload, or the grace period is over)
-  const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return;
+  const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid);
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger.
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(p.token, { pid, until: Date.now() + RECENT_MS });
@@ -678,13 +682,20 @@ function grace(rid, pid, stage) { // see AWAY_MS / SOFT_MS / GRACE_MS
   else removePeer(rid, pid);
 }
 
+// "Продолжить на телефоне": a seat goes on from another device. A code is 128 random bits, works once, for a short while and for one seat; only the page that holds the seat can ask for one, and only its hash is kept here.
+// It travels in the part of the link after '#', which a browser never sends to a server. The page that gives its seat up gets a code of the same kind to take it back.
+const moves = new Map(), MOVE_MS = Number(process.env.MOVE_MS) || 120000, MOVE_BACK_MS = 30 * 60000;
+function moveNew(rid, pid, ms) { moveDrop(rid, pid); const now = Date.now(); if (moves.size > 2000) for (const [k, e] of moves) if (e.until <= now || moves.size > 4000) moves.delete(k); const c = crypto.randomBytes(16).toString('base64url'); moves.set(tokHash(c), { rid, pid, until: now + ms }); return c; }
+function moveDrop(rid, pid) { for (const [k, e] of moves) if (e.rid === rid && e.pid === pid) moves.delete(k); } // (one living code per seat)
+function moveSeat(c) { const e = typeof c === 'string' && /^[\w-]{22}$/.test(c) ? moves.get(tokHash(c)) : null; return e && e.until > Date.now() && rooms.get(e.rid)?.peers.has(e.pid) ? e : null; }
+
 // Per-kind limits per socket: [burst, refill window in ms] (a token bucket: `burst` at once, `burst` per window afterwards). Honest use stays far below these.
-const TYPE_LIMITS = { snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000], line: [6, 30000], 'line-st': [30, 10000], 'line-got': [20, 10000] };
+const TYPE_LIMITS = { move: [6, 60000], snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000], line: [6, 30000], 'line-st': [30, 10000], 'line-got': [20, 10000] };
 wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.raw = 400; ws.tokens = 20; ws.sig = 300; ws.drops = 0; ws.lastRefill = Date.now(); const ip = ipOf(req); ws.ip = ip;
   { let n = 0; for (const o of wss.clients) if (o.ip === ip) n++; if (n > IP_SOCKETS_MAX) { ws.close(1013, 'too many connections'); return; } } // sockets one address may hold open (a classroom behind one address fits easily)
   ws.on('pong', () => (ws.isAlive = true));
-  let roomId = null, peerId = null;
+  let roomId = null, peerId = null; ws.detach = () => { roomId = peerId = null; }; // (its seat has gone to another device: whatever this socket still says is about nobody)
 
   const leave = () => { calls.unline(ws); // socket gone: keep the seat for a while instead of tearing the call down
     if (ws.pend) { for (const [kid, rid] of ws.pend) { const r = rooms.get(rid); if (r?.pending.get(kid)?.ws === ws) { r.pending.delete(kid); const h = knockSeat(r); if (h) send(h.ws, { type: 'knock-cancel', id: kid }); } } ws.pend.clear(); } // every knock this socket still had waiting
@@ -723,7 +734,20 @@ wss.on('connection', (ws, req) => {
       const guarded = !fresh || room.fromTomb && !isCreator; // a room that comes back from a tombstone is checked like any other, except for its creator
       if (!isCreator && room.bans?.size && (room.bans.has('t:' + tokHash(token)) || (bt && room.bans.has('b:' + tokHash(id + '|' + bt))))) return send(ws, { type: 'denied', reason: 'removed' }); // taken out of this room by its host: the same browser (or seat token) does not get back in
       let trusted = false;
+      if (m.move !== undefined) { // the seat goes on from this device: same place, same rights, nobody else sees anybody leave. The code is the key; without a valid one this is an ordinary join by somebody new
+        const mv = moveSeat(m.move), sid = mv?.pid, old = mv && mv.rid === id ? room.peers.get(sid) : null; if (!old) return send(ws, { type: 'denied', reason: 'move' });
+        moveDrop(id, sid); clearTimeout(old.graceT); const cr = !!old.token && old.token === room.creatorTok, newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
+        peerIndex.delete(old.token); sfuBuckets.delete(old.token); room.recent.delete(old.token); (room.mvd ||= new Map()).set(tokHash(old.token), sid); if (room.mvd.size > 20) room.mvd.delete(room.mvd.keys().next().value);
+        for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== sid);
+        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, ip, bt }); peerIndex.set(newToken, id); if (cr) room.creatorTok = newToken; tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
+        const back = moveNew(id, sid, MOVE_BACK_MS); if (old.ws) { old.ws.detach?.(); send(old.ws, { type: 'moved', back }); const w = old.ws; setTimeout(() => { try { w.close(4004, 'moved'); } catch {} }, 1500).unref?.(); }
+        send(ws, { type: 'joined', moved: true, id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
+        if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1)) }); anSend(ws, room);
+        broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1 }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
+        play.sync(room, ws, sid, true); watch.sync(room, ws, sid, true); if (room.host === sid) knocks(room, ws); anSync(room); fixHost(room); return;
+      }
       if (existing) {
+        if (!mine && token && room.mvd?.get(tokHash(token)) === pid) return send(ws, { type: 'moved' }); // (this page was asleep while its seat went to another device)
         if (!mine) { const rc = token ? room.recent.get(token) : null; return send(ws, { type: 'denied', reason: rc && rc.pid === pid ? 'other-tab' : 'taken' }); } // a peer id is not an identity: the secret token is. (A token that was this seat's a moment ago = the same person opened the room in another tab, which took the seat.)
         trusted = true;
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
@@ -770,7 +794,7 @@ wss.on('connection', (ws, req) => {
       const max = room.sfu ? MAX_PEERS_SFU : MAX_PEERS;
       if (room.peers.size >= max) { // full: a seat whose owner has been gone for a while goes to the person who is really here
         let old = null; for (const [k, p] of room.peers) if (p.soft && (old === null || p.goneAt < room.peers.get(old).goneAt)) old = k;
-        if (old === null) return send(ws, { type: 'full', max }); removePeer(id, old, true);
+        if (old === null) return send(ws, { type: 'full', max }); moveDrop(id, old); removePeer(id, old, true);
       }
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
       ws.pend?.delete(pid);
@@ -834,6 +858,7 @@ wss.on('connection', (ws, req) => {
       const h = room.hist?.find((x) => x.id === +m.id); if (!/^\d{1,9}$/.test(String(m.id ?? '')) || !h || h.del || h.from !== peerId) return;
       if (m.type === 'chat-del') { h.del = true; h.text = ''; h.img = null; h.file = null; h.rx.clear(); for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = ''; return broadcast(room, { type: 'chat-del', id: h.id, from: peerId }); }
       if (h.img || h.file) return; const text = cleanText(m.text); if (!text || text === h.text || !play.chat(room, peerId, text)) return; h.text = text; h.ed = true; for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = text.split('\n')[0].slice(0, 80); broadcast(room, { type: 'chat-edit', id: h.id, text, from: peerId });
+    } else if (m.type === 'move') { send(ws, { type: 'move', c: moveNew(roomId, peerId, MOVE_MS), ttl: Math.round(MOVE_MS / 1000) }); // the page of this seat wants to go on from another device
     } else if (m.type === 'typing') { // "is typing…": relayed to the others only, from its own cheap bucket (see the message handler), nothing is kept
       broadcast(room, { type: 'typing', from: peerId, name: me.name }, peerId);
     } else if (m.type === 'chat-react') { // a reaction under a chat message. ONE per person per message: another emoji replaces the one before, the same one takes it back. The server keeps the tally (and the room history) and says what came out.

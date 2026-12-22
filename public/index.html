@@ -162,7 +162,7 @@
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
   <symbol id="i-rail" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6 6 12 6s9.2 6 9.2 6-3.2 6-9.2 6S2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
-  <symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.4"/><path d="M10.6 18h2.8"/></symbol><symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20"/></symbol>
 </svg>
 
 <!-- The light. Lives only where there is no live remote video; hidden and its GL context freed during a call. -->
@@ -271,6 +271,7 @@
 
         <!-- face 1: the form -->
         <div class="lobby-face lf-form" id="formWrap">
+          <p class="lede sm" id="mvHint" hidden></p>
           <div class="field field-line">
             <label for="lobbyName" data-i18n="yourName">Ваше имя</label>
             <input id="lobbyName" class="input-line input-display sm" data-i18n-attr="placeholder:namePh" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
@@ -373,6 +374,7 @@
           <span class="url" id="roomUrl" translate="no"></span>
           <button class="btn primary" type="button" id="waitCopy"><span class="swap"><span data-i18n="copyLink">Скопировать ссылку</span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
           <button class="btn ghost only-touch" type="button" id="waitShare" data-i18n="shareLink">Поделиться…</button>
+          <button class="btn ghost" type="button" id="waitQr" data-i18n="showQr" data-i18n-attr="aria-label:showQrA">QR‑код</button>
         </div>
       </div>
 
@@ -387,7 +389,7 @@
     <header class="masthead"><a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a></header>
     <div class="ended-body">
       <p class="figure" aria-hidden="true" id="endedFigure">00:00</p>
-      <h1 class="statement" data-i18n="endedTitle"></h1>
+      <h1 class="statement" id="endedT" data-i18n="endedTitle"></h1>
       <p class="lede" id="endedLede"></p>
       <div class="ended-actions" id="endedActions">
         <button class="btn primary lg" type="button" id="rejoin" data-i18n="rejoin">Вернуться в звонок</button>
