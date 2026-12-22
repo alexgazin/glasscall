@@ -1746,8 +1746,8 @@ video.media{display:block;background:transparent}
 .dm-seg.dm-seg-w{flex-wrap:wrap;align-items:flex-start;row-gap:4px;padding:8px 10px 8px 10px}
 .dm-seg-w .dm-sl{flex:1 1 100%;color:var(--ivory);font-weight:600;font-size:var(--t-14)}
 .dm-seg-w .dm-ex{flex:1 1 100%;margin:0;font:400 var(--t-12,12px)/1.35 var(--sans);color:var(--stone)}
-.dm-seg-w .dm-bt{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
-.dm-seg-w .dm-bt button{flex:1 1 auto;min-width:0;padding:0 8px;height:40px;white-space:nowrap}
+.dm-seg-w .dm-bt{flex:1 1 100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}   /* (the answers of a poll, the minutes of a timer: always one row) */
+.dm-seg-w .dm-bt button{min-width:0;padding:0 2px;height:40px;white-space:nowrap}
 @media (hover:none) and (pointer:coarse){.dm-seg-w .dm-bt button{height:44px}}
 /* a student's poll: a caption, big keys, a way to fold it away */
 .dk-poll.is-ans{display:grid;gap:6px;padding:6px 6px 8px 12px;min-width:min(236px,100%)}

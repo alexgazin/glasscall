@@ -32,8 +32,8 @@
 .fm-msg p{margin:0;max-width:44ch;font:400 var(--t-15)/1.4 var(--sans);color:var(--ivory-2);text-wrap:balance;overflow-wrap:anywhere}
 .fm-msg .fm-sm{font-size:var(--t-13);color:var(--stone)}
 .fm-ico{display:grid;place-items:center}
-.fm-reel{display:block;width:min(270px,70cqw,(100cqh - 270px) * 1.333);aspect-ratio:4/3;margin-bottom:-4px}.fm-reel .scene{width:100%;height:100%}
-@container fm (max-height:350px){.fm-reel{display:none}}
+.fm-reel{display:block;width:min(270px,70cqw,(100cqh - 322px) * 1.333);aspect-ratio:4/3;margin-bottom:-4px}.fm-reel .scene{width:100%;height:100%}
+@container fm (max-height:400px){.fm-reel{display:none}}
 .fm .ic-l{width:26px;height:26px}
 .fm-tap .ic-l{width:64px;height:64px}
 .fm-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}

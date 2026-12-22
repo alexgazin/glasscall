@@ -114,3 +114,4 @@
 .wd .sheet-art{margin-top:2px}
 @media (max-width:699.98px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{width:auto;height:clamp(0px,46dvh - 240px,190px)} }   /* (under the lesson page the sheet is short: the fields and the words of help first) */
 @media (max-width:699.98px) and (max-height:710px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{display:none} }
+.wd .panel-body:has(.cd-end){padding-top:6px}
