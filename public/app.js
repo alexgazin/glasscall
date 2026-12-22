@@ -104,6 +104,7 @@ const I18N = {
     anPoll: 'Опрос', anPollN: 'Быстрый опрос', anPollStartAria: 'Начать опрос', anPollN2: 'Опрос: 2 варианта', anPollN3: 'Опрос: 3 варианта', anPollN4: 'Опрос: 4 варианта', anPollAnswered: 'Ответили {n} из {m}', anPollHintLead: 'Задайте вопрос голосом: ученики ответят кнопками', anPollAnswer: 'Ответьте:', anPollMineL: 'Ваш ответ:', anPollMine: 'Ваш ответ: {l}', anPollClosed: 'Опрос закрыт', anPollStartedLead: 'Опрос начался. Задайте вопрос голосом', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итоги опроса', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
     anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть пометки: {name}', anMarksOf: 'Стёрты пометки: {name}', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
+    film: 'Смотрим вместе', fmOverT: 'Закончить просмотр?', fmOverP: 'Это займёт место видео: оно закроется у~всех.', fmOverY: 'Закончить и~продолжить', fmOverN: 'Смотреть дальше', gmFilmP: 'Видео займёт место игры: она закончится у~всех.', pipNone: 'Сейчас показать некого: камеры выключены.',
     games: 'Игры', gpRow: 'Общее фото', gmOverT: 'Закончить игру?', gmOverP: 'Показ и~доска занимают место игры: она закончится у~всех.', gmOverY: 'Закончить и~продолжить', gmOverN: 'Играть дальше', gmNoLoad: 'Не~загрузилось. Проверьте связь и~попробуйте ещё раз.',
     words: 'Слова', myWords: 'Мои слова', fileFail: 'Файл не~получилось сохранить', fileOpened: 'Файл открыт в~новой вкладке: сохраните его оттуда', fileDownloaded: 'Файл отправлен в~загрузки браузера',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
@@ -270,6 +271,7 @@ const I18N = {
     anPoll: 'Poll', anPollN: 'Quick poll', anPollStartAria: 'Start a poll', anPollN2: 'Poll: 2 options', anPollN3: 'Poll: 3 options', anPollN4: 'Poll: 4 options', anPollAnswered: 'Answered {n} of {m}', anPollHintLead: 'Ask your question aloud: students answer with the buttons', anPollAnswer: 'Answer:', anPollMineL: 'Your answer:', anPollMine: 'Your answer: {l}', anPollClosed: 'Poll closed', anPollStartedLead: 'The poll has started. Ask your question aloud', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Poll results', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
     anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase marks: {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
+    film: 'Watch together', fmOverT: 'End the video?', fmOverP: 'This takes the place of the video: it closes for everybody.', fmOverY: 'End it and go on', fmOverN: 'Go on watching', gmFilmP: 'The video takes the place of the game: it ends for everybody.', pipNone: 'There is nobody to show now: the cameras are off.',
     games: 'Games', gpRow: 'Group photo', gmOverT: 'End the game?', gmOverP: 'A share or a board takes the place of the game: it ends for everybody.', gmOverY: 'End it and go on', gmOverN: 'Go on playing', gmNoLoad: 'It did not load. Check the connection and try again.',
     words: 'Words', myWords: 'My words', fileFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
@@ -847,7 +849,7 @@ $('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#j
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); GM?.words(); GP?.words(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); GM?.words(); FM?.words(); GP?.words(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -1507,18 +1509,30 @@ function gameMsg(m) { if (GM) return GM.onMsg(m); if (m.a === 'off') { gmQ.lengt
 const playQ = (q) => { if (q.rem) q.rem = Math.max(1, q.rem - (performance.now() - q.t0)); return q; }; // (a message that waited for its module: the time left has run on)
 function gamesLoad() {
   return GM ? Promise.resolve(GM) : (gmP ||= Promise.all([import('/games.js?v=1'), cssLoad('/games.css?v=1')]).then(([m]) => { addStrings(m.STR); OVER.games = '#games';
-    GM = m.createGames({ t, esc, svg, live, toast, send: (o) => wsSend({ type: 'gm', ...o }), me: () => S.id, name: playName, lang: () => lang, chime: () => playTone(784, 0, 0.6, 0.05), lesson: lessonNow, layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout, 300); wakeUI(); }, opened: () => { if (open?.name === 'more') closeOverlay(); }, close: () => { if (open?.name === 'games') closeOverlay(); }, isOpen: () => open?.name === 'games', menu: playMenu });
+    GM = m.createGames({ t, esc, svg, live, toast, send: (o) => { if (o.a !== 'open' || !filmOn()) return wsSend({ type: 'gm', ...o }); ask('fmOverT', 'fmOverP', 'fmOverY', 'fmOverN', () => wsSend({ type: 'gm', ...o, over: true })); return true; }, me: () => S.id, name: playName, lang: () => lang, chime: () => playTone(784, 0, 0.6, 0.05), lesson: lessonNow, layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout, 300); wakeUI(); }, opened: () => { if (open?.name === 'more') closeOverlay(); }, close: () => { if (open?.name === 'games') closeOverlay(); }, isOpen: () => open?.name === 'games', menu: playMenu });
     for (const q of gmQ.splice(0)) GM.onMsg(playQ(q)); return GM; }).catch((e) => { console.warn('games', e); gmP = null; gmQ.length = 0; staleProbe('/games.js?v=1'); return null; }));
 }
-function playMenu() { // two rows of More: "Игры" (there is somebody to play with, no lesson is on) and one row for pictures: the photo of everybody, or, alone and in a lesson, the picture of one tile as before (that one is always on the tile itself too)
-  const l = lessonNow(), many = peers.size > 0 && S.playOn && !S.simple; $('#mGames').hidden = !many || l; $('#mGamesV').textContent = GM?.G.s ? GM.kind() : ''; const g = many && !l; $('#mSnap').dataset.k = g ? 'all' : ''; $('#mSnap .row-l').textContent = t(g ? 'gpRow' : 'snap');
+// ---- "Смотрим вместе" (film.js): loaded by its row in More or when somebody in the call offers a film; nothing of the other site is loaded before this person has agreed
+let FM = null, fmP = null; const fmQ = [], filmOn = () => !!FM?.any(), stageCard = () => (FM?.on() ? FM : GM?.on() ? GM : null); // (a film or a game: the server lets only one of them be there)
+function filmMsg(m) { if (FM) return FM.onMsg(m); if (m.a === 'c') return; if (m.a === 'off') { fmQ.length = 0; return; } if (m.a === 'st' && fmQ.length) fmQ.length = 0; fmQ.push(m); filmLoad(); }
+function filmLoad() {
+  return FM ? Promise.resolve(FM) : (fmP ||= Promise.all([import('/film.js?v=1'), cssLoad('/film.css?v=1')]).then(([m]) => { addStrings(m.STR); OVER.film = '#film';
+    FM = m.createFilm({ t, esc, svg, live, toast, send: (o) => wsSend({ type: 'wt', ...o }), me: () => S.id, name: playName, lang: () => lang, host: niceHost, ios: IS_IOS, studio: () => S.studio, sink: () => S.devices.spk, lesson: lessonNow, talking: () => { for (const x of tiles.values()) if (!x.isSelf && x.speaking) return true; return false; }, store: (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } },
+      layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout, 300); applyQuality(); wakeUI(); }, opened: () => { if (open?.name === 'more' || open?.name === 'games') closeOverlay(); }, close: () => { if (open?.name === 'film') closeOverlay(); }, isOpen: () => open?.name === 'film', panel: () => filmOpen(false), menu: playMenu, game: (run) => (gameOn() || GM?.G.s ? ask('gmOverT', 'gmFilmP', 'gmOverY', 'gmOverN', () => run(true)) : run(false)) });
+    for (const q of fmQ.splice(0)) FM.onMsg(q); return FM; }).catch((e) => { console.warn('film', e); fmP = null; fmQ.length = 0; staleProbe('/film.js?v=1'); return null; }));
 }
-const gameAsk = (run) => (gameOn() ? ask('gmOverT', 'gmOverP', 'gmOverY', 'gmOverN', run) : run()); // a share or a board never ends a game silently
+async function filmOpen(byKey) { closeOverlay(true, true); const f = await filmLoad(); if (!f) return toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); f.prepare(); openOverlay('film', $('#bMore'), byKey); if (byKey || !isTouch()) setTimeout(() => $('#fmpIn')?.focus({ preventScroll: true }), 80); }
+const filmFace = (p) => !!FM?.watching(p.id); // both of us watch: each is a small picture beside the film, and the film needs the line
+function playMenu() { // two rows of More: "Игры" (there is somebody to play with, no lesson is on) and one row for pictures: the photo of everybody, or, alone and in a lesson, the picture of one tile as before (that one is always on the tile itself too)
+  const l = lessonNow(), many = peers.size > 0 && S.playOn && !S.simple; $('#mGames').hidden = !many || l; $('#mFilm').hidden = !(peers.size > 0 && S.filmOk && !S.simple) || l; $('#mFilmV').textContent = FM?.kind() || ''; $('#mGamesV').textContent = GM?.G.s ? GM.kind() : ''; const g = many && !l; $('#mSnap').dataset.k = g ? 'all' : ''; $('#mSnap .row-l').textContent = t(g ? 'gpRow' : 'snap');
+}
+const gameAsk = (run) => (filmOn() ? ask('fmOverT', 'fmOverP', 'fmOverY', 'fmOverN', run) : gameOn() ? ask('gmOverT', 'gmOverP', 'gmOverY', 'gmOverN', run) : run()); // a share or a board never ends a game or a film silently
 function wordsMenu() { // the row in the lesson menu: the leader always has it, a student once there are words. A phone that watches a share has no lesson menu: there it is a row of More, only while the lesson runs
   const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (S.hostId === S.id || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
 }
 function wordsLinks() { const h = hasWords(); $('#endedWords').hidden = !h; $('#homeWords').hidden = !h; }
 $('#mGames').onclick = async (e) => { const k = e.detail === 0; closeOverlay(true, true); const g = await gamesLoad(); if (!g) return toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); g.prepare(); openOverlay('games', $('#bMore'), k); };
+$('#mFilm').onclick = (e) => filmOpen(e.detail === 0);
 $('#dmWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#deskChip'), k); }; $('#mWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#bMore'), k); };
 $('#endedWords').onclick = (e) => wordsOpen($('#endedWords'), e.detail === 0); $('#homeWords').onclick = (e) => wordsOpen($('#homeWords'), e.detail === 0);
 // ---- the notebook: pages of the board and files opened on it (annot-book.js, annot-book.css with a board; annot-pdf.js and pdf.js only when a file has been chosen)
@@ -1616,6 +1630,7 @@ function layout() {
   if (S.sharing) lay = 'present';
   else if (sharer) { lay = 'lead'; main = scr || sharer; }
   else if (AN?.sess?.kind === 'board') lay = 'present'; // a whiteboard is the lead, the people stay in the strip // viewers get the share as the lead tile, whole, in 1:1 and in groups
+  else if (FM?.on()) lay = 'play'; // a film goes on also while the others drop out for a moment (public/film.js)
   else if (!remotes.length) lay = 'alone';
   else if (GM?.on()) lay = 'play'; // a game: its card is the lead, everybody's picture beside it (public/games.js places both)
   else if (remotes.length === 1 && self) { lay = 'solo'; main = S.pin === 'self' ? self : remotes[0]; } // swapped: you are the big picture and the friend is the thumbnail
@@ -1640,7 +1655,7 @@ function layout() {
   S.lastLay = lay; g.dataset.layout = lay; g.dataset.selfview = sv ? '1' : ''; zoomUI(); g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
-  g.classList.toggle('portrait', w < h); if (lay !== 'play') GM?.off();
+  g.classList.toggle('portrait', w < h); { const c = lay === 'play' ? stageCard() : null; if (c !== GM) GM?.off(); if (c !== FM) FM?.off(); }
   const flow = every.filter((x) => !x.el.classList.contains('pip') && !x.el.classList.contains('leaving')); const n = Math.max(1, flow.length);
   if (lay === 'grid') {
     const aspect = w < h ? 0.75 : 1.6; let best = 1, bestA = 0;
@@ -1651,15 +1666,15 @@ function layout() {
       g.style.gridTemplateColumns = `repeat(${best * 2},minmax(0,1fr))`;
       flow.forEach((x, i) => { const row = Math.floor(i / best), inRow = row === rowsN - 1 ? n - row * best : best; x.el.style.gridRow = String(row + 1); x.el.style.gridColumn = `${1 + (best - inRow) + 2 * (i % best)} / span 2`; });
     }
-  } else if (lay === 'play') GM.place({ g, w, h, tiles: flow.map((x) => x.el) });
+  } else if (lay === 'play') stageCard().place({ g, w, h, tiles: flow.map((x) => x.el) });
   else if (deskMode) { g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
   } else if (lay === 'lead' || lay === 'present') { // the lead takes the left, the strip fills the height; in portrait the strip is a row under the lead
     const k = lay === 'present' ? flow.length : flow.length - 1;
     g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; g.style.setProperty('--k', Math.max(1, k)); g.style.setProperty('--kc', Math.max(1, Math.min(4, k)));
     if (w >= h) g.style.gridTemplateRows = `repeat(${Math.max(1, k)},minmax(0,calc(clamp(180px,17vw,248px) * 1.3))) minmax(0,1fr)`;
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
-  const sig = [g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
-  $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present'; requestAnimationFrame(updatePan);
+  const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
+  $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; requestAnimationFrame(updatePan);
   $('#roomChip').textContent = roomLabel(S.room); $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
   const total = all.length, cnt = $('#count'); cnt.hidden = total < 3;
   if (!cnt.hidden && cnt.dataset.n !== String(total) + lang) { cnt.dataset.n = String(total) + lang; cnt.innerHTML = svg('users', 'ic-s') + `<span class="n">${total}</span><span class="w">${esc(plural('people', total).replace(/^\d+\s*/, ''))}</span>`; cnt.setAttribute('aria-label', plural('people', total)); }
@@ -2001,7 +2016,7 @@ document.addEventListener('focusout', hideTip);
 const kbdFlag = (e, btn) => btn.classList.toggle('kbd-off', !!e && e.detail === 0); // toggled from the keyboard: nothing animates
 
 // ---------------- Signaling ----------------
-const PROTO = 7; // 7 = the group photo and the games of a call ('gp', 'gm': an older page is neither asked nor counted). 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
+const PROTO = 8; // 8 = one video for the call ('wt'). 7 = the group photo and the games of a call ('gp', 'gm': an older page is neither asked nor counted). 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 const browserId = () => { try { let b = localStorage.getItem('gc-bt'); if (!/^[\w-]{16,64}$/.test(b || '')) { b = (crypto.randomUUID ? crypto.randomUUID() : uid()).replace(/[^\w-]/g, '').slice(0, 48).padEnd(16, '0'); localStorage.setItem('gc-bt', b); } return b; } catch { return ''; } }; // the browser's own random id: a ban from a room is tied to it (and to the seat token)
@@ -2059,7 +2074,7 @@ const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // wha
 function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
-    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; updateHost(); S.playOn = m.play === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
+    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     S.protCheck = true; if (!S.prot && !m.resumed && m.host === S.id && !m.peers.length && S.pass) S.prot = { pass: S.pass, locked: false, approve: false, allowed: [] }; // the creator's own password is part of the protection it may have to restore
     S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
@@ -2087,7 +2102,7 @@ function onWS(m) {
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; if (p.away) presenterGone(p); renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
-  else if (m.type === 'gm') gameMsg(m); else if (m.type === 'gp') photoMsg(m);
+  else if (m.type === 'gm') gameMsg(m); else if (m.type === 'wt') filmMsg(m); else if (m.type === 'gp') photoMsg(m);
   else if (m.type === 'pg') AN?.P.onRelay(String(m.from), m.x);
   else if (m.type === 'signal') { if (m.data && typeof m.data === 'object' && m.data.pgs) AN?.P.onSignal(String(m.from), m.data.pgs); else if (m.data && typeof m.data === 'object' && m.data.xf) onXf(String(m.from), m.data.xf); else onSignal(m.from, m.data); }
   else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); p.busy = new Set(); p.wait?.clear(); p.tries = 0; } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
@@ -2664,7 +2679,7 @@ const codecK = (c) => (/AV1/i.test(c) ? 0.58 : /H265|VP9/i.test(c) ? 0.75 : 1); 
 function capFor(p) { // bit/s for one peer's CAMERA line: the encoder's maxBitrate AND what its ladder plans with (one source of truth)
   const old = S.sharing && !p.dual, h = old ? trackShort(p) || 1080 : ladderFor(p).top; // (an older page gets the screen on this line: the old rules)
   const cap = interp(CEIL, h) * 1000 * codecK(p.codec || '') * (IS_MOBILE ? 0.65 : 1) * (QMUL[S.quality] || 1) * GROUP[Math.min(Math.max(peers.size, 1), 5) - 1] * (old ? 1.3 : 1);
-  return S.sharing && p.dual ? Math.min(cap, FACE_BPS * (peers.size > 1 ? 0.75 : 1)) : cap; // presenting: the face is a small tile, the budget belongs to the screen
+  return (S.sharing && p.dual) || filmFace(p) ? Math.min(cap, FACE_BPS * (peers.size > 1 ? 0.75 : 1)) : cap; // presenting: the face is a small tile, the budget belongs to the screen
 }
 // ---- Presenting (protocol 5): the screen has a line of its own and gets the uplink; the camera shrinks to a face-sized picture.
 // Face: at most 540p (360p with several viewers) and ~600 kbit/s (450). Screen: the size of the screen up to 2560 px wide, ~2.6 Mbit/s for 1080p text (more for bigger, less per viewer when there are several),
@@ -2726,7 +2741,7 @@ const rungAbove = (h) => { let r = Infinity; for (const x of RUNGS) if (x >= h) 
 const trackShort = (p) => { const s = p.vSender?.track?.getSettings?.() || {}; return Math.min(s.width || 0, s.height || 0) || 0; }; // the track really on the wire (camera or effects canvas)
 const pcUp = (pc) => (typeof pc.connectionState === 'string' ? pc.connectionState === 'connected' : ['connected', 'completed'].includes(pc.iceConnectionState)); // up = ICE AND DTLS are done (connectionState). ICE alone is not enough: 'connected' with a DTLS handshake that never completes (a path that drops big packets) carries nothing. Only a browser without connectionState falls back to the ICE state
 // The ladder of one peer: the full picture this preset sends (source / preset scale, and never more than the other side can show: hint.cap), then the standard sizes clearly below it.
-function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity, S.sharing && p.dual ? (p.shn?.lvl > 0 ? 180 : peers.size > 1 ? 360 : FACE_TOP) : Infinity); return { src, top, hs: [top, ...RUNGS.filter((h) => h <= top * 0.8)] }; }
+function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity, S.sharing && p.dual ? (p.shn?.lvl > 0 ? 180 : peers.size > 1 ? 360 : FACE_TOP) : filmFace(p) ? FACE_TOP : Infinity); return { src, top, hs: [top, ...RUNGS.filter((h) => h <= top * 0.8)] }; }
 // Voice bitrate by state of the link: fine, weak, very weak, video paused. With redundant audio every frame is sent twice, so the frame itself gets fewer bits (Opus speech is still clean there).
 // Floors matter for how the voice SOUNDS: Opus drops the top of the spectrum as its bitrate falls (measured with wideband noise: flat to 12 kHz down to 24 kbit/s, cut at 8 kHz at 20: that is the muffled voice).
 const VOICE = { plain: [96000, 56000, 40000, 32000], red: [64000, 40000, 32000, 28000] };
@@ -2996,7 +3011,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
   closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); gpQ.length = gmQ.length = 0; boardCard();
+  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
@@ -3170,7 +3185,7 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 
 // ---- calm UI: the panels leave after 3.5 s of stillness so the picture is all you see; any movement, tap or key brings them back. Hidden chrome is inert.
 let idleTimer = null; const IDLE_MS = 3500;
-const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || gameOn() || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
+const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || gameOn() || FM?.on() || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
 function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); $$('.chrome').forEach((x) => { x.inert = on; }); if (on) { hideTip(); $('#dock').classList.remove('gliding'); } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
@@ -4221,7 +4236,7 @@ addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { gm: () => GM, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { gm: () => GM, fm: () => FM, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 simpleBoot(); boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });

@@ -1,0 +1,80 @@
+/* "Смотрим вместе" (film.js): loaded with it, never in a plain call. Tokens are the ones of styles.css. */
+/* the stage: the same bands for the top bar and the dock as beside a game (games.css); rows and columns are written by film.js */
+.grid[data-layout="play"]{display:grid;gap:var(--gap);align-content:stretch;padding:56px max(12px,var(--safe-r)) 76px max(12px,var(--safe-l))}
+.grid[data-layout="play"] > .tile{border-radius:var(--r-14)}
+.grid[data-layout="play"] > .tile:not(.contain) .media{object-position:50% 28%}
+@media (max-width:699.98px){.grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}}
+.simple .grid[data-layout="play"]{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 104px)}
+@media (max-height:480px) and (orientation:landscape){
+  .grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t)) + 44px) calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px) max(8px,var(--safe-b)) max(8px,var(--safe-l));--gap:6px}
+  .simple .grid[data-layout="play"]{padding-right:calc(max(10px,var(--safe-r)) + 122px);padding-bottom:max(8px,var(--safe-b))}
+}
+.fm{position:relative;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;border-radius:var(--r-20);background:var(--onyx-1);box-shadow:var(--edge),var(--toplight);overflow:hidden;container:fm/size}
+.fm [hidden]{display:none!important}
+.fm-h{flex:none;display:flex;align-items:center;gap:8px;height:56px;padding:0 6px 0 16px}
+.fm-tt{flex:1;min-width:0;display:grid;gap:2px}
+.fm-h h2{margin:0;font:500 var(--t-15)/1.3 var(--sans);outline:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-st{margin:0;font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-st:empty{display:none}
+.fm-st.is-hot{color:var(--champagne)}
+.fm-h .ib{width:44px;height:44px}
+.fm-stage{position:relative;flex:1 1 0;min-height:0;min-width:0;background:#000}
+.fm[data-st="ask"] .fm-stage,.fm[data-st="bad"] .fm-stage{background:none}
+.fm[data-st="ask"] .fm-h{position:absolute;inset:0 0 auto;clip-path:inset(50%)}/* (the question says it all, and "Не сейчас" is the way out) */
+.fm[data-st="ask"] .fm-msg{padding-top:20px}
+.fm-box,.fm-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.fm-tap{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:rgba(12,9,6,.72);color:var(--ivory);font:500 var(--t-17)/1.3 var(--sans)}
+.fm-tap .ic{width:64px;height:64px;padding:18px;border-radius:50%;background:var(--ivory);color:var(--onyx-0)}
+.fm-msg,.fm-ask{position:absolute;inset:0;display:grid;align-content:safe center;justify-items:center;gap:10px;padding:8px 20px 20px;text-align:center;overflow-y:auto;scrollbar-width:none}
+.fm-ask{z-index:3;background:var(--onyx-1)}
+.fm-msg h3,.fm-ask h3{margin:0;font:400 1.625rem/1.2 var(--serif);text-wrap:balance;overflow-wrap:anywhere}
+.fm-msg p{margin:0;max-width:44ch;font:400 var(--t-15)/1.4 var(--sans);color:var(--ivory-2);text-wrap:balance;overflow-wrap:anywhere}
+.fm-msg .fm-sm{font-size:var(--t-13);color:var(--stone)}
+.fm-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--champagne-tint);color:var(--champagne)}
+.fm .ic-l{width:26px;height:26px}
+.fm-tap .ic-l{width:64px;height:64px}
+.fm-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+.fm-acts .btn{min-height:44px;text-decoration:none}
+.fm-col{display:grid;grid-template-columns:minmax(0,300px);justify-content:center;width:100%}
+.fm-bar{flex:none;display:flex;align-items:center;gap:10px;height:60px;padding:0 10px 0 8px}
+.fm-bar .ib{width:44px;height:44px}
+.fm-time{flex:none;font:500 var(--t-13)/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--ivory-2);white-space:nowrap}
+.fm-r{-webkit-appearance:none;appearance:none;flex:1 1 0;min-width:40px;height:44px;margin:0;background:none;cursor:pointer;outline:none;--p:0%}
+.fm-r::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(var(--champagne),var(--champagne)) 0/var(--p) 100% no-repeat,var(--line-field)}
+.fm-r::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(var(--champagne),var(--champagne)) 0/var(--p) 100% no-repeat,var(--line-field)}
+.fm-r::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--ivory);box-shadow:0 1px 3px rgba(6,4,2,.6)}
+.fm-r::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ivory);box-shadow:0 1px 3px rgba(6,4,2,.6)}
+.fm-r:disabled{opacity:.4;cursor:default}
+.fm-r:focus-visible::-webkit-slider-thumb{outline:2px solid var(--champagne);outline-offset:3px}
+.fm-r:focus-visible::-moz-range-thumb{outline:2px solid var(--champagne);outline-offset:3px}
+.fm-v{flex:0 0 96px}
+.fm button:focus-visible,.fm a:focus-visible,.fmp button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.fm-tap:focus-visible{outline-offset:-6px}
+/* no room for two sliders: the speaker key puts the volume in the place of the film's own */
+@container fm (min-width:600px){#fmVK{pointer-events:none;width:24px}}
+@container fm (max-width:599.98px){.fm-v{display:none}.fm.vol-open .fm-v,.vol-open .fm-v{display:block;flex:1 1 0}.vol-open #fmSeek,.vol-open .fm-time{display:none}#fmVK[aria-expanded="true"]{background:var(--champagne-tint);color:var(--champagne)}}
+@media (max-height:480px) and (orientation:landscape){.fm-h{height:44px;padding-left:12px}.fm-bar{height:48px}.fm-tt{display:flex;align-items:baseline;gap:10px}.fm-h h2{flex:0 1 auto;min-width:30%}.fm-st{flex:1 1 auto;min-width:0}}
+@container fm (max-height:300px){.fm-ico{display:none}.fm-msg,.fm-ask{gap:6px;padding:0 14px 10px}.fm-msg h3,.fm-ask h3{font-size:1.25rem}.fm-msg p{font-size:var(--t-13)}.fm-acts .btn.lg{height:44px;padding:0 18px;font-size:var(--t-15)}.fm-ask .fm-col{display:flex}}
+@container fm (max-height:385px) and (max-width:520px){.fm-ico{display:none}.fm[data-st="ask"] .fm-msg{padding:14px 16px}.fm-msg h3{font-size:1.375rem}}
+@container fm (max-width:340px){.fm-msg h3{font-size:1.375rem}.fm-bar{gap:6px;padding:0 6px 0 4px}}
+@media (forced-colors:active){.fm-r::-webkit-slider-runnable-track{forced-color-adjust:none}}
+
+/* the panel "Смотрим вместе" */
+.fmp .panel-title{flex:1;min-width:0;outline:none}
+.fmp .panel-body{gap:var(--s-20,20px);-webkit-mask-image:none;mask-image:none;padding-bottom:20px}
+.fmp-f{display:grid;gap:8px}
+.fmp-f label{font:500 var(--t-13)/1.3 var(--sans);color:var(--ivory-2)}
+.fmp-f .input{height:48px}
+.fmp-f .help{margin:0 0 6px;color:var(--ivory-2);text-wrap:pretty}
+.fmp-f .help.err{color:var(--rouge-text)}
+.fmp-n{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.fmp-n li{display:flex;gap:12px;font:400 var(--t-13)/1.45 var(--sans);color:var(--ivory-2)}
+.fmp-n .ic{flex:none;margin-top:1px;color:var(--champagne)}
+.fmp-now{display:grid;gap:12px;padding:14px 16px;border-radius:var(--r-14);background:var(--champagne-tint);box-shadow:inset 0 0 0 1px var(--champagne-line)}
+.fmp-now span{display:grid;gap:2px;min-width:0}
+.fmp-now small{font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2)}
+.fmp-now b{font:500 var(--t-17)/1.3 var(--sans);overflow-wrap:anywhere}
+.fmp-now p{margin:0;font:400 var(--t-13)/1.4 var(--sans);color:var(--ivory-2)}
+.fmp-now div{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:699.98px){#film{height:auto;max-height:calc(min(88dvh,680px) - var(--kb))}}
+@media (max-height:480px) and (orientation:landscape){.fmp .panel-body{padding:0 20px 12px;gap:12px}}
