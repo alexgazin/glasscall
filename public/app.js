@@ -104,6 +104,7 @@ const I18N = {
     anPoll: 'Опрос', anPollN: 'Быстрый опрос', anPollStartAria: 'Начать опрос', anPollN2: 'Опрос: 2 варианта', anPollN3: 'Опрос: 3 варианта', anPollN4: 'Опрос: 4 варианта', anPollAnswered: 'Ответили {n} из {m}', anPollHintLead: 'Задайте вопрос голосом: ученики ответят кнопками', anPollAnswer: 'Ответьте:', anPollMineL: 'Ваш ответ:', anPollMine: 'Ваш ответ: {l}', anPollClosed: 'Опрос закрыт', anPollStartedLead: 'Опрос начался. Задайте вопрос голосом', anPollEnd: 'Закрыть опрос', anPollAsk: 'Ответ', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollCounts: 'Ответы', anPollResult: 'Итоги опроса', anPollClose: 'Закрыть опрос', anPollVoted: 'Ответили: {n}', anLessonAria: 'Урок',
     anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть пометки: {name}', anMarksOf: 'Стёрты пометки: {name}', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
+    words: 'Слова', myWords: 'Мои слова', fileFail: 'Файл не~получилось сохранить', fileOpened: 'Файл открыт в~новой вкладке: сохраните его оттуда', fileDownloaded: 'Файл отправлен в~загрузки браузера',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
     boardTitle: 'Доска', boardOpen: 'Доска', boardCloseRow: 'Закрыть доску', boardClose: 'Закрыть доску', boardBy: 'Открыта: {name}', boardOpened: 'Доска открыта: {name}', boardEnded: 'Доска закрыта', boardSub1: 'Рисуют все', boardSub0: 'Рисует только ведущий',
@@ -268,6 +269,7 @@ const I18N = {
     anPoll: 'Poll', anPollN: 'Quick poll', anPollStartAria: 'Start a poll', anPollN2: 'Poll: 2 options', anPollN3: 'Poll: 3 options', anPollN4: 'Poll: 4 options', anPollAnswered: 'Answered {n} of {m}', anPollHintLead: 'Ask your question aloud: students answer with the buttons', anPollAnswer: 'Answer:', anPollMineL: 'Your answer:', anPollMine: 'Your answer: {l}', anPollClosed: 'Poll closed', anPollStartedLead: 'The poll has started. Ask your question aloud', anPollEnd: 'Close the poll', anPollAsk: 'Answer', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollCounts: 'Answers', anPollResult: 'Poll results', anPollClose: 'Close the poll', anPollVoted: 'Answered: {n}', anLessonAria: 'Lesson',
     anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase marks: {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
+    words: 'Words', myWords: 'My words', fileFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
     boardTitle: 'Whiteboard', boardOpen: 'Whiteboard', boardCloseRow: 'Close the whiteboard', boardClose: 'Close the whiteboard', boardBy: 'Opened by {name}', boardOpened: 'Whiteboard opened by {name}', boardEnded: 'Whiteboard closed', boardSub1: 'Everyone draws', boardSub0: 'Only the host draws',
@@ -814,7 +816,7 @@ const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2h
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
 function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
-  document.body.classList.toggle('has-rooms', n > 0); $('#myRooms').hidden = !n; $('#roomNew').hidden = n > 0; $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || a2hsWanted(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any);
+  document.body.classList.toggle('has-rooms', n > 0); $('#myRooms').hidden = !n; $('#roomNew').hidden = n > 0; $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any);
   if (ambName === 'home') setAmbient('home', true);
 }
 function homeLoad() {
@@ -843,7 +845,7 @@ $('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#j
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -1223,7 +1225,7 @@ function deskMenuSync() {
   const fixed = deskMode === 'stack' || deskMode === 'strip' || deskMode === 'bottom'; $('#dmFaces').hidden = fixed; $('#dmFold').hidden = fixed; // (on a phone the strip is what it is: no face sizes, no folding)
   lessonMenuSync();
 }
-function lessonMenuSync() { BK?.menu(); // the leader's helpers: a timer, a poll, who may draw. Only a moderator of a share or a board sees them, and only inside this menu (which exists only while one is on).
+function lessonMenuSync() { BK?.menu(); wordsMenu(); // the leader's helpers: a timer, a poll, who may draw. Only a moderator of a share or a board sees them, and only inside this menu (which exists only while one is on).
   const mod = !!AN?.sess && AN.isMod(); for (const id of ['#dmSep2', '#dmTimer', '#dmPeople']) $(id).hidden = !mod; $('#dmPoll').hidden = !mod || !!AN.pl; $('#dmPollEnd').hidden = !mod || !AN.pl; $$('#dmTimer button').forEach((b) => { const tx = t('anTimerBtn', { n: +b.dataset.s / 60 }); b.setAttribute('aria-label', tx); b.textContent = tx; }); $$('#dmPoll button').forEach((b) => { b.textContent = t('anPollOpt', { n: +b.dataset.n }); });
   const tm = mod ? AN.tm : null; $('#dmTimerStop').hidden = !(mod && tm && !tm.done); $$('#dmTimer button').forEach((b) => b.setAttribute('aria-checked', String(!!tm && !tm.done && +b.dataset.s === tm.d)));
   if (!mod) { $('#dmPeopleList').hidden = true; $('#dmPeople').setAttribute('aria-expanded', 'false'); return; }
@@ -1273,16 +1275,16 @@ async function savePage() { // the shared page with everybody's ink as one PNG. 
 }
 const stampName = () => { const d = new Date(), pad = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; };
 async function saveOut(blob, name) { // a finished file to the person: the share sheet on a phone, a download elsewhere
-  S.lastImg = { name, size: blob.size, type: blob.type }; // (for tests)
+  S.lastImg = { name, size: blob.size, type: blob.type }; const img = blob.type.startsWith('image/'), W = { fail: img ? 'imgFail' : 'fileFail', open: img ? 'imgOpened' : 'fileOpened', done: img ? 'imgDownloaded' : 'fileDownloaded' }; // (lastImg: for tests)
   let file = null; try { file = new File([blob], name, { type: blob.type }); } catch {}
   if (file && (IS_MOBILE || isTouch()) && navigator.canShare?.({ files: [file] })) { // a phone: the share sheet is the way to the photo album
-    try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { if (e?.name !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); }
+    try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { if (e?.name !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); }
     return;
   }
   const url = URL.createObjectURL(blob);
-  if (IS_IOS) { const w = window.open(url, '_blank'); if (w) toast({ icon: 'share', text: t('imgOpened'), dwell: 6000 }); else toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
+  if (IS_IOS) { const w = window.open(url, '_blank'); if (w) toast({ icon: 'share', text: t(W.open), dwell: 6000 }); else toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
   const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
-  toast({ icon: 'download', text: t('imgDownloaded'), dwell: 4000 });
+  toast({ icon: 'download', text: t(W.done), dwell: 4000 });
 }
 function inkNote(from) { // "Ben is drawing…" over the picture (at most one announcement in five seconds)
   if (!deskMode) return; let el = $('#inkNote'); if (!el) { el = document.createElement('span'); el.id = 'inkNote'; el.className = 'chip dk-ink'; el.hidden = true; (deskPlateInfo()?.plate || grid()).appendChild(el); }
@@ -1463,7 +1465,7 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
   return anP ||= import('/annot.js?v=12').then((m) => {
-    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id), relayOnly: () => !!window.__pgRelay, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: () => BK?.deleted(), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+    AN = m.createAnnot({ send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0 }), nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, words: wordsMsg, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id), relayOnly: () => !!window.__pgRelay, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: () => BK?.deleted(), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; staleProbe('/annot.js?v=12'); return null; }); // (the usual reason: this page is an older build and the server will not give it the new module)
 }
@@ -1476,6 +1478,24 @@ function anHeld(m) {
 }
 function anRelease() { if (!anHold.length || !shReal(peers.get(anHold[0].owner))) return; for (const m of anHold.splice(0)) onAn(m); }
 function onAn(m) { if (!S.annotOn) return; if (anHeld(m)) return; if (AN) return AN.onMsg(m); if (m.a === 'sess' || anQ.length) { if (anQ.push(m) > 5000) anQ.shift(); anLoad(); } }
+// ---- the words of a lesson and the cards (words.js, words.css): loaded with the first word, or when somebody opens them. Outside a lesson only their own copy ("Мои слова") is left, reached from the ended screen and the home page while there is something in it
+let WD = null, wdP = null; const wdQ = [], hasWords = () => { try { const a = JSON.parse(localStorage.getItem('gc-words') || '[]'); return Array.isArray(a) && a.length > 0; } catch { return false; } };
+function wordsMsg(m) { if (WD) return WD.onMsg(m); if (m.a === 'wl' && !m.l?.length && !wdQ.length) return; wdQ.push(m); wordsLoad(); } // (an empty list: nobody uses words here, nothing is loaded)
+function wordsLoad() {
+  if (WD) return Promise.resolve(WD); const css = () => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/words.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); });
+  return wdP ||= Promise.all([import('/words.js?v=1'), css()]).then(([m]) => { addStrings(m.STR); OVER.words = '#words';
+    WD = m.createWords({ $, t, esc, svg, toast, dismiss, live, ask, touch: isTouch, sess: () => (S.live ? AN?.sess : null), lead: () => S.hostId === S.id, room: () => S.room || '', send: (o) => !!AN?.sess && wsSend({ type: 'an', s: AN.sess.s, ...o }), students: () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId).map((p) => p.id), simple: () => !!S.simple,
+      busy: () => !!open || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || ''), texts: () => [...(AN?.objs?.values() || [])].filter((o) => o.k === 't').map((o) => o.t), isOpen: () => open?.name === 'words', show: (tr, k) => { if (open?.name !== 'words') openOverlay('words', tr, k); }, changed: wordsLinks, menu: wordsMenu, file: (b, n) => { S.lastCsv = b; saveOut(b, n); } });
+    for (const q of wdQ.splice(0)) WD.onMsg(q); wordsMenu(); return WD;
+  }).catch((e) => { console.warn('words', e); wdP = null; staleProbe('/words.js?v=1'); return null; });
+}
+async function wordsOpen(tr, k) { (await wordsLoad())?.open(false, tr, k); }
+function wordsMenu() { // the row in the lesson menu: the leader always has it, a student once there are words. A phone that watches a share has no lesson menu: there it is a row of More, only while the lesson runs
+  const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (S.hostId === S.id || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
+}
+function wordsLinks() { const h = hasWords(); $('#endedWords').hidden = !h; $('#homeWords').hidden = !h; }
+$('#dmWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#deskChip'), k); }; $('#mWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#bMore'), k); };
+$('#endedWords').onclick = (e) => wordsOpen($('#endedWords'), e.detail === 0); $('#homeWords').onclick = (e) => wordsOpen($('#homeWords'), e.detail === 0);
 // ---- the notebook: pages of the board and files opened on it (annot-book.js, annot-book.css with a board; annot-pdf.js and pdf.js only when a file has been chosen)
 let BK = null, bkP = null; const pgBusy = { on: false };
 function bookLoad() {
@@ -1495,6 +1515,7 @@ async function saveBook() { // all pages in one PDF. On a phone the share sheet 
   const name = `glass-board-${stampName()}.pdf`; S.lastPdf = { name, size: b.size, blob: b }; if (IS_MOBILE || isTouch()) toast({ icon: 'save', text: t('svReady'), sticky: true, actions: [{ label: t('svSave'), primary: true, run: () => saveOut(b, name) }] }); else saveOut(b, name);
 }
 function anSession(sess, was) {
+  if (!sess) WD?.onMsg({ a: 'off' });
   if (!sess) anHintDrop();
   const po = Date.now() - (S.prevOwnerAt || 0) < 20000 ? S.prevOwner : ''; if (sess || was) { S.prevOwner = (sess || was).owner; S.prevOwnerAt = Date.now(); }
   if (sess && was && sess.s === was.s) { const m1 = !!sess.mu?.includes(S.id), m0 = !!was.mu?.includes(S.id); if (m1 !== m0) { const txt = t(m1 ? 'anMutedOn' : 'anUnmutedOn'); live(txt); toast({ icon: 'share', text: txt, dwell: 4000 }); } }
@@ -1557,7 +1578,7 @@ function boardCardLegacy() {
   const own = AN.canClose(); $('#boardClose').hidden = !own; $('#boardClose').textContent = t('boardClose'); c.querySelector('h2').textContent = t('boardTitle');
   $('#boardSub').textContent = (own ? '' : t('boardBy', { name: peers.get(sess.owner)?.name || '' }) + ' · ') + t(sess.allow ? 'boardSub1' : 'boardSub0'); return c;
 }
-function anRow() { // the "Whiteboard" row of More: not while a screen is shared, and only its opener closes it
+function anRow() { wordsMenu(); // the "Whiteboard" row of More: not while a screen is shared, and only its opener closes it
   const r = $('#mBoard'); if (!r) return; const sharing = S.sharing || [...peers.values()].some(shReal), b = AN?.sess?.kind === 'board', own = b && AN.canClose();
   const may = S.hostId === S.id || S.roomInfo.boardOpen !== false; // the host opens a board; everybody else only when the host has allowed it
   r.hidden = !S.annotOn || sharing || (b && !own) || (!b && !may); $('.row-l', r).textContent = t(own ? 'boardCloseRow' : 'boardOpen');
@@ -1801,7 +1822,7 @@ function openOverlay(name, trigger, byKey) {
   clearTimeout(el._t); el.hidden = false; el.style.transform = ''; el.style.left = el.style.top = '';
   el.classList.toggle('is-sheet', kind === 'sheet'); el.classList.toggle('no-anim', !!byKey && kind === 'pop'); // opened from the keyboard: no animation
   if (kind === 'pop') placePop(el, trigger || $('#bMore'));
-  if (kind === 'panel' && inCall) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); }, 320);
+  if (kind === 'panel' && inCall && !(name === 'words' && matchMedia('(max-width:1099.98px) and (orientation:portrait)').matches)) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); }, 320);
   void el.offsetWidth; el.dataset.open = 'true';
   if (kind === 'sheet') { const sc = $('#scrim'); sc.hidden = false; sc.style.opacity = ''; void sc.offsetWidth; sc.dataset.open = 'true'; $('#app').inert = true; }
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
@@ -2947,7 +2968,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
   closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); boardCard();
+  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
@@ -2955,7 +2976,7 @@ function leave(toHome, note) {
   if (toHome || !wasIn) startHome(note); else showEnded(ms, met);
 }
 function showEnded(ms, names) {
-  show('ended'); setAmbient('ended'); document.title = t('titleEnded');
+  wordsLinks();  show('ended'); setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   $('#endedLede').textContent = names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing

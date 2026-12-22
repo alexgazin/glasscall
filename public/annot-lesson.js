@@ -23,6 +23,7 @@ export function installLesson(A, X) {
   A.vote = (v) => { if (!A.sess || !A.pl || A.isMod()) return false; A.pl.v = v; pulse(); return env.send({ type: 'an', s: A.sess.s, a: 'pv', v }); }; // (shown at once; the server's 'pm' confirms)
   A.lessonWipe = () => { A.tm = null; A.pl = null; clearInterval(tick); tick = 0; pulse(); };
   A.onLessonMsg = (m) => {
+    if (/^w[aceglrx]$/.test(m.a)) { env.words?.(m); return true; } // the words of the lesson and the cards (public/words.js)
     if (m.a === 'tm') { if (!m.d || !m.rem) { A.tm = null; } else A.tm = { d: m.d, end: performance.now() + m.rem * 1000, done: 0 }; if (A.tm) loop(); pulse(); return true; }
     if (m.a === 'pl') {
       if (!m.o) { const was = A.pl; A.pl = null; A.plLast = was ? { c: m.c || null, n: m.n || 0, o: was.o, v: was.v, at: performance.now() } : null; pulse(); return true; } // (the leader gets the counts; an answerer gets a short "closed" with their own answer)

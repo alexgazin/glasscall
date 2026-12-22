@@ -967,7 +967,12 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 .ended-body{position:absolute;left:max(var(--gutter),var(--safe-l));top:50%;translate:0 -52%;width:min(46vw - var(--gutter),560px);display:grid;justify-items:start;gap:var(--s-16)}
 .figure{font:300 clamp(5rem,12vw,10.5rem)/.9 var(--serif);letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums;color:var(--ivory);margin-left:-.04em}
 .ended-actions{display:flex;flex-wrap:wrap;gap:var(--s-12);margin-top:var(--s-24)}
-.ended-actions.guard{pointer-events:none}        /* for 600 ms after Leave nothing here answers: a second tap of a double tap lands on nothing */
+.home .mast-r{gap:12px}
+#homeWords{padding:9px 14px;border-radius:var(--r-pill);background:var(--chip);color:var(--ivory);white-space:nowrap}   /* (over the light of a phone's home page the words need their own ground) */
+#homeWords::before{content:"";position:absolute;inset:-6px -4px}
+.ended-words{color:var(--stone);font-weight:400;padding:8px 0}
+.simple .ended-words,.simple #homeWords{display:none}
+.ended-actions.guard,.ended-actions.guard + .ended-words{pointer-events:none}        /* for 600 ms after Leave nothing here answers: a second tap of a double tap lands on nothing */
 
 /* ───────── touch: larger keys, wider gaps, Leave further away ───────── */
 @media (hover:none) and (pointer:coarse){

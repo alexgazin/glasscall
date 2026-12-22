@@ -315,6 +315,7 @@ function fixHost(room) { // the host role never stays with someone who has been 
 const HIST_MAX = 100; // chat messages kept per room, in memory
 const cleanNick = (v) => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); // a name is shown on tiles, flags and toasts: no control, bidi-override or zero-width characters
 const cleanText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000); // newlines stay (multi-line messages), other control and bidi-override characters go
+const cleanLine = (v) => String(v ?? '').slice(0, 1000).normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '').replace(/\s+/g, ' ').trim(); // one line of plain words
 const take = (o, key, cap, perMs, cost = 1) => { const now = Date.now(), b = ((o.tb ||= {})[key] ||= { n: cap, t: now }); b.n = Math.min(cap, b.n + ((now - b.t) / perMs) * cap); b.t = now; if (b.n < cost) return false; b.n -= cost; return true; }; // token bucket: cap at once, cap per perMs
 const humanSize = (n) => { const f = (x, d) => x.toFixed(d).replace(/\.0$/, '').replace('.', ','); return n < 1024 ? n + ' Б' : n < 1048576 ? f(n / 1024, n < 10240 ? 1 : 0) + ' КБ' : f(n / 1048576, n < 10485760 ? 1 : 0) + ' МБ'; }; // (the text line is for older clients, which speak Russian)
 const cleanName = (v) => { // a file name is shown and offered to "save as": no path, no control or bidi characters, no leading dots, no trailing dots or spaces, <= 120 characters keeping the extension
@@ -398,11 +399,11 @@ function anStart(room, kind, owner, ar) {
   if (!ANNOT_ON) return; room.anAt = Date.now(); room.anLast = owner; if (room.an) anStash(room);
   const bk = kind === 'board' && room.book && (owner === room.host || owner === room.book.owner) ? room.book : null; if (bk) room.book = null;
   const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: true, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undel: null, mu: new Set(), timer: null, poll: null, ar: bk ? bk.ar : ar || 0, undo: null }; ANSTAT.sessions++;
-  if (bk) for (const [, p] of room.peers) anSend(p.ws, room); else broadcast(room, anInfo(an));
+  if (bk) for (const [, p] of room.peers) anSend(p.ws, room); else { broadcast(room, anInfo(an)); for (const [id, p] of room.peers) wdSend(room, p.ws, id); }
 }
 // A notebook is work: when a share takes its place, or its leader's page reloads or drops out, the pages wait in the room's memory (only the ink and the descriptions) and the board opens with them again. Closing the board throws them away.
 function anStash(room) { const an = room.an; if (an?.kind === 'board' && (an.pages.length > 1 || an.pages[0].bg)) room.book = { pages: an.pages, cur: an.cur, pq: an.pq, ar: an.ar, owner: an.owner }; }
-function anEnd(room) { if (!room.an) return; clearTimeout(room.an.timer?.t); room.an = null; broadcast(room, { type: 'an', a: 'off' }); }
+function anEnd(room) { if (!room.an) return; clearTimeout(room.an.timer?.t); room.an = null; if (room.words) room.words.g = null; broadcast(room, { type: 'an', a: 'off' }); }
 function anOwn(room, owner) { const an = room.an; if (!an || an.owner === owner) return; an.owner = owner; room.anAt = Date.now(); room.anLast = owner; broadcast(room, anInfo(an)); } // the ink stays, the authority moves
 function setAnnot(on) { // the kill switch: read by every message; flipping it ends every session at once (and tells every page what it may show)
   ANNOT_ON = !!on;
@@ -451,7 +452,7 @@ function anSend(ws, room) { // everything a (re)joining member needs: the sessio
   if (old) for (const m of anObjChunks(an, anOldNote(an), cur)) send(ws, m);
   if (an.timer && anLeft(an) > 0) send(ws, { type: 'an', a: 'tm', s: an.s, d: an.timer.d, rem: anLeft(an) });
   if (an.poll) { send(ws, { type: 'an', a: 'pl', s: an.s, o: an.poll.o, q: an.poll.q }); if (pid && anIsMod(room, an, pid)) send(ws, { type: 'an', a: 'pc', s: an.s, c: anCounts(an), n: an.poll.votes.size }); else if (pid && an.poll.votes.has(pid)) send(ws, { type: 'an', a: 'pm', s: an.s, v: an.poll.votes.get(pid) }); }
-  send(ws, { type: 'an', a: 'snapEnd', s: an.s });
+  wdSend(room, ws, pid, true); send(ws, { type: 'an', a: 'snapEnd', s: an.s });
 }
 const anBy = (an, who) => { let b = an.by.get(who); if (!b) an.by.set(who, (b = { n: 0, pts: 0 })); return b; };
 const anAdd = (an, who, dn, dp) => { an.pts += dp; const b = anBy(an, who); b.n += dn; b.pts += dp; if (b.n <= 0 && b.pts <= 0) an.by.delete(who); };
@@ -513,6 +514,30 @@ function pgRelay(room, me, pid, ws, m) { // the way round when two pages cannot 
   else if (x.t === 'rc' && Number.isInteger(x.i) && x.i >= 0 && x.i < 200 && typeof x.d === 'string' && x.d.length <= 24000 && /^[A-Za-z0-9+/]+={0,2}$/.test(x.d)) { if (!take(ws, 'pgb', 40, 1600) || !take(room, 'pgb', 80, 2000) || t.ws?.bufferedAmount > 1.5e6) return; o = { t: 'rc', h: x.h, i: x.i, d: x.d }; } // ~450 KB/s per sender, ~700 KB/s per room; what is dropped is asked for again
   if (o) send(t.ws, { type: 'pg', from: pid, x: o });
 }
+// The words of a lesson: room.words = { list: [{ id, w: word, t: translation }], q: last id, g: a round of cards for everybody { q, m: 'c' choose | 'f' turn over, done: Set(peer) } or null }. In memory with the room, never logged; only the host adds,
+// changes and removes words and starts a round. The list belongs to the ROOM (it outlives a change from a board to a share); a round belongs to the open share or board. The server learns THAT somebody has finished, never how well.
+const WD_MAX = 200, WD_W = 60, WD_T = 100, WD_BATCH = 40;
+const wdClean = (v, max) => [...cleanLine(v)].slice(0, max).join('').trim(), wdKey = (w, t) => w.toLowerCase() + '\n' + t.toLowerCase(), wdOut = (o) => [o.id, o.w, o.t];
+const wdDone = (room, ws) => { const g = room.words?.g; if (g) send(ws, { type: 'an', a: 'wc', s: room.an.s, q: g.q, d: [...g.done] }); }; // (ids of who has finished: for the host only)
+function wdSend(room, ws, pid, snap) { // the whole list for one page: a late joiner, a reconnect, a lesson that starts again. (snap with an empty list tells the host's page that a restarted server has lost it)
+  const W = room.words, g = W?.g; if (!room.an || (!snap && !W?.list.length)) return;
+  send(ws, { type: 'an', a: 'wl', s: room.an.s, l: (W?.list || []).map(wdOut), ...(snap ? { snap: 1 } : {}), ...(g ? { g: { q: g.q, m: g.m, ...(g.done.has(pid) ? { f: 1 } : {}) } } : {}) }); if (g && room.host === pid) wdDone(room, ws);
+}
+function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, 'wx' remove one or all, 'wg' start / end a round, 'wf' "I have finished"
+  const me = room.peers.get(pid), W = room.words, r = typeof m.r === 'string' && /^[a-z0-9]{1,16}$/.test(m.r) ? m.r : '', all = (o) => broadcast(room, { type: 'an', s: an.s, ...o, ...(r ? { r } : {}) }), no = (why) => send(me?.ws, { type: 'an', a: 'wr', s: an.s, no: why, ...(r ? { r } : {}) });
+  if (!me) return;
+  if (m.a === 'wf') { const g = W?.g; if (!g || mod || m.q !== g.q || !take(me, 'anwf', 6, 10000)) return; if (g.done.size < 200) g.done.add(pid); for (const [id, p] of room.peers) if (anIsMod(room, an, id)) wdDone(room, p.ws); return; }
+  if (!mod) return; if (!take(me, 'anwd', 30, 10000)) return no('busy');
+  if (m.a === 'wa') {
+    if (!Array.isArray(m.l) || !m.l.length || m.l.length > WD_BATCH) return no('bad'); const w0 = (room.words ||= { list: [], q: 0, g: null }), have = new Set(w0.list.map((o) => wdKey(o.w, o.t))), add = []; let full = false, dup = 0;
+    for (const x of m.l) { if (!Array.isArray(x)) continue; const w = wdClean(x[0], WD_W), t = wdClean(x[1], WD_T); if (!w || !t) continue; if (have.has(wdKey(w, t))) { dup++; continue; } if (w0.list.length >= WD_MAX) { full = true; break; } const o = { id: ++w0.q, w, t }; have.add(wdKey(w, t)); w0.list.push(o); add.push(o); }
+    if (add.length) all({ a: 'wa', l: add.map(wdOut) }); if (full) no('full'); else if (!add.length) no(dup ? 'dup' : 'bad'); return;
+  }
+  if (!W) return m.a === 'wg' ? undefined : no('gone');
+  if (m.a === 'we') { const o = W.list.find((x) => x.id === m.id), w = wdClean(m.w, WD_W), t = wdClean(m.t, WD_T); if (!o) return no('gone'); if (!w || !t) return no('bad'); if (W.list.some((x) => x !== o && wdKey(x.w, x.t) === wdKey(w, t))) return no('dup'); o.w = w; o.t = t; return all({ a: 'we', l: [wdOut(o)] }); }
+  if (m.a === 'wx') { if (m.all === true) { W.list = []; W.g = null; return all({ a: 'wx', all: 1 }); } const i = W.list.findIndex((x) => x.id === m.id); if (i < 0) return no('gone'); const [o] = W.list.splice(i, 1); return all({ a: 'wx', id: o.id }); }
+  if (m.a === 'wg') { if (m.m === 0) { if (!W.g) return; W.g = null; return all({ a: 'wg', q: 0 }); } if ((m.m !== 'c' && m.m !== 'f') || W.list.length < (m.m === 'c' ? 2 : 1)) return no('few'); W.g = { q: (room.wq = (room.wq || 0) + 1), m: m.m, done: new Set() }; ANSTAT.rounds = (ANSTAT.rounds || 0) + 1; return all({ a: 'wg', q: W.g.q, m: m.m }); }
+}
 const AN_OBJ_COLOR = /^#[0-9a-f]{6}$/;
 function anCleanText(v) { // what a text may hold: printable characters, line breaks, at most 200 characters and 8 lines (the invisible direction marks that can disguise a line are dropped)
   let s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '');
@@ -540,6 +565,7 @@ function anOp(room, pid, m) {
   const an = room.an; if (!ANNOT_ON || !an || m.s !== an.s) return;
   const a = m.a, mod = anIsMod(room, an, pid), can = mod || (an.allow && !an.mu.has(pid)), id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
   const pt = (v) => Number.isInteger(v) && v >= 0 && v <= AN_MAXC;
+  if (a === 'wa' || a === 'we' || a === 'wx' || a === 'wg' || a === 'wf') return wdOp(room, an, pid, m, mod);
   if (a === 'pt' || a === 'pa' || a === 'pd' || a === 'pu') return anPageOp(room, an, pid, m);
   let g = an.kind === 'board' && Number.isInteger(m.pg) ? anGet(an, m.pg) : anCur(an); // the page this belongs to; a message without one (a share, an older page) means the page everybody is on
   if (id && 'pgeu'.includes(a) || a === 'od' || a === 'ob') { const w = mod && typeof m.who === 'string' && m.who ? m.who.slice(0, 40) + ':' + id : key, f = a === 'od' || a === 'ob' ? 'objs' : 'strokes'; if (!g?.[f].has(w)) g = an.pages.find((x) => x[f].has(w)) || g; } // (a stroke that was begun before the page was turned goes on where it was begun)
