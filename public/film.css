@@ -87,3 +87,4 @@
 .fm-r::-webkit-slider-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 1px 4px rgba(6,4,2,.6)}
 .fm-r::-moz-range-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 1px 4px rgba(6,4,2,.6)}
 .fm-tap .ic{padding:14px;background:var(--k-off);box-shadow:0 0 0 1px #b98a43}
+.fm-ask{border-radius:inherit;box-shadow:var(--hair)}
