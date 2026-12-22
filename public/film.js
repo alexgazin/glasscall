@@ -46,7 +46,7 @@ function ytPlayer({ box, id, start, auto, lang, title, ev }) {
   }
   addEventListener('message', onMsg); f.addEventListener('load', () => { there = true; if (alive || P.dead) return; const hi = () => post({ event: 'listening' }); hi(); clearInterval(tick); tick = setInterval(hi, 400); });
   wait = setTimeout(() => fail('net'), window.__filmWait || 14000); box.replaceChildren(f);
-  Object.assign(P, { el: f, time: () => (P.st === 'play' ? t + ((performance.now() - at) / 1000) * rate : t), play() { cmd('playVideo'); }, pause() { cmd('pauseVideo'); }, seek(s) { cmd('seekTo', s, true); time(s); }, vol(v) { cmd('setVolume', Math.round(v * 100)); if (v > 0) cmd('unMute'); }, rate(r) { if (r !== rate) { time(P.time()); rate = r; cmd('setPlaybackRate', r); } }, steps: [0.75, 1.25], slack: 0.7, touched: () => document.activeElement === f,
+  Object.assign(P, { el: f, time: () => (P.st === 'play' ? t + ((performance.now() - at) / 1000) * rate : t), play() { cmd('playVideo'); }, pause() { cmd('pauseVideo'); }, seek(s) { cmd('seekTo', s, true); time(s); }, vol(v) { cmd('setVolume', Math.round(v * 100)); if (v > 0) cmd('unMute'); }, rate(r) { if (r !== rate) { time(P.time()); rate = r; cmd('setPlaybackRate', r); } }, steps: [0.75, 1.25], slack: 0.7, far: 3, touched: () => document.activeElement === f,
     destroy() { P.dead = true; removeEventListener('message', onMsg); clearInterval(tick); clearTimeout(wait); f.remove(); } }); return P;
 }
 function filePlayer({ box, title, sink, ev }) { // the frame is ours and empty until load(): it may stand ready before the person has agreed, so that the tap itself starts the film (an iPhone insists on that)
@@ -59,7 +59,7 @@ function filePlayer({ box, title, sink, ev }) { // the frame is ours and empty u
   });
   function go() { v.src = want.src; clearTimeout(stall); stall = setTimeout(() => { if (!P.dead && v.readyState < 1) ev('bad', 'play'); }, window.__filmWait || 25000); const p = want.auto ? v.play() : v.play()?.then(() => { if (!P.wanted) v.pause(); }); p?.catch((e) => { if (e?.name === 'NotAllowedError' && !P.dead) ev('blocked'); }); }
   box.replaceChildren(f);
-  return Object.assign(P, { el: f, load(src, start, auto) { want = { src, start, auto }; P.wanted = auto; if (v) go(); }, time: () => (v && v.readyState ? v.currentTime : want?.start || 0), play() { P.wanted = true; v?.play()?.catch((e) => { if (e?.name === 'NotAllowedError' && !P.dead) ev('blocked'); }); }, pause() { P.wanted = false; v?.pause(); }, seek(s) { if (v?.readyState) { v.currentTime = P.dur ? Math.min(s, P.dur) : s; } else if (want) want.start = s; }, vol(x) { if (v) v.volume = x; }, rate(r) { if (v && r !== rate) { rate = r; v.playbackRate = r; } }, steps: [0.94, 1.06], slack: 0.35, touched: () => false,
+  return Object.assign(P, { el: f, load(src, start, auto) { want = { src, start, auto }; P.wanted = auto; if (v) go(); }, time: () => (v && v.readyState ? v.currentTime : want?.start || 0), play() { P.wanted = true; v?.play()?.catch((e) => { if (e?.name === 'NotAllowedError' && !P.dead) ev('blocked'); }); }, pause() { P.wanted = false; v?.pause(); }, seek(s) { if (v?.readyState) { v.currentTime = P.dur ? Math.min(s, P.dur) : s; } else if (want) want.start = s; }, vol(x) { if (v) v.volume = x; }, rate(r) { if (v && r !== rate) { rate = r; v.playbackRate = r; } }, steps: [0.94, 1.06], slack: 0.35, far: 1, touched: () => false,
     destroy() { P.dead = true; clearTimeout(stall); try { v?.pause(); v?.removeAttribute('src'); v?.load(); } catch { /* the frame is gone */ } f.remove(); } });
 }
 
@@ -104,18 +104,18 @@ export function createFilm(x) { // x: what the page lends, see filmLoad in app.j
   function drop() { F.p?.destroy(); F.p = null; F.up = false; F.blocked = false; F.bufAt = F.tapAt = 0; F.sentBuf = false; }
   const cmd = (fn) => { F.cmdAt = now(); fn(); };
   function state(s) { // the player says what it does. A tap on the picture of YouTube itself is a press on the shared remote; anything else it does by itself (an advert, a phone call, a page in the background) is not
-    const p = F.p; if (s === 'play') F.blocked = false; const byHand = p.touched() && !document.hidden && now() - F.cmdAt > 700 && now() - F.wantAt > 700;
-    if (s === 'pause' && byHand && goes()) { F.s.on = false; F.s.pos = p.time(); send({ a: 'pause', pos: p.time() }); } else if (s === 'play' && byHand && !F.s.on) { F.s.on = true; F.s.at = srv(); send({ a: 'play' }); }
+    const p = F.p; if (s === 'play') F.blocked = false; const own = p.touched() && !document.hidden, since = now() - F.cmdAt;
+    if (s === 'pause' && own && since > 700 && now() - F.wantAt > 700 && goes()) { F.s.on = false; F.s.pos = p.time(); send({ a: 'pause', pos: p.time() }); } else if (own && !F.s.on && ((s === 'play' && since > 700) || (s === 'buf' && since > 2500))) { F.s.on = true; F.s.at = srv(); send({ a: 'play' }); }
     if (s === 'end' && F.s.on && p.dur && p.time() > p.dur - 3) send({ a: 'fin', pos: Math.max(0, p.dur) });
     if (s !== 'buf' && F.sentBuf && (s === 'play' || !F.s.on)) { F.sentBuf = false; send({ a: 'buf', on: 0 }); }
   }
   function follow() { // twice a second: does my player do what everybody's does?
     const s = F.s, p = F.p; if (!s || !p || !F.up || s.ans !== 'ok' || F.off === null) return; const holdMe = s.hold.includes(me()), run = s.on && (goes() || holdMe), pos = where(), d = p.time() - pos;
-    if (!run) { F.wantAt = now(); F.bufAt = 0; F.blocked = F.blocked && p.st !== 'pause' && s.on; if (p.st === 'play' || (p.st === 'buf' && now() - F.cmdAt > 900)) cmd(() => p.pause()); if (!s.fin && (p.st === 'pause' || (p.k === 'url' && p.st === 'cued')) && Math.abs(d) > 0.6 && now() - F.seekAt > 900) { F.seekAt = now(); cmd(() => p.seek(pos)); } p.rate(1); return; }
+    if (!run) { F.wantAt = now(); F.bufAt = 0; F.blocked = F.blocked && p.st !== 'pause' && s.on; if (p.st === 'play' || (p.st === 'buf' && now() - F.cmdAt > 2500 && !p.touched())) cmd(() => p.pause()); if (!s.fin && (p.st === 'pause' || (p.k === 'url' && p.st === 'cued')) && Math.abs(d) > 0.6 && now() - F.seekAt > 900) { F.seekAt = now(); cmd(() => p.seek(pos)); } p.rate(1); return; }
     if (p.dur && pos >= p.dur - 0.4 && p.st === 'end') return;
     if (p.st === 'play') { F.bufAt = F.tapAt = 0;
       if (holdMe || p.live) { p.rate(1); return; } const a = Math.abs(d);
-      if (a > 3) { if (now() - F.seekAt > 2500) { F.seekAt = now(); p.rate(1); cmd(() => p.seek(pos + (p.k === 'yt' ? 0.4 : 0.15))); } } else if (a > p.slack || (p.pace && a > 0.15)) { p.pace = true; p.rate(d > 0 ? p.steps[0] : p.steps[1]); } else { p.pace = false; p.rate(1); } return; } // a small difference is run off quietly, a large one is a jump
+      if (a > p.far) { if (now() - F.seekAt > 2500) { F.seekAt = now(); p.rate(1); cmd(() => p.seek(pos + (p.k === 'yt' ? 0.4 : 0.15))); } } else if (a > p.slack || (p.pace && a > 0.15)) { p.pace = true; p.rate(d > 0 ? p.steps[0] : p.steps[1]); } else { p.pace = false; p.rate(1); } return; } // a small difference is run off quietly, a large one is a jump
     if (p.st === 'buf' || (p.st === 'init' && now() - F.wantAt > 1500 && !F.blocked)) { F.bufAt ||= now(); if (now() - F.bufAt > 1800 && !F.sentBuf && p.st === 'buf') { F.sentBuf = true; send({ a: 'buf', on: 1 }); } if (p.st === 'buf') return; }
     if (now() - F.cmdAt > 1500) { if (p.k === 'yt' && p.ready && now() - F.wantAt > 3500) F.blocked = true; if (F.blocked && p.k === 'yt' && p.touched()) { F.tapAt ||= now(); if (now() - F.tapAt > 15000) return ev(s.q)('bad', 'net'); } else F.tapAt = 0; cmd(() => p.play()); } // (a tap that did not help either: YouTube gives this network the page of the player, but not the video)
   }
