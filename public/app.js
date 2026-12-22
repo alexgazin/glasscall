@@ -3371,7 +3371,7 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 let idleTimer = null; const IDLE_MS = 3500;
 const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || gameOn() || FM?.on() || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
 function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); c.classList.remove('calm'); if (on) // (unseen and out of the way of taps, but never taken from a keyboard or a screen reader: the microphone and Leave are always there for them; focus brings everything back)
-    { hideTip(); $('#dock').classList.remove('gliding'); const a = document.activeElement; if (a?.closest('.chrome')) a.blur(); /* (a key pressed long ago does not hold the panels) */ } }
+    { hideTip(); $('#dock').classList.remove('gliding'); setTimeout(() => { const a = document.activeElement; if (c.classList.contains('idle') && a?.closest('.chrome')) a.blur(); }); /* (a key pressed long ago does not hold the panels) */ } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
   const c = $('#call'); if (!c || c.hidden) return;
