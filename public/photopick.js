@@ -2,12 +2,11 @@
 // It becomes a data: address for public/art.js (setPhoto). Returns '' when the person changes their mind.
 const W = { ru: { t: 'Своё фото', p: 'Подвиньте картинку и~выберите размер.', z: 'Размер', ok: 'Готово', no: 'Отмена', bad: 'Эту картинку открыть не~получилось. Выберите другую.' }, en: { t: 'Your photo', p: 'Move the picture and choose its size.', z: 'Size', ok: 'Done', no: 'Cancel', bad: 'This picture could not be opened. Choose another one.' } };
 const say = (k) => W[document.documentElement.lang === 'en' ? 'en' : 'ru'][k].replace(/~/g, '\u00a0');
-function choose() { return new Promise((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = 'photoFile'; i.className = 'sr'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); document.body.append(i); const end = (f) => { i.remove(); ok(f || null); }; i.onchange = () => end(i.files[0]); i.oncancel = () => end(null); i.click(); }); }
 async function open(f) { // a phone's photo may be 50 megapixels: the browser makes it smaller while decoding when it can
   const u = URL.createObjectURL(f); try { const i = new Image(); i.src = u; await i.decode(); const k = Math.min(1, 1400 / Math.min(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); if (!c.width || !c.height || c.width / c.height > 12 || c.height / c.width > 12) return null; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c; } catch { return null; } finally { URL.revokeObjectURL(u); }
 }
-export async function pickPhoto({ host, title }) {
-  const f = await choose(); if (!f) return ''; const src = await open(f), S = 256, was = title.textContent, box = document.createElement('div'); box.className = 'crop-in';
+export async function pickPhoto({ host, title, file }) { // file: what chooseFile() of art.js has returned
+  const f = await file; if (!f) return ''; const src = await open(f), S = 256, was = title.textContent, box = document.createElement('div'); box.className = 'crop-in';
   if (!src) { box.innerHTML = `<p class="p-warn" role="alert"><span>${say('bad')}</span></p><button class="btn primary lg wide" type="button" data-cp="no">${say('no')}</button>`; }
   else box.innerHTML = `<div class="crop-win" tabindex="0" role="img" aria-label="${say('p')}"><canvas width="${S * 2}" height="${S * 2}"></canvas></div><p class="room-note">${say('p')}</p><label class="crop-z"><span>${say('z')}</span><input type="range" min="0" max="100" value="0" aria-label="${say('z')}"></label><button class="btn primary lg wide" type="button" data-cp="ok">${say('ok')}</button><button class="textbtn a2-hide" type="button" data-cp="no">${say('no')}</button>`;
   title.textContent = say('t'); const kids = [...host.children]; for (const k of kids) k.style.display = 'none'; host.append(box); host.scrollTop = 0;
