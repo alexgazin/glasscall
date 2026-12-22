@@ -1100,7 +1100,7 @@ const dock$ = () => $('#dock');
 function deskModeFor(g, lay, sharer) {
   if (!DESK_ON) return '';
   const gw = g.clientWidth, gh = g.clientHeight; if (!gw || !gh) return deskMode;
-  if (S.sharing || lay === 'present') return gw < 700 ? 'stack' : gh < 480 ? 'strip' : gw / gh < 1.45 ? 'bottom' : 'side'; // (a phone on its side: the picture and a narrow strip)
+  if (S.sharing || lay === 'present') return gh < 480 && gw > gh ? 'strip' : gw < 700 ? 'stack' : gw / gh < 1.45 ? 'bottom' : 'side'; // (a phone on its side, also a small one: the picture and a narrow strip)
   if (lay === 'lead' && sharer && gw >= 700 && gh >= 480) return gw / gh < 1.45 ? 'bottom' : 'side'; // a phone watching keeps the strip layout (its own design comes later)
   return '';
 }

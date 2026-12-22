@@ -1225,6 +1225,7 @@ video.media{display:block;background:transparent}
 /* the phone's keys: one row that floats over the picture (it takes no room from it); colours, widths and the rest come in a flyout */
 .an-bar.an-compact{position:absolute;left:50%;bottom:10px;top:auto;right:auto;translate:-50% 0;margin:0;width:max-content;max-width:calc(100% - 12px);z-index:8;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;padding:4px;border-radius:var(--r-20);--side:0}
 .tile.share .an-bar.an-compact{left:50%;right:auto;bottom:46px;margin:0;width:max-content;max-width:calc(100% - 12px)}
+.desk-plate > .an-bar.an-compact{z-index:13} /* (above the words and the key of an empty board) */
 .an-compact .an-row{display:flex;align-items:center;gap:0}
 .an-compact .an-k,.an-compact .an-cdot{width:44px;height:44px;flex:none}
 .an-compact .an-g{display:flex;align-items:center;gap:2px;padding:0;border:0;flex:none}
@@ -1548,7 +1549,22 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"] .an-bar.in-desk{grid-template-columns:repeat(auto-fill,44px);justify-content:start}  /* (as many keys per row as the card holds: the rows wrap, and the card scrolls when they still do not fit) */
 #grid[data-desk="bottom"] .an-dn{grid-column:span 3;min-width:0;padding:0 12px;white-space:nowrap}
 #grid[data-desk="bottom"] .dk-card{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-@media (max-width:899.98px){#grid[data-desk="bottom"]:has(> .dk-rail.an-open){grid-template-rows:minmax(0,1fr) min(212px,36dvh)}#grid[data-desk="bottom"] > .dk-rail.an-open{grid-template-columns:minmax(0,196px) minmax(0,120px) minmax(0,1fr) auto}}
+/* the faces come first: a teacher always sees the student. One other person: one tile with your own small picture in its corner; two: one over the other; three and more: a large one and small ones. The drawing keys take a fixed width (every key fits in it), the faces take the rest. */
+#grid[data-desk="bottom"] .dk-zoom{position:absolute}
+#grid[data-desk="bottom"] .dk-faces > .tile.inset{flex:none;width:44px;height:58px}
+#grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail{grid-template-columns:196px minmax(0,1fr) minmax(148px,176px) auto}
+#grid[data-desk="bottom"] .dk-faces > .tile.self:not(.inset):not(:only-child){flex:.6}
+#grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail.an-open{grid-template-columns:196px minmax(0,1fr) 404px auto}
+@media (max-width:899.98px){
+  #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail{grid-template-columns:176px minmax(0,1fr) 148px auto}
+  #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail .dk-row{padding-left:12px;gap:6px}
+  #grid[data-desk="bottom"]:has(> .dk-rail.an-open){grid-template-rows:minmax(0,1fr) min(212px,36dvh)}
+  #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail.an-open{grid-template-columns:176px minmax(0,1fr) 344px;grid-template-areas:"head faces card" "stop faces card" "perm faces card"}
+  #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail.an-open .dk-vk{display:none}   /* (while drawing the view keys step aside: the same rows are in the lesson menu) */
+  #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"],#grid[data-desk="bottom"] .an-open .dk-faces[data-n="4"],#grid[data-desk="bottom"] .an-open .dk-faces[data-n="5"]{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:8px}
+  #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"] > .tile:not(.self){grid-column:1/-1}
+  #grid[data-desk="bottom"] .an-open .dk-faces > .tile.self:not(.inset):not(:only-child){display:none}
+}
 @media (hover:none){.an-dn .an-kk{display:none}}
 #grid[data-desk="bottom"] .an-sep{display:none}
 /* a phone, a narrow window: the picture is the whole stage; under it ONE small strip (faces, time and menu, Stop, the switch). The drawing keys float over the picture. Nothing folds, nothing changes size. */
@@ -1588,8 +1604,16 @@ video.media{display:block;background:transparent}
   #grid[data-desk="side"] .in-desk .an-k,#grid[data-desk="side"] .in-desk .an-sw{width:34px;height:34px}
   #grid[data-desk="side"] .in-desk .an-k::before{inset:2px}
   #grid[data-desk="side"] .in-desk .an-sw::before{width:22px;height:22px}
-  #grid[data-desk="side"] .in-desk .an-dn{grid-column:1/-1;height:36px}
+  #grid[data-desk="side"] .in-desk .an-dn{grid-column:1/-1;height:36px;order:4}
+  /* nine tools leave the star alone on a row of four: undo, redo and the bin join it, the colours follow */
+  #grid[data-desk="side"] .in-desk .an-acts > *{order:1}
+  #grid[data-desk="side"] .in-desk .an-sep{order:2}
+  #grid[data-desk="side"] .in-desk .an-ink ~ .an-sep{display:none}
+  #grid[data-desk="side"] .in-desk .an-ink > *{order:3}
+  #grid[data-desk="side"] .in-desk .an-ask{order:4}
+  #grid[data-desk="side"] .in-desk .an-note{order:5}
 }
+@media (max-width:1454.98px){#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) .dk-chip{gap:5px;padding:0 6px 0 10px}#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) .dk-dot{display:none}} /* (a panel of 160 px: the words and the arrow fit inside the key) */
 .dk-faces{overflow:hidden}
 @container tile (max-width:150px){ .tile-foot{left:4px;right:4px;bottom:4px} }   /* a short window: while the keys are open the view keys step aside (the chip menu has the same rows) */
 
