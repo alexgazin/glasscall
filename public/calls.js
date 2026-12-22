@@ -124,7 +124,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
   const fmt = (c) => c.slice(0, 4) + '-' + c.slice(4), codeBox = (c) => `<p class="p-code" translate="no" aria-label="${esc(t('pCodeL', { code: [...c].join(' ') }))}"><span>${c.slice(0, 4)}</span><i aria-hidden="true">-</i><span>${c.slice(4)}</span></p>`;
   function draw() {
     body.scrollTop = 0; const c = can(), V = {
-      hub: () => ['pHubT', art('calling') + `<div class="rows room-acts">${item('add', 'user', 'pHubAdd', 'pHubAddP')}${item('enter', 'reply', 'pHubCode', 'pHubCodeP')}${x.hasRooms() ? '' : item('room', 'lock', 'roomPerm', 'pHubRoomP')}${st ? item('me', 'sliders', 'pMe') : ''}</div>`],
+      hub: () => ['pHubT', art('calling') + `<div class="rows room-acts">${item('add', 'user', 'pHubAdd', 'pHubAddP')}${item('enter', 'ticket', 'pHubCode', 'pHubCodeP')}${x.hasRooms() ? '' : item('room', 'house', 'roomPerm', 'pHubRoomP')}${st ? item('me', 'sliders', 'pMe') : ''}</div>`],
       add: () => ['pAddT', art('c/invite') + note(t('pAddP')) + (st ? '' : idForm()) + '<div class="p-out"></div>' + btn('make', 'pMake') + `<button class="textbtn a2-hide" type="button" data-pa="enter">${esc(t('pHaveCode'))}</button>` + note(t('pPriv'), 'help')],
       code: () => ['pCodeT', art('c/invite') + codeBox(cur.c) + note(t('pCodeP')) + btn('send', x.touch() && navigator.share ? 'pSend' : 'pCopy') + (pushOn() ? '' : `<div class="p-self">${c === 'ok' ? note(t('pMineAsk')) + btn('push', 'pOn', 'ghost') : c === 'ios-tab' ? '' : warnBox(why(c))}</div>`)],
       devcode: () => ['pDevT', codeBox(cur.c) + note(t('pDevP')) + btn('copycode', 'pCopyCode')],

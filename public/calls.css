@@ -22,6 +22,7 @@
 .p-face{display:grid;justify-items:center}
 #peopleBody .sheet-art{width:min(100%,280px);margin:-8px auto 0;aspect-ratio:4/3}
 #peopleBody .sheet-art:not(.cover){width:min(100%,232px);aspect-ratio:1;margin:-24px auto -12px}
+@media (max-height:800px) and (min-width:700px){ #peopleBody .sheet-art{width:210px} }
 @media (max-height:480px){ #peopleBody .sheet-art,#peopleBody .sheet-art:not(.cover){width:150px;margin:-12px auto -8px} }
 
 /* somebody is calling: the whole screen. The face stands in the laurel ring; behind it a lamp breathes and its rays turn very slowly. Everything that moves is opacity and transform. */
