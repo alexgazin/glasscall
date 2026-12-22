@@ -26,7 +26,7 @@ html.mw,.mw body{height:100%;margin:0;min-width:0;min-height:0;overflow:hidden;b
 .mw-self .mw-p{height:100%;box-shadow:0 0 0 1.5px var(--onyx-0),var(--float)}
 .mw-self .mw-off .monogram{font-size:1.0625rem;margin:0}
 .mw-self .mw-n b{display:none}.mw-self .mw-n{display:none;padding:4px}.mw-self .mic-off > .mw-n{display:flex}
-.mw-alone{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:12px;text-align:center;font:400 1.25rem/1.25 var(--serif)}
+.mw-alone{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:12px;text-align:center;font:400 1.25rem/1.25 var(--serif-s)}
 .mw-alone::after{content:"";position:absolute;left:50%;top:calc(50% + 26px);width:min(180px,60vw);height:9px;translate:-50% 0;background:linear-gradient(90deg,rgba(169,124,60,0),var(--gold),rgba(169,124,60,0)) 50%/100% 1px no-repeat}
 .mw-alone[hidden]{display:none}
 .mw footer{flex:none}

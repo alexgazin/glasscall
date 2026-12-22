@@ -76,15 +76,15 @@ export function installObjects(A, X) {
   O.draw = (ctx, sf) => { for (const o of A.objs.values()) drawObj(ctx, sf, o); }; // (a picture to save, a recording: all of them, no frames)
   const HR = () => (coarse.matches ? 8 : 5.5), GOLD = '#8a5a17';
   function handles(sf, o) { // positions in the object's own space (px, unzoomed); the handles keep their size on screen
-    const b = box(sf, o), k = V(sf).k, hw = b.W / 2, hh = b.H / 2, near = Math.min(b.W, b.H) * k < (coarse.matches ? 44 : 26), h = near ? [{ n: 'scale', l: [hw + (coarse.matches ? 10 : 4) / k, hh + (coarse.matches ? 10 : 4) / k] }] : [{ n: 'scale', l: [-hw, -hh] }, { n: 'scale', l: [hw, -hh] }, { n: 'scale', l: [hw, hh] }, { n: 'scale', l: [-hw, hh] }]; // (a small object has one corner to pull, a little outside it: four would lie under one finger)
+    const b = box(sf, o), k = V(sf).k, hw = b.W / 2, hh = b.H / 2, near = Math.min(b.W, b.H) * k < (coarse.matches ? 44 : 26), h = near ? [{ n: 'scale', l: [hw + (coarse.matches ? 16 : 4) / k, hh + (coarse.matches ? 16 : 4) / k] }] : [{ n: 'scale', l: [-hw, -hh] }, { n: 'scale', l: [hw, -hh] }, { n: 'scale', l: [hw, hh] }, { n: 'scale', l: [-hw, hh] }]; // (a small object has one corner to pull, a little outside it: four would lie under one finger)
     if (o.k === 't' && b.H * k >= 46) h.push({ n: 'stretch', l: [hw, 0], s: 1 }, { n: 'stretch', l: [-hw, 0], s: -1 }); // (a one-line label is too low for side handles next to the corner ones: its width follows the words, or the corners)
-    h.push({ n: 'rotate', l: [0, -hh - (coarse.matches ? 34 : 26) / k] }); return { b, h, k };
+    const up = (coarse.matches ? (near ? 46 : 34) : 26) / k; h.push({ n: 'rotate', l: [0, -hh - up] }); return { b, h, k, up };
   }
   function drawSel(ctx, sf, o) {
-    const { b, h, k } = handles(sf, o), hw = b.W / 2, hh = b.H / 2, mine = canMod(o); ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(rad(o.r));
+    const { b, h, k, up } = handles(sf, o), hw = b.W / 2, hh = b.H / 2, mine = canMod(o) && !A.edit; ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(rad(o.r));
     ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(241,235,222,.85)'; ctx.strokeRect(-hw, -hh, b.W, b.H); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.strokeRect(-hw, -hh, b.W, b.H); // (a fine gold line with a light one under it: it is seen on a white page and on a dark one)
     if (mine) {
-      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - (coarse.matches ? 34 : 26) / k + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(241,235,222,.85)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - up + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(241,235,222,.85)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.stroke();
       for (const q of h) { const r = HR() / k; ctx.beginPath(); if (q.n === 'rotate') { const R2 = r * 1.35, i2 = R2 * 0.42; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, d = i % 2 ? i2 : i % 4 ? R2 * 0.72 : R2; ctx[i ? 'lineTo' : 'moveTo'](q.l[0] + Math.sin(a) * d, q.l[1] - Math.cos(a) * d); } ctx.closePath(); } else if (q.n === 'stretch') ctx.roundRect ? ctx.roundRect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3, r * 0.5) : ctx.rect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3); else ctx.arc(q.l[0], q.l[1], r, 0, 6.3);
         ctx.fillStyle = q.n === 'rotate' ? '#e4c78a' : '#fffaf0'; ctx.lineJoin = 'round'; ctx.lineWidth = 3 / k; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.fill(); }
     }

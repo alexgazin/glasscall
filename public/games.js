@@ -110,7 +110,7 @@ export function createGames(x) { // x: what the page lends, see gamesLoad in app
   function render() {
     const s = G.s; if (!s || s.out) return; card.dataset.k = s.k; card.dataset.ph = s.ph; card.dataset.me = s.k === 'croc' && s.dr === me() ? '1' : ''; set($('#gmH'), `<span class="gm-nm">${esc(t(NAME[s.k]))}</span>${s.k === 'croc' && s.ph === 'draw' && s.dr === me() ? `<span class="gm-hw" aria-hidden="true">${esc(s.word || '')}</span>` : ''}`); $('#gmX').setAttribute('aria-label', t('gmLeave'));
     if (s.k !== 'croc' || s.ph !== 'draw' || s.dr !== me()) G.who = false; (s.k === 'croc' ? croc : s.k === 'ttt' ? ttt : word)(s); clock(); requestAnimationFrame(size);
-    const a = $('#gmAsk'); a.hidden = !G.quit; $('.gm-h').inert = main.inert = side.inert = G.quit; if (G.quit && set(a, `<div class="gm-mid"><h3>${esc(t('gmLeaveT'))}</h3><div class="gm-acts gm-col">${btn('stay', esc(t('gmStay')), 'primary lg')}${btn('end', esc(t('gmEndAll')), 'ghost lg')}${s.pl.length > 2 ? btn('leave', esc(t('gmLeaveMe')), 'ghost lg') : ''}</div></div>`)) void 0; else if (!G.quit) a.innerHTML = a._h = '';
+    const a = $('#gmAsk'); a.hidden = !G.quit; $('.gm-h').inert = main.inert = side.inert = G.quit; if (G.quit && set(a, `<div class="st-ask"><h2>${esc(t('gmLeaveT'))}</h2><div class="gm-acts gm-col">${btn('stay', esc(t('gmStay')), 'primary lg')}${btn('end', esc(t('gmEndAll')), 'ghost lg')}${s.pl.length > 2 ? btn('leave', esc(t('gmLeaveMe')), 'ghost lg') : ''}</div></div>`)) void 0; else if (!G.quit) a.innerHTML = a._h = '';
     say(s);
   }
   function say(s) { // for a reader of the screen: whose turn, what came out
