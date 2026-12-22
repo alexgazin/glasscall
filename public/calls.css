@@ -96,3 +96,8 @@
 @media (max-width:699.98px) and (max-height:760px) and (orientation:portrait){ .calling #waitCopy{display:none} .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:1.75rem} }   /* a small phone: the system's own "share" has copying in it */
 
 /* the crop window of "Своё фото" (public/photopick.js) */
+
+/* who you are, in the first invitation */
+.p-me{display:grid;gap:var(--s-12)}
+.p-me .row{padding-block:var(--s-8)}
+.p-me .row b{font:400 1.375rem/1.2 var(--serif-s,var(--serif));color:var(--ivory)}
