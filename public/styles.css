@@ -2185,3 +2185,4 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 @media (max-width:340px){ .big-text #home .face-new{flex-direction:column}.big-text #home .face-new .btn.lg{flex:none;height:44px}.big-text .home-links .textbtn{font-size:var(--t-12)} }
 .room-go .med{--m:40px!important}
 @supports not (width:1cqw){ .hero .hero-win{inset:0;width:auto;height:auto;translate:none}.wait-ring{--w:min(78vw,38vh)!important} }   /* (a Safari older than 16 has no container units) */
+@media (max-height:480px) and (orientation:landscape){ .panel .panel-body{padding-top:12px} }
