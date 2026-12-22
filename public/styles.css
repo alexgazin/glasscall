@@ -11,6 +11,7 @@
 /* Onest — everything you operate. Variable 100–900; used at 400 and 500 (600 only inside the count badge). */
 @font-face{font-family:"Onest";src:url("/fonts/onest-cyrillic-wght.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Onest";src:url("/fonts/onest-latin-wght.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Glass Figures";src:url("data:font/woff2;base64,d09GMgABAAAAAASEAAoAAAAABzAAAAQ8AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAANAqJFIdoATYCJAMwCxoABCAFcgcgG7cFIK4GbGMY+qkU0XkMGdIwRqXDrPfD+Ffw/Ocfdt/MRB8xPgJqYVU5WzQQWxDlbplqi4adPGSXTWCesZ6dDY2KXSqoTJf01hsV63/soKhE06opkcEeeR8+2Oz5v+Z9vcOKUQIOJCJob5Z8uiihtaVGV8ahPuf/ffTPX1P/u1UCRpMNMSqpUquACrSFq216AgNtYNtrLuHyXLI4lfh0cGjwGdFqsuyDIjCQogBdvwHPqKZV/3+DeQRMJHo+VAVVY0quFinyhnzAgIRa/wNU3S8nFgcgvSIJZD2EUtUSw+BCZRCbKmbNvDE52Zxy2+0gDJytJNE50gnNoh1P4sr6F9fe+eCy7u6avvNxyfpvLmsHuFgHt9niYkVYcnd1KrPRlhkXb7ebYmqhKGc9A+or3j7VAbM8z96HR+WqdxXEm90lfOvGzuFWrbDup1vlFg6Fdl98+8r9EVccWWErG4vFtjaGcqmDjfc187hGbg0XZ+rFl9Jrj1mECqwrWL4eDw9z9RRZaPrOkwXX9Jg3jlk3edhrHHFZqb1wanqwX16IUnGsuH23IOrIlerE55JGZ+HfuRtJYTqVGOsmG0MFzz4PZOkycVDf34vadtfCotm6KGCfe/inZWQ1OOus+iotUxY4lpAQMAbL6nTxKXUYXeU7ynF+o9SyeiypRMfKw5Lt55QJ7WdXBip0eqQw2rGMIvznvWQkB1t0bXG/q1Z86/94j7+gf+bb+5NTvH8VtCIKUyLhZsNAdGJNpAFWy7AClpKVJiU/ndpgLgVElM5wixMoudL6HXG3U0Eq7+Rx4C9vuwNiCiTBAzNCoBBfCM0uWQrXFIkhFKW6iiUprq+DQVVY/eW/iusXQll6giTXFRzNCynpP3e/sS1Mmw3++A1VtE3ygGIxmgvN1tKiChTYL2OSoxke9N2r8J7dDWQ6vbw93isYVei0FSgR1XcYwEDUqBVapjigj00KmkW1DViCtiCciX2++lOfzxNdH8rosxvpt50NJIZGV+r1FWw0Wd9kjCkWfi4PeQGHJUUwdEAQgdPh4Di1qK70w5SMZqCLanM8YuSiZCPfh5YFhHa8zqrjRbHidHdJwoGV8KJVvj/X1hAhPozAIEqOk+d5yIu9DS9ee6XzyJPPS7etCL3Ldy1pWPg06VnFmfBwy0kS4qMBPyoXhKG4vdi/0R5PyfAjo5yzpBZs6j6OSoggq5RYeXQsXddqiEmqprAG7zEYFzDMlNRpuHIBHRoXIUz6VFz6uSMkY2LBQA5H1lLQbSna5q5tf/R0sVP712it3wG8nfBX4+a8/6vJ6hWgUYraTcephgSo5KmZ3RRx1BCaQl7oAwRqCAIMNBBj1g7j/CKNCB0GMRuhoKKhEQnB7HZ0wqYoBtJNJgYhk+RhXhFL5W9x3dFuujPhbgbRNFBKO+0EM0gt1XTSRmWNk0YlqkXGb8MMAg==") format("woff2");font-weight:100 900;font-style:normal;unicode-range:U+0030-003A}   /* scripts/figures.py */
 /* metric-matched fallbacks: the swap changes letterforms, not layout (tune once on macOS / iOS) */
 @font-face{font-family:"Glass Serif Fallback";src:local("Georgia"),local("Times New Roman");size-adjust:92%;ascent-override:108%;descent-override:30%;line-gap-override:0%}
 @font-face{font-family:"Glass Sans Fallback";src:local("Helvetica Neue"),local("Arial");size-adjust:104%;ascent-override:94%;descent-override:24%;line-gap-override:0%}
@@ -62,11 +63,12 @@
   --sans:"Onest","Glass Sans Fallback",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --t-12:.75rem;    /* keycaps, badges, thumbnail captions — nothing smaller exists */
   --t-13:.8125rem;  /* chips on video, field labels, helper lines, meta */
+  --t-14:.875rem;   /* running clocks, rows of a menu on the desk */
   --t-15:.9375rem;  /* rows, buttons, menus, toasts, chat */
   --t-16:1rem;      /* everything typed on a touch screen (no iOS zoom) */
   --t-17:1.0625rem; /* the one sentence under a statement */
   --ring:2px solid var(--champagne); /* the one focus ring (1.5 px where the screen can draw it): keyboard only, see [data-ptr] */
-  --tnum-track:-.06em; /* Onest's tabular 1 sits in a wide cell: timers are tracked in so «12:08» reads as one figure */
+  --figs:"Glass Figures",var(--sans); /* running times and counts: one width for every figure, so nothing jitters */
 
   /* Space: 4-based; 2 and 6 are the optical nudges used inside dense chrome */
   --s-2:2px; --s-4:4px; --s-6:6px; --s-8:8px; --s-12:12px; --s-16:16px; --s-24:24px; --s-32:32px; --s-48:48px; --s-64:64px; --s-96:96px; --s-128:128px;
@@ -131,8 +133,8 @@ img,canvas{display:block;-webkit-user-drag:none;-webkit-user-select:none;user-se
 [hidden]{display:none!important}
 .sprite{position:absolute}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* numbers that change: tabular, tracked in so Onest's narrow 1 leaves no hole. Never on running text. */
-.tnum{font-variant-numeric:tabular-nums lining-nums;letter-spacing:var(--tnum-track)}
+/* numbers that change: our own figures (scripts/figures.py), all of one width. Never on running text. */
+.tnum{font-family:var(--figs);font-variant-numeric:tabular-nums lining-nums}
 .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;display:block;--i2:#cf9d4b}
 .ic-m{stroke-width:1.25}
 .ic-s{width:14px;height:14px;stroke-width:1.7;--ih:0}   /* small glyphs are drawn heavier so they do not go wiry, without the finest lines */
@@ -142,6 +144,7 @@ img,canvas{display:block;-webkit-user-drag:none;-webkit-user-select:none;user-se
 :focus{outline:none}
 :focus-visible{outline:var(--ring);outline-offset:2px}   /* instant, never animated */
 @media (min-resolution:1.5dppx){ :root{--ring:1.5px solid var(--champagne)} }
+:where(a,button:not(.row)):focus-visible{border-radius:8px}   /* a word that is a key has no box of its own: its ring is rounded too */
 html[data-ptr] :focus-visible:not(input,textarea,select){outline-color:transparent!important}   /* focus moved for a finger or a mouse (a sheet opened, a dialog closed) draws nothing: the ring belongs to the keyboard */
 @media (hover:hover),(pointer:fine){ .only-touch{display:none!important} }
 @media (hover:none) and (pointer:coarse){ .only-fine{display:none!important} }
@@ -2475,3 +2478,26 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
 } }
 @media (prefers-contrast:more){ .title-room::after{background:none} }
 @media (forced-colors:active){ .toast > .ic,.sec-h.has-ic > .ic{background:none} .is-wide::after{forced-color-adjust:none} }
+
+/* ---- the small things, one of each
+   lines: 1 px hair (a rule, a card, a key at rest), 1.5 px a field with the caret and the focus ring, 2 px only what is chosen among pictures
+   a dot is a gem (as in the key «…»), a mark is the four-pointed star, a count is a gold-rimmed badge; the badge is filled when it says «new» */
+:root{--gem:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])){color:var(--champagne);background:var(--k-face);box-shadow:var(--k-ring)}
+.ib > .ic:has(> use:is([href="#i-x"],[href="#i-back"])){width:22px;height:22px}
+:is(.toast,.ctx,.tray,.chip,.an-hint) .ib:has(> .ic > use[href="#i-x"]){background:none;box-shadow:none}
+svg:has(> use[href^="#i-chev"]){color:var(--champagne);opacity:.82;transition:opacity var(--d-hover-out)}
+@media (hover:hover) and (pointer:fine){ .ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])):hover{color:#f8e6be;box-shadow:var(--k-ring),0 0 0 1px rgba(222,176,102,.45)} :is(button,a,label,summary,.select):hover svg:has(> use[href^="#i-chev"]){opacity:1;color:#f8e6be} }
+.is-pz svg:has(> use[href^="#i-chev"]){color:inherit}
+.fm-time,.gm-time,.gm-sc b,.dk-tmr b,.dk-t,.pill small,.msg .who time,.wd-run small,.im-no,.t-n{font-family:var(--figs);letter-spacing:0}
+.chip-room .timer,.dk-t,.fm-time,.gm-time{color:var(--champagne)}.chip-room .timer,.dk-t{font-size:var(--t-14)}.chip-room .timer{min-width:calc(4ch + 26px)}
+.pill small,.badge{box-sizing:border-box;display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 6px;border-radius:9px;font:500 var(--t-12)/18px var(--figs);letter-spacing:0;text-align:center}
+.pill small{margin-right:-6px;color:var(--champagne);background:rgba(12,9,6,.35);box-shadow:inset 0 0 0 1px rgba(206,158,86,.42)}
+.badge[hidden]{display:none}
+.dk-dot,.dk-ink-dot{width:10px;height:10px;border-radius:0;clip-path:var(--gem)}
+.zs-mark{background:#e2bd7c;border-radius:0;clip-path:none}.zs-h .zs-mark,.zs[data-o="v"] .zs-mark{width:0;height:0;background:none}
+.zs-mark::before{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;background:#e2bd7c;clip-path:var(--gem)}
+.zs-h .zs-mark b{top:15px}
+.fm-r::-webkit-slider-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 0 0 2.5px rgba(12,9,6,.55)}
+.fm-r::-moz-range-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 0 0 2.5px rgba(12,9,6,.55)}
+@media (forced-colors:active){ .dk-dot,.dk-ink-dot,.zs-mark::before{forced-color-adjust:none} }
