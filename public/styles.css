@@ -2493,7 +2493,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
 svg.ic:has(> use[href^="#i-chev"]):not(.x):not(.x){color:var(--champagne);opacity:.82;transition:opacity var(--d-hover-out)}
 @media (hover:hover) and (pointer:fine){ :is(.ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])),.head-tools > .ib):hover{color:#f8e6be;background:none} :is(.ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])),.head-tools > .ib):hover::after{box-shadow:var(--k-ring),0 0 0 1px rgba(222,176,102,.45)} :is(button,a,label,summary,.select):hover svg.ic:has(> use[href^="#i-chev"]):not(.x):not(.x){opacity:1;color:#f8e6be} }
 .is-pz svg.ic:has(> use[href^="#i-chev"]):not(.x):not(.x){color:inherit}
-.dk-lcx{color:var(--champagne)}.an-ta.docked:focus{box-shadow:inset 0 0 0 1px #d6b478,inset 0 0 12px rgba(228,199,138,.13)}
+.dk-lcx{color:var(--champagne)}:is(.is-done,.is-low) .dk-lcx{color:inherit}.an-ta.docked:focus{box-shadow:inset 0 0 0 1px #d6b478,inset 0 0 12px rgba(228,199,138,.13)}
 body :is(.fm-time,.gm-time,.gm-sc b,.dk-tmr b,.dk-t,.pill small,.who time,.wd-run small,.im-no,.tnum){font-family:var(--figs);letter-spacing:0}
 body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip-room .timer,.dk-t{font-size:var(--t-14)}.chip-room .timer{min-width:calc(4ch + 26px)}
 .pill small,.badge{box-sizing:border-box;display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 6px;border-radius:9px;font:500 var(--t-12)/18px var(--figs);letter-spacing:0;text-align:center}
