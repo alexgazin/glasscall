@@ -3158,7 +3158,7 @@ function leave(toHome, note) {
   stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
-  $('#call').classList.remove('idle', 'has-panel');  clearTimeout(idleTimer);
+  $('#call').classList.remove('idle', 'calm', 'has-panel');  clearTimeout(idleTimer);
   history.pushState({}, '', '/'); S.room = null;
   if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); const a = $('#endedArt').getBoundingClientRect(), d = Math.min(a.width, a.height); if (d > 100 && !S.movedTo) Mv.drawIn(pic, a.left + a.width / 2, a.top + a.height / 2 - d * 0.1, d * 0.09); } callNews();
 }
@@ -3180,12 +3180,12 @@ $('#endedHome').onclick = () => Mv.screens(() => { if (!S.room && !S.live) start
 function sayBye(always) { try { const sent = wsSend({ type: 'bye' }); if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function setKey(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
 function updateControls() {
-  const micOn = S.micOn && !!S.audioTrack, camOn = !!S.videoTrack; $('#call').classList.remove('calm');
+  const micOn = S.micOn && !!S.audioTrack, camOn = !!S.videoTrack;
   setKey($('#bMic'), micOn); setKey($('#bCam'), camOn); setKey($('#bShare'), S.sharing);
   $('#bReact').classList.toggle('live', S.hand); $('#reactPop').classList.toggle('is-up', S.hand);
   for (const b of [$('#handBtn'), $('#mHand')]) { b.classList.toggle('is-swapped', S.hand); b.classList.toggle('is-up', S.hand); b.setAttribute(b.id === 'mHand' ? 'aria-checked' : 'aria-pressed', String(S.hand)); }
   $('#mCaps').setAttribute('aria-checked', String(!!S.caps)); $('#mRec').setAttribute('aria-checked', String(!!S.rec));
-  $('#recFlag').hidden = !(S.rec || [...peers.values()].some((p) => p.state?.rec));
+  $('#recFlag').hidden = !(S.rec || [...peers.values()].some((p) => p.state?.rec)); if ($('#call').matches('.calm') && !calmOk()) $('#call').classList.remove('calm');
   const me = tiles.get('self'); if (me) { me.el.classList.toggle('mic-off', !micOn); tileAria(me); }
   syncFlip(); fxValues(); simpleSync();
 }
@@ -3378,13 +3378,15 @@ function wakeUI(e) {
 }
 function idleSoon() { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!uiPinned()) return setIdle(true); calm(); idleSoon(); }, IDLE_MS); }
 // where the panels have to stay (a group with a card, a share, a board) they grow dim while somebody talks, in a lesson more; at full strength again with the first touch, move, key or focus. Never while your microphone is off, something is recorded, a menu is open or somebody knocks, and never in the simple view
-function calm() { const now = performance.now(); $('#call').classList.toggle('calm', !window.__noIdle && S.autoHide && !S.simple && !open && S.micOn && !!S.audioTrack && $('#recFlag').hidden && !knockPending() && !$('.chrome:hover') && !document.activeElement?.closest?.('.chrome') && peers.size > 0 && [...tiles.values()].some((x) => x.speaking || now - x.lastLoud < 5000)); }
+const calmOk = () => !window.__noIdle && S.autoHide && !S.simple && !open && S.micOn && !!S.audioTrack && $('#recFlag').hidden && !knockPending() && !$('.chrome:hover') && !document.activeElement?.closest?.('.chrome') && peers.size > 0;
+function calm() { const c = $('#call'), now = performance.now(); c.classList.toggle('calm', calmOk() && (c.classList.contains('calm') || [...tiles.values()].some((x) => x.speaking || now - x.lastLoud < 5000))); }
 let idleAtDown = false;
 document.addEventListener('pointerdown', () => { idleAtDown = !$('#call').hidden && $('#call').classList.contains('idle'); }, true);
 document.addEventListener('click', (e) => { if (idleAtDown) { idleAtDown = false; if (e.target.closest?.('.an-fab, .an-bar, .toast, .chrome')) return; /* (.chrome: hidden keys take no pointer, so this press comes from a screen reader) */ e.stopPropagation(); e.preventDefault(); } }, true); // the tap that wakes the UI must not also pin a tile or press a button
 ['pointermove', 'touchstart'].forEach((ev) => document.addEventListener(ev, wakeUI, { passive: true }));
 document.addEventListener('keydown', (e) => { if (e.code !== 'KeyH') wakeUI(e); });
 document.addEventListener('focusin', (e) => { if (e.target.closest?.('.chrome, .zoomctl')) wakeUI(); });
+document.addEventListener('click', (e) => { if (e.target.closest?.('.chrome') && $('#call').classList.contains('idle')) wakeUI(); }); // (a key pressed through a screen reader: what it did is seen at once)
 document.addEventListener('pointerdown', (e) => {
   // by finger: a tap anywhere brings the panels back; a tap on the 1:1 picture while they are up hides them at once
   if (e.pointerType !== 'mouse' && !$('#call').hidden && !open && !$('#call').classList.contains('idle') && e.target.closest?.('.tile.main:not(.selfview)') && !e.target.closest('button, .chip') && S.autoHide && !uiPinned()) { S.focusMode = false; clearTimeout(idleTimer); setIdle(true); return; }
@@ -3780,9 +3782,9 @@ window.addEventListener('keydown', (e) => {
 }, true);
 (() => {
   const v = $('#imgView'), im = $('#imgViewImg'); let g = null, moved = false;
-  v.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; g = { id: e.pointerId, y: e.clientY, dy: 0, trail: [] }; moved = false; });
+  v.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; g = { id: e.pointerId, y: e.clientY, dy: 0, trail: [{ t: e.timeStamp, x: 0, y: e.clientY }] }; moved = false; });
   v.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; g.dy = Math.max(0, e.clientY - g.y); g.trail.push({ t: e.timeStamp, x: 0, y: e.clientY }); if (g.dy > 8) { moved = true; im.style.setProperty('--dy', g.dy + 'px'); } });
-  const up = (e) => { if (!g) return; const dy = g.dy, v = Mv.speed(g.trail, e.timeStamp)[1]; g = null; if (e.type === 'pointerup' && (dy > 90 || (dy > 24 && v > 500))) return closeViewer(); im.style.removeProperty('--dy'); if (dy > 8 && !RM.matches) Mv.move(im, [{ translate: `0 ${dy}px` }, { translate: '0 0' }], Mv.spring('pop', Math.max(-8, Math.min(8, -v / dy))), 'dy'); };
+  const up = (e) => { if (!g) return; const dy = g.dy, v = Mv.speed(g.trail, e.timeStamp)[1]; g = null; if (e.type === 'pointerup' && (dy > 90 || (dy > 24 && v > 350))) return closeViewer(); im.style.removeProperty('--dy'); if (dy > 8 && !RM.matches) Mv.move(im, [{ translate: `0 ${dy}px` }, { translate: '0 0' }], Mv.spring('pop', Math.max(-8, Math.min(8, -v / dy))), 'dy'); };
   v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
   v.addEventListener('click', (e) => { if (moved) { moved = false; return; } closeViewer(); });
 })();

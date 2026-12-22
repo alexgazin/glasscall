@@ -75,7 +75,7 @@ on('pointerdown', (e) => { lit = e.target.closest?.(LIT) || null; if (lit) shine
 on('pointermove', (e) => { if (document.body.dataset.view === 'call') return; if (e.pointerType === 'mouse' && !e.buttons) lit = e.target.closest?.(LIT) || null; if (lit?.isConnected) shine(e); }, { passive: true }); // (in a call the light stays where the key was touched: nothing is repainted while video plays)
 for (const n of ['pointerup', 'pointercancel']) on(n, () => { lit = null; }, { passive: true, capture: true });
 // the speed of a finger, from the last tenth of a second only: one that stopped before it let go has no speed
-export function speed(trail, now) { const l = trail.filter((p) => now - p.t < 100); if (l.length < 2) return [0, 0]; const a = l[0], b = l[l.length - 1], dt = Math.max(8, b.t - a.t) / 1000; return [(b.x - a.x) / dt, (b.y - a.y) / dt]; }
+export function speed(trail, now) { const b = trail[trail.length - 1], n = trail.length - 2; if (n < 0 || now - b.t > 100) return [0, 0]; const a = trail.find((p, i) => i === n || now - p.t < 100), /* (a slow phone that reports a finger ten times a second still has its last two points) */ dt = Math.max(8, b.t - a.t) / 1000; return [(b.x - a.x) / dt, (b.y - a.y) / dt]; }
 
 // ---- living drawings (home, nobody answers, the end of a call). Never where a picture of a person is; nothing at all with "less motion" or "save data"
 export const lively = () => !RM.matches && navigator.connection?.saveData !== true;

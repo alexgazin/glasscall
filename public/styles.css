@@ -2593,6 +2593,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 :is(.btn.primary,.btn.tonal,.room-go,.gmp-g):active{background-image:radial-gradient(90px circle at var(--lx,50%) var(--ly,0),rgba(255,214,140,.38),rgba(255,214,140,0)),var(--lit-on,none)}
 .btn.primary{--lit-on:linear-gradient(#e9e2d3,#ddd5c5)}
 .btn.primary:active{box-shadow:inset 0 2px 5px rgba(70,50,20,.42),inset 0 -1px 0 rgba(255,255,255,.5)}
+.grab:active i{background:#ffe3a6}   /* (and so a finger a little off still takes the handle: Chrome gives a touch to the nearest thing that answers to it) */
 .dock.touching .dock-glide{opacity:1;z-index:2;pointer-events:none;transition:opacity 60ms}
 @media (hover:hover) and (pointer:fine){ .btn.primary:hover{background-image:radial-gradient(110px circle at var(--lx,50%) var(--ly,0),rgba(255,226,170,.5),rgba(255,226,170,0)),linear-gradient(#f6f1e6,#e9e2d3)} }
 
@@ -2643,7 +2644,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 
 /* the interface steps back while somebody talks: it stays where it is, all of it, and comes back at the first touch, key or focus (calm() in app.js) */
 #call.calm :is(.topbar,.dock){opacity:.62;transition-duration:900ms}
-.on-stage #call.calm :is(.topbar,.dock),.on-stage #call.calm #deskKeys{opacity:.42;transition-duration:900ms}
+.on-stage #call.calm :is(.topbar,.dock),.on-stage #call.calm #deskKeys{opacity:.5;transition-duration:900ms}
 #deskKeys{transition:opacity 120ms var(--ease-out)}
 @media (prefers-contrast:more),(forced-colors:active){ #call.calm :is(.topbar,.dock,#deskKeys){opacity:1!important} }
 
@@ -2654,7 +2655,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 @property --fa{syntax:"<length>";inherits:false;initial-value:0px}
 @property --fb{syntax:"<length>";inherits:false;initial-value:0px}
 @supports (animation-timeline:scroll()){ @media (max-width:699.98px){ .rooms-row{animation:edge-a linear both,edge-b linear both;animation-timeline:scroll(self inline);animation-range:0 40px,calc(100% - 40px) 100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent)} }
-  body:not([data-view="call"]) .panel-body{--fb:28px;animation:edge-a linear both;animation-timeline:scroll(self);animation-range:0 40px;-webkit-mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - 28px),transparent)} }
+  body:not([data-view="call"]) .panel-body{animation:edge-a linear both,edge-b linear both;animation-timeline:scroll(self);animation-range:0 40px,calc(100% - 40px) 100%;-webkit-mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent)} }
 @keyframes edge-a{from{--fa:0px}to{--fa:26px}}
 @keyframes edge-b{from{--fb:36px}to{--fb:0px}}
 @supports (interpolate-size:allow-keywords){ @media (prefers-reduced-motion:no-preference){ .lobby details.adv{interpolate-size:allow-keywords} .lobby details.adv::details-content{block-size:0;overflow:clip;transition:block-size var(--ds-sheet) var(--sp-sheet),content-visibility var(--ds-sheet) allow-discrete} .lobby details.adv[open]::details-content{block-size:auto} } }
