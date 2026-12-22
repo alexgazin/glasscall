@@ -1,5 +1,6 @@
 // "Позвонить другу": the people of this device on the home page, pairing by a one-time code, the incoming call, the words of the waiting screen while we are calling.
 // Loaded only when somebody is already on the list, when an invitation is opened, or on a tap. The server's half is server-calls.js, the notification is public/sw.js.
+import { hold, drop, lively } from './motion.js?v=1';
 import { browserKind } from '/home.js?v=1';
 
 import { dative } from './names.js?v=1';
@@ -204,7 +205,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
   dlg.addEventListener('close', () => { if (now) shut(); }); // (a browser may close it by itself: the call is then simply missed)
   dlg.onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b || !now) return; const m = now, a = b.dataset.r; if (a === 'yes') { if (b.classList.contains('busy')) return; b.classList.add('busy'); hush(); answer(m, b); } else if (a === 'no') { over.add(m.i); api('no', { i: m.i }); closeNote(m.f); shut(); } else if (a === 'back') { shut(); const p = friend(m.f); if (p) dial(p); } else { clearMissed(m.f); shut(); } };
   async function answer(m, b) {
-    over.add(m.i); const r = await api('answer', { i: m.i }); if (r.e) { b?.classList.remove('busy'); over.delete(m.i); return toast({ kind: 'err', icon: 'alert', text: say(r.e), dwell: 6000 }); } closeNote(m.f);
+    over.add(m.i); hold($('.wreath', dlg), true); /* (it stands under this window and is seen when the window goes) */ const r = await api('answer', { i: m.i }); if (r.e || r.st !== 'go') drop(); if (r.e) { b?.classList.remove('busy'); over.delete(m.i); return toast({ kind: 'err', icon: 'alert', text: say(r.e), dwell: 6000 }); } closeNote(m.f);
     if (r.st !== 'go') { if (friend(m.f)) screen({ ...m, mode: 'over' }); else { shut(); toast({ icon: 'alert', text: t('rEnded'), dwell: 5000 }); } return; } clearMissed(m.f); shut(); if (!$('#lobby').hidden) $('#lobbyLeave').click(); if (!S.name) x.setName(st?.me?.n || t('guest')); x.label(r.room, r.f); x.join(r.room);
   }
   function ringEnd(m) { over.add(m.i); if (quiet?.i === m.i) { x.dismiss(quiet.item); quiet = null; } if (now?.i === m.i && (now.mode === 'in' || now.mode === 'tap')) { if (m.why === 'missed' && now.mode === 'tap') { over.delete(m.i); return; } shut(); } if (m.why === 'missed') addMissed(m); }
@@ -226,7 +227,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
   function ringOut(m) { const o = outg; if (!o || o.c !== m.c) { outs.set(m.c, m.why); if (outs.size > 20) outs.delete(outs.keys().next().value); return; } if (o.st !== 'ring') return; clearTimeout(o.t); o.st = m.why === 'answered' ? 'coming' : m.why === 'declined' ? 'declined' : 'no'; paint(); if (o.st === 'coming') o.t = setTimeout(() => { if (outg === o && o.st === 'coming') { o.st = 'no'; paint(); } }, 30000); else live(t(o.st === 'no' ? 'rNo' : 'rDecl', { name: o.p.n })); }
   function drawWait(o) { // the picture over those words: the friend in the laurel ring while we call; nobody answers: the cat asleep on the telephone. The pictures of the whole screen are taken from the same few files
     const box = $('#waitArt'), k = !o ? 'waiting' : o.st === 'no' ? 'noanswer' : 'ring' + o.p.i + o.st.replace(/dial|coming/, 'ring') + photoOf(o.p).length; if (box.dataset.k === k || !S.live) return; box.dataset.k = k;
-    box.innerHTML = !o ? scene('s/waiting', '', innerWidth >= 700 && innerHeight > 480) : o.st === 'no' ? scene('s/noanswer', '', innerWidth >= 700 && innerHeight > 480) : `<div class="wait-ring">${ringed(o.p.e, photoOf(o.p))}</div>`;
+    box.innerHTML = !o ? scene('s/waiting', '', innerWidth >= 700 && innerHeight > 480) : o.st === 'no' ? scene('s/noanswer', '', innerWidth >= 700 && innerHeight > 480) + (lively() ? `<span class="twin-box twin-cat">${scene('s/noanswer', 'twin', innerWidth >= 700 && innerHeight > 480)}</span>` : '') : `<div class="wait-ring">${ringed(o.p.e, photoOf(o.p))}</div>`;
     if (o && o.st === 'ring' && !drawWait.cat) drawWait.cat = setTimeout(() => { if (outg !== o || o.st !== 'ring') return void (drawWait.cat = 0); const d = document.createElement('div'); d.innerHTML = scene('s/noanswer', '', innerWidth >= 700 && innerHeight > 480); drawWait.keep = d; }, 5000); // (nobody has answered for a while: the cat is fetched now, so it is there when it is its turn)
   }
   function paint() { // the words of the waiting screen; the ordinary ones come back when the friend has been here

@@ -5,6 +5,7 @@
 // when that connection cannot be made, in small pieces relayed by the server (which keeps nothing). Whatever arrives is checked (length, SHA-256, the header of the file, the decoded size) before it is shown. The page on the screen comes first, then its neighbours, then the rest without hurry.
 const CH = 16384, HI = 1 << 19, LO = 1 << 17, RC = 18000, CONNECT_MS = 8000, STALL_MS = 9000, STORE_MAX = 60 << 20, CACHE = 'glass-pages', CACHE_MS = 12 * 3600e3;
 const HEX = /^[0-9a-f]{64}$/, TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+import { turn } from './motion.js?v=1';
 export const BG = { max: 1.5 * 1024 * 1024, side: 4096, px: 16e6, pages: 30 };
 const validBg = (b) => (b && typeof b === 'object' && HEX.test(b.h) && Number.isInteger(b.n) && b.n >= 64 && b.n <= BG.max && TYPES.includes(b.m) && [b.w, b.ht].every((x) => Number.isInteger(x) && x >= 16 && x <= BG.side) && b.w * b.ht <= BG.px ? { h: b.h, n: b.n, w: b.w, ht: b.ht, m: b.m } : null);
 export function headerOf(u) { // what the BYTES say they are: { m, w, h } or null (a picture is never handed to the decoder before this)
@@ -43,9 +44,10 @@ export function installPages(A, X) {
   A.show = (id, quick) => { // put a page on the screen: what is in the hand is finished on the page it belongs to
     const p = A.pgs.get(id); if (!p || id === A.pg) return false; const from = A.pageNo();
     if (A.cur) A.finishStroke(); if (A.edit) A.O.closeEdit(false); if (A.og) A.O.cancelDrag(); A.sel = ''; A.fly = '';
+    const d = Math.sign(A.pageNo(id) - from); if (!quick && d && isBook()) for (const sf of A.surfaces) if (sf.paper) turn(sf.cv, sf.rect, d); // the old sheet lifts off, the new one lies under it already
     save(); load(p); A.lasers.clear(); A.flags.clear(); A.flashes = []; A.resetView(); setAr(); pump();
-    const d = Math.sign(A.pageNo() - from), still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches;
-    if (!quick && d && !still) for (const sf of A.surfaces) sf.cv.animate?.([{ transform: `translateX(${d * 26}px)`, opacity: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if (!quick && d && !still) for (const sf of A.surfaces) if (!sf.paper) sf.cv.animate?.([{ transform: `translateX(${d * 26}px)`, opacity: 0.35 }, { transform: 'none', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.2,.8,.2,1)' });
     A.refresh(); env.pageShown?.(); return true;
   };
   const setAr = () => { const p = A.page(); if (A.sess && isBook()) A.sess.ar = p?.bg ? Math.max(30, Math.min(400, (100 * p.bg.w) / p.bg.ht)) : A.sess.bar || 160; };

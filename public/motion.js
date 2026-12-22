@@ -1,0 +1,95 @@
+// Movement: one spring for everything that moves, and the few journeys that explain a change (a medallion that travels, a picture that opens out of it, a page that turns).
+// Rules: only transform, opacity and clip-path; a live <video> is never copied, moved to another parent or photographed for a transition; whatever moves takes no taps away and can be replaced at any moment;
+// with "less motion" every function here leaves the finished state at once.
+const mq = (q) => globalThis.matchMedia?.(q) || { matches: false }, RM = mq('(prefers-reduced-motion: reduce)'), FINGER = mq('(hover: none) and (pointer: coarse)'), on = (...a) => globalThis.addEventListener?.(...a); // (the tests read this file outside a browser too)
+const LINEAR = !!globalThis.CSS?.supports?.('transition-timing-function', 'linear(0,1)');
+
+// ---- the spring. r: response in seconds (how long one swing would take), z: damping (1 = no overshoot). The easings of styles.css (--sp-*) are these same numbers: scripts/springs.mjs writes them, test/motion.mjs compares them
+export const SPRINGS = { snap: { r: 0.26, z: 1 }, sheet: { r: 0.4, z: 1 }, pop: { r: 0.3, z: 0.7 }, soft: { r: 0.48, z: 0.88 } };
+export function curve({ r, z }, v = 0, n = 28) { // the way from 0 to 1 as { ms, pts }; v: the speed at the start, in whole ways per second (what a finger gave it)
+  const w = (2 * Math.PI) / r, d = w * Math.sqrt(Math.max(0, 1 - z * z)), x = (t) => (d ? Math.exp(-z * w * t) * (Math.cos(d * t) + ((z * w - v) / d) * Math.sin(d * t)) : (1 + (w - v) * t) * Math.exp(-w * t));
+  let T = 0.08; for (let t = 1.4; t > 0.08; t -= 0.01) if (Math.abs(x(t)) > 0.003) { T = t + 0.01; break; }
+  return { ms: Math.round(T * 1000), pts: Array.from({ length: n + 1 }, (_, i) => (i === n ? 1 : +(1 - x((T * i) / n)).toFixed(3))) };
+}
+const memo = {};
+export function spring(name, v = 0) { // { duration, easing } for element.animate() or an inline transition
+  if (!v && memo[name]) return memo[name]; const c = curve(SPRINGS[name], v), o = { duration: c.ms, easing: LINEAR ? `linear(${c.pts.join()})` : 'cubic-bezier(.22,.9,.3,1)' }; if (!v) memo[name] = o; return o;
+}
+
+// ---- one movement of a kind per element: the next one takes over from where the last one is
+const going = new WeakMap();
+export function stop(el, k = 'm') { const m = going.get(el), a = m?.[k]; if (a) { delete m[k]; a.cancel(); } }
+export function move(el, frames, opt, k = 'm', done) {
+  if (!el?.animate) return done?.(); stop(el, k); const a = el.animate(frames, opt), m = going.get(el) || {}; m[k] = a; going.set(el, m);
+  a.onfinish = () => { if (m[k] === a) { delete m[k]; done?.(); } }; return a;
+}
+const box = (el) => { const r = el?.getBoundingClientRect(); return r && r.width > 1 && r.bottom > 0 && r.top < innerHeight ? r : null; };
+
+// ---- a person's medallion goes with you: home -> the lobby -> the ring of the call -> the picture. Nobody owns it: whoever is about to disappear says where it stood, whoever appears starts from there
+let last = null;
+export const stood = (el) => { const r = box(el); if (r) last = { r, at: performance.now() }; return !!r; };
+export const from = (ms = 4000) => (last && performance.now() - last.at < ms && !RM.matches && !document.hidden ? last.r : null);
+export const forget = () => { last = null; };
+export function carry(el) { // el arrives from where the last one stood
+  const a = from(), b = a && box(el); if (!b) return false; const s = a.width / b.width, dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2;
+  const w = el.closest('.wreath'); if (w) { w.style.animation = 'none'; const g = w.querySelector('.wreath-ring'); if (g) move(g, [{ opacity: 0, transform: 'scale(.86) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], { ...spring('soft'), delay: 160, fill: 'backwards' }); }
+  move(el, [{ transform: `translate(${dx}px,${dy}px) scale(${s})` }, { transform: 'none' }], spring('soft')); return true;
+}
+// they have answered: the medallion of the ring stays exactly where it is (a copy of a drawing, never of a video) until their picture opens out of its middle and covers it
+let held = null;
+export function hold(wreath, room) { // room: on a ground of its own, while one screen gives way to the next
+  const face = wreath?.querySelector('.wreath-face'), r = box(face); drop(); if (!r || RM.matches || document.hidden) return false; const a = box(wreath), W = document.createElement('div'), put = (e, q) => { const c = e.cloneNode(true); Object.assign(c.style, { left: q.left + 'px', top: q.top + 'px', width: q.width + 'px', height: q.height + 'px' }); c.style.setProperty('--m', q.width + 'px'); W.append(c); return c; };
+  const g = put(wreath.querySelector('.wreath-ring'), a); put(face, r); W.className = 'med-hold' + (room ? ' room' : ''); W.setAttribute('aria-hidden', 'true'); document.body.append(W);
+  held = { W, g, r, at: performance.now(), tile: null, t: setTimeout(drop, 12000) }; return true;
+}
+export const holding = () => held;
+export function drop(slow) { const h = held; if (!h) return; held = null; clearTimeout(h.t); h.tile?.classList.remove('held'); if (slow !== true) return h.W.remove(); h.W.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }); setTimeout(() => h.W.remove(), 220); }
+export function holdIn(tile) { // it belongs to their tile now: over the empty place, later under the picture
+  if (!held || held.tile === tile) return; if (held.tile || !tile) return drop(true); const b = tile.getBoundingClientRect(), W = held.W; W.classList.remove('room'); Object.assign(W.style, { left: -b.left - tile.clientLeft + 'px', top: -b.top - tile.clientTop + 'px' }); tile.insertBefore(W, tile.querySelector('.tile-media')); tile.classList.add('held'); held.g.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.06)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }); /* (the laurels go, the face stays) */ held.tile = tile;
+}
+export function openHeld(media) { // the first frame is here
+  const h = held; if (!h) return false; const b = box(media); if (!b || !h.tile?.contains(media)) { drop(true); return false; } held = null; clearTimeout(h.t); h.tile.classList.remove('held'); const W = h.W, o = spring('soft'), end = () => W.remove(); W.classList.add('under');
+  const x = Math.max(0, Math.min(b.width, h.r.left + h.r.width / 2 - b.left)), y = Math.max(0, Math.min(b.height, h.r.top + h.r.height / 2 - b.top)), R = Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y)), at = (r) => ({ clipPath: `circle(${r}px at ${x}px ${y}px)` });
+  move(media, [at(0), at(R)], o, 'clip'); W.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: o.duration, fill: 'forwards' }); setTimeout(end, o.duration + 60); return true;
+}
+
+// ---- the end of a call: the last picture (one still, taken before the lines close, kept nowhere) draws together into the lamp
+export function still(video, cover) {
+  if (RM.matches || !video?.videoWidth || document.hidden) return null; const b = box(video); if (!b) return null;
+  try { const k = Math.min(1, 720 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const s = (cover ? Math.max : Math.min)(c.width / video.videoWidth, c.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s, g = c.getContext('2d'); if (video.matches('.mirror')) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(video, (c.width - w) / 2, (c.height - h) / 2, w, h); Object.assign(c.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' }); c.className = 'last-pic'; c.setAttribute('aria-hidden', 'true'); return { c, b }; } catch { return null; }
+}
+export function drawIn(pic, x, y, r) { // into a circle of light at x, y
+  if (!pic) return; const { c, b } = pic, X = x - b.left, Y = y - b.top, R = Math.hypot(Math.max(X, b.width - X), Math.max(Y, b.height - Y)); document.querySelectorAll('.last-pic').forEach((e) => e.remove()); document.body.append(c); const end = () => c.remove(), o = spring('sheet');
+  move(c, [{ clipPath: `circle(${R}px at ${X}px ${Y}px)`, opacity: 1 }, { opacity: 1, offset: 0.55 }, { clipPath: `circle(${r}px at ${X}px ${Y}px)`, opacity: 0 }], o, 'clip', end); setTimeout(end, o.duration + 400); // (a hidden page finishes no animation)
+}
+
+// ---- a sheet of the notebook turns like paper: the old page lifts off at its edge, the new one already lies there and takes the pen
+export function turn(cv, r, dir) {
+  if (RM.matches || !cv?.width || !(r?.w > 40) || document.hidden) return; const host = cv.parentElement; host.querySelectorAll('.leaf-3d').forEach((e) => e.remove());
+  const k = cv.width / cv.clientWidth, q = Math.min(1, 1100 / (Math.max(r.w, r.h) * k)), W = document.createElement('div'), c = document.createElement('canvas'), L = document.createElement('div'); c.width = Math.round(r.w * k * q); c.height = Math.round(r.h * k * q); c.getContext('2d').drawImage(cv, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, c.width, c.height);
+  W.className = 'leaf-3d'; L.className = 'leaf'; W.setAttribute('aria-hidden', 'true'); Object.assign(W.style, { left: r.x + cv.offsetLeft + 'px', top: r.y + cv.offsetTop + 'px', width: r.w + 'px', height: r.h + 'px' }); L.style.transformOrigin = dir > 0 ? '0 50%' : '100% 50%'; const sh = document.createElement('i'); L.append(c, sh); W.append(L); host.append(W);
+  const end = () => { W.remove(); host.removeEventListener('pointerdown', end, true); }; host.addEventListener('pointerdown', end, true); // (a pen that lands at once finds the new page)
+  const o = { duration: 460, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }; sh.animate([{ opacity: 0 }, { opacity: 1 }], o); move(L, [{ transform: 'rotateY(0)' }, { transform: `rotateY(${dir > 0 ? -96 : 96}deg)` }], o, 'm', end); setTimeout(end, 900);
+}
+
+// ---- a change of whole screens without a video on them. The page answers taps while the two screens cross (see ::view-transition in styles.css)
+export function screens(fn) {
+  if (!document.startViewTransition || RM.matches || document.hidden || document.querySelector('.view:not([hidden]) video')?.srcObject) return void fn();
+  let done = false; const once = () => { if (!done) { done = true; fn(); } }; try { const v = document.startViewTransition(once); v.ready.catch(() => {}); v.finished.catch(() => {}); addEventListener('pointerdown', () => v.skipTransition(), { once: true, capture: true }); } catch { once(); }
+}
+
+// ---- touch. Vibration exists on Android only (Safari and Firefox have none): a short knock where something is caught, let go or switched. It follows the switch "Sounds", like the melody of a call
+let quiet = () => false; export const quietWhen = (f) => { quiet = f; };
+export const buzz = (ms) => { if (FINGER.matches && !quiet() && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
+// the light on the lacquer stands where the finger is: two numbers on the pressed key, read by its own gradient
+const LIT = '.btn.primary,.btn.tonal,.room-go,.gmp-g'; let lit = null;
+const shine = (e) => { const r = lit.getBoundingClientRect(); lit.style.setProperty('--lx', Math.round(e.clientX - r.left) + 'px'); lit.style.setProperty('--ly', Math.round(e.clientY - r.top) + 'px'); };
+on('pointerdown', (e) => { lit = e.target.closest?.(LIT) || null; if (lit) shine(e); }, { passive: true, capture: true });
+on('pointermove', (e) => { if (document.body.dataset.view === 'call') return; if (e.pointerType === 'mouse' && !e.buttons) lit = e.target.closest?.(LIT) || null; if (lit?.isConnected) shine(e); }, { passive: true }); // (in a call the light stays where the key was touched: nothing is repainted while video plays)
+for (const n of ['pointerup', 'pointercancel']) on(n, () => { lit = null; }, { passive: true, capture: true });
+// the speed of a finger, from the last tenth of a second only: one that stopped before it let go has no speed
+export function speed(trail, now) { const b = trail[trail.length - 1], n = trail.length - 2; if (n < 0 || now - b.t > 100) return [0, 0]; const a = trail.find((p, i) => i === n || now - p.t < 100), /* (a slow phone that reports a finger ten times a second still has its last two points) */ dt = Math.max(8, b.t - a.t) / 1000; return [(b.x - a.x) / dt, (b.y - a.y) / dt]; }
+
+// ---- living drawings (home, nobody answers, the end of a call). Never where a picture of a person is; nothing at all with "less motion" or "save data"
+export const lively = () => !RM.matches && navigator.connection?.saveData !== true;
+export const hourOf = (h = new Date().getHours()) => (h < 5 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : h < 22 ? 'evening' : 'night');
