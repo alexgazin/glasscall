@@ -77,7 +77,7 @@ export const ICONS = {
   expand: { m: 'M14.500 3H21v6.500M9.200 21H2.700v-6.500M20.700 3.300l-6.900 6.900M3 20.700l6.900-6.900', g: 'M5 9.300V5.200h4.100M19 14.700v4.100h-4.100' },
   export: { m: 'M11.800 2.500v12M7.300 6.700l4.500-4.500 4.500 4.500', b: 'M8.500 10.200H6.200a2.300 2.300 0 0 0-2.300 2.300v6.300a2.300 2.300 0 0 0 2.300 2.300h11.700a2.300 2.300 0 0 0 2.300-2.300v-6.300a2.300 2.300 0 0 0-2.300-2.300h-2.300' },
   alert: { t: 'M12 5l8 14.500H4z', m: 'M13.900 3.700l7.600 13.700a2.400 2.400 0 0 1-2.100 3.600H4.200a2.400 2.400 0 0 1-2.100-3.600L9.700 3.700a2.400 2.400 0 0 1 4.200 0zM11.800 9v5', s: c(12.05, 17.4, 1.15) },
-  spin: { m: 'M20.800 12A9 9 0 0 1 11.800 21', g: 'M11.800 21A9 9 0 1 1 18 5.500' },
+  spin: { w: Array.from({ length: 12 }, (_, i) => `<path class="_b"${i < 11 ? ` opacity="${n(0.12 + 0.88 * (i / 11) ** 1.7)}"` : ''} d="${ray(12, 12, i * 30 - 90, 5.6, i % 3 ? 9.6 : 11)}"/>`).join('') }, // twelve rays of the lamp, lit in turn (it is turned in twelve steps: .turns in styles.css)
   none: { m: c(11.8, 12, 9.2) + 'M5.400 5.700l12.700 12.700' },
   users: { t: 'M2.500 20.400a6.400 6.400 0 0 1 12.400 0z', m: c(8.6, 8, 3.9) + 'M1.900 21c.2-4.300 2.900-6.700 6.700-6.700s6.500 2.400 6.700 6.700', g: 'M15 4.300a3.900 3.900 0 0 1 0 7.400M17.600 14.800c2.700.8 4.300 3 4.500 6.200', b: 'M6 16.900a3.500 3.500 0 0 0 5.500 0' },
   user: { t: 'M4.500 20.400a7.600 7.600 0 0 1 15 0z', m: c(11.8, 7.5, 4.4) + 'M4 21.200c.2-4.600 3.400-7.100 7.800-7.100s7.600 2.500 7.800 7.100', b: 'M8.900 16.800a4 4 0 0 0 6.200 0' },
@@ -113,7 +113,7 @@ const S = ICONS, SETS = {
 };
 export const extra = Object.fromEntries(Object.entries(T));
 /* one drawing: washes, the main line twice, then the gold */
-export const draw = (o) => (o.t ? `<path class="_t" d="${o.t}"/>` : '') + (o.m ? `<path d="${o.m}"/><path d="${o.m}" transform="translate(.5)"/>` : '') + (o.s ? `<path class="_s" d="${o.s}"/>` : '') + (o.x ? `<path class="_x" d="${o.x}"/>` : '') + (o.b ? `<path class="_b" d="${o.b}"/>` : '') + (o.b2 ? `<path class="_g" d="${o.b2}"/>` : '') + (o.g ? `<path class="_g" d="${o.g}"/>` : '') + (o.h ? `<path class="_h" d="${o.h}"/>` : '') + (o.f ? `<path class="_f" d="${o.f}"/>` : '');
+export const draw = (o) => (o.w || '') + (o.t ? `<path class="_t" d="${o.t}"/>` : '') + (o.m ? `<path d="${o.m}"/><path d="${o.m}" transform="translate(.5)"/>` : '') + (o.s ? `<path class="_s" d="${o.s}"/>` : '') + (o.x ? `<path class="_x" d="${o.x}"/>` : '') + (o.b ? `<path class="_b" d="${o.b}"/>` : '') + (o.b2 ? `<path class="_g" d="${o.b2}"/>` : '') + (o.g ? `<path class="_g" d="${o.g}"/>` : '') + (o.h ? `<path class="_h" d="${o.h}"/>` : '') + (o.f ? `<path class="_f" d="${o.f}"/>` : '');
 export const clean = (s) => s.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1').replace(/\.0+(?=\D)/g, '');
 export const symbol = (id) => clean(`<symbol id="i-${id}" viewBox="0 0 24 24">${draw(ICONS[id] || T[id])}</symbol>`);
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

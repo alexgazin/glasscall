@@ -4,6 +4,10 @@
 // Everything is sent whole (create, move, resize, turn, new words are all one message 'ob'), so a lost message never leaves a half object; 'od' deletes. The server checks, limits and relays; the one who made it (and the moderators) may change it.
 // Typing happens in a REAL <textarea> (so the keyboards, IME, Cyrillic, dictation all work as they do everywhere): over the object on a laptop, in a bar above the keyboard on a phone. The canvas only draws.
 export const STICKERS = { s: { c: '#f5a524', n: 'anStickStar' }, c: { c: '#1fa98a', n: 'anStickTick' }, k: { c: '#e5484d', n: 'anStickCross' } };
+// the drawings of the three (a 100 x 100 box; [path, fill, stroke, width], one over the other; a white contour first, so they read on any page). Their colours are their own: `c` of a sticker still travels, for pages of an older version, which draw their own signs
+const DRAWN = { s: [['M50 11L60.87 37.03L88.99 39.33L67.59 57.72L74.1 85.17L50 70.5L25.9 85.17L32.41 57.72L11.01 39.33L39.13 37.03Z', '', '#fffaf0', 14], ['M50 11L60.87 37.03L88.99 39.33L67.59 57.72L74.1 85.17L50 70.5L25.9 85.17L32.41 57.72L11.01 39.33L39.13 37.03Z', '', '#3a2413', 6], ['M50 11L60.87 37.03L88.99 39.33L67.59 57.72L74.1 85.17L50 70.5L25.9 85.17L32.41 57.72L11.01 39.33L39.13 37.03Z', '#e9b949', '', 0], ['M50 52L50 11L39.13 37.03ZM50 52L88.99 39.33L60.87 37.03ZM50 52L74.1 85.17L67.59 57.72ZM50 52L25.9 85.17L50 70.5ZM50 52L11.01 39.33L32.41 57.72Z', '#c98f2a', '', 0], ['M50 52L50 11L60.87 37.03ZM50 52L88.99 39.33L67.59 57.72ZM50 52L74.1 85.17L50 70.5ZM50 52L25.9 85.17L32.41 57.72ZM50 52L11.01 39.33L39.13 37.03Z', '#f6d687', '', 0], ['M49.18 36.75L46.35 43.53M48.86 30.94L44.95 40.3M48.55 25.13L43.56 37.07M48.24 19.32L42.17 33.84M64.25 46.51L56.93 45.91M69.68 44.41L59.57 43.59M75.11 42.32L62.21 41.26M80.54 40.23L64.85 38.94M59.63 63.86L57.94 56.71M63.3 68.37L60.96 58.5M66.97 72.89L63.98 60.29M70.64 77.41L67.01 62.09M41.7 64.82L47.98 61M38.54 69.71L47.2 64.43M35.38 74.59L46.43 67.86M32.21 79.48L45.66 71.29M35.24 48.07L40.81 52.86M29.62 46.57L37.31 53.18M24 45.07L33.81 53.51M18.37 43.58L30.31 53.84', '', '#8a5a17', 0.9], ['M50 52L50 11M50 52L88.99 39.33M50 52L74.1 85.17M50 52L25.9 85.17M50 52L11.01 39.33', '', '#8a5a17', 1.1]], c: [['M10.28 59.72L41.67 91.1L91.32 31.05L76.68 18.95L40.33 62.9L23.72 46.28Z', '', '#fffaf0', 14], ['M10.28 59.72L41.67 91.1L91.32 31.05L76.68 18.95L40.33 62.9L23.72 46.28Z', '', '#1f3a22', 6], ['M10.28 59.72L41.67 91.1L91.32 31.05L76.68 18.95L40.33 62.9L23.72 46.28Z', '#3f7a45', '', 0], ['M23.72 46.28L40.33 62.9L76.68 18.95L84 25L41 77L17 53Z', '#6da565', '', 0], ['M19.56 58.92L15.87 62.62M22.53 61.89L18.84 65.59M25.5 64.86L21.81 68.56M28.47 67.83L24.78 71.53M31.44 70.8L27.75 74.5M34.41 73.77L30.72 77.47M46.65 73.89L50.68 77.22M49.33 70.65L53.36 73.98M52.01 67.42L56.03 70.75M54.68 64.18L58.71 67.51M57.36 60.94L61.39 64.27M60.04 57.71L64.06 61.04M62.71 54.47L66.74 57.8M65.39 51.23L69.42 54.56M68.07 48L72.09 51.33M70.74 44.76L74.77 48.09M73.42 41.52L77.45 44.85M76.1 38.29L80.12 41.62M78.77 35.05L82.8 38.38M81.45 31.81L85.48 35.14', '', '#24502c', 1], ['M17 53L41 77L84 25', '', '#24502c', 1.2]], k: [['M15.28 28.72L71.28 84.72L84.72 71.28L28.72 15.28ZM71.28 15.28L15.28 71.28L28.72 84.72L84.72 28.72Z', '', '#fffaf0', 14], ['M15.28 28.72L71.28 84.72L84.72 71.28L28.72 15.28ZM71.28 15.28L15.28 71.28L28.72 84.72L84.72 28.72Z', '', '#4a190c', 6], ['M15.28 28.72L71.28 84.72L84.72 71.28L28.72 15.28Z', '#a83c23', '', 0], ['M28.72 15.28L84.72 71.28L78 78L22 22Z', '#d3694a', '', 0], ['M24.56 27.92L20.87 31.62M27.53 30.89L23.84 34.59M30.5 33.86L26.81 37.56M33.47 36.83L29.78 40.53M36.44 39.8L32.75 43.5M39.41 42.77L35.72 46.47M42.38 45.74L38.69 49.44M45.35 48.71L41.66 52.41M48.32 51.68L44.63 55.38M51.29 54.65L47.6 58.35M54.26 57.62L50.57 61.32M57.23 60.59L53.54 64.28M60.2 63.56L56.51 67.25M63.17 66.53L59.48 70.22M66.14 69.5L62.45 73.19M69.11 72.47L65.42 76.16M72.08 75.44L68.39 79.13', '', '#6f2210', 1], ['M22 22L78 78', '', '#6f2210', 1.2], ['M71.28 15.28L15.28 71.28L28.72 84.72L84.72 28.72Z', '', '#4a190c', 2.2], ['M71.28 15.28L15.28 71.28L28.72 84.72L84.72 28.72Z', '#a83c23', '', 0], ['M84.72 28.72L28.72 84.72L22 78L78 22Z', '#d3694a', '', 0], ['M72.08 24.56L68.38 20.87M69.11 27.53L65.41 23.84M66.14 30.5L62.44 26.81M63.17 33.47L59.47 29.78M60.2 36.44L56.5 32.75M57.23 39.41L53.53 35.72M54.26 42.38L50.56 38.69M51.29 45.35L47.59 41.66M48.32 48.32L44.62 44.63M45.35 51.29L41.65 47.6M42.38 54.26L38.68 50.57M39.41 57.23L35.72 53.54M36.44 60.2L32.75 56.51M33.47 63.17L29.78 59.48M30.5 66.14L26.81 62.45M27.53 69.11L23.84 65.42M24.56 72.08L20.87 68.39', '', '#6f2210', 1], ['M78 22L22 78', '', '#6f2210', 1.2]] };
+export const stickerSvg = (s) => `<svg class="ic an-pic" viewBox="0 0 100 100" aria-hidden="true">${DRAWN[s].map(([d, f, c, w]) => `<path d="${d}" fill="${f || 'none'}"${c ? ` stroke="${c}" stroke-width="${w}"` : ' stroke="none"'}/>`).join('')}</svg>`;
+let P2D = null; const layers = (s) => (P2D ||= Object.fromEntries(Object.entries(DRAWN).map(([k, l]) => [k, l.map(([d, f, c, w]) => [new Path2D(d), f, c, w])])))[s] || P2D.s;
 const FONT = '"Onest","Glass Sans Fallback",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 const DEF_FS = 400, DEF_STK = 640, MIN_FS = 60, MAX_FS = 1600, MIN_W = 200, MAXC = 10000, TEXT_MAX = 200, LINES_MAX = 8, SNAP = [0, 45, 90, 135, 180, 225, 270, 315];
 const rad = (d) => (d * Math.PI) / 180;
@@ -48,21 +52,13 @@ export function installObjects(A, X) {
   O.hit = (sf, p) => { for (const o of [...A.objs.values()].reverse()) if (hitObj(sf, o, p, 4)) return o; return null; };
 
   // ---------- drawing ----------
-  function stickerPath(ctx, s, S) {
-    ctx.beginPath();
-    if (s === 's') { const R = S * 0.46, r = R * 0.45; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r : R; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * 1.0 + S * 0.02); } ctx.closePath(); }
-    else if (s === 'c') { ctx.moveTo(-0.3 * S, 0.02 * S); ctx.lineTo(-0.08 * S, 0.27 * S); ctx.lineTo(0.33 * S, -0.26 * S); }
-    else { ctx.moveTo(-0.27 * S, -0.27 * S); ctx.lineTo(0.27 * S, 0.27 * S); ctx.moveTo(0.27 * S, -0.27 * S); ctx.lineTo(-0.27 * S, 0.27 * S); }
-  }
   function drawObj(ctx, sf, o) {
     const b = box(sf, o); ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(rad(o.r)); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (o.k === 't') {
       const L = b.L; ctx.font = `600 ${L.fs}px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = o.c; ctx.strokeStyle = haloOf(o.c); ctx.lineWidth = Math.max(2, L.fs * 0.15); ctx.miterLimit = 2;
       L.lines.forEach((ln, i) => { const x = -L.W / 2 + L.pad, y = -L.H / 2 + L.pad + (i + 0.5) * L.lh; if (ln) { ctx.strokeText(ln, x, y); ctx.fillText(ln, x, y); } });
     } else {
-      const S = b.W; stickerPath(ctx, o.st, S);
-      if (o.st === 's') { ctx.lineWidth = Math.max(2, S * 0.07); ctx.strokeStyle = 'rgba(20,16,13,.78)'; ctx.stroke(); ctx.fillStyle = o.c; ctx.fill(); }
-      else { ctx.lineWidth = Math.max(4, S * 0.2) + Math.max(2, S * 0.08); ctx.strokeStyle = haloOf(o.c); ctx.stroke(); ctx.lineWidth = Math.max(4, S * 0.2); ctx.strokeStyle = o.c; ctx.stroke(); }
+      const k = b.W / 100; ctx.scale(k, k); ctx.translate(-50, -50); for (const [p, f, c, w] of layers(o.st)) { if (f) { ctx.fillStyle = f; ctx.fill(p); } if (c) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(p); } }
     }
     ctx.restore();
   }
@@ -74,20 +70,19 @@ export function installObjects(A, X) {
   };
   O.paintSel = (ctx, sf) => { const s = A.sel && A.objs.get(A.sel); if (s && A.drawing && !A.edit?.inPlace) drawSel(ctx, sf, s); if (A.edit?.inPlace && A.edit.sf === sf) placeEdit(A.edit); };
   O.draw = (ctx, sf) => { for (const o of A.objs.values()) drawObj(ctx, sf, o); }; // (a picture to save, a recording: all of them, no frames)
-  const HR = () => (coarse.matches ? 8 : 6);
+  const HR = () => (coarse.matches ? 8 : 5.5), GOLD = '#8a5a17';
   function handles(sf, o) { // positions in the object's own space (px, unzoomed); the handles keep their size on screen
-    const b = box(sf, o), k = V(sf).k, hw = b.W / 2, hh = b.H / 2, h = [{ n: 'scale', l: [-hw, -hh] }, { n: 'scale', l: [hw, -hh] }, { n: 'scale', l: [hw, hh] }, { n: 'scale', l: [-hw, hh] }];
+    const b = box(sf, o), k = V(sf).k, hw = b.W / 2, hh = b.H / 2, near = Math.min(b.W, b.H) * k < (coarse.matches ? 44 : 26), h = near ? [{ n: 'scale', l: [hw + (coarse.matches ? 10 : 4) / k, hh + (coarse.matches ? 10 : 4) / k] }] : [{ n: 'scale', l: [-hw, -hh] }, { n: 'scale', l: [hw, -hh] }, { n: 'scale', l: [hw, hh] }, { n: 'scale', l: [-hw, hh] }]; // (a small object has one corner to pull, a little outside it: four would lie under one finger)
     if (o.k === 't' && b.H * k >= 46) h.push({ n: 'stretch', l: [hw, 0], s: 1 }, { n: 'stretch', l: [-hw, 0], s: -1 }); // (a one-line label is too low for side handles next to the corner ones: its width follows the words, or the corners)
     h.push({ n: 'rotate', l: [0, -hh - (coarse.matches ? 34 : 26) / k] }); return { b, h, k };
   }
   function drawSel(ctx, sf, o) {
     const { b, h, k } = handles(sf, o), hw = b.W / 2, hh = b.H / 2, mine = canMod(o); ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(rad(o.r));
-    ctx.lineWidth = 1.6 / k; ctx.strokeStyle = '#f1ebde'; ctx.setLineDash([5 / k, 4 / k]); ctx.strokeRect(-hw, -hh, b.W, b.H); ctx.setLineDash([]);
-    ctx.lineWidth = 1 / k; ctx.strokeStyle = 'rgba(20,16,13,.75)'; ctx.strokeRect(-hw - 1 / k, -hh - 1 / k, b.W + 2 / k, b.H + 2 / k);
+    ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(241,235,222,.85)'; ctx.strokeRect(-hw, -hh, b.W, b.H); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.strokeRect(-hw, -hh, b.W, b.H); // (a fine gold line with a light one under it: it is seen on a white page and on a dark one)
     if (mine) {
-      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - (coarse.matches ? 34 : 26) / k + HR() / k); ctx.lineWidth = 1.4 / k; ctx.strokeStyle = '#f1ebde'; ctx.stroke();
-      for (const q of h) { const r = HR() / k; ctx.beginPath(); if (q.n === 'rotate') ctx.arc(q.l[0], q.l[1], r, 0, 6.3); else if (q.n === 'stretch') ctx.roundRect ? ctx.roundRect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3, r * 0.5) : ctx.rect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3); else ctx.rect(q.l[0] - r, q.l[1] - r, r * 2, r * 2);
-        ctx.fillStyle = '#f1ebde'; ctx.fill(); ctx.lineWidth = 1.6 / k; ctx.strokeStyle = '#14100d'; ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - (coarse.matches ? 34 : 26) / k + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(241,235,222,.85)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.stroke();
+      for (const q of h) { const r = HR() / k; ctx.beginPath(); if (q.n === 'rotate') { const R2 = r * 1.6, i2 = R2 * 0.42; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, d = i % 2 ? i2 : i % 4 ? R2 * 0.72 : R2; ctx[i ? 'lineTo' : 'moveTo'](q.l[0] + Math.sin(a) * d, q.l[1] - Math.cos(a) * d); } ctx.closePath(); } else if (q.n === 'stretch') ctx.roundRect ? ctx.roundRect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3, r * 0.5) : ctx.rect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3); else ctx.arc(q.l[0], q.l[1], r, 0, 6.3);
+        ctx.fillStyle = q.n === 'rotate' ? '#e4c78a' : '#fffaf0'; ctx.lineJoin = 'round'; ctx.lineWidth = 3 / k; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.fill(); }
     }
     ctx.restore();
   }

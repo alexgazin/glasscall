@@ -1,7 +1,7 @@
 // Glass — the group photo of a call. One person calls everybody together; every screen shows the picture as it is going to be, live, with a countdown and a plain way out ("Без меня") until the last moment. At zero each page takes a still of its OWN camera
 // (as sharp as the camera gives it, with the effects that are on) and passes it to the others; every page puts the same picture together and keeps it until its owner saves it or lets it go. The server passes the pieces on and keeps none of them.
 // Whoever said no is in nobody's picture. A person without a camera is there as their initial. Loaded with the first photo, never in a plain call.
-import { cover } from '/art.js?v=1';
+import { cover, drawLetter } from '/art.js?v=1';
 export const STR = {
   ru: {
     gpT: 'Общее фото', gpCall: '{name} зовёт сделать общее фото. Его получат все в~звонке.', gpMine: 'Все видят отсчёт и~могут отказаться.', gpIn: 'Снимок через {n}~с', gpReady: 'Готовы: {n} из~{m}', gpNo: 'Без меня', gpBack: 'Всё-таки со~мной', gpOk: 'Готово!', gpWait: 'Ждём остальных', gpStop: 'Отменить', gpOut: 'Вас не~будет на~фото.',
@@ -14,7 +14,7 @@ export const STR = {
     gpOffStop: '{name} has called the photo off.', gpOffNone: 'No group photo this time.', gpOffLesson: 'A group photo can be taken when the share or the board is over.', gpOffFew: 'A group photo needs somebody else.', gpOffBusy: 'A photo is being put together. Wait a moment.', gpOffFast: 'Too often. Wait a minute.', gpFail: 'The photo could not be put together.', gpThree: 'Three', gpTwo: 'Two', gpOne: 'One',
   },
 };
-const PIECE = 18000, WAIT = 9000, PAPER = '#f1ebde', INK = '#14100d', SOFT = '#76716a';
+const PIECE = 18000, WAIT = 9000, PAPER = '#f1ebde', INK = '#14100d';
 
 // ---------- the composition: every row has the same height, so every face has the same size; a shorter row stands in the middle; nobody is cropped by more than a fifth or so
 export function arrange(src) { // src: the shape (width / height) of every picture, 0 = no camera -> { rows: [[{ i, ar }]], w, r } in units of a row's height
@@ -26,19 +26,32 @@ export function arrange(src) { // src: the shape (width / height) of every pictu
   return { rows, w: best.w, r: best.r };
 }
 export function plan(src, rowH) { // the places on the paper, in pixels, for rows of this height
-  const a = arrange(src), gap = Math.max(2, rowH * 0.022), long = Math.max(a.w, a.r), pad = Math.max(4, rowH * 0.05 * Math.sqrt(long)), foot = Math.max(16, pad * 2.1), most = Math.max(...a.rows.map((r) => r.length)), W = a.w * rowH + gap * (most - 1), cells = [];
+  const a = arrange(src), gap = Math.max(2, rowH * 0.022), long = Math.max(a.w, a.r), pad = Math.max(8, rowH * 0.105 * Math.sqrt(long)), foot = Math.max(20, pad * 2.42), most = Math.max(...a.rows.map((r) => r.length)), W = a.w * rowH + gap * (most - 1), cells = [];
   a.rows.forEach((row, k) => { const f = row.length < most ? 1 : (W - gap * (row.length - 1)) / (row.reduce((s, c) => s + c.ar, 0) * rowH), rw = row.reduce((s, c) => s + c.ar * rowH * Math.min(1.02, f), 0) + gap * (row.length - 1); let x = pad + (W - rw) / 2; const last = x + rw; for (const c of row) { const w = c.ar * rowH * Math.min(1.02, f); cells[c.i] = { x, y: pad + k * (rowH + gap), w: Math.min(w, last - x), h: rowH }; x += w + gap; } });
   return { w: Math.round(W + pad * 2), h: Math.round(pad + a.r * rowH + gap * (a.r - 1) + foot), cells, pad, foot };
+}
+// ---------- the mount: engraved lines and corners in the margin, the day between two stars at the foot, the name of the site with its small sun. Nothing of it touches a picture. u = a 62nd part of the margin
+const CORNER = [['M100 12H12V100', '', '#a97c3c', 2.2], ['M100 18H18V100', '', '#4a3420', 0.8], ['M30.98 18.73L50.98 19.15A33 33 0 0 1 49.72 27.09L30.57 21.32A13 13 0 0 0 30.98 18.73Z', '#a97c3c', '', 0], ['M30.12 22.7L49.01 29.29A33 33 0 0 1 45.36 36.45L28.93 25.04A13 13 0 0 0 30.12 22.7Z', '#c9a465', '', 0], ['M28.07 26.22L44 38.32A33 33 0 0 1 38.32 44L26.22 28.07A13 13 0 0 0 28.07 26.22Z', '#a97c3c', '', 0], ['M25.04 28.93L36.45 45.36A33 33 0 0 1 29.29 49.01L22.7 30.12A13 13 0 0 0 25.04 28.93Z', '#c9a465', '', 0], ['M21.32 30.57L27.09 49.72A33 33 0 0 1 19.15 50.98L18.73 30.98A13 13 0 0 0 21.32 30.57Z', '#a97c3c', '', 0], ['M54.89 20.9L60.87 21.37M54.54 23.79L65.41 25.51M53.98 26.64L59.81 28.04M53.19 29.43L63.65 32.83M52.18 32.16L57.73 34.46M50.97 34.8L60.77 39.79M49.55 37.33L54.66 40.47M47.93 39.75L56.83 46.21M46.14 42.03L50.7 45.93M44.16 44.16L51.94 51.94M42.03 46.14L45.93 50.7M39.75 47.93L46.21 56.83M37.33 49.55L40.47 54.66M34.8 50.97L39.79 60.77M32.16 52.18L34.46 57.73M29.43 53.19L32.83 63.65M26.64 53.98L28.04 59.81M23.79 54.54L25.51 65.41M20.9 54.89L21.37 60.87', '', '#4a3420', 0.8], ['M28 18A10 10 0 0 1 18 28', '', '#4a3420', 1.6], ['M53 18A35 35 0 0 1 18 53', '', '#4a3420', 0.9]];
+const STAR = [['M20 3Q20 20 37 20Q20 20 20 37Q20 20 3 20Q20 20 20 3Z', '#a97c3c', '', 0], ['M12 12L28 28M28 12L12 28', '', '#4a3420', 0.8]];
+const SUN = [['M27 20A7 7 0 1 1 13 20A7 7 0 1 1 27 20Z', '#a97c3c', '', 0], ['M16.5 14.3V25.7M20 13V27M23.5 14.3V25.7', '', '#f4e2bd', 0.9], ['M30 20L37 20M29.24 23.83L33.4 25.55M27.07 27.07L32.02 32.02M23.83 29.24L25.55 33.4M20 30L20 37M16.17 29.24L14.45 33.4M12.93 27.07L7.98 32.02M10.76 23.83L6.6 25.55M10 20L3 20M10.76 16.17L6.6 14.45M12.93 12.93L7.98 7.98M16.17 10.76L14.45 6.6M20 10L20 3M23.83 10.76L25.55 6.6M27.07 12.93L32.02 7.98M29.24 16.17L33.4 14.45', '', '#a97c3c', 1.5]];
+function mount(cx, P, words) {
+  const u = P.pad / 62, W = P.w, H = P.h, lay = (l) => { for (const [d, fill, stroke, w] of l) { const p = new Path2D(d); if (fill) { cx.fillStyle = fill; cx.fill(p); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = w; cx.stroke(p); } } }, put = (l, x, y, k, fx = 1, fy = 1) => { cx.save(); cx.translate(x, y); cx.scale(k * fx, k * fy); cx.lineCap = 'butt'; cx.lineJoin = 'round'; lay(l); cx.restore(); };
+  for (const [at, w, c] of [[12, 2.2, '#a97c3c'], [18, 0.8, '#4a3420']]) { cx.strokeStyle = c; cx.lineWidth = Math.max(w * u, w > 1 ? 1 : 0.6); cx.strokeRect(at * u, at * u, W - 2 * at * u, H - 2 * at * u); } for (const [x, y, fx, fy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]]) put(CORNER, x, y, u, fx, fy);
+  const y = H - P.foot + (P.foot - 18 * u) * 0.5; let fs = Math.max(9, 36 * u); cx.textBaseline = 'middle'; cx.textAlign = 'center'; cx.fillStyle = INK; const font = (n) => (cx.font = `400 ${n}px "Noto Serif Display",Georgia,serif`); font(fs); let tw = cx.measureText(words[0]).width; const room = W - 2 * 62 * u, brand = room > tw + 330 * u; if (tw > room - 90 * u) { fs *= (room - 90 * u) / tw; font(fs); tw = cx.measureText(words[0]).width; }
+  cx.fillText(words[0], W / 2, y); for (const s of [-1, 1]) put(STAR, W / 2 + s * (tw / 2 + 32 * u) - 13 * u, y - 13 * u, 0.65 * u); if (brand) { font(24 * u); cx.textAlign = 'right'; cx.fillStyle = '#6b5a40'; cx.fillText(words[1], W - 62 * u, y); put(SUN, W - 62 * u - cx.measureText(words[1]).width - 32 * u, y - 13 * u, 0.65 * u); }
+}
+export function mounted(img, day) { // one still picture in the same mount ("Сделать снимок" → "В рамке")
+  const w = img.width, h = img.height, pad = Math.round(Math.min(w, h) * 0.105), P = { pad, foot: Math.round(pad * 2.42), w: w + pad * 2 }, c = document.createElement('canvas'); P.h = Math.round(h + pad + P.foot); c.width = P.w; c.height = P.h; const cx = c.getContext('2d'); cx.fillStyle = PAPER; cx.fillRect(0, 0, P.w, P.h); cx.drawImage(img, pad, pad); mount(cx, P, [day, 'Glass']); return c;
 }
 function paint(cx, P, pics, words) { // pics: [{ el, w, h, flip, name, hue }], el null = no camera
   cx.fillStyle = PAPER; cx.fillRect(0, 0, P.w, P.h); cx.imageSmoothingQuality = 'high';
   pics.forEach((p, i) => {
     const c = P.cells[i], r = Math.max(2, c.h * 0.012); cx.save(); cx.beginPath(); if (cx.roundRect) cx.roundRect(c.x, c.y, c.w, c.h, r); else cx.rect(c.x, c.y, c.w, c.h); cx.clip();
     if (p.el && p.w > 0) { const k = Math.max(c.w / p.w, c.h / p.h), sw = c.w / k, sh = c.h / k, sx = (p.w - sw) / 2, sy = (p.h - sh) * 0.34; if (p.flip) { cx.translate(c.x * 2 + c.w, 0); cx.scale(-1, 1); } try { cx.drawImage(p.el, sx, sy, sw, sh, c.x, c.y, c.w, c.h); } catch { cx.fillStyle = INK; cx.fillRect(c.x, c.y, c.w, c.h); } } // (what is cut off an upright picture is cut mostly at the bottom: heads are at the top)
-    else { cx.fillStyle = '#1d1814'; cx.fillRect(c.x, c.y, c.w, c.h); const g = cx.createRadialGradient(c.x + c.w / 2, c.y, 0, c.x + c.w / 2, c.y, c.h * 0.9); g.addColorStop(0, p.hue + '55'); g.addColorStop(1, p.hue + '00'); cx.fillStyle = g; cx.fillRect(c.x, c.y, c.w, c.h); cx.fillStyle = PAPER; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `400 ${Math.round(c.h * 0.3)}px "Noto Serif Display",Georgia,serif`; cx.fillText(p.ini, c.x + c.w / 2, c.y + c.h * 0.47); cx.font = `500 ${Math.round(c.h * 0.055)}px Onest,system-ui,sans-serif`; cx.fillStyle = '#cac3b9'; cx.fillText(p.name, c.x + c.w / 2, c.y + c.h * 0.72, c.w * 0.86); }
+    else { cx.fillStyle = INK; cx.fillRect(c.x, c.y, c.w, c.h); const g = cx.createRadialGradient(c.x + c.w / 2, c.y + c.h * 0.43, 0, c.x + c.w / 2, c.y + c.h * 0.43, c.h * 0.8); g.addColorStop(0, 'rgba(196,128,56,.36)'); g.addColorStop(1, 'rgba(12,9,6,0)'); cx.fillStyle = g; cx.fillRect(c.x, c.y, c.w, c.h); drawLetter(cx, c.x + c.w / 2, c.y + c.h * 0.43, Math.min(c.w, c.h) * 0.56, p.ini); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `500 ${Math.round(c.h * 0.06)}px Onest,system-ui,sans-serif`; cx.fillStyle = '#cac3b9'; cx.fillText(p.name, c.x + c.w / 2, c.y + c.h * 0.85, c.w * 0.86); }
     cx.restore();
   });
-  const fs = Math.max(8, Math.round(P.foot * 0.36)), y = P.h - P.foot * 0.5; cx.textBaseline = 'middle'; cx.fillStyle = INK; cx.textAlign = 'left'; cx.font = `400 ${fs}px "Noto Serif Display",Georgia,serif`; cx.fillText(words[0], P.pad, y); cx.fillStyle = SOFT; cx.textAlign = 'right'; cx.fillText(words[1], P.w - P.pad, y);
+  mount(cx, P, words);
 }
 
 export function createPhoto(x) { // x: what the page lends, see photoLoad in app.js

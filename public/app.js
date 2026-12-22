@@ -3,7 +3,7 @@ import * as Fx from '/fx.js';
 import * as Aud from '/audio.js';
 import { Sfu } from '/sfu.js';
 import { createAmbient } from '/ambient.js?v=1';
-import { med, photos, stk, stkName, stkSrc, hasStk, scene, cover, ART } from '/art.js?v=1';
+import { med, photos, stk, stkName, stkSrc, hasStk, scene, scene2, cover, letterMed, drawLetter, MEDAL_DEFS, ART, ART2 } from '/art.js?v=1';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -20,7 +20,7 @@ const isTouch = () => mTouch.matches;
 const sheetMode = () => (mShort.matches ? 'side' : mNarrow.matches ? 'bottom' : null); // how overlays are presented
 const EASE_OUT = 'cubic-bezier(.23,1,.32,1)', EASE_IO = 'cubic-bezier(.77,0,.175,1)', EASE_DRAWER = 'cubic-bezier(.32,.72,0,1)';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const svg = (id, cls) => `<svg class="ic ${cls || ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const svg = (id, cls) => `<svg class="ic ${cls || ''}${id === 'spin' ? ' turns' : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const live = (text) => { const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = text; }, 30); }; // the one polite live region
 document.documentElement.classList.add('js');
 // Large text of the system or the browser. Every size here is in rem, so a browser's own setting already counts; an iPhone (Dynamic Type) and Chrome on Android tell theirs in ways of their own. Kept within what the screens can hold: a small phone up to 1.2x, a phone 1.35x, wider 1.5x.
@@ -48,7 +48,7 @@ const I18N = {
     errName: 'Назовите себя: так вас увидят в~звонке.', errCode: 'Введите код комнаты или вставьте ссылку целиком.',
     noteBadLink: 'Такой комнаты нет. Проверьте ссылку или создайте новый звонок.',
     noteFull: 'В~комнате нет свободных мест. Попросите хозяина освободить место или создайте свой звонок.',
-    noteDeclined: 'Хозяин комнаты вас не~впустил.', noteLocked: 'Комната закрыта: хозяин пока никого не~впускает.',
+    noteDeclined: 'Хозяин комнаты вас не~впустил.', noteDeclinedP: 'Напишите ему или попробуйте войти чуть позже.', deniedNamesP: 'Попросите хозяина добавить вас или войдите под тем именем, которое он~знает.', noteLocked: 'Комната закрыта: хозяин пока никого не~впускает.',
     deniedNames: 'Вашего имени нет в~списке гостей этой комнаты.', deniedOther: 'Эта комната открыта в~другой вкладке этого браузера, и~она заняла ваше место. Закройте лишнюю вкладку или войдите заново.', passEmpty: 'Введите пароль комнаты.', protRestored: 'Защита комнаты сбросилась (например, после перезапуска сервера) и~включена снова.', protReset: 'Защита комнаты сбросилась. Включите её заново: «Ещё» → «Защита».', deniedMany: 'Слишком много попыток. Подождите минуту и~попробуйте снова.', deniedTaken: 'Не~удалось войти. Попробуйте ещё раз.',
     ambMotion: 'Движение света', ambStop: 'Остановить свет', ambPlay: 'Оживить свет',
     ambHint: 'На~экранах без~видео. Через минуту без~движений замирает само.',
@@ -88,7 +88,7 @@ const I18N = {
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
-    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFail: 'Не удаётся подключиться: выключите VPN или переключите Wi-Fi/мобильную сеть', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
+    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
@@ -132,6 +132,7 @@ const I18N = {
     rxMore: 'Другие реакции', quoteGo: 'К~исходному сообщению', replyTo: 'Ответ: {name}', editing: 'Редактирование', ctxCancel: 'Отменить', emoji: 'Эмодзи',
     typing1: '{a} печатает…', typingN: '{a} печатают…', typingMany: 'Несколько человек печатают…', mentionPick: 'Упомянуть', mentionToast: '{name} упоминает вас',
     unreadDiv: 'Непрочитанные сообщения', chatJoined: 'Участник {name} в~звонке', chatLeft: 'Участник {name} вышел', charsLeft: 'Осталось символов: {n}',
+    fxEnh_frame: 'Лицо остаётся в~середине кадра, даже когда вы двигаетесь', fxEnh_light: 'Мягкий свет на~лице, если в~комнате темно',
     attach: 'Прикрепить', attPhoto: 'Фото', attFile: 'Файл', attAsFile: 'Как файл', attAsFileLong: 'Отправить как файл, без сжатия', attRemove: 'Убрать вложение', attImg: 'Изображение', attPrep: 'Готовлю фото…', attDrop: 'Отпустите, чтобы прикрепить',
     attBig: 'Файл больше 200~МБ: его нельзя отправить.', attEmpty: 'Файл пустой.', attGif: 'GIF уходит файлом, чтобы не потерять анимацию.', attImgFail: 'Фото не удалось сжать: оно уйдёт файлом.', attNoConn: 'Нет связи: вложение не отправлено.', attFlood: 'Слишком много вложений подряд.',
     imgFrom: 'Изображение от {name}', imgGone: 'изображение больше недоступно', imgOpen: 'Открыть изображение', imgView: 'Просмотр изображения', actSave: 'Сохранить',
@@ -145,7 +146,7 @@ const I18N = {
     verNew: 'Доступна новая версия', verHint: 'Вы вернётесь в эту комнату, переписка сохранится.', verGo: 'Обновить',
     modMute: 'Попросить выключить микрофон', modKick: 'Убрать из звонка…', modMuteAll: 'Заглушить всех', modMuteAsked: 'Просьба выключить микрофон отправлена: {name}', modMuteAllAsked: 'Всем отправлена просьба выключить микрофон',
     modMutedMe: 'Ведущий ({name}) выключил ваш микрофон. Включите его, когда будете говорить.', modMutedAll: 'Ведущий выключил микрофоны. Включите свой, когда будете говорить.',
-    kickAsk: 'Убрать «{name}» из звонка? Вернуться в~эту комнату этот человек не сможет.', kickYes: 'Убрать', kickDone: '{name} убран из звонка', deniedRemoved: 'Ведущий убрал вас из этого звонка. В~эту комнату вернуться нельзя.', deniedWeak: 'Пароль слишком короткий: нужно не меньше 6 символов.',
+    kickAsk: 'Убрать «{name}» из~звонка?', kickAskP: 'Вернуться в~эту комнату этот человек не~сможет.', kickYes: 'Убрать', kickDone: '{name} убран из звонка', deniedRemoved: 'Ведущий убрал вас из этого звонка. В~эту комнату вернуться нельзя.', deniedWeak: 'Пароль слишком короткий: нужно не меньше 6 символов.',
     modNoProtect: 'Защиту комнаты меняет только тот, кто её создал.', modNoKick: 'Убирать из звонка может только тот, кто создал комнату.', passShort: 'Пароль: не меньше 6 символов.',
     notOwner: 'Вы не владелец комнаты.', newLink: 'Новая ссылка', newLinkCopied: 'Новая комната создана, ссылка скопирована. Отправьте её ученикам и войдите.', newLinkNo: 'Новая комната создана. Ссылка: {url}', hostNote: 'Ведущий здесь — {name}: он управляет доступом и может убирать участников. Чтобы вести урок самому, создайте новую ссылку.',
     szB: 'Б', szK: 'КБ', szM: 'МБ',
@@ -186,12 +187,12 @@ const I18N = {
     netPause: 'Очень слабая связь: видео на~паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не~принял наш порядок кодеков: работает его собственный выбор.',
     protect: 'Защита комнаты', protPassPh: 'Без~пароля', protPassHelp: 'Не короче 6 символов. Оставьте пустым, чтобы входить без~пароля.',
     protNames: 'Кого впускать', protNamesPh: 'Маша, Дима, Алекс', protNamesHelp: 'Имена через запятую. Пусто~— впускать всех.',
-    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', presBackHost: 'Учитель переподключается…', presBack: '{name} переподключается…', reshareAsk: 'Вы показывали экран, пока страница не обновилась.', reshare: 'Показать снова', modGive: 'Передать ведущего…', giveAsk: 'Передать {name} управление комнатой? Вы останетесь в звонке обычным участником.', giveYes: 'Передать', giveGot: 'Вам передали управление комнатой.', giveDone: 'Управление комнатой передано.', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
+    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', presBackHost: 'Учитель переподключается…', presBack: '{name} переподключается…', reshareAsk: 'Вы показывали экран, пока страница не обновилась.', reshare: 'Показать снова', modGive: 'Передать ведущего…', giveAsk: 'Передать управление комнатой?', giveAskP: 'Ведущим станет {name}. Вы~останетесь в~звонке обычным участником.', giveYes: 'Передать', giveGot: 'Вам передали управление комнатой.', giveDone: 'Управление комнатой передано.', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
     lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не~войдёт, пока вы её не~откроете.',
     protSave: 'Сохранить защиту', protSaved: 'Защита сохранена',
     notifications: 'Уведомления', panelsAria: 'Меню и панели', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
     noCam: 'Камера недоступна: вас слышно, вместо картинки~— ваша буква.', camRetry: 'Повторить',
-    snapSaved: 'Снимок сохранён.', snapTold: '{name} об~этом узнает.', snapTaken: '{name} делает снимок вашего видео.', snapNo: 'Видео ещё не~загрузилось.',
+    snapFrame: 'В~рамке', snapSaved: 'Снимок сохранён.', snapTold: '{name} об~этом узнает.', snapTaken: '{name} делает снимок вашего видео.', snapNo: 'Видео ещё не~загрузилось.',
     recSaved: 'Запись сохранена в~«Загрузки».', recStarted: '{name} записывает звонок.',
     pipNo: 'Картинка в~картинке недоступна в~этом браузере.', capNo: 'Распознавание речи недоступно в~этом браузере или запрещено.',
     capHint: 'Субтитры включены. Речь распознаёт ваш браузер (Chrome отправляет звук в~Google).',
@@ -216,7 +217,7 @@ const I18N = {
     errName: 'Tell us your name: it is how the others will see you.', errCode: 'Enter the room code or paste the whole link.',
     noteBadLink: 'There is no such room. Check the link or start a new call.',
     noteFull: 'The room is full. Ask the host to free a place, or start a call of your own.',
-    noteDeclined: 'The host did not let you in.', noteLocked: 'The room is closed: the host is not letting anyone in for now.',
+    noteDeclined: 'The host did not let you in.', noteDeclinedP: 'Write to them, or try again a little later.', deniedNamesP: 'Ask the host to add you, or join under the name they know.', noteLocked: 'The room is closed: the host is not letting anyone in for now.',
     deniedNames: 'Your name is not on the guest list of this room.', deniedOther: 'This room is open in another tab of this browser and that tab took your seat. Close the extra tab or join again.', passEmpty: 'Enter the room password.', protRestored: 'The room protection was reset (for example by a server restart) and is on again.', protReset: 'The room protection was reset. Turn it on again: More → Protection.', deniedMany: 'Too many attempts. Wait a minute and try again.', deniedTaken: 'Could not join. Please try again.',
     ambMotion: 'Moving light', ambStop: 'Stop the light', ambPlay: 'Bring the light back',
     ambHint: 'On screens without video. Comes to rest by itself after a minute.',
@@ -256,7 +257,7 @@ const I18N = {
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
-    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFail: 'Cannot connect: turn off VPN or switch Wi-Fi/mobile data', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
+    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFailT: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
@@ -300,6 +301,7 @@ const I18N = {
     rxMore: 'More reactions', quoteGo: 'Go to the original message', replyTo: 'Replying to {name}', editing: 'Editing', ctxCancel: 'Cancel', emoji: 'Emoji',
     typing1: '{a} is typing…', typingN: '{a} are typing…', typingMany: 'Several people are typing…', mentionPick: 'Mention someone', mentionToast: '{name} mentioned you',
     unreadDiv: 'Unread messages', chatJoined: '{name} joined', chatLeft: '{name} left', charsLeft: '{n} characters left',
+    fxEnh_frame: 'Keeps your face in the middle, even when you move', fxEnh_light: 'A soft light on your face when the room is dark',
     attach: 'Attach', attPhoto: 'Photo', attFile: 'File', attAsFile: 'As a file', attAsFileLong: 'Send as a file, uncompressed', attRemove: 'Remove attachment', attImg: 'Image', attPrep: 'Preparing the photo…', attDrop: 'Drop to attach',
     attBig: 'The file is over 200~MB: it cannot be sent.', attEmpty: 'The file is empty.', attGif: 'A GIF goes as a file so the animation is kept.', attImgFail: 'Could not compress the photo: it will go as a file.', attNoConn: 'No connection: the attachment was not sent.', attFlood: 'Too many attachments in a row.',
     imgFrom: 'Image from {name}', imgGone: 'the image is no longer available', imgOpen: 'Open image', imgView: 'Image viewer', actSave: 'Save',
@@ -313,7 +315,7 @@ const I18N = {
     verNew: 'A new version is available', verHint: 'You will come back to this room; the chat is kept.', verGo: 'Update',
     modMute: 'Ask to turn the microphone off', modKick: 'Remove from the call…', modMuteAll: 'Mute everyone', modMuteAsked: 'Asked {name} to turn the microphone off', modMuteAllAsked: 'Asked everyone to turn the microphone off',
     modMutedMe: 'The host ({name}) turned your microphone off. Turn it on when you speak.', modMutedAll: 'The host turned the microphones off. Turn yours on when you speak.',
-    kickAsk: 'Remove “{name}” from the call? They will not be able to come back to this room.', kickYes: 'Remove', kickDone: '{name} was removed from the call', deniedRemoved: 'The host removed you from this call. You cannot come back to this room.', deniedWeak: 'The password is too short: at least 6 characters.',
+    kickAsk: 'Remove “{name}” from the call?', kickAskP: 'They will not be able to come back to this room.', kickYes: 'Remove', kickDone: '{name} was removed from the call', deniedRemoved: 'The host removed you from this call. You cannot come back to this room.', deniedWeak: 'The password is too short: at least 6 characters.',
     modNoProtect: 'Only the person who created the room can change its protection.', modNoKick: 'Only the person who created the room can remove people.', passShort: 'Password: at least 6 characters.',
     notOwner: 'You do not own this room.', newLink: 'New link', newLinkCopied: 'New room created and its link copied. Send it to your students and join.', newLinkNo: 'New room created. Link: {url}', hostNote: 'The host here is {name}: they control access and can remove people. To lead the lesson yourself, create a new link.',
     szB: 'B', szK: 'KB', szM: 'MB',
@@ -354,12 +356,12 @@ const I18N = {
     netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.',
     protect: 'Room protection', protPassPh: 'No password', protPassHelp: 'At least 6 characters. Leave empty to let people in without a password.',
     protNames: 'Who may come in', protNamesPh: 'Masha, Dima, Alex', protNamesHelp: 'Names separated by commas. Empty: everyone.',
-    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', presBackHost: 'The teacher is reconnecting…', presBack: '{name} is reconnecting…', reshareAsk: 'You were sharing your screen when the page reloaded.', reshare: 'Share again', modGive: 'Make host…', giveAsk: 'Hand the room over to {name}? You stay in the call as an ordinary member.', giveYes: 'Hand over', giveGot: 'You now manage this room.', giveDone: 'The room has been handed over.', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
+    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', presBackHost: 'The teacher is reconnecting…', presBack: '{name} is reconnecting…', reshareAsk: 'You were sharing your screen when the page reloaded.', reshare: 'Share again', modGive: 'Make host…', giveAsk: 'Hand the room over?', giveAskP: '{name} becomes the host. You stay in the call as an ordinary member.', giveYes: 'Hand over', giveGot: 'You now manage this room.', giveDone: 'The room has been handed over.', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
     lockRoom: 'Close the room', lockHint: 'Nobody new comes in until you open it.',
     protSave: 'Save protection', protSaved: 'Protection saved',
     notifications: 'Notifications', panelsAria: 'Menus and panels', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
     noCam: 'The camera is unavailable: you can be heard, your initial stands in for the picture.', camRetry: 'Try again',
-    snapSaved: 'Snapshot saved.', snapTold: '{name} will be told.', snapTaken: '{name} is taking a snapshot of your video.', snapNo: 'The video has not loaded yet.',
+    snapFrame: 'In a frame', snapSaved: 'Snapshot saved.', snapTold: '{name} will be told.', snapTaken: '{name} is taking a snapshot of your video.', snapNo: 'The video has not loaded yet.',
     recSaved: 'Recording saved to Downloads.', recStarted: '{name} is recording the call.',
     pipNo: 'Picture in picture is not available in this browser.', capNo: 'Speech recognition is unavailable in this browser or was blocked.',
     capHint: 'Captions are on. Your browser recognises your speech (Chrome sends the sound to Google).',
@@ -421,6 +423,10 @@ const hueOf = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.c
 const fmtTime = (s) => { const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`; };
 const num = (x, d = 1) => Number(x).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 
+// the missing face: its drawing goes into the page's own sprite once; the lobby takes it from there
+$('svg.sprite').insertAdjacentHTML('beforeend', MEDAL_DEFS()); $('#previewMono').insertAdjacentHTML('afterbegin', letterMed().replace(/^<span[^>]*>|<span><\/span><\/span>$/g, ''));
+const friendMed = (name) => { const f = callNames[S.room]; return f && peers.size < 2 && String(f.n).trim().toLowerCase() === String(name).trim().toLowerCase() ? med(f.e, 90, { photo: photos()['p:' + f.i] }) : ''; }; // a call to one of "Мои люди": their own medallion or photo instead of the letter
+
 // ---------------- toasts and requests: one pile, newest in front ----------------
 // toast('text', ms) or toast({ icon, text | html, actions: [{ label, primary, run }], sticky, dwell, kind: 'err', knock })
 const pile = [];
@@ -431,7 +437,7 @@ function toast(o, ms) {
   el.setAttribute('role', o.kind === 'err' || o.knock ? 'alert' : 'status');
   if (o.id != null) el.dataset.id = o.id;
   const acts = (o.actions || []).map((a, i) => `<button class="btn sm ${a.primary ? 'primary' : 'ghost'}" type="button" data-i="${i}">${esc(a.label)}</button>`).join('');
-  el.innerHTML = (o.pic || (o.icon ? svg(o.icon, 'ic-m') : '')) + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"></i>`);
+  el.innerHTML = (o.pic || (o.icon ? svg(o.icon, 'ic-m') : '')) + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"><b></b></i>`);
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
   toastFit(); box.prepend(el); pile.unshift(item);
@@ -815,9 +821,12 @@ $('#ambToggle').onclick = () => setAmbMotion(!!amb?.paused());
 
 // ---------------- Views: home ----------------
 let homeNoteKey = null, homeErrKey = null, entered = false;
-function homeNote(key) { homeNoteKey = key || null; const n = $('#homeNote'); n.hidden = !key; $('#homeLede').hidden = !!key; if (key) n.querySelector('span').textContent = t(key); }
+function homeNote(key) { // a refusal is said by the headline itself, beside the closed door, with one line of advice; anything smaller is a line of its own
+  homeNoteKey = key || null; const n = $('#homeNote'), shut = SHUT.includes(key), l = $('#homeLede'), m = shut ? /^(.+?)[.:]\s+(.+)$/.exec(t(key)) : null, own = shut && (key + 'P' in I18N.ru); n.hidden = !key; n.classList.toggle('sr', shut); if (key) n.querySelector('span').textContent = t(key); $('#home').classList.toggle('is-shut', shut);
+  for (const x of $$('#homeTitle > .ln')) x.hidden = shut; const h = $('#homeShut'); h.hidden = !shut; h.textContent = shut ? (m && !own ? m[1] + '.' : t(key)) : ''; l.hidden = !!key && !shut; l.textContent = shut ? (own ? t(key + 'P') : m ? m[2][0].toUpperCase() + m[2].slice(1) : '') : t('homeLede');
+}
 function nameError(on, key = 'errName') {
-  const inp = $('#homeName'), f = inp.closest('.field'), help = $('#homeHelp');
+  const code = key === 'errCode', inp = $(code ? '#joinCode' : '#homeName'), f = inp.closest('.field'), help = $(code ? '#codeHelp' : '#homeHelp'); if (code || !on) { const h = $('#codeHelp'); h.textContent = ''; h.classList.remove('err'); $('#joinCode').closest('.field').classList.remove('invalid'); $('#joinCode').removeAttribute('aria-invalid'); }
   homeErrKey = on ? key : null; f.classList.toggle('invalid', !!on); help.classList.toggle('err', !!on); help.textContent = on ? t(key) : '';
   if (on) { inp.setAttribute('aria-invalid', 'true'); if (key === 'errName') inp.focus(); } else inp.removeAttribute('aria-invalid');
 }
@@ -829,7 +838,8 @@ const heroArt = () => { const a = ART, w = (x) => `srcset="${a}home-wide.${x} 11
   return `<picture class="scene hero-win">${src(N, 'avif', 'home-tall')}${src(P, 'avif', 'home-tall-2')}${src(N, 'webp', 'home-tall')}${src(P, 'webp', 'home-tall-2')}<source type="image/avif" ${w('avif')}><img src="${a}home-wide.webp" ${w('webp')} alt="" draggable="false" decoding="async" fetchpriority="high"></picture>`; };
 const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
 function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
-function hero() { const shut = SHUT.includes(homeNoteKey); paintArt($('#hero'), shut ? 'shut' : 'win', shut ? scene('s/closed', 'hero-shut') : heroArt()); }
+const hasNote = () => SHUT.includes(homeNoteKey);
+function hero() { const shut = SHUT.includes(homeNoteKey); paintArt($('#hero'), shut ? 'shut' : 'win', shut ? scene('s/closed', 'hero-shut', true) : heroArt()); }
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
 const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
@@ -881,12 +891,13 @@ function startHome(note) {
 function needName() { const n = $('#homeName').value.trim(); if (!n) { nameError(true); return null; } nameError(false); S.name = n; localStorage.setItem('gc-name', n); return n; }
 $('#newCall').onclick = () => { if (needName()) goRoom(newRoomId()); };
 $('#haveCode').onclick = () => homeFace('code');
-$('#codeBack').onclick = () => { homeFace('new'); $('#haveCode').focus(); };
+$('#codeBack').onclick = () => { nameError(false); homeFace('new'); $('#haveCode').focus(); };
 $('#joinForm').onsubmit = (e) => { e.preventDefault(); if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
+$('#joinCode').addEventListener('input', () => { if (homeErrKey === 'errCode') nameError(false); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $(homeErrKey === 'errCode' ? '#codeHelp' : '#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -899,7 +910,7 @@ function lobbyFace(which) { // the column has three faces: the form, the room's 
   $('#lobbySide').dataset.face = which; $('#formWrap').hidden = which !== 'form'; $('#passWrap').hidden = which !== 'pass'; $('#waitWrap').hidden = which !== 'wait';
   if (which !== 'form') { clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); }
 }
-function syncJoinLabel() { $('#joinBtn .btn-label').textContent = t(S.move ? 'mvJoin' : $('#preview').dataset.media === 'denied' ? 'joinNoCam' : 'join'); }
+function syncJoinLabel() { const no = $('#preview').dataset.media === 'denied' && !S.move; $('#joinBtn').classList.toggle('primary', !no); $('#joinBtn').classList.toggle('ghost', no); $('#joinBtn .btn-label').textContent = t(S.move ? 'mvJoin' : $('#preview').dataset.media === 'denied' ? 'joinNoCam' : 'join'); }
 function syncFlip() { // the slot stays when the camera is off: Leave never moves
   const camOn = S.live ? !!S.videoTrack : S.camOn;
   for (const f of [$('#bFlip'), $('#pvFlip')]) { f.hidden = !IS_MOBILE; f.disabled = !camOn; f.setAttribute('aria-label', t(!camOn ? 'flipNeedCam' : S.facing === 'user' ? 'flipFront' : 'flipBack')); }
@@ -940,7 +951,10 @@ function ncDraw() {
   if (b._h !== html) { b._h = html; b.innerHTML = html; $('#ncAgain').onclick = () => { b._h = ''; ncStart(); }; }
 }
 $('#ncRow').onclick = () => { const b = $('#ncBody'); b.hidden = !b.hidden; b._h = ''; $('#ncRow').setAttribute('aria-expanded', String(!b.hidden)); if (!nc) ncStart(); else ncDraw(); if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
-function deniedHow() { $('#deniedHow').textContent = t(IS_IOS ? 'deniedHowIos' : IS_SAFARI ? 'deniedHowSafariMac' : 'deniedHowChrome'); }
+function deniedHow() { // the words, and a small drawing of the place to press: the sign to the left of the address
+  $('#deniedHow').textContent = t(IS_IOS ? 'deniedHowIos' : IS_SAFARI ? 'deniedHowSafariMac' : 'deniedHowChrome'); const mac = IS_SAFARI && !IS_IOS;
+  $('#deniedBar').innerHTML = mac ? '' : `<svg viewBox="0 0 232 48" width="232" height="48" fill="none" stroke-linecap="round"><rect x="1" y="7" width="230" height="34" rx="17" fill="#0c0906" stroke="#8b6f45"/><circle cx="22" cy="24" r="21" fill="#3a2814" stroke="#e4c78a" stroke-width="1.5"/>${IS_IOS ? '<text x="22" y="30" text-anchor="middle" font-size="17" fill="#f1ebde" font-family="system-ui,sans-serif"><tspan font-size="13">а</tspan>А</text>' : '<path d="M13 19.500h8M27 19.500h4M13 28.500h4M23 28.500h8" stroke="#f1ebde" stroke-width="1.8"/><circle cx="24" cy="19.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/><circle cx="20" cy="28.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/>'}<path d="M56 24h64M130 24h22" stroke="#8d7550" stroke-width="3"/></svg>`;
+}
 function lobbyHint(key) { const h = $('#lobbyHint'); h.hidden = !key; h.textContent = key ? t(key) : ''; }
 const rebuildLobbyDevices = async () => {
   const on = (k) => { if (k !== 'spk') acquire(); };
@@ -950,7 +964,7 @@ async function acquire() {
   S.mediaDenied = false;
   await Promise.all([startAudio(), S.camOn ? startVideo() : null]); if (!$('#lobby').hidden) attachPreview();
   const denied = !S.audioTrack && !S.videoTrack && S.mediaDenied, pv = $('#preview');
-  if (denied) { pv.dataset.media = 'denied'; deniedHow(); } else pv.removeAttribute('data-media');
+  if (denied) { pv.dataset.media = 'denied'; deniedHow(); paintArt($('#deniedArt'), 'blocked', scene2('blocked')); } else pv.removeAttribute('data-media');
   if (!navigator.mediaDevices?.getUserMedia) lobbyHint('httpsOnly');
   else lobbyHint(denied ? null : !S.audioTrack && !S.videoTrack ? 'noMedia' : S.camOn && !S.videoTrack ? 'noCamNote' : null);
   syncJoinLabel(); await rebuildLobbyDevices(); if (!$('#lobby').hidden) setAmbient('lobby', true);
@@ -1022,9 +1036,9 @@ function setState(tl, key, on) { // the state chips beside the name: one recipe,
   if (key === 'pinned' || key === 'hand') el.classList.toggle(key, !!on);
   if (!!have === !!on) return;
   if (!on) { have.remove(); return; }
-  const s = STATE[key], c = document.createElement('span');
+  const s = STATE[key], c = document.createElement('span'); if (key === 'weak') { c.setAttribute('role', 'img'); c.setAttribute('aria-label', t(s.key)); c.title = t(s.key); }
   c.className = 'chip chip-sm state' + (s.accent ? ' chip-accent' : '') + (S.entered && !RM.matches ? ' arrive' : ''); c.dataset.s = key;
-  c.innerHTML = (key === 'hand' ? stk('🙌', 'hand-stk') : svg(s.ico, 'ic-s')) + `<span class="lbl">${esc(t(s.key))}</span>`; el.querySelector('.badges').appendChild(c);
+  c.innerHTML = (key === 'hand' ? `<img class="stk hand-stk" src="${ART2}r/raised.webp" alt="" width="128" height="128" draggable="false" decoding="async">` : svg(s.ico, 'ic-s')) + (key === 'weak' ? '' : `<span class="lbl">${esc(t(s.key))}</span>`); el.querySelector('.badges').appendChild(c);
 }
 const backChip = () => `<button class="chip chip-sm chip-btn selfback" type="button" data-tile="back" hidden aria-label="${esc(t('selfBackAria'))}">${svg('back', 'ic-s')}<span>${esc(t('selfBack'))}</span></button>`;
 function uniqName(id, base) { // the later of two identical names shows as "Name (2)" (tiles, pens, chat): who is who stays clear
@@ -1041,9 +1055,9 @@ function refreshTileNames() { for (const tl of tiles.values()) if (!tl.isSelf &&
 function makeTile(id, name, isSelf) {
   const el = document.createElement('div'); el.className = 'tile' + (isSelf ? ' self' : ''); el.dataset.id = id; el.setAttribute('role', 'group');
   el.innerHTML = `<div class="tile-media"><video class="media${isSelf && S.facing === 'user' ? ' mirror' : ''}" playsinline autoplay ${isSelf ? 'muted' : ''}></video></div>
-    <div class="tile-off" data-hue="${hueOf(isSelf ? S.id : id)}"><span class="monogram"><span></span></span></div>
-    <div class="tile-veil v-re awaychip">${svg('spin')}<span>${esc(t('reconnecting'))}</span></div>
-    <div class="tile-veil v-conn" role="status"><span class="vc-t"></span><button class="chip chip-btn vc-retry" type="button" hidden>${svg('reset', 'ic-s')}<span>${esc(t('connRetry'))}</span></button></div>
+    <div class="tile-off" data-hue="${hueOf(isSelf ? S.id : id)}">${letterMed()}</div>
+    <div class="tile-veil v-re awaychip">${svg('spin')}<span class="vr-t">${esc(t('reconnecting'))}</span></div>
+    <div class="tile-veil v-conn" role="status">${letterMed()}<div class="vc-art" aria-hidden="true"></div><b class="vc-h"></b><span class="vc-t"></span><button class="btn primary vc-retry" type="button" hidden>${svg('reset', 'ic-s')}<span>${esc(t('connRetry'))}</span></button></div>
     <div class="tile-veil v-pause pausechip">${svg('pause')}<span class="vp-t">${esc(t('paused'))}</span><small>${esc(t('pausedSub'))}</small></div>
     <i class="ring"></i>
     <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<button class="chip chip-sm chip-btn zmode" type="button" data-zoomopen hidden></button>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
@@ -1067,7 +1081,7 @@ function setTileName(tile, name) {
   tile.name = name; const sharing = tile.el.classList.contains('share');
   const shown = tile.isSelf ? name : uniqName(tile.id, name), label = tile.isSelf ? t(tile.el.classList.contains('selfview') ? 'viewingSelf' : 'you') : sharing ? t('sharesScreen', { name: shown }) : shown;
   for (const n of tile.el.querySelectorAll('.nm')) n.textContent = label;
-  tile.el.querySelector('.monogram > span').textContent = initial(name);
+  for (const n of tile.el.querySelectorAll('.monogram > span:not(.med)')) n.textContent = initial(name); if (!tile.isSelf) { const h = friendMed(name); if (tile._fm !== h) { tile._fm = h; for (const n of tile.el.querySelectorAll('.monogram')) { n.querySelector('.med')?.remove(); if (h) n.insertAdjacentHTML('beforeend', h); } } }
   tile.el.querySelector('.tile-key').setAttribute('aria-label', t('tileActions', { name: tile.isSelf ? t('you') : shown }));
   hostMark(tile); tileAria(tile); if (!tile.isSelf) S.met.add(name);
 }
@@ -1337,7 +1351,7 @@ async function saveOut(blob, name) { // a finished file to the person: the share
 }
 function inkNote(from) { // "Ben is drawing…" over the picture (at most one announcement in five seconds)
   if (!deskMode) return; let el = $('#inkNote'); if (!el) { el = document.createElement('span'); el.id = 'inkNote'; el.className = 'chip dk-ink'; el.hidden = true; (deskPlateInfo()?.plate || grid()).appendChild(el); }
-  const text = t('inkNote', { name: dispName(from) }), col = AN?.colOf?.(from) || '#e5484d'; if (el.dataset.t !== text) { el.dataset.t = text; el.innerHTML = '<i class="dk-ink-dot" aria-hidden="true"></i><span></span>'; $('span', el).textContent = text; } el.style.setProperty('--c', col); el.hidden = false; void el.offsetWidth; el.classList.add('on');
+  const text = t('inkNote', { name: dispName(from) }), col = AN?.colOf?.(from) || '#d8403a'; if (el.dataset.t !== text) { el.dataset.t = text; el.innerHTML = '<i class="dk-ink-dot" aria-hidden="true"></i><span></span>'; $('span', el).textContent = text; } el.style.setProperty('--c', col); el.hidden = false; void el.offsetWidth; el.classList.add('on');
   clearTimeout(S.inkT); S.inkT = setTimeout(() => { el.classList.remove('on'); clearTimeout(S.inkH); S.inkH = setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 300); }, 2200);
   const now = Date.now(); if (now - (S.inkLive || 0) > 5000) { S.inkLive = now; live(text); }
 }
@@ -1347,7 +1361,7 @@ function presentCard() {
   let c = $('#presentCard'); if (!S.sharing) { c?.remove(); return null; }
   if (!c) {
     c = document.createElement('div'); c.className = 'desk-plate lead'; c.id = 'presentCard';
-    c.innerHTML = `<div class="pv" id="pv" role="group" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><section class="dk-marks" id="marksLog" hidden><h3 class="dk-marks-h" id="marksT"></h3><p class="dk-marks-none" id="marksNone"></p><ol class="dk-marks-l" id="marksList"></ol></section><div class="dk-msg" id="pvHint" hidden></div>`;
+    c.innerHTML = `<div class="pv" id="pv" role="group" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><section class="dk-marks" id="marksLog" hidden><div class="dk-msg" id="pvHint" hidden></div><h3 class="sec-h dk-marks-h" id="marksT"></h3><p class="dk-marks-none" id="marksNone"></p><ol class="dk-marks-l" id="marksList"></ol></section>`;
     grid().prepend(c); const v = $('#pv video', c); for (const ev of ['loadedmetadata', 'resize']) v.addEventListener(ev, () => fitStage());
     if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT, fill: 'backwards' });
   }
@@ -1355,10 +1369,10 @@ function presentCard() {
   c.classList.toggle('has-pv', mode === 'big'); c.classList.toggle('has-pv-s', mode === 'small'); pv.hidden = mode === 'off'; pv.classList.toggle('compact', mode === 'small'); pv.setAttribute('aria-label', t('pvAria'));
   if (mode === 'big' && tr && vid.srcObject?.getVideoTracks?.()[0] !== tr) { vid.srcObject = new MediaStream([tr]); vid.play().catch(() => {}); }
   if (mode !== 'big' && vid.srcObject) vid.srcObject = null; // (a whole screen with Glass on it: no live copy, the map of marks instead)
-  pv.classList.toggle('is-map', mode === 'small'); marksRender();
+  pv.classList.toggle('is-map', mode === 'small'); if (mode === 'small' && !$('.cnr', pv)) pv.insertAdjacentHTML('beforeend', '<i class="cnr tl"></i><i class="cnr tr"></i><i class="cnr bl"></i><i class="cnr br"></i>'); marksRender();
   const old = anOld(), nofaces = [...peers.values()].filter((p) => !isDual(p)).map((p) => p.name), hint = $('#pvHint', c);
   const parts = [mode === 'small' ? t('pvHintMap') : '', mode === 'off' ? t('pvHintOff') : '', old.length ? t('anOldViewer', { names: listNames(old) }) : '', nofaces.length ? t('faceOld', { names: listNames(nofaces) }) : '', !S.videoTrack ? t('presentNoCam') : ''].filter(Boolean);
-  hint.textContent = parts.join(' '); hint.hidden = !parts.length; hint.classList.toggle('is-center', mode === 'off');
+  hint.textContent = parts.join(' '); hint.hidden = !parts.length; hint.classList.toggle('is-center', mode === 'off'); if (mode === 'small') { if (hint.parentElement === c) $('#marksLog').prepend(hint); } else if (hint.parentElement !== c) c.append(hint);
   return c;
 }
 setInterval(() => { if (document.hidden) return; const h = $('#bdHint'); if (!h) return; // (purely visual ticks stand still while the tab is hidden)
@@ -1428,6 +1442,7 @@ const mmss = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const pollPool = () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId && !(AN?.sess?.kind === 'board' && p.id === AN.sess.owner)).length; // who can answer: everybody but the leader (the host, or who opened the board)
 function lessonPlace(box, plate) { // the chips take a free band above (else below) the picture; only when there is none do they lie on the picture, in its top corner
   const d = deskPlateInfo(); const pic = d?.plate === plate ? d.box : null; if (!pic || pic.hidden) { box.style.removeProperty('--lt'); return; }
+  const lab = $('.pz-lab', plate); box.style.setProperty('--lg', lab ? lab.offsetHeight + 12 + 'px' : '0px'); // (the quiet label of a paused share keeps its place: the chips stand under it)
   const pr = plate.getBoundingClientRect(), br = pic.getBoundingClientRect(), h = box.offsetHeight, above = br.top - pr.top, below = pr.bottom - br.bottom;
   if (!h || !br.height) return;
   if (above >= h + 12) box.style.setProperty('--lt', Math.round(Math.max(6, (above - h) / 2)) + 'px');
@@ -1445,8 +1460,8 @@ function anLesson() {
   const sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + (S.plFold === pl.q ? 'F' : '') + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n + ':' + pl.o : '', last ? 'L' + (last.c || []).join(',') + ':' + last.n + ':' + last.v : '', mod ? 1 : 0, M, lang].join('|');
   if (box.dataset.s !== sig) {
     box.dataset.s = sig; let h = ''; const seen = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 });
-    const counts = (c, o) => Array.from({ length: o }, (_, i) => `<span class="dk-pc"><b>${L[i]}</b><i class="tnum">${c?.[i] ?? 0}</i></span>`).join('');
-    if (tm) h += `<div class="dk-lc dk-tmr${tm.done ? ' is-done' : ''}" id="lcTimer" role="timer" aria-label="${t('anTimerAria', { t: '' })}">${svg('clock', 'ic-s')}<b class="tnum" id="lcTime"></b>${mod ? `<button type="button" class="dk-lcx" data-l="tstop" aria-label="${t('anTimerStop')}" data-tip="anTimerStop">${svg('x', 'ic-s')}</button>` : ''}</div>`;
+    const counts = (c, o) => Array.from({ length: o }, (_, i) => `<span class="dk-pc" style="--v:${Math.max(...(c || []), 1) ? ((c?.[i] ?? 0) / Math.max(...(c || []), 1)).toFixed(2) : 0}"><b>${L[i]}</b><i class="tnum">${c?.[i] ?? 0}</i></span>`).join('');
+    if (tm) h += `<div class="dk-lc dk-tmr${tm.done ? ' is-done' : ''}" id="lcTimer" role="timer" aria-label="${t('anTimerAria', { t: '' })}"><svg class="lc-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle class="on" cx="12" cy="12" r="9.5" pathLength="1"/></svg><b class="tnum" id="lcTime"></b>${mod ? `<button type="button" class="dk-lcx" data-l="tstop" aria-label="${t('anTimerStop')}" data-tip="anTimerStop">${svg('x', 'ic-s')}</button>` : ''}</div>`;
     if (pl) {
       if (mod) {
         h += `<div class="dk-lc dk-poll is-lead" id="lcPoll" role="group" aria-label="${t('anPoll')}"><div class="dk-ph"><b class="dk-pt1">${t('anPoll')}</b><span class="dk-pn tnum">${esc(ans(pl.n))}</span><button type="button" class="dk-lcx" data-l="pend" aria-label="${t('anPollEnd')}" data-tip="anPollEnd">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(pl.c, pl.o)}</div>${pl.n ? '' : `<p class="dk-hint">${esc(t('anPollHintLead'))}</p>`}</div>`;
@@ -1465,7 +1480,7 @@ function anLesson() {
     if (tm && !tm.done) { if (!seen.tm) { seen.tm = 1; live(t('anTimerStarted', { t: mmss(A.tmLeft()) })); } } else seen.tm = 0;
   }
   lessonPlace(box, plate);
-  const el = $('#lcTime', box); if (el && tm) { const left = A.tmLeft(); const v = tm.done ? '0:00' : mmss(left); if (el.textContent !== v) el.textContent = v; $('#lcTimer', box).setAttribute('aria-label', t('anTimerAria', { t: mmss(left) })); $('#lcTimer', box).classList.toggle('is-low', !tm.done && left <= 10); }
+  const el = $('#lcTime', box); if (el && tm) { const left = A.tmLeft(); const v = tm.done ? '0:00' : mmss(left); if (el.textContent !== v) el.textContent = v; $('#lcTimer', box).setAttribute('aria-label', t('anTimerAria', { t: mmss(left) })); $('#lcTimer', box).classList.toggle('is-low', !tm.done && left <= 10); $('#lcTimer', box).style.setProperty('--left', tm.done ? 0 : Math.min(1, left / tm.d).toFixed(3)); }
 }
 const POLL_L = ['А', 'Б', 'В', 'Г'];
 function anRemoved(who, by) { if (who === S.id) toast({ icon: 'alert', text: t('anRemovedMine'), dwell: 4500 }); void by; }
@@ -1481,7 +1496,7 @@ function markCrop(b) { // a 96x64 (x2) crop of the frame around a mark, with a r
   let rh = Math.max((by1 - by0) * 1.6, (bx1 - bx0) * 1.6 / 1.5, H * 0.12), rw = rh * 1.5; rw = Math.min(rw, W); rh = rw / 1.5; if (rh > H) { rh = H; rw = rh * 1.5; }
   const sx = Math.max(0, Math.min(W - rw, (bx0 + bx1) / 2 - rw / 2)), sy = Math.max(0, Math.min(H - rh, (by0 + by1) / 2 - rh / 2));
   const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d'); try { x.drawImage(v, sx, sy, rw, rh, 0, 0, 192, 128); } catch { return null; }
-  x.strokeStyle = '#e5484d'; x.lineWidth = 3; x.strokeRect((bx0 - sx) / rw * 192 - 3, (by0 - sy) / rh * 128 - 3, (bx1 - bx0) / rw * 192 + 6, (by1 - by0) / rh * 128 + 6);
+  x.strokeStyle = '#d8403a'; x.lineWidth = 3; x.strokeRect((bx0 - sx) / rw * 192 - 3, (by0 - sy) / rh * 128 - 3, (bx1 - bx0) / rw * 192 + 6, (by1 - by0) / rh * 128 + 6);
   try { return c.toDataURL('image/jpeg', 0.72); } catch { return null; }
 }
 function anMark(from, st) { // somebody's stroke ended on your share
@@ -1501,7 +1516,7 @@ function marksRender() {
   for (const m of S.marks) {
     const li = document.createElement('li'), b = document.createElement('button'), cx = (m.b[0] + m.b[2]) / 20000, cy = (m.b[1] + m.b[3]) / 20000, who = dispName(m.who), pw = posWords(cx, cy);
     b.type = 'button'; b.className = 'mkr'; b.style.setProperty('--c', m.c); b.setAttribute('aria-label', `${who}, ${pw}`);
-    b.innerHTML = `<span class="mkr-img">${m.img ? '<img alt="" width="96" height="64">' : '<i class="mkr-none"></i>'}</span><span class="mkr-t"><b class="mkr-who"></b><span class="mkr-pos"></span></span><span class="mkr-g" aria-hidden="true"><i style="left:${(cx * 100).toFixed(0)}%;top:${(cy * 100).toFixed(0)}%"></i></span>`;
+    b.innerHTML = `<span class="mkr-img">${m.img ? '<img alt="" width="96" height="64">' : '<svg class="mkr-none" viewBox="0 0 40 20" aria-hidden="true"><path d="M4 13C9 3 14 4 17 10s8 6 19-4"/></svg>'}</span><span class="mkr-t"><b class="mkr-who"></b><span class="mkr-pos"></span></span><span class="mkr-g" aria-hidden="true"><i style="left:${(cx * 100).toFixed(0)}%;top:${(cy * 100).toFixed(0)}%"></i></span>`;
     if (m.img) $('img', b).src = m.img; $('.mkr-who', b).textContent = who; $('.mkr-pos', b).textContent = pw.trim();
     b.onclick = () => AN?.flash(m.b, m.c); li.appendChild(b); ol.appendChild(li);
   }
@@ -1752,7 +1767,7 @@ function autoFit(ar) { const r = grid().getBoundingClientRect(); if (!r.width ||
 function onVideoSize(tl) {
   const v = tl.video; if (!v.videoWidth || !v.videoHeight) return; const ar = v.videoWidth / v.videoHeight;
   tl.el.style.setProperty('--ar', `${v.videoWidth}/${v.videoHeight}`); tl.el.style.setProperty('--arn', ar.toFixed(4)); tl.auto = autoFit(ar); applyFit(tl); if (deskMode) fitStage();
-  const pp = !tl.isSelf && !tl.isScreen ? peers.get(tl.id) : null; if (pp?.state?.sharing && !isDual(pp) && !tl.el.classList.contains('share')) renderPeerState(pp); // an older page's screen rides its camera line: it counts once its first frame is here
+  const pp = !tl.isSelf && !tl.isScreen ? peers.get(tl.id) : null; if (pp && !pp.seen) { pp.seen = true; if (pp.connShown === 'first') renderPeerState(pp); } if (pp?.state?.sharing && !isDual(pp) && !tl.el.classList.contains('share')) renderPeerState(pp); // an older page's screen rides its camera line: it counts once its first frame is here
 }
 function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
@@ -1916,7 +1931,7 @@ function openOverlay(name, trigger, byKey) {
   open = { el, name, trigger, kind, byKey: !!byKey };
   wakeUI(); hideTip();
   if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = kind === 'sheet' ? 0 : ms.scrollHeight; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // a sheet (phone, tablet) opens at the top: Settings, Connection and quality and Recording are the first rows; the soft edge at its foot shows that more waits below. The popover (mouse) keeps the rows next to the hand in reach
-  if (name === 'chat') { chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
+  if (name === 'chat') { if (!$('#chatEmpty').hidden) paintArt($('#chatArt'), 'dove', scene2('dove')); chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
   else if (byKey || kind === 'sheet') { const f = focusables(el)[0]; if (f && (byKey || !isTouch())) f.focus({ preventScroll: true }); } // focus moves into what opened
   if (name === 'fx') { placeInk(true); refreshFxLive(); }
   if (name === 'settings') placeThumbs(true);
@@ -1968,7 +1983,7 @@ document.addEventListener('keydown', (e) => { // menus are operable from the key
 function onOpen(name) {
   if (name === 'settings') openSheet();
   else if (name === 'fx') { $('#fxSearch').placeholder = t('search'); renderFx(); Fx.ensureModels(); refreshFxLive(); }
-  else if (name === 'stats') { $('#statsBody').innerHTML = `<p class="verdict">${esc(t('connecting'))}</p>`; setTimeout(pollStats, 0); }
+  else if (name === 'stats') { $('#statsBody').innerHTML = `<p class="verdict">${raySign(0)}<span>${esc(t('connecting'))}</span></p>`; setTimeout(pollStats, 0); }
   else if (name === 'protect') openProtect();
   else if (name === 'zoom') zoomUI();
   else if (name === 'desk') deskMenuSync();
@@ -2299,7 +2314,7 @@ function applySfuQuality() {
 // ---- waiting room (host side): a request in the pile; it stays until answered
 function addKnock(id, name) {
   if (pile.some((p) => p.o.knock && String(p.o.id) === String(id))) return;
-  toast({ knock: true, sticky: true, id, icon: 'user', html: `<b>${esc(name)}</b><span>${esc(t('wantsIn'))}</span>`,
+  toast({ knock: true, sticky: true, id, pic: letterMed(initial(name)), html: `<b>${esc(name)}</b><span>${esc(t('wantsIn'))}</span>`,
     actions: [{ label: t('deny'), run: () => wsSend({ type: 'admit', id, ok: false }) }, { label: t('admit'), primary: true, run: () => wsSend({ type: 'admit', id, ok: true }) }] });
   wakeUI(); snd('knock');
 }
@@ -2309,7 +2324,7 @@ function takeSnapshot(id) {
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d'); if (v.classList.contains('mirror')) { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(v, 0, 0);
   c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `glass-${tl.name.replace(/[^\p{L}\p{N}]+/gu, '_')}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }, 'image/png');
   if (!RM.matches) tl.el.querySelector('.tile-media').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-  toast({ icon: 'snap', text: t('snapSaved') + (tl.isSelf ? '' : ' ' + t('snapTold', { name: tl.name })), dwell: 4000 }); if (!tl.isSelf) wsSend({ type: 'snap', target: id });
+  toast({ icon: 'snap', text: t('snapSaved') + (tl.isSelf ? '' : ' ' + t('snapTold', { name: tl.name })), dwell: 7000, actions: [{ label: t('snapFrame'), run: async () => { const m = await import('/photo.js?v=1').catch(() => null); if (!m) return; const day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); m.mounted(c, day).toBlob((b) => b && saveOut(b, `glass-${stampName()}.jpg`), 'image/jpeg', 0.94); } }] }); // (the same picture in the mount of the group photo, for whoever wants it) if (!tl.isSelf) wsSend({ type: 'snap', target: id });
 }
 // ---- picture in picture ----
 // Chrome and Edge on a computer: a small window above every program with everybody's face and the keys of the call (miniwin.js). Everywhere else one picture floats, as before: 'std' = the standard call, 'webkit' = the older Safari way (some iPhones know only that one). '' = nothing works here (Firefox has a button of its own on every video): the row is not shown.
@@ -2338,7 +2353,7 @@ async function togglePip() {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let recog = null, lastCapSend = 0; const capEls = new Map();
 function showCaption(id, name, text, final) {
   if (!S.caps) return; const box = $('#caps'); let e = capEls.get(id);
-  if (!e) { const el = document.createElement('p'); const b = document.createElement('b'); const sp = document.createElement('span'); el.append(b, sp); box.appendChild(el); e = { el, sp, timer: null }; capEls.set(id, e); b.textContent = name; }
+  if (!e) { const el = document.createElement('p'); const b = document.createElement('b'); const sp = document.createElement('span'); el.append(b, sp); box.appendChild(el); e = { el, sp, timer: null }; capEls.set(id, e); b.textContent = name; if (id !== S.id) b.style.color = `var(--p-${hueOf(id)})`; }
   e.sp.textContent = text; e.el.classList.toggle('interim', !final); clearTimeout(e.timer); e.timer = setTimeout(() => { e.el.remove(); capEls.delete(id); }, final ? 4500 : 6000);
 }
 function startCaps() {
@@ -2408,7 +2423,7 @@ const muteAllRow = () => { const r = $('#mMuteAll'); if (r) r.hidden = S.hostId 
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id || !S.cr; muteAllRow(); refreshTileNames(); if (AN?.sess) { AN.refresh(); layout(); } } // (the host moderates the drawing: the switch and the clear key follow the role)
 function askPass(bad) { // the room asks for its password: the lobby's second face (never a dialog over a live call)
   if (!$('#call').hidden) show('lobby');
-  lobbyFace('pass'); const f = $('#passField'), er = $('#passErr'), inp = $('#passInput');
+  lobbyFace('pass'); paintArt($('#keyArt'), 'key', scene2('key')); const f = $('#passField'), er = $('#passErr'), inp = $('#passInput');
   f.classList.toggle('invalid', !!bad); er.classList.toggle('err', !!bad); er.dataset.k = bad ? 'badPass' : ''; er.textContent = bad ? t('badPass') : ''; er.hidden = !bad;
   if (bad) { inp.setAttribute('aria-invalid', 'true'); inp.select(); } else { inp.removeAttribute('aria-invalid'); inp.value = ''; }
   setTimeout(() => inp.focus(), 50);
@@ -2446,15 +2461,17 @@ function renderPeerState(p) {
   tl.el.classList.toggle('vpaused', paused); if (paused) tl.el.querySelector('.vp-t').textContent = t(rh?.decStuck ? 'vNoDecode0' : p.vp ? 'paused' : 'vStalled');
   if (p.pc && pcUp(p.pc)) p.everUp = true; if (p.state.pz || $('.pz-lab')) pauseMarks();
   anRelease();
-  const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { vc.textContent = t(cs === 'fail' ? 'connFail' : 'connWait'); tl.el.querySelector('.vc-retry').hidden = cs !== 'fail'; }
-  setLink(tl, away ? 'reconnecting' : cs ? (cs === 'fail' ? 'noconn' : 'connecting') : paused ? 'paused' : ''); tileAria(tl); updateControls();
+  const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { const no = cs === 'fail', big = no && tl.el.clientWidth >= 300 && tl.el.clientHeight >= 330; vc.textContent = no ? t('connFail') : cs === 'first' ? '' : t('connWait'); tl.el.querySelector('.vc-h').textContent = no ? t('connFailT') : ''; tl.el.querySelector('.vc-retry').hidden = !no; tl.el.querySelector('.v-conn').classList.toggle('has-art', big); if (big) paintArt(tl.el.querySelector('.vc-art'), 'cut', scene2('snapped', '', true)); }
+  if (away) tl.el.querySelector('.vr-t').textContent = S.ws?.readyState === 1 ? t('backSoon', { name: dispName(p.id) || p.name }) : t('reconnecting');
+  setLink(tl, away ? 'reconnecting' : cs ? (cs === 'fail' ? 'noconn' : cs === 'first' ? 'first' : 'connecting') : paused ? 'paused' : ''); tileAria(tl); updateControls();
 }
-// A first connection that never forms: nothing shows for ~8 s (normal connects take 1-3 s), then "Connecting…", after ~20 s the likely cause with a Retry. Never for someone who is simply alone (no peer, no tile),
+// A first connection that never forms: the letter of the person in the medallion, its rays turning; ~8 s later (normal connects take 1-3 s) "Connecting…", after ~20 s the likely cause with a Retry. Never for someone who is simply alone (no peer, no tile),
 // for a person whose socket is away, on the group server, while our own signalling is down, or in a background tab (timers are throttled there: the clock restarts when the tab comes back).
 const CONN_WAIT = 8000, CONN_FAIL = 20000;
 function connStage(p) {
-  if (!p.pc || p.sfuMode || p.everUp || p.gone || p.away || !S.live || S.ws?.readyState !== 1 || document.hidden || pcUp(p.pc)) return '';
-  const age = performance.now() - (p.t0 || (p.t0 = performance.now())); return age >= CONN_FAIL ? 'fail' : age >= CONN_WAIT ? 'wait' : '';
+  if (!p.pc || p.sfuMode || p.gone || p.away || !S.live || S.ws?.readyState !== 1 || document.hidden) return '';
+  const age = performance.now() - (p.t0 || (p.t0 = performance.now())); if (p.everUp || pcUp(p.pc)) return !p.seen && camOn(p) && !shReal(p) && age < CONN_WAIT && !tiles.get(p.id)?.video.videoWidth ? 'first' : ''; // (connected, the first frame is on its way: the letter stands until it is here)
+  return age >= CONN_FAIL ? 'fail' : age >= CONN_WAIT ? 'wait' : 'first';
 }
 setInterval(() => { for (const p of peers.values()) if (p.pc) { const cs = connStage(p) || ''; if (cs === 'fail' && !p.autoReset) { p.autoReset = 1; resetPeer(p); } if (cs !== (p.connShown || '')) renderPeerState(peers.get(p.id) || p); } }, 1000); // (the failure text and Retry at ~20 s; and one automatic fresh start of that connection)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const p of peers.values()) if (!p.everUp) { p.t0 = performance.now(); renderPeerState(p); } });
@@ -3391,14 +3408,16 @@ function niceHost(h) {
   try { return h.split('.').map((l) => { if (!/^xn--/i.test(l)) return l; const d = punyDecode(l.slice(4).toLowerCase()); return /\p{Script=Latin}/u.test(d) && /\p{Script=Cyrillic}/u.test(d) ? l : d; }).join('.'); } catch { return h; }
 }
 function niceTail(x) { return x.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { const d = decodeURIComponent(m); return /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\/?#&=%+]/.test(d) ? m : d; } catch { return m; } }); } // (only plain letters and spaces are decoded: an escaped / ? # & = stays escaped, and so does a broken sequence)
+const STK_RE = /\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})?(?:\u200d\p{Extended_Pictographic}\ufe0f?)*/gu;
 function richText(box, text) { // plain text, links and @mentions, all built as text nodes: nothing here is ever parsed as HTML
   box.textContent = '';
   const names = [...new Set([S.name, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => b.length - a.length);
   const men = names.length ? new RegExp('@(' + names.map(reEsc).join('|') + ')(?![\\p{L}\\p{N}_])', 'giu') : null;
+  const drawn = (s) => { let i = 0; for (const m of s.matchAll(STK_RE)) { if (!hasStk(m[0])) continue; const im = new Image(128, 128); im.className = 'stk in-txt'; im.src = stkSrc(m[0]); im.alt = m[0]; im.title = stkName(m[0]); im.draggable = false; im.decoding = 'async'; box.append(s.slice(i, m.index), im); i = m.index + m[0].length; } box.append(s.slice(i)); }; // (the alternative text is the sign itself: a copied sentence stays what was typed)
   const plain = (s) => {
-    if (!s) return; if (!men) return box.append(s); let i = 0;
-    for (const mm of s.matchAll(men)) { if (mm.index > 0 && /[\p{L}\p{N}_]/u.test(s[mm.index - 1])) continue; const sp = document.createElement('span'); sp.className = 'mention' + (mm[1].toLowerCase() === S.name.toLowerCase() ? ' me' : ''); sp.textContent = mm[0]; box.append(s.slice(i, mm.index), sp); i = mm.index + mm[0].length; }
-    box.append(s.slice(i));
+    if (!s) return; if (!men) return drawn(s); let i = 0;
+    for (const mm of s.matchAll(men)) { if (mm.index > 0 && /[\p{L}\p{N}_]/u.test(s[mm.index - 1])) continue; const sp = document.createElement('span'); sp.className = 'mention' + (mm[1].toLowerCase() === S.name.toLowerCase() ? ' me' : ''); sp.textContent = mm[0]; drawn(s.slice(i, mm.index)); box.append(sp); i = mm.index + mm[0].length; }
+    drawn(s.slice(i));
   };
   let i = 0;
   for (const mm of text.matchAll(URL_RE)) {
@@ -3557,7 +3576,7 @@ function addChat(m, quiet) {
   showLog(); const el = msgEl(m, mine); appendLog(el, m); capLog(); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
   if (!m.img && !m.file) party(m.text);
   const ment = !mine && !m.img && !m.file && mentionsMe(m.text), preview = firstLine(plainOf(m).replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
-  const note = () => toast({ icon: 'chat', html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: S.simple ? [] : [openIt], chatNote: true });
+  const note = () => toast({ pic: letterMed(initial(m.name)), html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: S.simple ? [] : [openIt], chatNote: true });
   if (isOpen) { if (atEnd || mine) chatLog.scrollTop = chatLog.scrollHeight; else { $('#chatNew').hidden = false; if (ment) { setUnread(S.unread + 1); note(); } } }
   else { chatLog.scrollTop = chatLog.scrollHeight; if (!mine) { chat.firstUnread ||= el; setUnread(S.unread + 1); note(); snd('chat'); } }
   searchSoon();
@@ -3673,6 +3692,7 @@ const cleanFileName = (v) => { // the same rules as the server: no path, no cont
   return s || 'file';
 };
 const extOf = (name) => { const m = /\.([\p{L}\p{N}]{1,6})$/u.exec(name); return m ? m[1].toUpperCase() : ''; };
+const paperSvg = (name, mime) => { const x = extOf(name).slice(0, 4), k = fileIcon(name, mime); return `<svg class="paper" viewBox="0 0 40 48"><path d="M5 1.5h20.5L38.500 14.500V44a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 44V4A2.500 2.500 0 0 1 5 1.500z" fill="#f1eada"/><path d="M25.500 1.500 38.500 14.500H28a2.500 2.500 0 0 1-2.500-2.500z" fill="#c9a465"/><path d="M24 5H7.500A1.500 1.500 0 0 0 6 6.500v35A1.500 1.500 0 0 0 7.500 43h26a1.500 1.500 0 0 0 1.500-1.500V18" fill="none" stroke="#a97c3c" stroke-width=".8"/><use href="#i-${k}" x="10" y="${x ? 11 : 15}" width="${x ? 17 : 20}" height="${x ? 17 : 20}" style="--i2:#8a5d1c;color:#3a2814" fill="none" stroke="currentColor" stroke-width="1.3"/>${x ? `<text x="20.500" y="39" text-anchor="middle" font-size="${x.length > 3 ? 9 : 11}">${esc(x)}</text>` : ''}<path class="run" pathLength="1" d="M5 1.500h20.500L38.500 14.500V44a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 44V4A2.500 2.500 0 0 1 5 1.500z"/></svg>`.replace(/(\.\d)00/g, '$1'); };
 function fileIcon(name, mime) { // only picks an icon: the type is never used to decide how a file is shown or opened
   const e = extOf(name).toLowerCase(), mm = String(mime || '');
   if (/^image\//.test(mm) || /^(jpe?g|png|gif|webp|heic|avif|bmp|svg|tiff?)$/.test(e)) return 'image'; if (/^video\//.test(mm) || /^(mp4|mov|m4v|webm|mkv|avi)$/.test(e)) return 'film';
@@ -3771,7 +3791,7 @@ function attClear() {
 function paintTray() {
   const tr = $('#chatTray'); tr.hidden = !att.f; if (!att.f) return;
   $('#trayName').textContent = att.name; const th = $('#trayTh'); th.textContent = '';
-  if (att.kind === 'img' && att.thumb) { const i = new Image(); i.alt = ''; i.src = att.thumb; th.append(i); } else th.innerHTML = svg(att.kind === 'img' ? 'image' : fileIcon(att.name, att.f.type), 'ic-m');
+  if (att.kind === 'img' && att.thumb) { const i = new Image(); i.alt = ''; i.src = att.thumb; th.append(i); } else th.innerHTML = att.kind === 'img' ? svg('image', 'ic-m') : paperSvg(att.name, att.f.type);
   $('#traySub').textContent = !att.ready ? t('attPrep') : att.kind === 'img' && !att.asFile ? `${att.w}×${att.h} · ${fmtSize(att.blob.size)}` : fmtSize(att.f.size);
   const as = $('#trayAs'); as.hidden = att.kind !== 'img' || !att.ready; as.setAttribute('aria-pressed', String(att.asFile));
 }
@@ -3817,7 +3837,7 @@ document.addEventListener('paste', (e) => { // a picture from the clipboard beco
 document.addEventListener('paste', (e) => { if (open?.name !== 'chat' || !S.live) return; const f = e.clipboardData?.files?.[0]; if (f) { e.preventDefault(); attSet(f); } });
 (() => {
   let n = 0; const drop = $('#chatDrop'), has = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
-  document.addEventListener('dragenter', (e) => { if (!S.live || !has(e)) return; e.preventDefault(); n++; if (open?.name === 'chat') drop.hidden = false; });
+  document.addEventListener('dragenter', (e) => { if (!S.live || !has(e)) return; e.preventDefault(); n++; if (open?.name === 'chat') { paintArt($('#dropArt'), 'inv', cover('invite')); drop.hidden = false; } });
   document.addEventListener('dragover', (e) => { if (!S.live || !has(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
   document.addEventListener('dragleave', (e) => { if (!has(e)) return; n = Math.max(0, n - 1); if (!n) drop.hidden = true; });
   document.addEventListener('drop', (e) => { if (!S.live || !has(e)) return; e.preventDefault(); n = 0; drop.hidden = true; const f = e.dataTransfer.files[0]; if (!f) return; if (open?.name !== 'chat') openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')); attSet(f); });
@@ -4027,7 +4047,7 @@ function paintFile(tx, m) { // a file card; with a preview (a picture sent "as a
       const i = new Image(); i.alt = t('imgFrom', { name: who }); i.decoding = 'async'; i.draggable = false; i.src = m.img.url; ib.append(i);
       const meta = mkEl('span', 'fmeta'); meta.append(nm, sub, mkEl('span', 'fnote'), mkEl('span', 'fhint'), bar, fact); tx.append(ib, meta);
     } else {
-      const ic = mkEl('span', 'fic'); ic.innerHTML = svg(fileIcon(f.name, f.mime), 'ic-m'); ic.setAttribute('aria-hidden', 'true');
+      const ic = mkEl('span', 'fic'); ic.innerHTML = paperSvg(f.name, f.mime); ic.setAttribute('aria-hidden', 'true');
       tx.append(ic, nm, sub, mkEl('span', 'fnote'), mkEl('span', 'fhint'), bar, fact);
     }
   }
@@ -4053,7 +4073,7 @@ function paintFile(tx, m) { // a file card; with a preview (a picture sent "as a
     else if (!here) text = t('fileGone', { name: m.name });
     else { text = t('fileAvail', { name: m.name }); act = 'get'; label = getLabel; }
   }
-  note.textContent = text; note.hidden = !text; note.classList.toggle('err', err); hint.textContent = sub2; hint.hidden = !sub2; bar.hidden = frac < 0; if (frac >= 0) { bar.style.setProperty('--p', frac.toFixed(3)); bar.setAttribute('aria-valuenow', String(Math.floor(frac * 100))); bar.setAttribute('aria-label', text); }
+  note.textContent = text; note.hidden = !text; note.classList.toggle('err', err); hint.textContent = sub2; hint.hidden = !sub2; bar.hidden = frac < 0; tx.classList.toggle('is-run', frac >= 0); if (frac >= 0) { bar.style.setProperty('--p', frac.toFixed(3)); tx.style.setProperty('--p', frac.toFixed(3)); bar.setAttribute('aria-valuenow', String(Math.floor(frac * 100))); bar.setAttribute('aria-label', text); }
   const fact = btn.parentNode; fact.hidden = !act; // no button, no row
   btn.hidden = !act; btn.classList.toggle('danger', act === 'withdraw'); btn.classList.toggle('primary', act === 'save' || (act === 'get' && !xfRes.has(f.id)));
   const setBtn = (b, a, l) => { if (b.dataset.xf !== a) { b.dataset.xf = a; b.innerHTML = svg(a === 'get' || a === 'save' || a === 'again' ? 'download' : a === 'retry' ? 'reset' : 'x', 'ic-s') + '<span class="fl"></span>'; delete b.dataset.sure; } };
@@ -4106,16 +4126,24 @@ function startRec() {
   const ctx = ensureAudioCtx(); const dest = ctx.createMediaStreamDestination(); const nodes = new Map();
   const addAudio = (tr) => { if (!tr || nodes.has(tr.id)) return; try { const n = ctx.createMediaStreamSource(new MediaStream([tr])); n.connect(dest); nodes.set(tr.id, n); } catch {} };
   if (S.audioTrack) addAudio(S.audioTrack); for (const p of peers.values()) p.stream.getAudioTracks().forEach(addAudio);
-  const W = 1280, H = 720; const cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d');
+  // the file is kept and sent on, so it wears the look of the call: a hairline of gold, the name of the site and the day at the foot, the letter in its medallion where a camera is off
+  const W = 1280, H = 720, FOOT = 34, GOLD = '#a97c3c', cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d'), SERIF = '"Noto Serif Display",Georgia,serif', medals = new Map(), day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
+  try { for (const f of [`400 20px ${SERIF}`, '500 18px "Onest"']) document.fonts.load(f, 'АяGz1').then(() => medals.clear()).catch(() => {}); } catch {}
+  const medal = (l, px) => { const k = l + px; let c = medals.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = Math.ceil(px * 1.3); drawLetter(c.getContext('2d'), c.width / 2, c.height / 2, px, l); medals.set(k, c); } return c; }; // (drawn once, not thirty times a second)
   const cell = (tl, dx, dy, dw, dh, contain) => {
-    x.save(); x.beginPath(); x.roundRect(dx, dy, dw, dh, 18); x.clip(); x.fillStyle = '#14100d'; x.fillRect(dx, dy, dw, dh);
+    x.save(); x.beginPath(); x.roundRect(dx, dy, dw, dh, 14); x.clip(); x.fillStyle = '#14100d'; x.fillRect(dx, dy, dw, dh);
     const own = tl.own, v = own ? S.shareEl : tl.video, ok = v?.videoWidth && (own || tl.isScreen || (!tl.el.classList.contains('cam-off') && !tl.el.classList.contains('vpaused')));
     if (ok) { const s = (contain || tl.el.classList.contains('contain') ? Math.min : Math.max)(dw / v.videoWidth, dh / v.videoHeight); const vw = v.videoWidth * s, vh = v.videoHeight * s; if (!own && tl.video.classList.contains('mirror')) { x.translate(dx + dw, 0); x.scale(-1, 1); x.drawImage(v, dw / 2 - vw / 2 + 0, dy + (dh - vh) / 2, vw, vh); } else x.drawImage(v, dx + (dw - vw) / 2, dy + (dh - vh) / 2, vw, vh); }
-    else { x.fillStyle = '#352f2a'; x.beginPath(); x.arc(dx + dw / 2, dy + dh / 2, Math.min(dw, dh) * .16, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `600 ${Math.min(dw, dh) * .14}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(initial(tl.name), dx + dw / 2, dy + dh / 2); }
-    x.restore(); x.fillStyle = 'rgba(0,0,0,.55)'; x.font = '600 18px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const label = tl.name; const tw = x.measureText(label).width + 20; x.beginPath(); x.roundRect(dx + 10, dy + dh - 38, tw, 28, 14); x.fill(); x.fillStyle = '#fff'; x.fillText(label, dx + 20, dy + dh - 18);
+    else { const g = x.createRadialGradient(dx + dw / 2, dy + dh * 0.47, 0, dx + dw / 2, dy + dh * 0.47, Math.min(dw, dh) * 0.8); g.addColorStop(0, 'rgba(196,128,56,.32)'); g.addColorStop(1, 'rgba(12,9,6,0)'); x.fillStyle = g; x.fillRect(dx, dy, dw, dh); const m = medal(initial(tl.name), Math.round(Math.min(dw, dh) * 0.56)); x.drawImage(m, dx + (dw - m.width) / 2, dy + dh * 0.47 - m.height / 2); }
+    x.restore(); x.font = '500 18px "Onest",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.strokeStyle = 'rgba(206,158,86,.36)'; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + 10.5, dy + dh - 41.5, tw - 1, 31, 9.5); x.stroke(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
   };
-  const draw = () => {
-    x.fillStyle = '#0c0906'; x.fillRect(0, 0, W, H); const all = [...tiles.values()]; if (!all.length) return;
+  const frame = () => { // the foot and the edge: never over a face
+    x.font = `400 19px ${SERIF}`; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#cac3b9'; const y = H - FOOT / 2 - 2; x.fillText('Glass', 20, y); const gw = x.measureText('Glass').width; x.textAlign = 'right'; x.fillText(day, W - 20, y); const dw = x.measureText(day).width, x0 = 36 + gw, x1 = W - 36 - dw;
+    x.fillStyle = GOLD; x.fillRect(x0 + 8, y, x1 - x0 - 16, 1); for (const sx of [x0, x1]) { x.beginPath(); x.moveTo(sx, y - 5); x.quadraticCurveTo(sx + 0.8, y - 0.8, sx + 5, y); x.quadraticCurveTo(sx + 0.8, y + 0.8, sx, y + 5); x.quadraticCurveTo(sx - 0.8, y + 0.8, sx - 5, y); x.quadraticCurveTo(sx - 0.8, y - 0.8, sx, y - 5); x.fill(); } x.strokeStyle = GOLD; x.lineWidth = 1; x.strokeRect(0.5, 0.5, W - 1, H - 1);
+  };
+  const draw = () => { x.fillStyle = '#0c0906'; x.fillRect(0, 0, W, H); faces(W, H - FOOT); frame(); };
+  const faces = (W, H) => {
+    const all = [...tiles.values()]; if (!all.length) return;
     // The screen is the lead; with its own line (protocol 5) every face stays in the strip, the presenter's included. Our own screen comes from the hidden element that plays it.
     const mine = S.sharing && S.shareEl ? { own: true, isSelf: false, name: S.name, el: { classList: { contains: () => true } }, video: S.shareEl } : null, theirs = [...screens.values()][0];
     const sharer = mine || theirs || all.find((tl) => !tl.isSelf && shReal(peers.get(tl.id)) && !isDual(peers.get(tl.id))); const g = 8;
@@ -4128,7 +4156,7 @@ function startRec() {
     }
     const n = all.length; let best = 1, bA = 0; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c); const a = Math.min((W - g) / c, ((H - g) / r) * 1.78); if (a > bA) { bA = a; best = c; } }
     const cols = best, rows = Math.ceil(n / cols), cw = (W - g * (cols + 1)) / cols, ch = (H - g * (rows + 1)) / rows;
-    all.forEach((tl, i) => cell(tl, g + (i % cols) * (cw + g), g + Math.floor(i / cols) * (ch + g), cw, ch));
+    all.forEach((tl, i) => { const r = Math.floor(i / cols), short = r === rows - 1 ? (cols - (n - r * cols)) * (cw + g) / 2 : 0; cell(tl, g + short + (i % cols) * (cw + g), g + r * (ch + g), cw, ch); }); // (a row that is not full stands in the middle)
   };
   const mimes = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']; const mime = mimes.find((m) => MediaRecorder.isTypeSupported(m)) || '';
   const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
@@ -4185,8 +4213,8 @@ function setSimple(on, link) {
   if (!on && !$('#lobby').hidden && S.room) { paintRoom($('#lobbyRoom'), 52); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true);
 }
 function simpleBoot() { const q = /[?&]simple=([01])/.exec(location.search)?.[1]; let ls = false, ss = false; try { ls = localStorage.getItem('gc-simple') === '1'; ss = sessionStorage.getItem('gc-simple') === '1'; } catch {} if (q === '1' || (q !== '0' && ss)) setSimple(true, true); else if (q === '0') setSimple(false); else if (ls) setSimple(true); }
-function ask(title, text, yes, no, run) {
-  const d = $('#ask'); $('#askT').textContent = t(title); $('#askP').textContent = text ? t(text) : ''; $('#askP').hidden = !text; $('#askYes').textContent = t(yes); $('#askNo').textContent = t(no);
+function ask(title, text, yes, no, run, v, danger) { // the safe answer comes first; `danger`: the other one is said in terracotta
+  const d = $('#ask'); $('#askT').textContent = t(title, v); $('#askP').textContent = text ? t(text, v) : ''; $('#askYes').classList.toggle('danger', !!danger); $('#askP').hidden = !text; $('#askYes').textContent = t(yes); $('#askNo').textContent = t(no);
   $('#askYes').onclick = () => { d.close(); run(); }; $('#askNo').onclick = () => d.close(); if (!d.open) d.showModal();
 }
 $('#simpleBtn').onclick = () => setSimple(!S.simple);
@@ -4221,9 +4249,9 @@ function renderFx() {
   if (g._sig === sig) $$('.fx-chip', g).forEach((b) => b.setAttribute('aria-pressed', onOf(b.dataset.id)));
   else {
     g._sig = sig; const kind = fxTab + fxGroup[fxTab] + q, top = g._kind === kind ? g.scrollTop : 0; g._kind = kind;
-    g.innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id), plain = i.id === 'none' || i.id === 'image', pic = plain ? svg(i.id) : `<img alt="" width="240" height="180" decoding="async" data-src="${FXPIC}${fxTab}/${esc(i.id)}.webp">`; return `<button class="fx-chip${plain ? ' is-plain' : ''}" type="button" data-id="${esc(i.id)}" aria-pressed="${onOf(i.id)}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${pic}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i.id === 'none' ? t('fxOff') : i[lang])}</span></button>`; }).join('');
+    g.innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id), plain = i.id === 'none' || i.id === 'image', pic = plain ? svg(i.id) : `<img alt="" width="240" height="180" decoding="async" data-src="${FXPIC}${fxTab}/${esc(i.id)}.webp">`; const wide = isEnh ? `<small>${esc(t('fxEnh_' + i.id))}</small>` : ''; return `<button class="fx-chip${plain ? ' is-plain' : ''}${isEnh ? ' is-wide' : ''}" type="button" data-id="${esc(i.id)}" aria-pressed="${onOf(i.id)}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${pic}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i.id === 'none' ? t('fxOff') : i[lang])}${wide}</span></button>`; }).join('');
     g.scrollTop = top; $$('.fx-chip', g).forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
-    if (!items.some((i) => i.id !== 'none')) g.insertAdjacentHTML('beforeend', `<p class="fx-empty" role="status">${esc(t('fxEmpty'))}</p>`);
+    if (!items.some((i) => i.id !== 'none')) g.insertAdjacentHTML('beforeend', `<div class="fx-empty" role="status">${scene2('lens')}<p>${esc(t('fxEmpty'))}</p></div>`);
     fxSee.disconnect(); $$('img[data-src]', g).forEach((i) => fxSee.observe(i));
   }
   fxHint(); placeInk(true);
@@ -4262,13 +4290,12 @@ function presenterGone(p) { // somebody who was presenting a screen to us lost t
 }
 function presenterBack(p) { if (S.tgFor === p?.id && S.tgItem) { dismiss(S.tgItem); S.tgItem = null; S.tgFor = null; } }
 function modGive(id) { // the creator hands the room over to the person who will lead it
-  const p = peers.get(id); if (!p || S.hostId !== S.id || !S.cr) return; S.kickAsk && dismiss(S.kickAsk, true);
-  S.kickAsk = toast({ icon: 'alert', text: t('giveAsk', { name: p.name }), dwell: 9000, actions: [{ label: t('giveYes'), primary: true, run: () => { S.kickAsk = null; wsSend({ type: 'mod', a: 'give', id }); } }, { label: t('cancel') }] });
+  const p = peers.get(id); if (!p || S.hostId !== S.id || !S.cr) return;
+  ask('giveAsk', 'giveAskP', 'giveYes', 'cancel', () => { if (peers.has(id)) wsSend({ type: 'mod', a: 'give', id }); }, { name: p.name });
 }
 function modKick(id) {
   const p = peers.get(id); if (!p || S.hostId !== S.id) return;
-  S.kickAsk && dismiss(S.kickAsk, true);
-  S.kickAsk = toast({ icon: 'alert', text: t('kickAsk', { name: p.name }), dwell: 9000, actions: [{ label: t('kickYes'), primary: true, run: () => { S.kickAsk = null; S.kickName = p.name; wsSend({ type: 'mod', a: 'kick', id }); } }, { label: t('cancel') }] });
+  ask('kickAsk', 'kickAskP', 'kickYes', 'cancel', () => { if (!peers.has(id)) return; S.kickName = p.name; wsSend({ type: 'mod', a: 'kick', id }); }, { name: p.name }, true);
 }
 $('#mMuteAll').onclick = () => { closeOverlay(true); if (S.hostId !== S.id) return; wsSend({ type: 'mod', a: 'muteall' }); toast({ icon: 'mic-off', text: t('modMuteAllAsked'), dwell: 3000 }); };
 // What this page set (S.prot, kept in memory only: the password is never stored) is put back when the room comes back without it (a restart, an empty room that was forgotten).
@@ -4280,6 +4307,7 @@ function protCheck(again) {
 }
 let protLocked = false, protApprove = false, protBoard = false;
 function openProtect() {
+  if (!sheetMode()) paintArt($('#protArt'), 'key', scene2('key'));
   delete $('#protNames').dataset.dirty; protLocked = !!S.roomInfo.locked; protApprove = !!S.roomInfo.approve; protBoard = !!S.roomInfo.boardOpen; $('#protBoard').setAttribute('aria-checked', String(protBoard)); $('#protApprove').setAttribute('aria-checked', String(protApprove)); $('#protLock').setAttribute('aria-checked', String(protLocked));
   const pp = $('#protPass'); delete pp.dataset.dirty; pp.value = S.roomInfo.hasPass ? S.pass || '' : ''; pp.placeholder = S.roomInfo.hasPass && !S.pass ? '••••••' : t('protPassPh'); // empty = no password; a password we do not know is kept unless the field is edited
   wsSend({ type: 'protect' });
@@ -4300,7 +4328,8 @@ $('#protSave').onclick = () => {
 const fact = (k, v) => `<div><dt>${esc(t(k))}</dt><dd>${v}</dd></div>`;
 const res = (w, h, f) => (w && h ? `${w}\u00a0×\u00a0${h}, ${Math.round(f || 0)}\u00a0${t('fps')}` : '—');
 const mbpsTxt = (x) => `${num(x)}\u00a0${t('mbps')}`;
-function statsVerdict(dg) { const u = [...new Set(dg)]; return u.length ? `<p class="verdict">${esc(u[0])}</p>` + u.slice(1).map((x) => `<p class="dg">${esc(x)}</p>`).join('') : `<p class="verdict">${esc(t('diagOk'))}</p>`; }
+const raySign = (n) => `<svg class="rays5" viewBox="0 0 48 28" aria-hidden="true">${[-160, -125, -90, -55, -20].map((a, i) => { const k = (d, r) => `${(24 + Math.cos((d * Math.PI) / 180) * r).toFixed(1)} ${(26 + Math.sin((d * Math.PI) / 180) * r).toFixed(1)}`; return `<path class="${i < n ? 'on' : ''}" d="M${k(a - 9, 12)}L${k(a, i % 2 ? 23 : 25)}L${k(a + 9, 12)}Z"/>`; }).join('')}<path class="${n ? 'on' : ''}" d="M16 26a8 8 0 0 1 16 0z"/></svg>`; // all five lit: a good connection
+function statsVerdict(dg) { const u = [...new Set(dg)]; return u.length ? `<p class="verdict">${raySign(Math.max(1, 4 - u.length))}<span>${esc(u[0])}</span></p>` + u.slice(1).map((x) => `<p class="dg">${esc(x)}</p>`).join('') : `<p class="verdict">${raySign(5)}<span>${esc(t('diagOk'))}</span></p>`; }
 function netState(weak) { // the words that say it: the top chip, the More row, a chip on a person's tile
   $('#netFlag').hidden = !weak; $('#roomWrap').classList.toggle('has-net', weak); $('#mStatsV').textContent = t(weak ? 'statsWeak' : 'statsGood');
 }
@@ -4374,7 +4403,7 @@ async function pollStats() {
   }
   netState(weak);
   const c = S.rawVideo ? S.rawVideo.getSettings() : null, camLine = c ? fact('dCam', res(c.width, c.height, c.frameRate)) : '';
-  if (!panel.hidden) $('#statsBody').innerHTML = (peers.size ? statsVerdict(dgAll) : `<p class="verdict">${esc(t('statsAlone'))}</p>`) + (camLine || mine ? `<section class="sec"><h3 class="sec-h">${esc(t('youSend'))}</h3><dl class="facts">${camLine}${mine}</dl></section>` : '') + (mineSh ? `<section class="sec"><h3 class="sec-h">${esc(t('youSendScreen'))}</h3><dl class="facts">${mineSh}</dl></section>` : '') + theirs + (theirs.includes('class="sas"') ? `<p class="help sas-p">${esc(t('sasP'))}</p>` : '');
+  if (!panel.hidden) $('#statsBody').innerHTML = (peers.size ? statsVerdict(dgAll) : `<p class="verdict">${raySign(0)}<span>${esc(t('statsAlone'))}</span></p>`) + (camLine || mine ? `<section class="sec"><h3 class="sec-h">${esc(t('youSend'))}</h3><dl class="facts">${camLine}${mine}</dl></section>` : '') + (mineSh ? `<section class="sec"><h3 class="sec-h">${esc(t('youSendScreen'))}</h3><dl class="facts">${mineSh}</dl></section>` : '') + theirs + (theirs.includes('class="sas"') ? `<p class="help sas-p">${esc(t('sasP'))}</p>` : '');
 }
 
 // ---------------- boot ----------------
