@@ -35,9 +35,22 @@ export function carry(el) { // el arrives from where the last one stood
   const w = el.closest('.wreath'); if (w) { w.style.animation = 'none'; const g = w.querySelector('.wreath-ring'); if (g) move(g, [{ opacity: 0, transform: 'scale(.86) rotate(-8deg)' }, { opacity: 1, transform: 'none' }], { ...spring('soft'), delay: 160, fill: 'backwards' }); }
   move(el, [{ transform: `translate(${dx}px,${dy}px) scale(${s})` }, { transform: 'none' }], spring('soft')); return true;
 }
-export function openFrom(el, r, sp = 'soft') { // the picture itself opens out of a circle: only its clip moves, the frames keep coming
-  const b = box(el); if (!b || !r || RM.matches) return false; const c = (at, size) => Math.max(Math.min(r.width / 2, size / 2), Math.min(size - Math.min(r.width / 2, size / 2), at)), x = c(r.left + r.width / 2 - b.left, b.width), y = c(r.top + r.height / 2 - b.top, b.height), R = Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y)); // (a whole circle: a wide picture may stand a little higher than the medallion did)
-  move(el, [{ clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], spring(sp), 'clip'); return true;
+// they have answered: the medallion of the ring stays exactly where it is (a copy of a drawing, never of a video) until their picture opens out of its middle and covers it
+let held = null;
+export function hold(wreath, room) { // room: on a ground of its own, while one screen gives way to the next
+  const face = wreath?.querySelector('.wreath-face'), r = box(face); drop(); if (!r || RM.matches || document.hidden) return false; const a = box(wreath), W = document.createElement('div'), put = (e, q) => { const c = e.cloneNode(true); Object.assign(c.style, { left: q.left + 'px', top: q.top + 'px', width: q.width + 'px', height: q.height + 'px' }); c.style.setProperty('--m', q.width + 'px'); W.append(c); return c; };
+  const g = put(wreath.querySelector('.wreath-ring'), a); put(face, r); W.className = 'med-hold' + (room ? ' room' : ''); W.setAttribute('aria-hidden', 'true'); document.body.append(W);
+  held = { W, g, r, at: performance.now(), tile: null, t: setTimeout(drop, 12000) }; return true;
+}
+export const holding = () => held;
+export function drop(slow) { const h = held; if (!h) return; held = null; clearTimeout(h.t); h.tile?.classList.remove('held'); if (slow !== true) return h.W.remove(); h.W.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }); setTimeout(() => h.W.remove(), 220); }
+export function holdIn(tile) { // it belongs to their tile now: over the empty place, later under the picture
+  if (!held || held.tile === tile) return; if (held.tile || !tile) return drop(true); const b = tile.getBoundingClientRect(), W = held.W; W.classList.remove('room'); Object.assign(W.style, { left: -b.left - tile.clientLeft + 'px', top: -b.top - tile.clientTop + 'px' }); tile.insertBefore(W, tile.querySelector('.tile-media')); tile.classList.add('held'); held.g.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.06)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }); /* (the laurels go, the face stays) */ held.tile = tile;
+}
+export function openHeld(media) { // the first frame is here
+  const h = held; if (!h) return false; const b = box(media); if (!b || !h.tile?.contains(media)) { drop(true); return false; } held = null; clearTimeout(h.t); h.tile.classList.remove('held'); const W = h.W, o = spring('soft'), end = () => W.remove(); W.classList.add('under');
+  const x = Math.max(0, Math.min(b.width, h.r.left + h.r.width / 2 - b.left)), y = Math.max(0, Math.min(b.height, h.r.top + h.r.height / 2 - b.top)), R = Math.hypot(Math.max(x, b.width - x), Math.max(y, b.height - y)), at = (r) => ({ clipPath: `circle(${r}px at ${x}px ${y}px)` });
+  move(media, [at(0), at(R)], o, 'clip'); W.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: o.duration, fill: 'forwards' }); setTimeout(end, o.duration + 60); return true;
 }
 
 // ---- the end of a call: the last picture (one still, taken before the lines close, kept nowhere) draws together into the lamp

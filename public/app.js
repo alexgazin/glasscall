@@ -891,7 +891,7 @@ $('#roomNew').onclick = async (e) => (await homeLoad())?.newRoom($('#roomNew'), 
 $('#a2hsOpen').onclick = async (e) => (await homeLoad())?.help($('#a2hsOpen'), e.detail === 0);
 async function quickJoin(room) { // one tap on a room of yours: the lobby is only passed through while the camera starts; it stays when the camera or the microphone is refused
   if (!needName()) { live(t('errName')); return; } if (!Mv.from(1500)) { const f = callNames[room]; Mv.forget(); Mv.stood($(f ? `[data-person="${CSS.escape(String(f.i))}"] .med` : `[data-room="${CSS.escape(room)}"] .med`)); } ensureAudioCtx(); history.pushState({}, '', roomPath(room)); S.quick = room; $('#joinBtn').classList.add('busy');
-  await startLobby(room); const go = S.quick === room && S.room === room && !S.live && !$('#lobby').hidden && $('#preview').dataset.media !== 'denied'; S.quick = null; $('#joinBtn').classList.remove('busy'); if (go) $('#joinBtn').click();
+  await startLobby(room); const go = S.quick === room && S.room === room && !S.live && !$('#lobby').hidden && $('#preview').dataset.media !== 'denied'; S.passed = go; if (!go) Mv.drop(true); S.quick = null; $('#joinBtn').classList.remove('busy'); if (go) $('#joinBtn').click();
 }
 function startHome(note) {
   homeRooms(myRooms().length); if (CALLS && myPeople()) callsLoad(); if (myRooms().length) homeLoad().then((h) => h?.render());
@@ -961,7 +961,7 @@ function ncDraw() {
   const html = `<ul class="nc-list">${nc.m.lines(nc.res, { cam: !!S.videoTrack, camOn: S.camOn, mic: !!S.audioTrack, micOn: S.micOn, heard: S.heard }).map(([ok, key, vars]) => `<li class="${ok ? '' : 'warn'}">${svg(ok ? 'check' : 'alert', 'ic-m')}<span>${esc(t(key, vars))}</span></li>`).join('')}</ul><p class="help">${esc(t('ncNote'))}</p><button class="btn ghost sm" type="button" id="ncAgain">${esc(t('ncAgain'))}</button>`;
   if (b._h !== html) { b._h = html; b.innerHTML = html; $('#ncAgain').onclick = () => { b._h = ''; ncStart(); }; }
 }
-$('#adv').addEventListener('toggle', () => { if ($('#adv').open) $('#adv').scrollIntoView({ block: 'nearest' }); });
+$('#adv').addEventListener('toggle', () => { const see = () => { if ($('#adv').open) $('#adv').scrollIntoView({ block: 'nearest' }); }; see(); setTimeout(see, 380); }); // (where it unrolls to its height, once more when it has it)
 $('#ncRow').onclick = () => { const b = $('#ncBody'); b.hidden = !b.hidden; b._h = ''; $('#ncRow').setAttribute('aria-expanded', String(!b.hidden)); if (!nc) ncStart(); else ncDraw(); if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
 function deniedHow() { // the words, and a small drawing of the place to press: the sign to the left of the address
   $('#deniedHow').textContent = t(IS_IOS ? 'deniedHowIos' : IS_SAFARI ? 'deniedHowSafariMac' : 'deniedHowChrome'); const mac = IS_SAFARI && !IS_IOS;
@@ -1065,6 +1065,7 @@ function hostMark(tile) { // a small tick on the host's tile (only in a group of
 }
 function refreshTileNames() { for (const tl of tiles.values()) if (!tl.isSelf && tl.name) setTileName(tl, tl.name); } // seats come and go: the "(2)" follows
 function makeTile(id, name, isSelf) {
+  if (!isSelf && S.entered && S.lastLay === 'alone' && callNames[S.room] && !Mv.holding()) Mv.hold($('#waitArt .wreath')); // (measured before anything on the screen moves)
   const el = document.createElement('div'); el.className = 'tile' + (isSelf ? ' self' : ''); el.dataset.id = id; el.setAttribute('role', 'group');
   el.innerHTML = `<div class="tile-media"><video class="media${isSelf && S.facing === 'user' ? ' mirror' : ''}" playsinline autoplay ${isSelf ? 'muted' : ''}></video></div>
     <div class="tile-off" data-hue="${hueOf(isSelf ? S.id : id)}">${letterMed()}</div>
@@ -1124,6 +1125,7 @@ function flip(els, mutate) { // (asked for again half-way, everything goes on fr
     if (!el.isConnected) return; const f = first[i], l = el.getBoundingClientRect(); if (!f.width || !l.width) return;
     const dx = f.left - l.left, dy = f.top - l.top, sx = f.width / l.width, sy = f.height / l.height;
     if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return;
+    if (sx > 1.25 && grid().dataset.layout === 'play') return void Mv.move(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }, 'flip'); // (a large picture that becomes a small one beside a card: it does not fly over the top line, it changes places)
     if (Math.abs(sx - 1) > 0.08 || Math.abs(sy - 1) > 0.08) el.classList.add('flipping');
     Mv.move(el, [{ transformOrigin: '0 0', translate: `${dx}px ${dy}px`, scale: `${sx} ${sy}` }, { transformOrigin: '0 0', translate: '0 0', scale: '1 1' }], Mv.spring('sheet'), 'flip', () => el.classList.remove('flipping'));
   });
@@ -1727,8 +1729,8 @@ function layout() {
     applyFit(x);
     tileAria(x);
   }
-  const wasRing = lay === 'solo' && S.lastLay === 'alone' && S.entered && !!callNames[S.room] && Mv.stood($('#waitArt .wreath-face')); if (wasRing) requestAnimationFrame(() => Mv.carry(personAt())); // they have answered: the face goes from the ring into the middle of their picture, and the picture will open out of it
-  else if (lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], Mv.spring('soft')); // someone arrives: the picture settles in
+  if (Mv.holding() && S.entered) requestAnimationFrame(() => { const m = mainTile(); if (S.lastLay === 'solo' && m && !m.isSelf) { if (m.opened) Mv.drop(true); else Mv.holdIn(m.el); } else if (S.lastLay !== 'alone' || !callNames[S.room]) Mv.drop(true); });
+  if (!Mv.holding() && lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], Mv.spring('soft')); // someone arrives: the picture settles in
   S.lastLay = lay; g.dataset.layout = lay; g.dataset.selfview = sv ? '1' : ''; zoomUI(); g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
@@ -2464,7 +2466,7 @@ function renderBadges(tl, st) { setState(tl, 'hand', !!st.hand); setState(tl, 'r
 function setLink(tl, want) {
   if (want === tl.linkWant) return; tl.linkWant = want; clearTimeout(tl.linkT);
   const cur = tl.el.dataset.link || '', now = performance.now();
-  const apply = () => { if (want) { tl.el.dataset.link = want; tl.linkAt = performance.now(); } else { const r = !tl.opened && S.entered && /^(first|connecting)$/.test(cur) ? $('.v-conn .monogram', tl.el)?.getBoundingClientRect() : null; delete tl.el.dataset.link; if (r?.width) { tl.opened = true; if (tl.video.videoWidth && !tl.el.classList.contains('cam-off') && !tl.el.classList.contains('pip')) Mv.openFrom($('.tile-media', tl.el), { left: r.left + r.width * 0.18, top: r.top + r.height * 0.18, width: r.width * 0.64, height: r.height * 0.64 }); } } }; // (the first picture opens out of the medallion that kept its place)
+  const apply = () => { if (want) { tl.el.dataset.link = want; tl.linkAt = performance.now(); if (want === 'noconn') Mv.drop(true); } else { delete tl.el.dataset.link; const off = tl.el.classList.contains('cam-off'); if (!tl.opened && (off || tl.video.videoWidth)) { tl.opened = true; if (Mv.holding() && !off && S.entered && tl === mainTile()) Mv.holdIn(tl.el); if (off || !Mv.openHeld($('.tile-media', tl.el))) Mv.drop(true); } } }; // (the first picture opens out of the medallion that has waited for it)
   if (want === cur) return;
   if (want === 'reconnecting' && !cur) tl.linkT = setTimeout(apply, 300);
   else if (cur === 'reconnecting' && now - (tl.linkAt || 0) < 500) tl.linkT = setTimeout(apply, 500 - (now - tl.linkAt));
@@ -3017,8 +3019,9 @@ function enterCall() {
   const own = !!callNames[S.room]; Mv.forget(); if (own) Mv.stood($('#lobbyRoom .med')); show('call'); document.title = `${roomLabel(S.room)} — Glass`; layout(); renderSelf(); updateControls(); wakeUI(); callNews(); darkWatch();
   try { const rs = JSON.parse(sessionStorage.getItem('gc-reshare') || 'null'); sessionStorage.removeItem('gc-reshare'); if (rs && rs.room === S.room && Date.now() - rs.at < 10 * 60e3 && navigator.mediaDevices?.getDisplayMedia) setTimeout(() => S.live && !S.sharing && toast({ icon: 'share', text: t('reshareAsk'), dwell: 25000, actions: [{ label: t('reshare'), primary: true, run: () => startShare() }, { label: t('gotIt') }] }), 1800); } catch {} // (a reload during a share: one tap brings it back)
   if (RM.matches) return;
-  const flew = own && Mv.carry(personAt()); if (!flew) Mv.forget();
-  const pip = pipEl(); if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], Mv.spring('soft')); }
+  const flew = own && !Mv.holding() && Mv.carry(personAt()); if (!flew) Mv.forget();
+  const pip = pipEl(), passed = S.passed; S.passed = false; if (pip && passed) pip.animate([{ opacity: 0, transform: pip.style.transform + ' scale(.86)' }, { opacity: 1, transform: pip.style.transform + ' scale(1)' }], { ...Mv.spring('soft'), delay: 300, fill: 'backwards' }); // (one tap from home: no big preview was seen, so nothing flies; the small window comes up in its corner)
+  else if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], Mv.spring('soft')); }
   if (!$('#waiting').hidden) (flew ? $('.alone-say') : $('#waiting')).animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { ...Mv.spring('soft'), delay: 180, fill: 'backwards' });
   $('#dock').animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { ...Mv.spring('soft'), delay: 260, fill: 'backwards' });
   $('#topbar').animate([{ opacity: 0, translate: '0 -8px' }, { opacity: 1, translate: '0 0' }], { ...Mv.spring('soft'), delay: 260, fill: 'backwards' });
@@ -3368,7 +3371,7 @@ function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: f
 let idleTimer = null; const IDLE_MS = 3500;
 const uiPinned = () => window.__noIdle || S.simple || !S.autoHide || !!open || tiles.size < 2 || gameOn() || FM?.on() || (deskMode ? !S.deskTight : S.sharing || !!AN?.drawing || AN?.sess?.kind === 'board') || knockPending() || (!isTouch() && !!$('.chrome:hover')) || (!!document.activeElement?.closest?.('.chrome') && document.activeElement.matches(':focus-visible'));
 function setIdle(on) { const c = $('#call'); c.classList.toggle('idle', on); c.classList.remove('calm'); if (on) // (unseen and out of the way of taps, but never taken from a keyboard or a screen reader: the microphone and Leave are always there for them; focus brings everything back)
-    { hideTip(); $('#dock').classList.remove('gliding'); } }
+    { hideTip(); $('#dock').classList.remove('gliding'); const a = document.activeElement; if (a?.closest('.chrome')) a.blur(); /* (a key pressed long ago does not hold the panels) */ } }
 function hideUiNow() { if ($('#call').hidden) return; S.focusMode = true; clearTimeout(idleTimer); closeOverlay(true); setIdle(true); }
 function wakeUI(e) {
   const c = $('#call'); if (!c || c.hidden) return;
@@ -3386,7 +3389,7 @@ document.addEventListener('click', (e) => { if (idleAtDown) { idleAtDown = false
 ['pointermove', 'touchstart'].forEach((ev) => document.addEventListener(ev, wakeUI, { passive: true }));
 document.addEventListener('keydown', (e) => { if (e.code !== 'KeyH') wakeUI(e); });
 document.addEventListener('focusin', (e) => { if (e.target.closest?.('.chrome, .zoomctl')) wakeUI(); });
-document.addEventListener('click', (e) => { if (e.target.closest?.('.chrome') && $('#call').classList.contains('idle')) wakeUI(); }); // (a key pressed through a screen reader: what it did is seen at once)
+document.addEventListener('click', (e) => { if (e.target.closest?.('.chrome') && $('#call').classList.contains('idle')) wakeUI(); }, true); // (a key pressed through a screen reader: what it did is seen at once)
 document.addEventListener('pointerdown', (e) => {
   // by finger: a tap anywhere brings the panels back; a tap on the 1:1 picture while they are up hides them at once
   if (e.pointerType !== 'mouse' && !$('#call').hidden && !open && !$('#call').classList.contains('idle') && e.target.closest?.('.tile.main:not(.selfview)') && !e.target.closest('button, .chip') && S.autoHide && !uiPinned()) { S.focusMode = false; clearTimeout(idleTimer); setIdle(true); return; }

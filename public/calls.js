@@ -1,6 +1,6 @@
 // "Позвонить другу": the people of this device on the home page, pairing by a one-time code, the incoming call, the words of the waiting screen while we are calling.
 // Loaded only when somebody is already on the list, when an invitation is opened, or on a tap. The server's half is server-calls.js, the notification is public/sw.js.
-import { stood, lively } from './motion.js?v=1';
+import { hold, drop, lively } from './motion.js?v=1';
 import { browserKind } from '/home.js?v=1';
 
 import { dative } from './names.js?v=1';
@@ -205,8 +205,8 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
   dlg.addEventListener('close', () => { if (now) shut(); }); // (a browser may close it by itself: the call is then simply missed)
   dlg.onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b || !now) return; const m = now, a = b.dataset.r; if (a === 'yes') { if (b.classList.contains('busy')) return; b.classList.add('busy'); hush(); answer(m, b); } else if (a === 'no') { over.add(m.i); api('no', { i: m.i }); closeNote(m.f); shut(); } else if (a === 'back') { shut(); const p = friend(m.f); if (p) dial(p); } else { clearMissed(m.f); shut(); } };
   async function answer(m, b) {
-    over.add(m.i); const r = await api('answer', { i: m.i }); if (r.e) { b?.classList.remove('busy'); over.delete(m.i); return toast({ kind: 'err', icon: 'alert', text: say(r.e), dwell: 6000 }); } closeNote(m.f);
-    if (r.st !== 'go') { if (friend(m.f)) screen({ ...m, mode: 'over' }); else { shut(); toast({ icon: 'alert', text: t('rEnded'), dwell: 5000 }); } return; } clearMissed(m.f); stood($('.wreath-face', dlg)); shut(); if (!$('#lobby').hidden) $('#lobbyLeave').click(); if (!S.name) x.setName(st?.me?.n || t('guest')); x.label(r.room, r.f); x.join(r.room);
+    over.add(m.i); hold($('.wreath', dlg), true); /* (it stands under this window and is seen when the window goes) */ const r = await api('answer', { i: m.i }); if (r.e || r.st !== 'go') drop(); if (r.e) { b?.classList.remove('busy'); over.delete(m.i); return toast({ kind: 'err', icon: 'alert', text: say(r.e), dwell: 6000 }); } closeNote(m.f);
+    if (r.st !== 'go') { if (friend(m.f)) screen({ ...m, mode: 'over' }); else { shut(); toast({ icon: 'alert', text: t('rEnded'), dwell: 5000 }); } return; } clearMissed(m.f); shut(); if (!$('#lobby').hidden) $('#lobbyLeave').click(); if (!S.name) x.setName(st?.me?.n || t('guest')); x.label(r.room, r.f); x.join(r.room);
   }
   function ringEnd(m) { over.add(m.i); if (quiet?.i === m.i) { x.dismiss(quiet.item); quiet = null; } if (now?.i === m.i && (now.mode === 'in' || now.mode === 'tap')) { if (m.why === 'missed' && now.mode === 'tap') { over.delete(m.i); return; } shut(); } if (m.why === 'missed') addMissed(m); }
   // the melody: four soft notes up and down, again every three seconds. The Sounds switch in Settings turns it off; a page nobody has touched yet may not make a sound (a rule of browsers).

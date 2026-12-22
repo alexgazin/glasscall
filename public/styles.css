@@ -2613,6 +2613,11 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .leaf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.leaf canvas{width:100%;height:100%}
 .leaf i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,24,8,.5),rgba(40,24,8,.08) 60%,rgba(40,24,8,.3))}
 
+/* the medallion that waits for the picture */
+.med-hold{position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:calc(var(--z-sheet) + 18);pointer-events:none}.med-hold.room{background:var(--onyx-0)}.med-hold > *{position:absolute;translate:none;scale:none;animation:none}.med-hold img{width:100%;height:100%}
+.tile > .med-hold{position:absolute;z-index:3}.tile > .med-hold.under{z-index:0}.tile.held .v-conn .monogram{visibility:hidden}
+
+#waiting.is-live .lede{min-height:2lh}   /* ("they are coming" is a shorter line: the ring above it does not jump) */
 /* a picture on its way back into the chat; the cover a game grew out of */
 .pic-home{position:fixed;inset:0;z-index:calc(var(--z-sheet) + 19);pointer-events:none;overflow:hidden}.pic-home img{position:absolute;object-fit:contain}
 .gm-from{position:absolute;inset:0;z-index:3;pointer-events:none;background:var(--onyx-1)}.gm-from .scene,.gm-from img{width:100%;height:100%;object-fit:cover;max-width:none}
@@ -2622,9 +2627,16 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .swipe-ic{scale:.8;transition:scale var(--ds-pop) var(--sp-pop)}.msg.armed .swipe-ic{scale:1.25}
 
 /* ---- living drawings, all of them over the pictures that are already here */
-.hero[data-hour="morning"] .hero-win img{filter:brightness(1.12) saturate(.88) hue-rotate(-5deg)}
-.hero[data-hour="day"] .hero-win img{filter:brightness(1.22) contrast(.95) saturate(.9)}
-.hero[data-hour="night"] .hero-win img{filter:brightness(.8) saturate(.94)}
+/* the windows keep the phone's time: dawn, daylight, dusk and night differ in the glow of the sky behind the town and in the light of the windows */
+.hero-win{isolation:isolate}
+.hero[data-hour] .hero-win::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:var(--sky,none);-webkit-mask:var(--sky-m);mask:var(--sky-m);opacity:.72;--sky-m:radial-gradient(ellipse 24% 38% at 50% 40%,#000 25%,transparent)}
+.hero[data-hour="morning"]{--sky:linear-gradient(#1f2438,#8c4a3c 58%,#d98a52 78%,#3a1c10);--win:brightness(.86) saturate(.72)}
+.hero[data-hour="day"]{--sky:linear-gradient(#3f6076,#64808a 45%,#9c9a86 80%,#38342a);--win:brightness(1.12) saturate(.66)}
+.hero[data-hour="evening"]{--sky:linear-gradient(#170d1c,#54201c 52%,#9a4416 80%,#2a1006);--win:brightness(1.04) saturate(1.08)}
+.hero[data-hour="night"]{--sky:linear-gradient(#0a1230,#0e1a38 60%,#0a0f1e);--win:brightness(.62) saturate(.8)}
+.hero[data-hour] .hero-win img{filter:var(--win)}
+@media (max-width:699.98px),(max-height:480px) and (orientation:landscape),(orientation:portrait){ .hero[data-hour] .hero-win::after{--h:min(100cqh,100cqw * .7782);inset:calc((100cqh - var(--h)) * var(--py,.5)) 0 auto;height:var(--h);opacity:.92;--sky-m:radial-gradient(ellipse 23% 34% at 50% 37%,#000 25%,transparent)} }
+@media (max-width:699.98px){ .hero[data-hour] .hero-win::after{--py:.7} }
 /* the ribbon between the windows: unlit at first, lit by a point of light that runs along it, once; then all of this is gone */
 .ribbon{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .ribbon.tall{--h:min(100cqh,100cqw * .7782);inset:calc((100cqh - var(--h)) * var(--py,.5)) 0 auto;height:var(--h)}
@@ -2658,5 +2670,5 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
   body:not([data-view="call"]) .panel-body{animation:edge-a linear both,edge-b linear both;animation-timeline:scroll(self);animation-range:0 40px,calc(100% - 40px) 100%;-webkit-mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(transparent,#000 var(--fa),#000 calc(100% - var(--fb)),transparent)} }
 @keyframes edge-a{from{--fa:0px}to{--fa:26px}}
 @keyframes edge-b{from{--fb:36px}to{--fb:0px}}
-@supports (interpolate-size:allow-keywords){ @media (prefers-reduced-motion:no-preference){ .lobby details.adv{interpolate-size:allow-keywords} .lobby details.adv::details-content{block-size:0;overflow:clip;transition:block-size var(--ds-sheet) var(--sp-sheet),content-visibility var(--ds-sheet) allow-discrete} .lobby details.adv[open]::details-content{block-size:auto} } }
+@supports (interpolate-size:allow-keywords){ @media (prefers-reduced-motion:no-preference){ .lobby details.adv{interpolate-size:allow-keywords} .lobby details.adv::details-content{block-size:0;overflow:clip;transition:block-size var(--ds-snap) var(--sp-snap),content-visibility var(--ds-snap) allow-discrete} .lobby details.adv[open]::details-content{block-size:auto} } }
 @media (prefers-reduced-motion:reduce){ .twin-cat,.ribbon{display:none} .twin-lamp{animation:none!important} :is(.msg,.swipe-ic){transition:none} #call.calm :is(.topbar,.dock){transition:none} }
