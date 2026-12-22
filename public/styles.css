@@ -61,7 +61,7 @@
   --picture-edge:1px solid rgba(255,255,255,.1);   /* on every picture: pure white at 10 %, never tinted */
 
   /* Type */
-  --serif:"Noto Serif Display","Glass Serif Fallback",Georgia,serif;
+  --serif:"Glass Signs","Noto Serif Display","Glass Serif Fallback",Georgia,serif;
   --sans:"Glass Signs","Onest","Glass Sans Fallback",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --t-12:.75rem;    /* keycaps, badges, thumbnail captions — nothing smaller exists */
   --t-13:.8125rem;  /* chips on video, field labels, helper lines, meta */
@@ -253,14 +253,14 @@ body:not([data-view="call"]) [aria-pressed="false"] > .swap-ico > .ic:first-chil
 .input-line{width:100%;background:none;border:0;border-bottom:1px solid var(--line-field);border-radius:0;padding:6px 0 10px;font:400 var(--t-16)/1.3 var(--sans);color:var(--ivory);outline:2px solid transparent;outline-offset:6px;transition:border-color var(--d-hover)}
 .input-line::placeholder,.input::placeholder{color:var(--stone);opacity:1}
 .field-line .input-line{padding:10px 0 12px}
-.input-line:focus{border-bottom-color:var(--champagne);box-shadow:0 1px 0 var(--champagne)}
+.input-line:focus{border-bottom-color:var(--champagne);background:linear-gradient(rgba(228,199,138,0) 55%,rgba(228,199,138,.07))}
 .input-line:focus-visible{outline:none}
 .input-display{font:300 2rem/1.15 var(--serif);letter-spacing:-.01em;padding:2px 0 10px}
 .input-display.sm{font:400 1.625rem/1.15 var(--serif)}
 .field.invalid .input-line{border-bottom-color:var(--rouge-text);box-shadow:0 1px 0 var(--rouge-text)}
 .input{width:100%;height:44px;padding:0 14px;border:0;border-radius:var(--r-10);background:rgba(241,235,222,.045);box-shadow:inset 0 0 0 1px var(--line-field);font-size:var(--t-16);color:var(--ivory);outline:2px solid transparent;outline-offset:-1px}
-.input:focus{box-shadow:inset 0 0 0 1.5px var(--champagne),inset 0 2px 12px rgba(228,199,138,.12)}
-.field.invalid .input{box-shadow:inset 0 0 0 1px var(--rouge-text)}.field.invalid .input:focus{box-shadow:inset 0 0 0 1.5px var(--rouge-text)}
+.input:focus{box-shadow:inset 0 0 0 1px #d6b478,inset 0 0 12px rgba(228,199,138,.13)}   /* where you type: the hairline brightens and the ground glows a little, no second line */
+.field.invalid .input{box-shadow:inset 0 0 0 1px var(--rouge-text)}.field.invalid .input:focus{box-shadow:inset 0 0 0 1px var(--rouge-text),inset 0 0 12px rgba(240,144,106,.14)}
 .input-pill{border-radius:var(--r-pill);padding:0 16px}
 .input-wrap{position:relative;display:block}
 .input-wrap > .ic{position:absolute;left:14px;top:50%;margin-top:-9px;color:var(--stone);pointer-events:none}
@@ -1702,7 +1702,7 @@ video.media{display:block;background:transparent}
 @media (hover:none) and (pointer:coarse){.an-osel .an-k{width:44px;height:44px}}
 @media (max-width:699.98px),(max-height:480px) and (orientation:landscape){.an-osel{left:6px;translate:none;max-width:calc(100% - 68px)}}
 @media (max-width:430px){.an-osel .an-k{width:min(44px,calc((100vw - 90px)/7))}}
-.an-ta{position:absolute;left:0;top:0;z-index:8;margin:0;box-sizing:border-box;transform-origin:50% 50%;border:1px solid #a97c3c;border-radius:4px;background:rgba(241,235,222,.94);font-family:"Onest","Glass Sans Fallback",system-ui,sans-serif;font-weight:600;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;
+.an-ta{position:absolute;left:0;top:0;z-index:8;margin:0;box-sizing:border-box;transform-origin:50% 50%;border:1px solid #a97c3c;border-radius:4px;background:rgba(241,235,222,.94);font-family:var(--sans);font-weight:600;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;
   -webkit-appearance:none;appearance:none;touch-action:manipulation}
 .an-ta:focus{outline:none;box-shadow:0 0 0 1px rgba(255,250,240,.9),0 6px 18px -8px rgba(6,4,2,.5)}
 .an-ted{position:fixed;left:0;top:0;z-index:60;box-sizing:border-box;display:flex;align-items:flex-end;gap:6px;padding:6px;border-radius:var(--r-20);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float);will-change:transform}
@@ -2482,7 +2482,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
 @media (forced-colors:active){ .toast > .ic,.sec-h.has-ic > .ic{background:none} .is-wide::after{forced-color-adjust:none} }
 
 /* ---- the small things, one of each
-   lines: 1 px hair (a rule, a card, a key at rest), 1.5 px a field with the caret and the focus ring, 2 px only what is chosen among pictures
+   lines: 1 px hair (a rule, a card, a key at rest, a field, brighter while you type in it), 1.5 px the focus ring, 2 px only what is chosen among pictures
    a dot is a gem (as in the key «…»), a mark is the four-pointed star, a count is a gold-rimmed badge; the badge is filled when it says «new» */
 :root{--gem:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])){color:var(--champagne);background:var(--k-face);box-shadow:var(--k-ring)}
