@@ -29,7 +29,7 @@ export function createPlay({ send, take, cleanLine, V }) { // V: the protocol le
   const clock = (g, ms, fn) => { clearTimeout(g.t); g.end = ms ? Date.now() + ms : 0; g.ms = ms || 0; if (ms) { g.t = setTimeout(fn, ms); g.t.unref?.(); } };
   const rem = (g) => (g.end ? Math.max(0, g.end - Date.now()) : 0);
   function view(room, pid) { // the state as one person may see it
-    const g = room.gm, o = { type: 'gm', a: 'st', q: g.q, k: g.k, ph: g.ph, by: g.by, pl: inGame(room), ...(g.out.has(pid) ? { out: 1 } : {}), ...(mayEnd(room, pid) ? { me: 1 } : {}), ...(rem(g) ? { rem: rem(g), ms: g.ms } : {}) };
+    const g = room.gm, o = { type: 'gm', a: 'st', q: g.q, k: g.k, ph: g.ph, by: g.by, pl: inGame(room).filter((id) => here(room, id)), ...(g.out.has(pid) ? { out: 1 } : {}), ...(mayEnd(room, pid) ? { me: 1 } : {}), ...(rem(g) ? { rem: rem(g), ms: g.ms } : {}) };
     if (g.k !== 'ttt') Object.assign(o, { lg: g.lg, lv: g.lv });
     if (g.k === 'croc') { Object.assign(o, { dr: g.dr, sc: [...g.sc], rn: g.rn }); if (g.ph === 'over') Object.assign(o, { word: g.word, win: g.win }); else if (g.ph === 'draw' && pid === g.dr) Object.assign(o, { word: g.word, left: g.swaps }); }
     if (g.k === 'word') Object.assign(o, { th: g.th, mask: mask(g), tr: g.tried.join(''), lamps: g.lamps, turn: g.turn, rn: g.rn, last: g.last, ...(g.ph === 'over' ? { word: g.word, win: g.win } : {}) });
@@ -137,8 +137,9 @@ export function createPlay({ send, take, cleanLine, V }) { // V: the protocol le
       if (m.a !== 'yes' && yes.every((id) => h.ok.has(id)) && h.end - Date.now() > COUNT_MS + 300) shotIn(room, COUNT_MS); return askOut(room); // everybody is ready: 3-2-1 at once
     }
     if (!h.in.includes(pid)) return; const to = (o) => { for (const id of h.ids) if (id !== pid) { const p = room.peers.get(id); if (p && !p.gone && !(p.ws?.bufferedAmount > 4e6)) send(p.ws, o); } };
-    if (m.a === 'e') { if (h.got.has(pid)) return; h.got.set(pid, -1); return to({ type: 'gp', a: 'e', q: h.q, from: pid }); }
-    if (m.a === 'f') { const i = h.got.get(pid) ?? 0; if (i < 0 || m.i !== i || !Number.isInteger(m.n) || m.n < 1 || m.n > PIECES || i >= m.n || typeof m.d !== 'string' || !m.d || m.d.length > PIECE || !/^[A-Za-z0-9+/]+={0,2}$/.test(m.d)) return; h.got.set(pid, i + 1); to({ type: 'gp', a: 'f', q: h.q, from: pid, i, n: m.n, d: m.d }); } // in order, each once: the pieces are passed on and forgotten
+    const all = () => { if (h.in.every((id) => h.got.get(id) === -1)) photoEnd(room); }; // (everybody's still has been passed on: the next photo may be called)
+    if (m.a === 'e') { if (h.got.has(pid)) return; h.got.set(pid, -1); to({ type: 'gp', a: 'e', q: h.q, from: pid }); return all(); }
+    if (m.a === 'f') { const i = h.got.get(pid) ?? 0; if (i < 0 || m.i !== i || !Number.isInteger(m.n) || m.n < 1 || m.n > PIECES || i >= m.n || typeof m.d !== 'string' || !m.d || m.d.length > PIECE || !/^[A-Za-z0-9+/]+={0,2}$/.test(m.d)) return; h.got.set(pid, i + 1); to({ type: 'gp', a: 'f', q: h.q, from: pid, i, n: m.n, d: m.d }); if (i + 1 === m.n) { h.got.set(pid, -1); all(); } } // in order, each once: the pieces are passed on and forgotten
   }
 
   return {

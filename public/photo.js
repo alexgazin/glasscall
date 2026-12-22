@@ -75,15 +75,18 @@ export function createPhoto(x) { // x: what the page lends, see photoLoad in app
   function stop() { clearInterval(G.tick); G.tick = 0; clearTimeout(G.late); $('#gpN').textContent = ''; }
   function shut() { stop(); if (G.url) URL.revokeObjectURL(G.url); G.url = ''; G.blob = null; G.st = ''; G.shown = false; for (const g of G.got.values()) g.bmp?.close?.(); G.got.clear(); const p = G.prev; G.prev = null; $('#gpImg').hidden = true; $('#gpImg').removeAttribute('src'); cv.hidden = false; if (p) { G.shown = true; return result(p); } if (el.open) el.close(); }
 
+  function still() { const s = $('#gpStage'), d = Math.min(2, window.devicePixelRatio || 1); if (G.st !== 'take' || !G.pics?.length || s.clientWidth < 40) return; const P = fit(G.pics, [s.clientWidth * d, s.clientHeight * d]); cv.width = P.w; cv.height = P.h; cv.style.width = P.w / d + 'px'; cv.style.height = P.h / d + 'px'; paint(cx, P, G.pics, [date(), 'Glass']); } // what is on the screen while the stills travel
   async function shoot() { // NOW
     stop(); G.st = 'take'; const me = x.me(), pics = G.in.map(picOf); G.seen = new Map();
     for (const p of pics) if (p.el) { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; try { c.getContext('2d').drawImage(p.el, 0, 0); p.el = c; } catch { p.el = null; } G.seen.set(p.id, p); } else G.seen.set(p.id, p); // everybody as this page sees them this very moment: what is shown if somebody's own still does not arrive
     x.tone(1320, 0, 0.12, 0.06); x.tone(880, 0.07, 0.16, 0.05); if (!x.still()) $('#gpStage').animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
-    const s = $('#gpStage'), d = Math.min(2, window.devicePixelRatio || 1); if (pics.length) { const P = fit(pics, [s.clientWidth * d, s.clientHeight * d]); cv.width = P.w; cv.height = P.h; cv.style.width = P.w / d + 'px'; cv.style.height = P.h / d + 'px'; paint(cx, P, pics, [date(), 'Glass']); } bar();
-    const q = G.q; G.late = setTimeout(() => { if (G.q === q && G.st === 'take') finish(); }, WAIT); if (G.in.includes(me)) { const p = G.seen.get(me); if (p?.el) { G.got.set(me, { done: true, el: p.el, w: p.w, h: p.h }); give(p, q); } else x.send({ a: 'e', q }); } all();
+    G.pics = pics; still(); bar();
+    const q = G.q; G.late = setTimeout(() => { if (G.q === q && G.st === 'take') finish(); }, WAIT); if (G.in.includes(me)) { const p = G.seen.get(me); if (p?.el) { const c = scaled(p); G.got.set(me, { done: true, el: c, w: c.width, h: c.height }); give(c, q); } else x.send({ a: 'e', q }); } all();
   }
-  async function give(p, q) { // my own still, to the others: sharp enough for its place on the paper
-    const side = G.in.length <= 2 ? 1920 : G.in.length <= 4 ? 1600 : 1280, k = Math.min(1, side / Math.max(p.w, p.h)); let c = p.el; if (k < 1) { c = document.createElement('canvas'); c.width = Math.round(p.w * k); c.height = Math.round(p.h * k); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p.el, 0, 0, c.width, c.height); }
+  function scaled(p) { // my own still: sharp enough for its place on the paper, and the same one here as at the others
+    const side = G.in.length <= 2 ? 1920 : G.in.length <= 4 ? 1600 : 1280, k = Math.min(1, side / Math.max(p.w, p.h)); let c = p.el; if (k < 1) { c = document.createElement('canvas'); c.width = Math.round(p.w * k); c.height = Math.round(p.h * k); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p.el, 0, 0, c.width, c.height); } return c;
+  }
+  async function give(c, q) { // to the others
     let b = null; for (const ql of [0.9, 0.82, 0.7, 0.55]) { b = await new Promise((r) => c.toBlob(r, 'image/jpeg', ql)); if (b && b.size <= PIECE * 39) break; } if (!b || b.size > PIECE * 40) return x.send({ a: 'e', q }); G.sent = b.size;
     const u = new Uint8Array(await b.arrayBuffer()), n = Math.ceil(u.length / PIECE); for (let i = 0; i < n; i++) { for (let w = 0; x.backlog() > 120000 && w < 60; w++) await new Promise((r) => setTimeout(r, 50)); if (G.q !== q) return; const s = u.subarray(i * PIECE, (i + 1) * PIECE); let bin = ''; for (let j = 0; j < s.length; j += 6000) bin += String.fromCharCode(...s.subarray(j, j + 6000)); x.send({ a: 'f', q, i, n, d: btoa(bin) }); await new Promise((r) => setTimeout(r, 28)); } // (gently: the call itself goes over the same line)
   }
@@ -102,7 +105,7 @@ export function createPhoto(x) { // x: what the page lends, see photoLoad in app
       const c = document.createElement('canvas'); c.width = P.w; c.height = P.h; paint(c.getContext('2d'), P, pics, [date(), 'Glass']); const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.93)); if (!b) throw new Error('blob'); if (G.q !== q || G.st !== 'take') return; result({ blob: b, w: P.w, h: P.h, alt: t('gpAlt', { l: G.in.map(x.name).join(', '), d: date() }) });
     } catch (e) { console.warn('photo', e); if (G.q === q) { shut(); toast({ kind: 'err', icon: 'alert', text: t('gpFail'), dwell: 4000 }); } } finally { G.busy = false; }
   }
-  function result(r) { G.st = 'done'; G.res = r; G.blob = r.blob; G.url = URL.createObjectURL(r.blob); const i = $('#gpImg'); i.width = r.w; i.height = r.h; i.alt = r.alt; i.src = G.url; i.hidden = false; cv.hidden = true; for (const g of G.got.values()) { g.el = null; } G.seen = null; bar(); live(t('gpDone')); } // (an ordinary picture: a long press on a phone offers to save it too)
+  function result(r) { G.st = 'done'; G.res = r; G.blob = r.blob; G.url = URL.createObjectURL(r.blob); const i = $('#gpImg'); i.width = r.w; i.height = r.h; i.alt = r.alt; i.src = G.url; i.hidden = false; cv.hidden = true; for (const g of G.got.values()) { g.el = null; } G.seen = G.pics = null; bar(); live(t('gpDone')); } // (an ordinary picture: a long press on a phone offers to save it too)
 
   function onMsg(m) {
     if (m.a === 'ask') {
@@ -119,6 +122,6 @@ export function createPhoto(x) { // x: what the page lends, see photoLoad in app
     if (a === 'save' && G.blob && !G.saving) { G.saving = true; const b = G.blob; let r; try { r = await x.save(b, `glass-${x.stamp()}.jpg`); } finally { G.saving = false; } if (r !== 'kept' && G.blob === b) shut(); } // ('kept': the share sheet was closed without choosing anything: the picture stays)
   });
   el.addEventListener('cancel', (e) => { e.preventDefault(); if (G.st === 'done') shut(); else if (G.st === 'ask') el.querySelector('[data-g="stop"],[data-g="no"]')?.click(); }); el.addEventListener('keydown', (e) => e.stopPropagation()); // (the keys of the call do nothing here)
-  addEventListener('resize', () => frame());
+  addEventListener('resize', () => { frame(); still(); });
   return { onMsg, start: () => x.send({ a: 'start' }), leave: () => { G.prev = null; shut(); G.prev = null; if (el.open) el.close(); }, G, words: () => { if (G.st) bar(); } };
 }
