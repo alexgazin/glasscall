@@ -46,7 +46,7 @@ try {
   await T.keyboard.press('Control+Enter'); await wait(300);
   check(!(await AN(T, (a) => !!a.edit)) && (await T.locator('textarea.an-ta').count()) === 0, 'Ctrl+Enter finishes: the textarea is gone');
   check(await sync([T, S, P], 1), 'the text is on all three screens');
-  let o = (await objs(S))[0]; check(o.t === 'Привет, мир\nВторая строка' && o.k === 't' && o.from === await T.evaluate(() => window.__glass.S.id) && o.c === '#e5484d', `the same words, author, colour on the student's screen (${JSON.stringify({ x: o.x, y: o.y, w: o.w, fs: o.fs })})`);
+  let o = (await objs(S))[0]; check(o.t === 'Привет, мир\nВторая строка' && o.k === 't' && o.from === await T.evaluate(() => window.__glass.S.id) && o.c === '#d8403a', `the same words, author, colour on the student's screen (${JSON.stringify({ x: o.x, y: o.y, w: o.w, fs: o.fs })})`);
   const o0 = (await objs(T))[0]; check(Math.abs(o0.x - o0.w / 2 - 1200) < 60, `it sits where it was tapped (its left edge at the finger: ${Math.round(o0.x - o0.w / 2)} vs 1200)`);
   check(await sel(T) !== '', 'and is selected, with its bar');
   check(await T.locator('.an-osel').count() === 1 && (await T.locator('.an-osel button').count()) === 7, 'the bar of the selected object: edit, smaller, bigger, left, right, delete, deselect');
@@ -80,7 +80,7 @@ try {
   await T.click('.an-osel [data-oa="rl"]'); await T.click('.an-osel [data-oa="rl"]'); await wait(150); check((await objs(T))[0].r === 75, 'and the left one back');
   await T.click('.an-osel [data-oa="big"]'); await wait(100); const fb = (await objs(T))[0].fs; await T.click('.an-osel [data-oa="small"]'); await wait(100); check((await objs(T))[0].fs < fb, 'bigger / smaller keys');
   // ---- colour of the selected text
-  await T.click('.an-bar [data-act="c:#3b8cff"]'); await wait(200); check((await objs(T))[0].c === '#3b8cff' && await until(async () => (await objs(S))[0].c === '#3b8cff'), 'choosing a colour recolours the selected text');
+  await T.click('.an-bar [data-act="c:#2f63c4"]'); await wait(200); check((await objs(T))[0].c === '#2f63c4' && await until(async () => (await objs(S))[0].c === '#2f63c4'), 'choosing a colour recolours the selected text');
   // ---- the student: own text, no handles on others', no edit of the presenter's
   check(await S.locator('.an-osel').count() === 0, 'a student without a selection has no object bar');
   await tool(S, 't'); const sw = await where(S, 0.72, 0.9); await S.mouse.click(sw.x, sw.y); await wait(250); await S.keyboard.insertText('window'); await S.keyboard.press('Control+Enter'); await wait(300);

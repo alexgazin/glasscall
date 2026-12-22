@@ -422,7 +422,7 @@ body[data-scene="alone"] .call{background:transparent}
 .tile.cam-off .tile-off{display:grid}
 .tile.cam-off .tile-media{visibility:hidden}
 /* the missing face (letterMed in art.js): the letter in a ring of rays; a laurel from the size where it can be seen. Its size is the size of the letter */
-.monogram{position:relative;display:grid;place-items:center;flex:none;width:3.03em;height:3.03em;font:400 clamp(1.25rem,21cqmin,4.75rem)/1 var(--serif);color:var(--ivory)}
+.monogram{position:relative;display:grid;place-items:center;flex:none;width:3.03em;height:3.03em;font:400 clamp(1.25rem,21cqmin,5.5rem)/1 var(--serif);color:var(--ivory)}
 .monogram > svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .monogram > .dm-l{inset:-15%;width:130%;height:130%;display:none}
 .monogram > span{position:relative;translate:0 -.05em}
@@ -2419,6 +2419,8 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
   .title-room{padding-bottom:14px}
   .ptile.preview[data-media="denied"]{height:auto;min-height:clamp(180px,36dvh,340px)}.ptile.preview[data-media="denied"] .tile-note{position:relative;inset:auto;grid-template-columns:minmax(0,1fr);padding:14px 18px 20px;min-height:inherit}
   .note-art{width:min(210px,24dvh);margin:0 auto -8px}
+  /* (the note is as tall as its words: the form lets go of its box, so the key at the foot sticks to the window from the start) */
+  .lobby:has(.preview[data-media="denied"]) .lf-form{display:contents}.lobby:has(.preview[data-media="denied"]) .lf-form > *{order:3;flex:none;margin-inline:8px}.lobby:has(.preview[data-media="denied"]) .lf-form > .join-bar{margin:auto -16px 0}
   .key-art .scene{width:min(132px,16dvh)}.lf-pass{gap:var(--s-12)}.lobby:has([data-face="pass"]) .ptile.preview{height:clamp(120px,24dvh,240px)}
 }
 @media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .note-art,.key-art{display:none} }
@@ -2429,6 +2431,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
   .lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:safe center;justify-items:center;gap:20px;padding:80px max(var(--gutter),40px) 16px;overflow-y:auto}
   .lobby-stage{width:100%;justify-items:center;gap:28px}.ptile.preview{aspect-ratio:16/10;width:min(100%,calc(33dvh * 1.6));max-height:none}
   .lobby-side{width:min(100%,520px);max-height:none}
+  .ptile.preview[data-media="denied"]{aspect-ratio:auto;height:auto;width:min(100%,600px)}.ptile.preview[data-media="denied"] .tile-note{position:relative;inset:auto}
   .lobby-face{gap:var(--s-16)}
 }
 /* a refusal: its words are the headline, the closed door stands beside them */

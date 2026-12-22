@@ -47,10 +47,10 @@ try {
     await Bc.evaluate(() => { const S = window.__glass.S; S.micOn = true; if (S.audioTrack) S.audioTrack.enabled = true; }); await kill(A); await wait(500);
     // remove: a confirm first, "cancel" keeps them
     await openTile(A, idB); await wait(400); await A.click('#tilePop [data-tile="kick"]'); await wait(500);
-    check(await hasToast(A, /Убрать «Миша» из звонка\?/), `${size}: removing asks first ("Убрать «Миша» из звонка?")`); await shot(A, `kick-confirm-${size}`);
-    await A.evaluate(() => [...document.querySelectorAll('.toast button')].find((x) => /Отменить/.test(x.textContent))?.click()); await wait(700);
+    check(/Убрать «Миша» из.звонка\?/.test(await A.innerText('#ask[open]')), `${size}: removing asks first ("Убрать «Миша» из звонка?")`); await shot(A, `kick-confirm-${size}`);
+    await A.click('#askNo'); await wait(700);
     check(await Bc.evaluate(() => !document.querySelector('#call').hidden), `${size}: "Отменить" keeps the guest in the call`);
-    await kill(A); await wait(300); await openTile(A, idB); await wait(400); await A.click('#tilePop [data-tile="kick"]'); await wait(500); await A.evaluate(() => [...document.querySelectorAll('.toast button')].find((x) => /^Убрать$/.test(x.textContent.trim()))?.click());
+    await kill(A); await wait(300); await openTile(A, idB); await wait(400); await A.click('#tilePop [data-tile="kick"]'); await wait(500); await A.click('#askYes');
     check(await until(() => Bc.evaluate(() => !document.querySelector('#home').hidden || /убрал вас/.test(document.body.innerText)), 9000), `${size}: the removed person is taken out of the call and told why`);
     const note = await Bc.evaluate(() => document.body.innerText.match(/Ведущий убрал вас[^\n]*/)?.[0] || ''); check(/убрал вас из этого звонка/.test(note), `${size}: the screen says: "${note}"`); await wait(1200); await shot(Bc, `removed-${size}`);
     check(await until(() => hasToast(A, /Миша убран из звонка/), 5000) && await until(() => A.evaluate((id) => !document.querySelector(`.tile[data-id="${id}"]`), idB), 5000), `${size}: the host is told and the tile is gone`);

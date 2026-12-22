@@ -32,7 +32,7 @@ try {
   check(!!bar && bar.rowH <= 52 && bar.h <= 56 && bar.inside && bar.ks.length === 8 && bar.ks.every((k) => k[0] >= 44 && k[1] >= 44), `drawing: ONE row of 8 keys, each at least 44x44 (${bar && bar.w}x${bar && bar.h})`);
   check(same(p0, await pic(P, '#boardSheet')), 'the picture does not change size when drawing starts');
   await P.click('.an-bar [data-act="fly:c"]'); await wait(250); check(await P.evaluate(() => document.querySelectorAll('.an-fly .an-sw').length === 7 && document.querySelectorAll('.an-fly .an-wd').length === 3), 'the colour key opens the flyout: 7 colours and 3 widths');
-  await P.click('.an-fly [data-act="c:#3b8cff"]'); await wait(250); check((await AN(P, (a) => a.col())) === '#3b8cff' && (await P.evaluate(() => !document.querySelector('.an-fly'))), 'a colour is picked, the flyout closes');
+  await P.click('.an-fly [data-act="c:#2f63c4"]'); await wait(250); check((await AN(P, (a) => a.col())) === '#2f63c4' && (await P.evaluate(() => !document.querySelector('.an-fly'))), 'a colour is picked, the flyout closes');
   check(same(p0, await pic(P, '#boardSheet')), 'the picture did not move when the flyout opened');
   await P.click('.an-bar [data-act="fly:m"]'); await wait(250); check(await P.evaluate(() => ['t:l', 't:r', 't:a', 'redo', 'clear'].every((a) => !!document.querySelector(`.an-fly [data-act="${a}"]`))), '"more" has laser, rectangle, arrow, redo and the bin'); await P.click('.an-fly [data-act="t:a"]'); await wait(200); check((await AN(P, (a) => a.tool)) === 'a' && (await P.evaluate(() => document.querySelector('.an-bar [data-act="fly:m"]').classList.contains('on'))), 'a tool from the flyout works and "more" shows it is the active one');
   await P.click('.an-bar [data-act="done"]'); await wait(300);

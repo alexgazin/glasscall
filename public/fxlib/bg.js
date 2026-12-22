@@ -2,7 +2,7 @@
 export function build(K) {
   const { blurInto, cv, EMOJI_FONT } = K;
   const list = [], defs = {};
-  const groups = { emoji: ['Эмодзи-обои', 'Emoji wallpapers'], grad: ['Градиенты', 'Gradients'], pat: ['Узоры', 'Patterns'], scene: ['Сцены', 'Scenes'], vid: ['Из вашего видео', 'From your video'] };
+  const groups = { emoji: ['Весёлые обои', 'Playful wallpapers'], grad: ['Градиенты', 'Gradients'], pat: ['Узоры', 'Patterns'], scene: ['Сцены', 'Scenes'], vid: ['Из вашего видео', 'From your video'] };
   const add = (g, id, e, ru, en, fn) => { list.push({ id, e, ru, en, g }); defs[id] = fn; };
   const rng = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const lg = (x, w, h, stops, ang = 90) => { const a = (ang * Math.PI) / 180, cx = w / 2, cy = h / 2, L = Math.abs(Math.cos(a)) * w / 2 + Math.abs(Math.sin(a)) * h / 2; const g = x.createLinearGradient(cx - Math.cos(a) * L, cy - Math.sin(a) * L, cx + Math.cos(a) * L, cy + Math.sin(a) * L); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); x.fillStyle = g; x.fillRect(0, 0, w, h); };

@@ -65,7 +65,7 @@ try {
     await T2.evaluate(() => { const id = [...window.__glass.peers.keys()][0]; window.__give = id; });
     await T2.evaluate(() => { const tl = [...window.__glass.tiles.values()].find((x) => !x.isSelf); tl.el.querySelector('.tile-key').click(); }); await T2.waitForTimeout(400);
     check(await T2.locator('#tilePop [data-tile="give"]:not([hidden])').count() === 1, 'the creator has "Передать ведущего…" on a person\'s menu');
-    await T2.locator('#tilePop [data-tile="give"]').click(); await T2.waitForTimeout(300); await T2.locator('.toast button', { hasText: 'Передать' }).first().click(); await T2.waitForTimeout(1200);
+    await T2.locator('#tilePop [data-tile="give"]').click(); await T2.waitForTimeout(300); await T2.click('#askYes'); await T2.waitForTimeout(1200);
     check(await S3.evaluate(() => window.__glass.S.cr === true && window.__glass.S.hostId === window.__glass.S.id) && await T2.evaluate(() => window.__glass.S.cr === false && window.__glass.S.hostId !== window.__glass.S.id), 'the room is handed over: the pupil is creator and host now, the teacher is an ordinary member');
     for (const x of [S2, T2, S3]) await x.ctx.close();
   }

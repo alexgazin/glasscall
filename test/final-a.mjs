@@ -100,7 +100,7 @@ try {
     const f = await C.evaluate(() => { const v = document.querySelector('.tile:not(.self) .v-conn'), r = v.querySelector('.vc-retry'), rr = r.getBoundingClientRect(); return { t: v.querySelector('.vc-t').textContent, btn: !r.hidden, h: Math.round(rr.height), inside: rr.right <= innerWidth && rr.bottom <= innerHeight }; });
     check(/VPN/.test(f.t) && /Wi-Fi/.test(f.t) && f.btn && f.h >= 44 && f.inside, `message + Retry (${JSON.stringify(f)})`); await shot(C, 'conn-fail-390x844'); await shot(D, 'conn-fail-1280x720');
     const gen0 = await C.evaluate(() => [...window.__glass.peers.values()][0].gen); await C.click('.tile:not(.self) .vc-retry'); await wait(500);
-    const after = await C.evaluate(() => ({ link: document.querySelector('.tile:not(.self)').dataset.link || '', gen: [...window.__glass.peers.values()][0].gen })); check(after.link === '' && after.gen > gen0, `Retry recreates the connection and clears the message (gen ${gen0} -> ${after.gen})`);
+    const after = await C.evaluate(() => ({ link: document.querySelector('.tile:not(.self)').dataset.link || '', gen: [...window.__glass.peers.values()][0].gen })); check(/^(first)?$/.test(after.link) && after.gen > gen0, `Retry recreates the connection and clears the message (gen ${gen0} -> ${after.gen})`);
     await C.context().close(); await D.context().close();
   }
   // ---------------- P2-14

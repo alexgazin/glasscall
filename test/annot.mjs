@@ -40,7 +40,7 @@ const cdpTouch = async (p, pts) => { const c = await p.context().newCDPSession(p
 let xffN = 0; const conn = (room, id, name = id, extra = {}) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`, { headers: { 'x-forwarded-for': `10.7.${(++xffN >> 8) & 255}.${xffN & 255}` } }); // (each raw socket has its own address: the join limit is per address)
   w.msgs = []; w.on('message', (d) => { const m = JSON.parse(d); w.msgs.push(m); if (m.type === 'joined') w.token = m.token; }); w.on('open', () => { w.send(JSON.stringify({ type: 'join', room, id, name, v: 4, ...extra })); setTimeout(() => res(w), 300); }); w.on('error', rej); });
 const J = (w, o) => w.send(JSON.stringify(o)); const an = (w, a) => w.msgs.filter((m) => m.type === 'an' && (!a || m.a === a));
-const RED = hex('#e5484d'), BLUE = hex('#3b8cff'), GREEN = hex('#f5a524');
+const RED = hex('#d8403a'), BLUE = hex('#2f63c4'), GREEN = hex('#d99a1f');
 const inter = (a, c) => a[0] < c[2] - 1 && a[2] > c[0] + 1 && a[1] < c[3] - 1 && a[3] > c[1] + 1;
 const boxes = (p) => p.evaluate(() => { const r = (el) => { const x = el.getBoundingClientRect(); return [x.left, x.top, x.right, x.bottom]; }; const lead = document.querySelector('#presentCard, #boardCard, .tile.share'); const oth = [...document.querySelectorAll('#grid .tile')].filter((t) => t !== lead && !t.classList.contains('pip')).map(r);
   const a = window.__glass.an(), sf = a && [...a.surfaces][0], bar = document.querySelector('.an-bar'); let pic = null; if (sf) { a.measure(sf); const bb = sf.box.getBoundingClientRect(); pic = [bb.left + sf.rect.x, bb.top + sf.rect.y, bb.left + sf.rect.x + sf.rect.w, bb.top + sf.rect.y + sf.rect.h]; }
@@ -75,7 +75,7 @@ try {
   // the name flag follows the pen on the others' screens, then goes
   await stroke(B, [[0.1, 0.7], [0.3, 0.72], [0.4, 0.75]], { up: false }); await wait(250);
   check(await until(async () => (await A.locator('.an-flag').count()) === 1 && (await A.innerText('.an-flag')) === 'Петя', 3000) && (await C.innerText('.an-flag')) === 'Петя', 'a name flag "Петя" follows the pen on the others\' screens while he draws');
-  check((await A.evaluate(() => getComputedStyle(document.querySelector('.an-flag')).backgroundColor)) === 'rgb(59, 140, 255)', 'the flag has the pen\'s colour');
+  check((await A.evaluate(() => getComputedStyle(document.querySelector('.an-flag')).backgroundColor)) === 'rgb(47, 99, 196)', 'the flag has the pen\'s colour');
   await B.mouse.up(); check(await until(async () => (await A.locator('.an-flag').count()) === 0, 3500), 'the flag leaves after the pen is lifted');
   // presenter draws, viewer sees it
   await stroke(A, [[0.55, 0.2], [0.75, 0.42]], { tool: 'r' }); await wait(300);
