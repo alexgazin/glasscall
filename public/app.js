@@ -1998,7 +1998,7 @@ document.addEventListener('keydown', (e) => { // menus are operable from the key
     const el = d.el, dp = d.dp || 0, size = d.size; d = null; el.classList.remove('dragging');
     const out = e.type === 'pointerup' && (v > 0.11 || (dp > size * 0.4 && v > -0.11)), way = out ? size - dp : dp, sp = Mv.spring(out ? 'snap' : 'sheet', way > 4 ? Math.max(-12, Math.min(30, ((out ? v : -v) * 1000) / way)) : 0); // the spring starts with the speed of the finger
     if (!RM.matches) { const ms = out ? Math.min(320, sp.duration) : sp.duration; Object.assign(el.style, { transitionDuration: ms + 'ms', transitionTimingFunction: sp.easing }); clearTimeout(el._v); el._v = setTimeout(() => { el.style.transitionDuration = el.style.transitionTimingFunction = ''; }, ms + 30); }
-    if (out) closeOverlay(); else { el.style.transform = ''; $('#scrim').style.opacity = ''; }
+    if (out) closeOverlay(); else $('#scrim').style.opacity = ''; el.style.transform = ''; // (from the finger on, the sheet goes its own way: down and out, or back up)
   };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 })();
