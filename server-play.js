@@ -16,7 +16,7 @@ export function saysWord(text, word) { // is the word in there? The word itself,
   return norm(text).split(' ').some((x) => x === w || (x.startsWith(stem) && x.length <= stem.length + more));
 }
 
-export function createPlay({ send, take, cleanLine, V }) { // V: the protocol level of a page that knows all this. An older page is never counted in, never asked, never waited for
+export function createPlay({ send, take, cleanLine, V, film }) { // V: the protocol level of a page that knows all this. An older page is never counted in, never asked, never waited for
   const on = !/^(0|off|false|no)$/i.test(String(process.env.GAMES ?? '1').trim());
   const knows = (p) => p && p.v >= V, seats = (room) => [...room.peers].filter(([, p]) => knows(p)).sort((a, b) => a[1].n - b[1].n);
   const lesson = (room) => !!room.an || [...room.peers.values()].some((p) => p.state?.sharing);
@@ -52,8 +52,8 @@ export function createPlay({ send, take, cleanLine, V }) { // V: the protocol le
 
   function open(room, pid, m) {
     const no = (why) => tell(room, pid, { type: 'gm', a: 'no', why });
-    if (!on) return no('off'); if (!['croc', 'ttt', 'word'].includes(m.k)) return; if (lesson(room)) return no('lesson'); if (room.gm && !mayEnd(room, pid)) return no('busy');
-    const live = seats(room).filter(([, p]) => !p.soft); if (live.length < 2) return no([...room.peers].length > 1 ? 'old' : 'few'); if (!take(room, 'gmopen', 8, 30000)) return no('fast');
+    if (!on) return no('off'); if (!['croc', 'ttt', 'word'].includes(m.k)) return; if (lesson(room)) return no('lesson'); if (room.gm && !mayEnd(room, pid)) return no('busy'); if (room.wt && m.over !== true) return no('film');
+    const live = seats(room).filter(([, p]) => !p.soft); if (live.length < 2) return no([...room.peers].length > 1 ? 'old' : 'few'); if (!take(room, 'gmopen', 8, 30000)) return no('fast'); if (room.wt && !film?.endFor(room, pid)) return no('film'); // (a film is never replaced silently, and only by whoever may end it)
     if (room.gm) clearTimeout(room.gm.t);
     const g = room.gm = { k: m.k, q: (room.gmq = (room.gmq || 0) + 1), by: pid, out: new Set(), ns: new Map(live.map(([id, p]) => [id, p.n])), lg: m.lg === 'en' ? 'en' : 'ru', lv: 'emh'.includes(m.lv) && String(m.lv).length === 1 ? m.lv : 'e', used: (room.gmUsed ||= new Set()), ph: 'play', t: null, end: 0, ms: 0, idle: 0, rn: 0 };
     if (g.k === 'croc') { Object.assign(g, { sc: new Map(), ink: [], pts: 0, rn: 1 }); return crocReady(room, pid); }
@@ -144,6 +144,7 @@ export function createPlay({ send, take, cleanLine, V }) { // V: the protocol le
 
   return {
     on, chat, game, photo,
+    endFor(room, pid) { if (!room.gm) return true; if (!mayEnd(room, pid)) return false; end(room, 'film', pid); return true; }, // a film takes the place of the game
     lessonStarts: (room) => { end(room, 'lesson'); if (room.ph?.st === 'ask') photoEnd(room, 'lesson'); },
     sync(room, ws, pid, resumed) { if (!knows(room.peers.get(pid))) return; if (room.gm) { show(room); inkAll(room, ws); } else if (resumed) send(ws, { type: 'gm', a: 'off', snap: 1 }); if (room.ph?.st === 'ask' && room.ph.ids.includes(pid)) askOut(room); else if (resumed && !room.ph) send(ws, { type: 'gp', a: 'off', q: 0, snap: 1 }); }, // a late joiner, a reconnect: the state as it is now
     soft: (room, pid) => lost(room, pid),
