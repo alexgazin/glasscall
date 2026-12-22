@@ -2178,3 +2178,8 @@ body.simple{--dock-h:96px}
 .alone-say,.ended-say{position:relative;z-index:1}
 @media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){ .linkrow{justify-content:center} }
 body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl::after{content:"";position:absolute;inset:0;background:rgba(12,9,6,.7)}   /* (the baked still is as bright as a lamp: behind a picture it is turned down like the live light) */
+/* large text of the system: the headline of the home page is measured by the window, so it keeps its size by itself; the two keys stand one under the other where a line cannot hold them */
+.big-text .home-say .display{zoom:1}
+@media (max-width:699.98px){ .big-text .home-links{flex-wrap:nowrap;gap:0 16px}.big-text .home-links .textbtn{font-size:var(--t-13);white-space:nowrap} }
+@media (max-width:340px){ .big-text #home .face-new{flex-direction:column}.big-text #home .face-new .btn.lg{flex:none;height:44px}.big-text .home-links .textbtn{font-size:var(--t-12)} }
+.room-go .med{--m:40px!important}
