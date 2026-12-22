@@ -110,7 +110,6 @@
 @supports (height:100lvh){
   @media (display-mode:standalone),(display-mode:fullscreen){
     :root{--vgap:clamp(0px,100lvh - 100dvh,90px);--vpaint:90px;--safe-b:max(0px,env(safe-area-inset-bottom,0px) - var(--vgap))}
-    html{height:100vh;height:100lvh}
   }
 }
 @media (hover:none) and (pointer:coarse){ :root{ --key:44px; --dock-h:52px; } }
@@ -2672,3 +2671,20 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 @keyframes edge-b{from{--fb:36px}to{--fb:0px}}
 @supports (interpolate-size:allow-keywords){ @media (prefers-reduced-motion:no-preference){ .lobby details.adv{interpolate-size:allow-keywords} .lobby details.adv::details-content{block-size:0;overflow:clip;transition:block-size var(--ds-snap) var(--sp-snap),content-visibility var(--ds-snap) allow-discrete} .lobby details.adv[open]::details-content{block-size:auto} } }
 @media (prefers-reduced-motion:reduce){ .twin-cat,.ribbon{display:none} .twin-lamp{animation:none!important} :is(.msg,.swipe-ic){transition:none} #call.calm :is(.topbar,.dock){transition:none} }
+
+/* The missing strip of the Home Screen app on an iPhone (see --vgap at the top; the classes are set in app.js). These rules stand last: earlier ones of the same weight used to switch them off. */
+html.installed{height:100vh;height:100lvh;--vpaint:90px;--safe-b:max(0px,env(safe-area-inset-bottom,0px) - var(--vgap))}
+@media (orientation:portrait){
+  html.installed.tall{height:var(--scr);overflow:hidden auto}
+  html.installed.tall body{height:100dvh}
+}
+@media (max-width:699.98px){
+  html.installed body .panel,html.installed body .pop.sheetable{box-shadow:var(--toplight),0 var(--vpaint) 0 0 var(--onyx-1),0 -20px 60px -20px rgba(6,4,2,.9)}
+  /* where WebKit paints nothing in the strip it still fills it with the colour of the root: under an open sheet that is the sheet's own */
+  html.short.sheet-on{background-color:var(--onyx-1)}
+}
+html.short .ambient{-webkit-mask-image:linear-gradient(#000 calc(100% - var(--vgap) - 120px),transparent calc(100% - var(--vgap)));mask-image:linear-gradient(#000 calc(100% - var(--vgap) - 120px),transparent calc(100% - var(--vgap)))}
+html.short .ringing{background:var(--onyx-0)}
+/* a friend's own medallion (or photo) stands in the ring instead of the letter, never beside it */
+.monogram.has-med > span:not(.med){display:none}
+.monogram > .med{--m:1.96em!important;translate:none}

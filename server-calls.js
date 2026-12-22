@@ -57,7 +57,7 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
   function forgetDev(id, d) { const p = people.get(id); p.d = p.d.filter((x) => x !== d); byKey.delete(d.h); for (const ws of lines.get(id) || []) if (ws.ln.dev === d) { o.send(ws, { type: 'line-no' }); unline(ws); } if (!p.d.length) forgetPerson(id); }
   const unsub = (e, except) => { for (const p of people.values()) for (const d of p.d) if (d.s?.e === e && d !== except) d.s = null; }; // one push address belongs to one device
   setInterval(() => { // open invitations run out; somebody who has nobody and waits for nobody is forgotten
-    const now = Date.now(); let ch = false; for (const [h, v] of invites) if (v.u <= now) { invites.delete(h); ch = true; }
+    const now = Date.now(); let ch = false; for (const [h, v] of used) if (v.u <= now) used.delete(h); for (const [h, v] of invites) if (v.u <= now) { invites.delete(h); ch = true; }
     const paired = new Set(); for (const s of pairs) for (const x of s.split(' ')) paired.add(x); for (const v of invites.values()) paired.add(v.p); for (const s of blocks) paired.add(s.split(' ')[0]);
     for (const [id, p] of people) if (!paired.has(id) && now - p.at > INV_TTL && !lines.get(id)?.size) { forgetPerson(id); ch = true; } if (ch) save(true);
     for (const r of rings.values()) if (now - r.at > RING_KEEP) kill(r);
@@ -100,6 +100,7 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
   const left = (room) => { for (const r of [...rings.values()]) if (r.room === room) { end(r, 'over'); kill(r); } }; // the caller has hung up
 
   // ---- the API: POST /api/calls { a: action, … }, the device's secret key in the header x-call-key
+  const used = new Map(); // hash of an accepted invitation -> { by, other, k, u }: the answer may be lost on the way (a phone wakes up, the network changes), so the same person may accept it again
   const undo = new Map(); // person -> { other, u }: a removal can be taken back for 20 seconds
   const mkCode = () => [...crypto.randomBytes(8)].map((b) => ALPHA[b & 31]).join('');
   function act(m, key, ip) {
@@ -121,17 +122,19 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
       if (!name(m.n) && !id) return bad('name'); if (!rate(ip, 'inv', 30, 10) || id && !rate(id, 'inv', 10, 10)) return many(); if (!make()) return bad('full', 503); if (m.k !== 'd' && friends(id).length >= MAX.friends) return bad('friends');
       const mine = [...invites].filter(([, v]) => v.p === id); while (mine.length >= MAX.invites) invites.delete(mine.shift()[0]); const c = mkCode(), u = Date.now() + (m.k === 'd' ? HOUR : INV_TTL); invites.set(sha('inv:' + c), { p: id, k: m.k === 'd' ? 'd' : 'f', u }); save(); return [200, { c, u, st: state(id, dev) }];
     }
+    const paired = (x) => ID.test(x) && pairs.has(pk(id, x));
     if (a === 'accept') {
-      if (guessing()) return many(); const v = inv(m.c); if (!v) return bad('code', 404); if (v.p === id) return bad('own'); const hash = sha('inv:' + m.c), other = v.p;
+      if (guessing()) return many(); const was = id && CODE.test(String(m.c)) && used.get(sha('inv:' + m.c)); if (was && was.by === id && (was.k === 'd' || paired(was.other))) return [200, { ...(was.k === 'd' ? {} : { f: card(was.other) }), st: state(id, dev) }];
+      const v = inv(m.c); if (!v) return bad('code', 404); if (v.p === id) return bad('own'); const hash = sha('inv:' + m.c), other = v.p;
       if (v.k === 'd') { // one more device of the same person; whoever this device knew comes along
         const p = people.get(other); if (p.d.length >= MAX.devs) return bad('devs'); const old = id; if (old) { const op = people.get(old), last = op.d.length === 1, fr = friends(old); op.d = op.d.filter((x) => x !== dev); if (last) { for (const f of fr) if (f !== other && !blocks.has(f + ' ' + other) && !blocks.has(other + ' ' + f) && friends(other).length < MAX.friends) { pairs.add(pk(f, other)); } for (const s of [...blocks]) if (s.startsWith(old + ' ') && s !== old + ' ' + other) blocks.add(other + s.slice(20)); forgetPerson(old); } } for (const ws of lines.get(old) || []) if (ws.ln.dev === dev) unline(ws);
-        dev = { i: rid(), h, t: kind(m.t), s: dev?.s || null }; p.d.push(dev); byKey.set(h, [other, dev]); id = other; invites.delete(hash); save(true); told(id); for (const f of friends(id)) told(f); return [200, { st: state(id, dev) }];
+        dev = { i: rid(), h, t: kind(m.t), s: dev?.s || null }; p.d.push(dev); byKey.set(h, [other, dev]); id = other; invites.delete(hash); used.set(hash, { by: id, other, k: 'd', u: Date.now() + HOUR }); save(true); told(id); for (const f of friends(id)) told(f); return [200, { st: state(id, dev) }];
       }
       if (id && blocks.has(id + ' ' + other)) return bad('blocked'); if (id && blocks.has(other + ' ' + id)) return bad('code', 404); if (!name(m.n) && !id) return bad('name');
       if (id && friends(id).length >= MAX.friends || friends(other).length >= MAX.friends) return bad('friends'); if (!make()) return bad('full', 503);
-      pairs.add(pk(id, other)); invites.delete(hash); save(); cast(other, { type: 'line-people', add: card(id) }); return [200, { f: card(other), st: state(id, dev) }];
+      pairs.add(pk(id, other)); invites.delete(hash); used.set(hash, { by: id, other, k: 'f', u: Date.now() + HOUR }); save(); cast(other, { type: 'line-people', add: card(id) }); return [200, { f: card(other), st: state(id, dev) }];
     }
-    if (!id) return bad('who', 401); const them = String(m.i || ''), paired = (x) => ID.test(x) && pairs.has(pk(id, x));
+    if (!id) return bad('who', 401); const them = String(m.i || '');
     if (a === 'me') return [200, state(id, dev)];
     if (a === 'set') { if (!rate(id, 'set', 20, 10)) return many(); if (!name(m.n)) return bad('name'); make(); save(); for (const f of friends(id)) told(f); return [200, state(id, dev)]; }
     if (a === 'sub') { if (!rate(id, 'sub', 30, 10)) return many(); if (m.sub === null) { dev.s = null; save(true); return [200, state(id, dev)]; } const s = subOk(m.sub, testOrigin); if (!s) return bad('sub'); unsub(s.e, dev); dev.s = s; save(); return [200, state(id, dev)]; }

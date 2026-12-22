@@ -33,7 +33,11 @@ function textSize() {
 }
 textSize(); addEventListener('resize', () => textSize()); addEventListener('pageshow', () => textSize()); document.addEventListener('visibilitychange', () => { if (!document.hidden && textSize() && !$('#call').hidden) layout(); });
 const INSTALLED = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // opened from the Home Screen (iPhone calls it standalone or fullscreen, depending on the version)
-if (INSTALLED) { document.documentElement.classList.add('installed'); // the root is as tall as the real screen there (see --vgap in styles.css): it must never stay scrolled after the keyboard goes
+if (INSTALLED) { document.documentElement.classList.add('installed');
+  if (/iPhone|iPod/.test(navigator.userAgent)) { // the strip is measured against the screen itself. Once it was there the page stays as tall as the screen (`tall`): that is what makes WebKit give the strip back; `short` = it is missing now
+    const R = document.documentElement, strip = () => { const up = innerHeight > innerWidth, g = up ? screen.height - innerHeight : 0, on = g >= 20 && g <= 90; if (on) { R.style.setProperty('--scr', screen.height + 'px'); R.classList.add('tall'); } R.classList.toggle('short', on); if (on) R.style.setProperty('--vgap', g + 'px'); else R.style.removeProperty('--vgap'); };
+    strip(); addEventListener('resize', strip); addEventListener('pageshow', strip); setTimeout(strip, 1500); addEventListener('touchend', () => { if (scrollY && !document.activeElement?.matches?.('input, textarea')) scrollTo(0, 0); }, { passive: true }); }
+  // the root is as tall as the real screen there (see --vgap in styles.css): it must never stay scrolled after the keyboard goes
   addEventListener('focusout', () => setTimeout(() => { if (scrollY && !document.activeElement?.matches?.('input, textarea')) scrollTo(0, 0); }, 120)); }
 
 // ---------------- i18n ----------------
@@ -907,6 +911,7 @@ $('#codeBack').onclick = () => { nameError(false); homeFace('new'); $('#haveCode
 $('#joinForm').onsubmit = (e) => { e.preventDefault(); if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#joinCode').addEventListener('input', () => { if (homeErrKey === 'errCode') nameError(false); });
+$('#homeName').addEventListener('change', () => { const n = $('#homeName').value.trim(); if (!n) return; S.name = n; try { localStorage.setItem('gc-name', n); } catch {} callsM?.syncName(); }); // (the friends in "Позвонить" see the same name)
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
   lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $(homeErrKey === 'errCode' ? '#codeHelp' : '#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
@@ -1095,7 +1100,7 @@ function setTileName(tile, name) {
   tile.name = name; const sharing = tile.el.classList.contains('share');
   const shown = tile.isSelf ? name : uniqName(tile.id, name), label = tile.isSelf ? t(tile.el.classList.contains('selfview') ? 'viewingSelf' : 'you') : sharing ? t('sharesScreen', { name: shown }) : shown;
   for (const n of tile.el.querySelectorAll('.nm')) n.textContent = label;
-  for (const n of tile.el.querySelectorAll('.monogram > span:not(.med)')) n.textContent = initial(name); if (!tile.isSelf) { const h = friendMed(name); if (tile._fm !== h) { tile._fm = h; for (const n of tile.el.querySelectorAll('.monogram')) { n.querySelector('.med')?.remove(); if (h) n.insertAdjacentHTML('beforeend', h); } } }
+  for (const n of tile.el.querySelectorAll('.monogram > span:not(.med)')) n.textContent = initial(name); if (!tile.isSelf) { const h = friendMed(name); if (tile._fm !== h) { tile._fm = h; for (const n of tile.el.querySelectorAll('.monogram')) { n.querySelector('.med')?.remove(); n.classList.toggle('has-med', !!h); if (h) n.insertAdjacentHTML('beforeend', h); } } }
   tile.el.querySelector('.tile-key').setAttribute('aria-label', t('tileActions', { name: tile.isSelf ? t('you') : shown }));
   hostMark(tile); tileAria(tile); if (!tile.isSelf) S.met.add(name);
 }
@@ -1861,9 +1866,9 @@ function selfView(on, byKey) {
 }
 function pipSlots(pip) {
   const r = grid().getBoundingClientRect(), w = pip.offsetWidth, h = pip.offsetHeight, m = mNarrow.matches || mShort.matches ? 12 : 16;
-  const tb = $('#topbar').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), vertical = dk.height > dk.width;
+  const tb = $('#topbar').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), vertical = dk.height > dk.width, dkTop = dk.top - (parseFloat(getComputedStyle($('#dock')).translate.split(' ')[1]) || 0); // (where the dock stands: a resting one is 8 px lower)
   const mb = m + Math.max(0, r.bottom - innerHeight), top = Math.max(m, tb.bottom - r.top + 8), right = vertical ? r.right - dk.left + 10 : m;
-  const lowL = !vertical && dk.left < r.left + m + w + 16 ? r.bottom - dk.top + 12 : mb, lowR = !vertical && dk.right > r.right - m - w - 16 ? r.bottom - dk.top + 12 : mb; // (mb: never in the strip under the reported window) clear the dock when it would sit under the window
+  const lowL = !vertical && dk.left < r.left + m + w + 16 ? r.bottom - dkTop + 12 : mb, lowR = !vertical && dk.right > r.right - m - w - 16 ? r.bottom - dkTop + 12 : mb; // (mb: never in the strip under the reported window) clear the dock when it would sit under the window
   return { tl: [m, top], tr: [r.width - w - right, top], bl: [m, r.height - h - lowL], br: [r.width - w - right, r.height - h - lowR] };
 }
 function setPip(pip, x, y, s) { pipState.x = x; pipState.y = y; pip.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)` + (s ? ` scale(${s})` : ''); }
@@ -1940,7 +1945,7 @@ function openOverlay(name, trigger, byKey) {
   if (open && open.el === el) { closeOverlay(); return; }
   if (open) closeOverlay(true, true);
   const kind = kindOf(el), inCall = document.body.dataset.view === 'call';
-  onOpen(name);
+  onOpen(name); document.documentElement.classList.toggle('sheet-on', kind === 'sheet');
   clearTimeout(el._t); clearTimeout(el._v); el.hidden = false; el.style.transform = el.style.transitionDuration = el.style.transitionTimingFunction = ''; el.style.left = el.style.top = '';
   el.classList.toggle('is-sheet', kind === 'sheet'); el.classList.toggle('no-anim', !!byKey && kind === 'pop'); // opened from the keyboard: no animation
   if (kind === 'pop') placePop(el, trigger || $('#bMore'));
@@ -1957,7 +1962,7 @@ function openOverlay(name, trigger, byKey) {
   if (name === 'settings') placeThumbs(true);
 }
 function closeOverlay(instant, keepFocus) {
-  if (!open) return; const o = open; open = null;
+  if (!open) return; const o = open; open = null; document.documentElement.classList.remove('sheet-on');
   o.el.dataset.open = 'false'; // stops catching clicks at once
   const ms = instant ? 0 : o.kind === 'sheet' ? 330 : o.kind === 'panel' ? 190 : 130;
   clearTimeout(o.el._t); o.el._t = setTimeout(() => { o.el.hidden = true; o.el.removeAttribute('data-open'); o.el.style.transform = ''; }, ms);
@@ -4452,7 +4457,7 @@ async function pollStats() {
 }
 
 // ---------------- boot ----------------
-function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i), mv = m && /^#move=([\w-]{22})$/.exec(location.hash); if (mv) { history.replaceState({}, '', location.pathname); moveLobby(cleanRoom(m[1]), mv[1]); } else if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else if (location.pathname === '/add' || /^#(ring|back)=/.test(location.hash)) { const h = location.hash; S.ringTap = h.startsWith('#ring=') ? h.slice(6) : null; if (location.pathname !== '/add' || !CALLS) history.replaceState({}, '', '/'); startHome(); callsLoad().then((m) => m?.route(h)); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); } } // (?new=1: the app icon's own shortcut on Android)
+function boot() { const m = location.pathname.match(/^\/r\/([a-z0-9-]+)\/?$/i), mv = m && /^#move=([\w-]{22})$/.exec(location.hash); if (mv) { history.replaceState({}, '', location.pathname); moveLobby(cleanRoom(m[1]), mv[1]); } else if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else if (location.pathname === '/add' || /^#(ring|back)=/.test(location.hash)) { const h = location.hash; S.ringTap = h.startsWith('#ring=') ? h.slice(6) : null; if (location.pathname !== '/add' || !CALLS) history.replaceState({}, '', '/'); startHome(); callsLoad().then((m) => m?.route(h)); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); else if (CALLS && INSTALLED && /(^|; )gc-inv=/.test(document.cookie)) callsLoad().then((m) => m?.unpack()); } } // (?new=1: the app icon's own shortcut on Android)
 addEventListener('popstate', () => { if (S.live) return; boot(); });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
