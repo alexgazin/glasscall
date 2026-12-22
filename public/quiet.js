@@ -37,13 +37,22 @@ export function chatText(msgs, t, lang, now = new Date()) {
   return out.join('\r\n').replace(/^(\r\n)+/, '') + '\r\n';
 }
 
+// ---- the pieces, drawn the way the pictures are: a laurel leaf with its vein, a four-pointed star, a curl of ribbon, a lamp's bead; dark edge, lit from above
+function piece(kind, colour, dpr) {
+  const S = 34, c = document.createElement('canvas'); c.width = c.height = S * dpr; const g = c.getContext('2d'); g.scale(dpr * S / 34, dpr * S / 34); g.translate(17, 17); const l = g.createLinearGradient(0, -14, 0, 14); l.addColorStop(0, '#fff3cf'); l.addColorStop(0.35, colour); l.addColorStop(1, '#6b3f14'); g.fillStyle = l; g.strokeStyle = 'rgba(40,22,6,.75)'; g.lineWidth = 1; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+  if (kind === 0) { g.moveTo(0, -14); g.bezierCurveTo(9, -7, 8, 6, 0, 13); g.bezierCurveTo(-8, 6, -9, -7, 0, -14); g.fill(); g.stroke(); g.beginPath(); g.moveTo(0, -10); g.quadraticCurveTo(1.5, 2, 0, 16); for (const y of [-5, 0, 5]) { g.moveTo(0, y + 2); g.lineTo(4.5, y - 2); g.moveTo(0, y + 2); g.lineTo(-4.5, y - 2); } g.stroke(); }
+  else if (kind === 1) { for (let i = 0; i < 8; i++) { const r = i % 2 ? 3 : 13, a = i * Math.PI / 4; g[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, -Math.cos(a) * r); } g.closePath(); g.fill(); g.stroke(); }
+  else if (kind === 2) { g.lineWidth = 5.5; g.strokeStyle = '#3a2008'; const p = () => { g.beginPath(); g.moveTo(-5, -13); g.bezierCurveTo(12, -9, -12, -1, 3, 2); g.bezierCurveTo(12, 5, -6, 8, 4, 13); g.stroke(); }; p(); g.lineWidth = 3.8; g.strokeStyle = l; p(); }
+  else { g.arc(0, 0, 5.5, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.fillStyle = 'rgba(255,250,232,.85)'; g.arc(-1.6, -2, 1.5, 0, 7); g.fill(); }
+  return c;
+}
 // ---- a handful of confetti: two seconds, nothing to press, nothing left behind
 export const isBirthday = (s) => /(^|[^\p{L}])(с\s+дн[её]м\s+рожден(?:и[яе]|ья)|с\s+днюхой|happy\s+b(irth)?[\s-]?day)([^\p{L}]|$)/iu.test(s);
 let flying = null;
 export function confetti(colors) {
   if (flying) return false; const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; c.className = 'confetti'; c.setAttribute('aria-hidden', 'true'); c.width = W * dpr; c.height = H * dpr; document.body.append(c); const g = c.getContext('2d'); if (!g) { c.remove(); return false; } g.scale(dpr, dpr);
-  const n = W < 700 ? 70 : 120, r = Math.random, bits = Array.from({ length: n }, (_, i) => { const left = i % 2; return { x: left ? -10 : W + 10, y: H * (0.62 + r() * 0.2), vx: (left ? 1 : -1) * W * (0.25 + r() * 0.55), vy: -H * (0.55 + r() * 0.6), w: 5 + r() * 5, h: 8 + r() * 7, a: r() * 6.3, va: (r() - 0.5) * 12, f: r() * 6.3, c: colors[i % colors.length] }; });
+  const n = W < 700 ? 60 : 100, r = Math.random, cut = [0, 0, 1, 2, 3].flatMap((k) => colors.slice(0, 4).map((x) => piece(k, x, dpr))), bits = Array.from({ length: n }, (_, i) => { const left = i % 2; return { x: left ? -10 : W + 10, y: H * (0.62 + r() * 0.2), vx: (left ? 1 : -1) * W * (0.25 + r() * 0.55), vy: -H * (0.55 + r() * 0.6), s: 20 + r() * 16, a: r() * 6.3, va: (r() - 0.5) * 12, f: r() * 6.3, p: cut[(i * 7) % cut.length] }; });
   const t0 = performance.now(), end = () => { flying = null; c.remove(); }; let was = t0; const guard = setTimeout(end, 3500);
   flying = requestAnimationFrame(function step(now) { const dt = Math.min(0.05, (now - was) / 1000), T = (now - t0) / 1000; was = now; g.clearRect(0, 0, W, H); if (T > 2.4) { clearTimeout(guard); return end(); } g.globalAlpha = T > 1.8 ? Math.max(0, 1 - (T - 1.8) / 0.6) : 1;
-    for (const b of bits) { b.vy += H * 1.25 * dt; b.vx *= 1 - 1.1 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.scale(Math.cos(T * 7 + b.f), 1); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); } flying = requestAnimationFrame(step); }); return true;
+    for (const b of bits) { b.vy += H * 1.25 * dt; b.vx *= 1 - 1.1 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.scale(Math.cos(T * 7 + b.f), 1); g.drawImage(b.p, -b.s / 2, -b.s / 2, b.s, b.s); g.restore(); } flying = requestAnimationFrame(step); }); return true;
 }

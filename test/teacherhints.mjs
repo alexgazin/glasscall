@@ -38,10 +38,10 @@ try {
   check(await T.evaluate(() => window.__glass.S.screenTrack.getSettings().displaySurface === 'browser'), '"Другое окно" starts the choice again');
   // the title flashes when a student marks while she looks elsewhere
   await until(async () => (await AN(S, (a) => a?.surfaces.size)) === 1); await until(() => S.evaluate(() => document.querySelector('.tile.lead video')?.videoWidth > 0)); await wait(800);
-  const title0 = await T.title(); check(!/✎/.test(title0), 'the title is plain while she looks at Glass');
+  const title0 = await T.title(); check(!/рисует/.test(title0), 'the title is plain while she looks at Glass');
   await T.evaluate(() => { document.hasFocus = () => false; window.__away = true; }); await AN(S, (a) => a.setDrawing(true));
   { const a = await pos(S, 0.5, 0.6), c = await pos(S, 0.8, 0.6); await S.mouse.move(a.x, a.y); await S.mouse.down(); await S.mouse.move(c.x, c.y, { steps: 6 }); await S.mouse.up(); }
-  check(await until(async () => /✎ Ben рисует/.test(await T.title()), 4000), `the tab title says who is drawing (${await T.title()})`);
+  check(await until(async () => /Ben рисует/.test(await T.title()), 4000), `the tab title says who is drawing (${await T.title()})`);
   await T.evaluate(() => { document.hasFocus = () => true; window.dispatchEvent(new Event('focus')); }); check(await until(async () => (await T.title()) === title0, 3000), 'and it goes back when she returns');
   { const a = await pos(S, 0.5, 0.7), c = await pos(S, 0.8, 0.7); await S.mouse.move(a.x, a.y); await S.mouse.down(); await S.mouse.move(c.x, c.y, { steps: 6 }); await S.mouse.up(); } await wait(1500); check((await T.title()) === title0, 'while she looks at Glass the title does not flash');
 } catch (e) { console.log('ERR', e); ok = false; } finally { await b.close(); srv.kill(); }

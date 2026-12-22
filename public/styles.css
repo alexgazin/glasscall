@@ -919,7 +919,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 
 /* reactions: the one sanctioned playful moment — transform and opacity only */
 /* one motion per property: a keyframe list with several stops restarts the easing at every stop, which shows as three jerks. Rise = one curve, fade = linear, pop = its own short curve. */
-.float-emoji{position:absolute;left:0;top:0;translate:var(--x) var(--y);font-size:34px;line-height:1;pointer-events:none;will-change:transform,opacity;animation:fly-up 2200ms cubic-bezier(.3,.55,.35,1) both,fly-fade 2200ms linear both,fly-pop 320ms var(--ease-out) both}
+.float-emoji{position:absolute;left:0;top:0;translate:var(--x) var(--y);font-size:54px;line-height:1;pointer-events:none;will-change:transform,opacity;animation:fly-up 2200ms cubic-bezier(.3,.55,.35,1) both,fly-fade 2200ms linear both,fly-pop 320ms var(--ease-out) both}
 @keyframes fly-up{from{transform:translate(0,0)}to{transform:translate(var(--dx),-170px)}}
 @keyframes fly-fade{0%{opacity:0}7%{opacity:1}72%{opacity:1}100%{opacity:0}}
 @keyframes fly-pop{from{scale:.5}to{scale:1}}
@@ -2120,3 +2120,57 @@ body.simple{--dock-h:96px}
 .crop-win canvas{width:100%;height:100%}
 .crop-z{display:flex;align-items:center;gap:var(--s-16);width:min(100%,320px);font-size:var(--t-15);color:var(--ivory-2)}
 .crop-z input{flex:1;min-width:0;height:44px;accent-color:var(--champagne)}
+
+/* ---- stickers: reactions in the bars, over the pictures, under messages; a message that is only one of them */
+.emoji-row > button .stk{font-size:28px}
+@media (hover:none) and (pointer:coarse){ .emoji-row > button .stk{font-size:34px} }
+@media (hover:hover) and (pointer:fine){ .emoji-row > button .stk,.rx-pick .stk,.rx-more .stk,.emo-grid .stk{transition:scale var(--d-hover) var(--ease-out)} :is(.emoji-row,.rx-pick,.rx-more,.emo-grid) button:hover .stk{scale:1.14} }
+.rx-pick .stk,.rx-more .stk,.emo-grid .stk{font-size:27px}
+.rx .stk{font-size:20px;margin:0 -1px 0 -4px}
+.hand-stk{font-size:20px;margin:-3px 0 -3px -3px}
+.float-emoji .stk{width:54px;height:54px;filter:drop-shadow(0 3px 6px rgba(6,4,2,.5))}
+.msg .txt.is-stk,.msg.own .txt.is-stk{background:none;box-shadow:none;padding:2px 0}
+.txt.is-stk .stk{font-size:84px}
+
+/* ---- covers: games, a film, the group photo, words and cards */
+.sheet-art{width:min(100%,264px);margin:-10px auto -4px;aspect-ratio:4/3;flex:none}
+@media (max-height:560px){ .sheet-art{width:176px} }
+.gmp-g{padding:8px 16px 8px 8px!important;gap:16px!important}
+.gmp-i{width:112px!important;height:84px!important;border-radius:var(--r-10)!important;background:var(--onyx-0)!important;overflow:hidden}
+.gmp-i .cover{width:112px;height:84px}
+.fm-ico{width:min(72cqw,240px)!important;height:auto!important;aspect-ratio:4/3;background:none!important;border-radius:0!important}
+.gp-cam{display:grid;justify-items:center;margin-bottom:-14px}.gp-cam .cover{width:112px;height:84px}
+.gp-cam:has(+ .gp-n:not(:empty)){display:none}
+@media (max-height:700px){ .gp-cam{display:none} }
+
+/* ---- the empty board: a pen and a pencil in the ink of the paper, over the line that says how to start */
+.bd-hint::before{content:"";position:absolute;left:50%;bottom:calc(100% + 6px);translate:-50% 0;width:min(240px,46vw,27vh);aspect-ratio:1;background:url("/art/v1/board.webp") center/contain no-repeat;background-image:image-set(url("/art/v1/board.avif") type("image/avif"),url("/art/v1/board.webp") type("image/webp"));opacity:.8}
+
+/* ---- waiting for the host: the door is ajar */
+.lobby-art{display:grid;justify-items:center;margin:0 0 var(--s-8)}
+.lobby-art .scene{width:min(100%,280px,40dvh);aspect-ratio:1}
+@media (max-width:699.98px){ .lobby-art .scene{width:min(62vw,30dvh)} }
+@media (max-height:480px) and (orientation:landscape){ .lobby-art{display:none} }
+
+/* ---- the finish: one engraved line. A hairline of gold with a small star starts the head of every sheet; the same star marks a section; a large ivory key carries a fine line inside its edge */
+:root{--gold:#a97c3c;--star:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)}
+.panel-head{position:relative}
+.panel-head::after{content:"";position:absolute;left:20px;right:20px;bottom:0;height:9px;pointer-events:none;background:linear-gradient(90deg,var(--gold),rgba(169,124,60,.3) 46%,rgba(169,124,60,0)) 14px 4px/calc(100% - 14px) 1px no-repeat}
+.panel-head::before{content:"";position:absolute;left:20px;bottom:0;width:9px;height:9px;background:var(--champagne);clip-path:var(--star)}
+.panel-body{padding-top:var(--s-16)}
+.rooms-h,.panel .sec-h{display:flex;align-items:center;gap:8px}
+.rooms-h::before,.panel .sec-h::before{content:"";flex:none;width:9px;height:9px;background:var(--gold);clip-path:var(--star)}
+.btn.primary.lg::after{content:"";position:absolute;inset:4px;border-radius:inherit;border:1px solid rgba(150,104,40,.34);pointer-events:none;transition:border-color var(--d-hover)}
+.btn.primary.lg:active::after{border-color:rgba(150,104,40,.6)}
+@media (hover:hover) and (pointer:fine){ .btn.primary.lg:hover::after{border-color:rgba(150,104,40,.62)} .room-card:not(.room-plus):has(.room-go:hover){box-shadow:var(--edge),var(--toplight),0 0 0 1px rgba(169,124,60,.55)} .room-go:hover .med{scale:1.05} }
+.room-go .med{transition:scale var(--d-hover) var(--ease-out)}
+.monogram{box-shadow:inset 0 0 0 1px rgba(228,199,138,.62),inset 0 0 0 5px rgba(12,9,6,.28),inset 0 0 0 6px rgba(169,124,60,.5)}
+.iv-qr:not(.off){box-shadow:0 0 0 4px var(--onyx-2),0 0 0 5px var(--gold);margin:5px}
+.colophon{color:var(--stone)}
+@media (prefers-contrast:more){ .panel-head::after{background:none} }
+.chip.state[data-s="hand"]{background:var(--chip);color:var(--champagne);box-shadow:inset 0 0 0 1px var(--champagne-line)}
+@media (max-width:699.98px) and (orientation:portrait){ /* while the host decides, the camera steps back and the door is the picture */
+  .lobby:has(.lobby-side[data-face="wait"]) .ptile.preview{height:clamp(120px,22dvh,220px)}
+  .lobby:has(.lobby-side[data-face="wait"]) .meter-row{display:none}
+}
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .lobby-art{display:none} }
