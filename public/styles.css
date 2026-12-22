@@ -65,6 +65,7 @@
   --t-15:.9375rem;  /* rows, buttons, menus, toasts, chat */
   --t-16:1rem;      /* everything typed on a touch screen (no iOS zoom) */
   --t-17:1.0625rem; /* the one sentence under a statement */
+  --ring:2px solid var(--champagne); /* the one focus ring (1.5 px where the screen can draw it): keyboard only, see [data-ptr] */
   --tnum-track:-.06em; /* Onest's tabular 1 sits in a wide cell: timers are tracked in so «12:08» reads as one figure */
 
   /* Space: 4-based; 2 and 6 are the optical nudges used inside dense chrome */
@@ -139,7 +140,9 @@ img,canvas{display:block;-webkit-user-drag:none;-webkit-user-select:none;user-se
 ._t{fill:var(--i2);fill-opacity:.22;stroke:none}._s{fill:currentColor;stroke:none}._f{fill:var(--i2);stroke:none}._x{stroke:var(--ix,#a91f2c);stroke-width:.75}
 ._b,._g,._h{stroke:var(--i2)}._b{stroke-width:1.5}._g{stroke-width:1.1}._h{stroke-width:.9;opacity:var(--ih,1)}
 :focus{outline:none}
-:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}   /* instant, never animated */
+:focus-visible{outline:var(--ring);outline-offset:2px}   /* instant, never animated */
+@media (min-resolution:1.5dppx){ :root{--ring:1.5px solid var(--champagne)} }
+html[data-ptr] :focus-visible:not(input,textarea,select){outline-color:transparent!important}   /* focus moved for a finger or a mouse (a sheet opened, a dialog closed) draws nothing: the ring belongs to the keyboard */
 @media (hover:hover),(pointer:fine){ .only-touch{display:none!important} }
 @media (hover:none) and (pointer:coarse){ .only-fine{display:none!important} }
 @media (min-width:700px) and (min-height:480.02px),(min-width:700px) and (orientation:portrait){ .only-narrow,.only-sheet{display:none!important} }
@@ -1287,7 +1290,7 @@ video.media{display:block;background:transparent}
 .an-zchip{position:absolute;top:8px;right:8px;z-index:7;min-width:44px;height:36px;padding:0 12px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float);font:600 var(--t-15)/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
 .an-zchip::after{content:"";position:absolute;inset:-4px -2px}
 .an-zchip:active{scale:.97;background:var(--onyx-4)}
-.an-zchip:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.an-zchip:focus-visible{outline:var(--ring);outline-offset:2px}
 .an-flag{position:absolute;left:0;top:0;margin:-30px 0 0 14px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 9px;border-radius:var(--r-10);background:var(--c,#d8403a);color:var(--ink,#14100d);font:500 var(--t-12)/1 var(--sans);box-shadow:0 1px 2px rgba(6,4,2,.5),inset 0 0 0 1px rgba(6,4,2,.18);will-change:transform}
 .an-flag.below{margin-top:12px}.an-flag.flip{translate:calc(-100% - 28px) 0}
 .an-fab{position:relative;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;height:40px;padding:0 16px 0 12px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight);font:500 var(--t-15)/1 var(--sans);transition:scale var(--d-press) var(--ease-out),background-color var(--d-hover-out)}
@@ -1320,7 +1323,7 @@ video.media{display:block;background:transparent}
 .an-wd[aria-pressed="true"]{background:var(--champagne-tint)}.an-wd[aria-pressed="true"] i{background:var(--champagne)}
 .an-wd{width:32px}
 .an-note{flex:1 0 100%;margin:2px 4px 0;text-align:center;font:400 var(--t-13)/1.35 var(--sans);color:var(--ivory-2)}
-.an-bar button:focus-visible,.an-fab:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.an-bar button:focus-visible,.an-fab:focus-visible{outline:var(--ring);outline-offset:2px}
 @media (hover:none) and (pointer:coarse){.an-k{width:44px;height:44px}.an-sw{width:36px;height:44px}.an-wd{width:34px;height:44px}}
 /* a viewer's share tile: the bar takes a band under the picture, above the caption */
 .tile.share .an-bar{position:absolute;left:6px;right:6px;bottom:46px;margin:0 auto;width:max-content;max-width:calc(100% - 12px)}
@@ -1447,7 +1450,7 @@ video.media{display:block;background:transparent}
 .dk-stop .ic{width:18px;height:18px;stroke-width:1.4;color:var(--champagne)}
 .dk-stop #stopShare .ic,.dk-stop .ic{flex:none}
 @media (hover:hover) and (pointer:fine){.dk-stop:hover{background:var(--onyx-4)}}
-.dk-rail button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px;box-shadow:0 0 0 4px var(--onyx-0)}
+.dk-rail button:focus-visible{outline:var(--ring);outline-offset:2px;box-shadow:0 0 0 4px var(--onyx-0)}
 
 /* the faces: real tiles, nothing sits on them. They shrink first when the palette needs the room. */
 .dk-faces{position:relative;flex:0 1 auto;min-height:72px;display:flex;flex-direction:column;gap:8px}
@@ -1534,7 +1537,7 @@ video.media{display:block;background:transparent}
 .dm-seg button{height:36px;padding:0 10px;border-radius:var(--r-pill);font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2);box-shadow:inset 0 0 0 1px var(--line-2);position:relative}
 .dm-seg button::after{content:"";position:absolute;inset:-4px -1px}
 .dm-seg button[aria-checked="true"]{background:var(--champagne-tint);color:var(--champagne);box-shadow:inset 0 0 0 1px var(--champagne-line)}
-.dm-seg button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.dm-seg button:focus-visible{outline:var(--ring);outline-offset:2px}
 
 /* a folded panel: a 64 px strip. Face as a circle, Draw, Everyone-can-draw, Stop as keys. */
 #grid[data-rail="fold"] .dk-rail{align-items:center;overflow:visible;gap:8px}
@@ -1657,7 +1660,7 @@ video.media{display:block;background:transparent}
 .dk-pg-b{position:relative;height:34px;padding:0 14px;border-radius:var(--r-pill);background:var(--ivory);color:var(--onyx-0);font:500 var(--t-13)/1 var(--sans);white-space:nowrap}
 .dk-pg-b.is-keep{background:rgba(241,235,222,.12);color:var(--ivory)}
 .dk-pg-b::after{content:"";position:absolute;inset:-5px -2px}
-.dk-pg-b:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.dk-pg-b:focus-visible{outline:var(--ring);outline-offset:2px}
 
 /* a whole-screen share: no live copy of a screen that contains this page; a map of the marks (dot grid, ink only) and a list of marks with a crop of the frame each */
 #pv.is-map{background:radial-gradient(rgba(214,170,102,.13) 1px,transparent 1.5px) 0 0/18px 18px,radial-gradient(80% 90% at 50% 50%,#17110b,var(--onyx-0));outline-color:rgba(194,146,74,.45)}
@@ -1674,7 +1677,7 @@ video.media{display:block;background:transparent}
 .mkr{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:72px;padding:4px 10px 4px 4px;border-radius:var(--r-14);background:linear-gradient(#241c14,#19130e);box-shadow:var(--hair);text-align:left;color:var(--ivory);transition:background-color var(--d-hover-out)}
 .mkr:active{background:var(--onyx-3)}
 @media (hover:hover) and (pointer:fine){.mkr:hover{background:var(--onyx-3)}}
-.mkr:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.mkr:focus-visible{outline:var(--ring);outline-offset:2px}
 .mkr-img{flex:none;width:96px;height:64px;border-radius:var(--r-10);outline:1px solid rgba(206,158,86,.5);outline-offset:-1px;overflow:hidden;background:var(--onyx-0);display:grid;place-items:center}
 .mkr-img img{display:block;width:100%;height:100%;object-fit:cover}
 .mkr-none{width:44px;height:22px;fill:none;stroke:var(--c,#d8403a);stroke-width:3;stroke-linecap:round}
@@ -1715,7 +1718,7 @@ video.media{display:block;background:transparent}
 .dk-tmr:not(:has(.dk-lcx)){padding-right:14px}
 .dk-lcx{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:inherit;background:rgba(241,235,222,.1)}
 .dk-lcx::after{content:"";position:absolute;inset:-6px}
-.dk-lcx:focus-visible,.dk-pv:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.dk-lcx:focus-visible,.dk-pv:focus-visible{outline:var(--ring);outline-offset:2px}
 /* the poll: a small labelled card. The leader's: "Опрос · Ответили N из M", the counts, one line of how to ask; an answerer's: "Ответьте:" with big keys and their own choice */
 .dk-poll{flex-wrap:wrap;row-gap:6px;border-radius:20px;padding:6px 8px 6px 12px;max-width:100%}
 .dk-poll.is-lead{display:grid;gap:4px;padding:6px 6px 8px 12px;min-width:min(236px,100%)}
@@ -1739,7 +1742,7 @@ video.media{display:block;background:transparent}
 .dm-pt{font:500 var(--t-12)/1 var(--sans);color:var(--stone);font-style:normal}
 .dm-pb{position:relative;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:var(--r-pill);font:500 var(--t-13)/1 var(--sans);color:var(--ivory-2);box-shadow:inset 0 0 0 1px var(--line-2)}
 .dm-pb::after{content:"";position:absolute;inset:-4px -1px}
-.dm-pb:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.dm-pb:focus-visible{outline:var(--ring);outline-offset:2px}
 .dm-none{margin:0;padding:8px 4px;font:400 var(--t-13)/1.3 var(--sans);color:var(--stone)}
 .dm-seg .dm-sl{display:flex;align-items:center;gap:8px}
 /* labelled rows: what it is, one line of how it works, then the keys (never bare numbers) */

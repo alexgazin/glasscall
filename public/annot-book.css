@@ -6,7 +6,7 @@
 .bk-k[data-add="1"]{color:var(--champagne)}
 .bk-bar.is-away .bk-n{color:var(--champagne)}
 @media (hover:hover) and (pointer:fine){.bk-k:not([aria-disabled="true"]):hover,.bk-n:hover{background:rgba(241,235,222,.08)}}
-.bk-bar button:focus-visible,.bk-start:focus-visible,.bk-pop button:focus-visible,.bk-dlg button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.bk-bar button:focus-visible,.bk-start:focus-visible,.bk-pop button:focus-visible,.bk-dlg button:focus-visible{outline:var(--ring);outline-offset:2px}
 /* a tablet: a fourth row of the first column */
 #grid[data-desk="bottom"][data-book] > .dk-rail{row-gap:4px;grid-template-rows:40px 40px 44px minmax(0,1fr);grid-template-areas:"head faces card vk" "stop faces card vk" "book faces card vk" "perm faces card vk"}
 @media (max-width:899.98px){#grid[data-desk="bottom"][data-book]:not([data-rail="fold"]) > .dk-rail.an-open{grid-template-areas:"head faces card" "stop faces card" "book faces card" "perm faces card"}}

@@ -20,7 +20,7 @@
 .gp-b .btn{flex:1 1 0;min-width:136px;max-width:260px;padding:0 14px}
 .gp-b .textbtn{flex:1 1 100%;text-align:center;padding:10px 0 6px}
 .gp-wait{flex:1 1 0;min-width:136px;max-width:260px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;font:500 var(--t-15)/1.2 var(--sans);color:var(--champagne)}
-.gp button:focus-visible{outline:2px solid var(--champagne);outline-offset:3px}
+.gp button:focus-visible{outline:var(--ring);outline-offset:3px}
 @media (min-width:700px) and (min-height:480.02px){.gp{padding:max(24px,var(--safe-t)) 24px max(28px,var(--safe-b))}.gp[open]{gap:20px}}
 @media (max-width:359.98px){.gp-b .btn,.gp-wait{min-width:124px}}
 /* a phone on its side: the words and the keys stand beside the picture */

@@ -34,7 +34,7 @@ html.mw,.mw body{height:100%;margin:0;min-width:0;min-height:0;overflow:hidden;b
 .mw-bar .key{--key:42px}
 .mw-bar .key.off{color:var(--ivory);background:rgba(241,235,222,.18)}
 .mw-bar .mw-leave{width:58px;border-radius:var(--r-pill);background:var(--rouge);margin-left:8px}
-.mw-bar button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.mw-bar button:focus-visible{outline:var(--ring);outline-offset:2px}
 @media (max-height:170px){.mw-bar{height:46px}.mw-bar .key{--key:36px}.mw-self{width:56px}}
 @media (max-width:210px){.mw-bar{gap:4px}.mw-bar .key{--key:36px}.mw-bar .mw-leave{width:44px;margin-left:2px}}
 @media (hover:hover){.mw-bar .mw-leave:hover{background:var(--rouge-up)}}

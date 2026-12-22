@@ -41,7 +41,7 @@
 .gm-sc b{font-weight:500;color:var(--ivory-2);font-variant-numeric:tabular-nums}
 .gm-ask{position:absolute;inset:0;z-index:5;display:grid;background:var(--onyx-1)}
 .gm-ask[hidden]{display:none}
-.gm button:focus-visible,.gmp button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.gm button:focus-visible,.gmp button:focus-visible{outline:var(--ring);outline-offset:2px}
 
 /* "Крокодил" */
 .gm-sheet{position:relative;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden}
@@ -138,7 +138,7 @@
   .gm-seat{max-width:100%}
 }
 @container gm (min-aspect-ratio:11/10) and (min-width:330px) and (max-height:380px){
-  .gm-side{gap:6px;padding:0 10px 8px}.gm-h{padding-left:12px}.gm-h h2{font-size:1.0625rem}.gm-time{font-size:var(--t-15)}
+  .gm-side{gap:6px;padding:0 10px 8px}.gm-h{padding-left:12px}.gm-h h2{font-size:1.0625rem}.gm-time{font-size:var(--t-13);padding:0;box-shadow:none!important}.gm-h{gap:4px;padding-right:0}
   .gm-l{height:38px;font-size:var(--t-15)}.gm-abc{gap:3px}.gm-c{height:38px}
   .gm-side > .gm-acts{gap:6px}.gm-side > .gm-acts .btn{height:40px}.gm-side > .gm-acts .btn.ghost{flex:1 1 auto;padding:0 8px;font-size:var(--t-13)}
   .gm-who{gap:6px}.gm-who .btn{height:36px;padding:0 10px;font-size:var(--t-13)}

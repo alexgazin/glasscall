@@ -12,8 +12,8 @@ export const STR = {
     a2hsT: 'Glass на экране телефона', a2hsP: 'Открывается одним касанием и~на~весь экран, как~обычное приложение.', a2hsHide: 'Больше не~предлагать', a2hsDo: 'Установить', a2hsApart: 'Имя и~комнаты приложение хранит отдельно от~браузера: заведите их уже~в~нём.',
     iosS1: 'Нажмите «Поделиться». Если такой кнопки нет, она внутри «•••» рядом с~адресом.', iosS2: 'Пролистайте список вниз и~выберите «На~экран „Домой“».', iosS3: 'Нажмите «Добавить» вверху. Переключатель «Открыть как веб‑приложение» оставьте включённым.',
     iosC1: 'Нажмите «Поделиться» рядом с~адресом, вверху справа.', iosC2: 'Листайте список далеко вниз до~«На~экран „Домой“». Нет в~списке? В~самом низу нажмите «Изменить действия» и~добавьте этот пункт.', iosC3: 'Нажмите «Добавить» вверху.',
-    andG1: 'Откройте меню браузера: «⋮» рядом с~адресом.', andG2: 'Выберите «Установить приложение» или «Добавить на~главный экран».', andG3: 'Подтвердите. Значок Glass появится среди приложений.',
-    inApp1: 'Эта страница открыта внутри другого приложения, отсюда установить нельзя.', inApp2i: 'Нажмите «•••» или значок компаса и~выберите «Открыть в~Safari» (или в~браузере).', inApp2a: 'Нажмите «⋮» и~выберите «Открыть в~браузере».', inApp3: 'В~браузере снова откройте эту подсказку: она внизу главной страницы.', inAppCopy: 'Скопировать адрес',
+    andG1: 'Откройте меню браузера: три точки рядом с~адресом.', andG2: 'Выберите «Установить приложение» или «Добавить на~главный экран».', andG3: 'Подтвердите. Значок Glass появится среди приложений.',
+    inApp1: 'Эта страница открыта внутри другого приложения, отсюда установить нельзя.', inApp2i: 'Нажмите «•••» или значок компаса и~выберите «Открыть в~Safari» (или в~браузере).', inApp2a: 'Нажмите на~три точки и~выберите «Открыть в~браузере».', inApp3: 'В~браузере снова откройте эту подсказку: она внизу главной страницы.', inAppCopy: 'Скопировать адрес',
   },
   en: {
     roomNewT: 'New room', roomEditT: 'Edit the room', roomName: 'Name', roomNamePh: 'For example, Family', roomIcon: 'Icon', roomPhoto: 'Your photo', roomNewP: 'The link of this room never changes: send it once and it keeps working. Only you see the name.',
@@ -23,8 +23,8 @@ export const STR = {
     a2hsT: 'Glass on your phone’s screen', a2hsP: 'Opens with one tap and fills the screen, like any other app.', a2hsHide: 'Do not suggest again', a2hsDo: 'Install', a2hsApart: 'The app keeps your name and rooms apart from the browser: set them up inside it.',
     iosS1: 'Tap Share. If you do not see it, it is inside “•••” next to the address.', iosS2: 'Scroll the list down and choose “Add to Home Screen”.', iosS3: 'Tap “Add” at the top. Leave “Open as Web App” switched on.',
     iosC1: 'Tap Share next to the address, top right.', iosC2: 'Scroll far down to “Add to Home Screen”. Not in the list? At the very end tap “Edit Actions” and add it.', iosC3: 'Tap “Add” at the top.',
-    andG1: 'Open the browser menu: “⋮” next to the address.', andG2: 'Choose “Install app” or “Add to Home screen”.', andG3: 'Confirm. The Glass icon appears among your apps.',
-    inApp1: 'This page is open inside another app; it cannot be installed from here.', inApp2i: 'Tap “•••” or the compass and choose “Open in Safari” (or in the browser).', inApp2a: 'Tap “⋮” and choose “Open in browser”.', inApp3: 'In the browser open this help again: it is at the bottom of the home page.', inAppCopy: 'Copy the address',
+    andG1: 'Open the browser menu: the three dots next to the address.', andG2: 'Choose “Install app” or “Add to Home screen”.', andG3: 'Confirm. The Glass icon appears among your apps.',
+    inApp1: 'This page is open inside another app; it cannot be installed from here.', inApp2i: 'Tap “•••” or the compass and choose “Open in Safari” (or in the browser).', inApp2a: 'Tap the three dots and choose “Open in browser”.', inApp3: 'In the browser open this help again: it is at the bottom of the home page.', inAppCopy: 'Copy the address',
   },
 };
 

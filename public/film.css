@@ -48,10 +48,10 @@
 .fm-r::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--ivory);box-shadow:0 1px 3px rgba(6,4,2,.6)}
 .fm-r::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ivory);box-shadow:0 1px 3px rgba(6,4,2,.6)}
 .fm-r:disabled{opacity:.4;cursor:default}
-.fm-r:focus-visible::-webkit-slider-thumb{outline:2px solid var(--champagne);outline-offset:3px}
-.fm-r:focus-visible::-moz-range-thumb{outline:2px solid var(--champagne);outline-offset:3px}
+.fm-r:focus-visible::-webkit-slider-thumb{outline:var(--ring);outline-offset:3px}
+.fm-r:focus-visible::-moz-range-thumb{outline:var(--ring);outline-offset:3px}
 .fm-v{flex:0 0 96px}
-.fm button:focus-visible,.fm a:focus-visible,.fmp button:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.fm button:focus-visible,.fm a:focus-visible,.fmp button:focus-visible{outline:var(--ring);outline-offset:2px}
 .fm-tap:focus-visible{outline-offset:-6px}
 /* no room for two sliders: the speaker key puts the volume in the place of the film's own */
 @container fm (min-width:600px){#fmVK{pointer-events:none;width:24px}}

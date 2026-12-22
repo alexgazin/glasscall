@@ -49,7 +49,7 @@ const I18N = {
     noteBadLink: 'Такой комнаты нет. Проверьте ссылку или создайте новый звонок.',
     noteFull: 'В~комнате нет свободных мест. Попросите хозяина освободить место или создайте свой звонок.',
     noteDeclined: 'Хозяин комнаты вас не~впустил.', noteDeclinedP: 'Напишите ему или попробуйте войти чуть позже.', deniedNamesP: 'Попросите хозяина добавить вас или войдите под тем именем, которое он~знает.', noteLocked: 'Комната закрыта: хозяин пока никого не~впускает.',
-    deniedNames: 'Вашего имени нет в~списке гостей этой комнаты.', deniedOther: 'Эта комната открыта в~другой вкладке этого браузера, и~она заняла ваше место. Закройте лишнюю вкладку или войдите заново.', passEmpty: 'Введите пароль комнаты.', protRestored: 'Защита комнаты сбросилась (например, после перезапуска сервера) и~включена снова.', protReset: 'Защита комнаты сбросилась. Включите её заново: «Ещё» → «Защита».', deniedMany: 'Слишком много попыток. Подождите минуту и~попробуйте снова.', deniedTaken: 'Не~удалось войти. Попробуйте ещё раз.',
+    deniedNames: 'Вашего имени нет в~списке гостей этой комнаты.', deniedOther: 'Эта комната открыта в~другой вкладке этого браузера, и~она заняла ваше место. Закройте лишнюю вкладку или войдите заново.', passEmpty: 'Введите пароль комнаты.', protRestored: 'Защита комнаты сбросилась (например, после перезапуска сервера) и~включена снова.', protReset: 'Защита комнаты сбросилась. Включите её заново: «Ещё» › «Защита».', deniedMany: 'Слишком много попыток. Подождите минуту и~попробуйте снова.', deniedTaken: 'Не~удалось войти. Попробуйте ещё раз.',
     ambMotion: 'Движение света', ambStop: 'Остановить свет', ambPlay: 'Оживить свет',
     ambHint: 'На~экранах без~видео. Через минуту без~движений замирает само.',
     titleHome: 'Glass — звонки для своих', titleEnded: 'Звонок окончен — Glass',
@@ -61,8 +61,8 @@ const I18N = {
     heard: 'Вас слышно', rxAdd: 'Реакция на сообщение', micOffCap: 'Микрофон выключен', you: 'Вы',
     deniedTitle: 'Камера и~микрофон закрыты.',
     deniedHowChrome: 'Нажмите на~значок слева от~адреса сайта, разрешите камеру и~микрофон и~проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
-    deniedHowSafariMac: 'Safari~→ «Настройки для этого веб‑сайта»~→ разрешите камеру и~микрофон, затем проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
-    deniedHowIos: 'Нажмите «аА» в~адресной строке~→ «Настройки веб‑сайта»~→ разрешите камеру и~микрофон. Войти можно и~так: вы будете видеть и~слышать остальных.',
+    deniedHowSafariMac: 'Safari › «Настройки для этого веб‑сайта» › разрешите камеру и~микрофон, затем проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
+    deniedHowIos: 'Нажмите «аА» в~адресной строке › «Настройки веб‑сайта» › разрешите камеру и~микрофон. Войти можно и~так: вы будете видеть и~слышать остальных.',
     retry: 'Проверить снова',
     noCamNote: 'Камера не~найдена. Вас будет слышно, вместо картинки~— ваша буква.',
     noMedia: 'Нет доступа к~камере и~микрофону. Войти можно и~так: вы будете видеть и~слышать остальных.',
@@ -142,7 +142,7 @@ const I18N = {
     dl_one: '{n} скачивает', dl_few: '{n} скачивают', dl_many: '{n} скачивают', dl_other: '{n} скачивают',
     fileGot: 'Файл получен', fileSave: 'Сохранить', fileSaveAgain: 'Сохранить ещё раз', fileOrig: 'Оригинал', fileGetOrig: 'Скачать оригинал', fileSavedBy: 'Скачали: {n}', fileNoOne: 'Пока никто не скачал',
     fileGotShare: 'Нажмите «Сохранить»: откроется меню iPhone — «Сохранить в Файлы», «Сохранить изображение» или AirDrop.', fileGotAuto: 'Браузер мог сохранить файл в загрузки. Если его там нет, нажмите «Сохранить ещё раз».',
-    fileInApp: 'Этот браузер внутри приложения не умеет сохранять файлы. Откройте звонок в Safari (⋯ → «Открыть в Safari») и скачайте файл там. Картинку можно удержать пальцем и выбрать «Сохранить».',
+    fileInApp: 'Этот браузер внутри приложения не умеет сохранять файлы. Откройте звонок в Safari (меню с тремя точками, «Открыть в Safari») и скачайте файл там. Картинку можно удержать пальцем и выбрать «Сохранить».',
     verNew: 'Доступна новая версия', verHint: 'Вы вернётесь в эту комнату, переписка сохранится.', verGo: 'Обновить',
     modMute: 'Попросить выключить микрофон', modKick: 'Убрать из звонка…', modMuteAll: 'Заглушить всех', modMuteAsked: 'Просьба выключить микрофон отправлена: {name}', modMuteAllAsked: 'Всем отправлена просьба выключить микрофон',
     modMutedMe: 'Ведущий ({name}) выключил ваш микрофон. Включите его, когда будете говорить.', modMutedAll: 'Ведущий выключил микрофоны. Включите свой, когда будете говорить.',
@@ -218,7 +218,7 @@ const I18N = {
     noteBadLink: 'There is no such room. Check the link or start a new call.',
     noteFull: 'The room is full. Ask the host to free a place, or start a call of your own.',
     noteDeclined: 'The host did not let you in.', noteDeclinedP: 'Write to them, or try again a little later.', deniedNamesP: 'Ask the host to add you, or join under the name they know.', noteLocked: 'The room is closed: the host is not letting anyone in for now.',
-    deniedNames: 'Your name is not on the guest list of this room.', deniedOther: 'This room is open in another tab of this browser and that tab took your seat. Close the extra tab or join again.', passEmpty: 'Enter the room password.', protRestored: 'The room protection was reset (for example by a server restart) and is on again.', protReset: 'The room protection was reset. Turn it on again: More → Protection.', deniedMany: 'Too many attempts. Wait a minute and try again.', deniedTaken: 'Could not join. Please try again.',
+    deniedNames: 'Your name is not on the guest list of this room.', deniedOther: 'This room is open in another tab of this browser and that tab took your seat. Close the extra tab or join again.', passEmpty: 'Enter the room password.', protRestored: 'The room protection was reset (for example by a server restart) and is on again.', protReset: 'The room protection was reset. Turn it on again: More › Protection.', deniedMany: 'Too many attempts. Wait a minute and try again.', deniedTaken: 'Could not join. Please try again.',
     ambMotion: 'Moving light', ambStop: 'Stop the light', ambPlay: 'Bring the light back',
     ambHint: 'On screens without video. Comes to rest by itself after a minute.',
     titleHome: 'Glass — calls for your people', titleEnded: 'Call ended — Glass',
@@ -230,8 +230,8 @@ const I18N = {
     heard: 'You can be heard', rxAdd: 'React to message', micOffCap: 'Microphone is off', you: 'You',
     deniedTitle: 'Camera and microphone are blocked.',
     deniedHowChrome: 'Click the icon to the left of the site address, allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
-    deniedHowSafariMac: 'Safari → “Settings for This Website” → allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
-    deniedHowIos: 'Tap “aA” in the address bar → “Website Settings” → allow the camera and microphone. You can also join as you are: you will see and hear the others.',
+    deniedHowSafariMac: 'Safari › “Settings for This Website” › allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
+    deniedHowIos: 'Tap “aA” in the address bar › “Website Settings” › allow the camera and microphone. You can also join as you are: you will see and hear the others.',
     retry: 'Check again',
     noCamNote: 'No camera found. You will be heard; your initial stands in for the picture.',
     noMedia: 'No access to the camera and microphone. You can still join: you will see and hear the others.',
@@ -311,7 +311,7 @@ const I18N = {
     dl_one: '{n} downloading', dl_other: '{n} downloading',
     fileGot: 'File received', fileSave: 'Save', fileSaveAgain: 'Save again', fileOrig: 'Original', fileGetOrig: 'Download original', fileSavedBy: 'Downloaded by {n}', fileNoOne: 'Nobody has downloaded it yet',
     fileGotShare: 'Tap “Save”: the iPhone sheet opens — “Save to Files”, “Save Image” or AirDrop.', fileGotAuto: 'Your browser may have saved the file to Downloads. If it is not there, tap “Save again”.',
-    fileInApp: 'This in-app browser cannot save files. Open the call in Safari (⋯ → “Open in Safari”) and download the file there. For a picture, press and hold it and choose “Save”.',
+    fileInApp: 'This in-app browser cannot save files. Open the call in Safari (the three-dot menu, “Open in Safari”) and download the file there. For a picture, press and hold it and choose “Save”.',
     verNew: 'A new version is available', verHint: 'You will come back to this room; the chat is kept.', verGo: 'Update',
     modMute: 'Ask to turn the microphone off', modKick: 'Remove from the call…', modMuteAll: 'Mute everyone', modMuteAsked: 'Asked {name} to turn the microphone off', modMuteAllAsked: 'Asked everyone to turn the microphone off',
     modMutedMe: 'The host ({name}) turned your microphone off. Turn it on when you speak.', modMutedAll: 'The host turned the microphones off. Turn yours on when you speak.',
@@ -417,6 +417,9 @@ const cleanRoom = (s) => { // a code, a link or a whole pasted message: the firs
   if (!c) for (const w of s.split(/\s+/)) { if (/^[a-z][a-z0-9+.-]*:\/\//i.test(w)) continue; c = w.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (c) break; }
   return c.toLowerCase().slice(0, 48);
 };
+// the focus ring belongs to the keyboard: a finger or a mouse puts data-ptr on the page and takes the ring away, Tab, the arrows and the shortcuts bring it back (what is typed into a field does not count)
+addEventListener('pointerdown', () => { document.documentElement.dataset.ptr = ''; }, true);
+addEventListener('keydown', (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key) || (e.key.length === 1 && e.target.closest?.('input,textarea,[contenteditable]'))) return; delete document.documentElement.dataset.ptr; }, true);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HUES = ['amber', 'rose', 'moss', 'slate', 'teal'];
 const hueOf = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
@@ -4400,7 +4403,7 @@ async function pollStats() {
     if (o.out && !mine) mine = fact('picture', res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond)) + fact('stream', mbpsTxt(outMbps)) + fact('codec', esc((codecs[o.out.codecId] || '—') + (o.out.powerEfficientEncoder === false ? ' · ' + t('swEnc') : '')));
     if (o.shOut && !mineSh) mineSh = fact('picture', res(o.shOut.frameWidth, o.shOut.frameHeight, o.shOut.framesPerSecond)) + fact('stream', mbpsTxt(shMbps)) + fact('codec', esc(codecs[o.shOut.codecId] || '—')) + (p.shn?.lvl ? fact('shLevel', esc(t('shLv' + Math.min(p.shn.lvl, 4)))) : '');
     theirs += `<section class="sec"><h3 class="sec-h">${esc(p.name)}</h3><dl class="facts">` + fact('picture', o.in ? res(o.in.frameWidth, o.in.frameHeight, o.in.framesPerSecond) : '—') + fact('stream', mbpsTxt(inMbps)) +
-      fact('delay', rtt != null ? `${rtt}\u00a0${t('ms')}` : '—') + fact('loss', `${num(loss)}\u00a0%`) + fact('path', esc(t(type === 'relay' ? 'relay' : 'direct'))) + (panel.hidden ? '' : sasRow(p)) + fact('cands', esc(`${[...ctypes].sort().join('/') || '—'} ⇄ ${[...rtypes].sort().join('/') || '—'}`)) + (o.shIn && p.state.sharing ? fact('theirScreen', res(o.shIn.frameWidth, o.shIn.frameHeight, o.shIn.framesPerSecond) + ` · ${mbpsTxt(shIn)}`) : '') + '</dl></section>';
+      fact('delay', rtt != null ? `${rtt}\u00a0${t('ms')}` : '—') + fact('loss', `${num(loss)}\u00a0%`) + fact('path', esc(t(type === 'relay' ? 'relay' : 'direct'))) + (panel.hidden ? '' : sasRow(p)) + fact('cands', esc(`${[...ctypes].sort().join('/') || '—'} / ${[...rtypes].sort().join('/') || '—'}`)) + (o.shIn && p.state.sharing ? fact('theirScreen', res(o.shIn.frameWidth, o.shIn.frameHeight, o.shIn.framesPerSecond) + ` · ${mbpsTxt(shIn)}`) : '') + '</dl></section>';
   }
   netState(weak);
   const c = S.rawVideo ? S.rawVideo.getSettings() : null, camLine = c ? fact('dCam', res(c.width, c.height, c.frameRate)) : '';
