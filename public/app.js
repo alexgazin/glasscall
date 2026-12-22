@@ -22,6 +22,14 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const svg = (id, cls) => `<svg class="ic ${cls || ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const live = (text) => { const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = text; }, 30); }; // the one polite live region
 document.documentElement.classList.add('js');
+// Large text of the system or the browser. Every size here is in rem, so a browser's own setting already counts; an iPhone (Dynamic Type) and Chrome on Android tell theirs in ways of their own. Kept within what the screens can hold: a small phone up to 1.2x, a phone 1.35x, wider 1.5x.
+function textSize() {
+  const root = document.documentElement, was = root.style.fontSize; root.style.fontSize = ''; const own = parseFloat(getComputedStyle(root).fontSize) / 16 || 1; let k = own; const e = document.createElement('i'); e.style.cssText = 'position:absolute;visibility:hidden;width:calc(100px*env(preferred-text-scale,1))'; root.append(e);
+  try { k = Math.max(k, e.getBoundingClientRect().width / 100 || 1); if (IS_IOS && CSS.supports('font', '-apple-system-body')) { e.style.font = '-apple-system-body'; k = Math.max(k, parseFloat(getComputedStyle(e).fontSize) / 17 || 1); } } catch {} e.remove(); if (window.__textScale) k = window.__textScale; // (__textScale: for tests)
+  const w = Math.min(screen.width, innerWidth), short = Math.min(innerHeight, w), max = w <= 340 || mShort.matches ? 1.2 : short < 700 ? 1.35 : 1.5; k = Math.max(isTouch() ? 1 : 0.875, Math.min(max, k));
+  const v = Math.abs(k - own) < 0.02 ? '' : (16 * k).toFixed(2) + 'px'; root.style.fontSize = v; root.classList.toggle('big-text', k > 1.08); root.style.setProperty('--tsi', (1 / k).toFixed(4)); return v !== was;
+}
+textSize(); addEventListener('resize', () => textSize()); addEventListener('pageshow', () => textSize()); document.addEventListener('visibilitychange', () => { if (!document.hidden && textSize() && !$('#call').hidden) layout(); });
 const INSTALLED = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; // opened from the Home Screen (iPhone calls it standalone or fullscreen, depending on the version)
 if (INSTALLED) { document.documentElement.classList.add('installed'); // the root is as tall as the real screen there (see --vgap in styles.css): it must never stay scrolled after the keyboard goes
   addEventListener('focusout', () => setTimeout(() => { if (scrollY && !document.activeElement?.matches?.('input, textarea')) scrollTo(0, 0); }, 120)); }
