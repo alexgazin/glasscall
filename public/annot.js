@@ -47,7 +47,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   A.canDraw = () => !!A.sess && (A.isMod() || (A.sess.allow && !A.muted())) && !A.away(); // (away: looking at another page than everybody)
   const emit = (m) => { const ok = env.send({ type: 'an', s: A.sess?.s, ...(A.sess?.kind === 'board' ? { pg: A.pg } : {}), ...m }); if (!ok) unsent(m); return ok; };
   function unsent(m) { // the socket is down: remember what the server has not seen (bounded), it is sent again when the picture is rebuilt after the gap
-    const id = m.id; if (m.a === 'b' || m.a === 'p' || m.a === 'g' || m.a === 'e') { if (id && A.pend.size < 120) A.pend.add(id); }
+    const id = m.id; if (m.a === 'b' || m.a === 'p' || m.a === 'g' || m.a === 'e') { if (id && A.pend.size < 120) A.pend.add(id); if (m.a === 'b') A.pendDel.delete(id); } // (taken back and put again during the same gap: it is there)
     else if (m.a === 'u' && id && !m.who) { A.pend.delete(id); if (A.pendDel.size < 200) A.pendDel.add(id); } else if (m.a === 'cl') { (A.pendCl ||= new Map()).set(A.pg, { all: !!m.all || !!A.pendCl.get(A.pg)?.all }); A.pend.clear(); A.pendDel.clear(); A.pendO.clear(); A.pendDelO.clear(); } else if (m.a === 'ob' || m.a === 'od') A.O.unsent(m);
     env.changed?.();
   }
@@ -296,7 +296,10 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const raw = c.st, k = V(sf).k; if (raw.p.length < 6) return false; const px = []; for (let i = 0; i < raw.p.length; i += 2) { const q = toPx(sf, raw.p[i], raw.p[i + 1]); px.push([q[0] * k, q[1] * k]); }
     const S = shapeOf(px); if (!S) return false; const p = []; for (const [x, y] of S.pts) p.push(clampI(((x / k - sf.rect.x) / sf.rect.w) * MAXC), clampI(((y / k - sf.rect.y) / sf.rect.h) * MAXC));
     clearTimeout(c.timer); sendPts(c); raw.done = true; stamp(raw); const neat = { from: raw.from, id: rid(), t: 'p', c: raw.c, w: raw.w, p, done: true, shape: S.kind }; stamp(neat);
-    A.mine = A.mine.filter((i) => i !== raw.id); swap(raw, neat); A.mine.push({ sw: { raw, neat } }); A.redoSt = []; A.cur = { frozen: true, pid: c.pid, touch: c.touch, hold: 0 }; try { navigator.vibrate?.(8); } catch {} dirty(); bars(); env.changed?.(); env.live?.(tr('anShape_' + S.kind)); return true;
+    A.mine = A.mine.filter((i) => i !== raw.id); swap(raw, neat); A.mine.push({ sw: { raw, neat } }); A.redoSt = []; A.cur = { frozen: { raw, neat }, pid: c.pid, touch: c.touch, hold: 0, x: c.hx, y: c.hy }; try { navigator.vibrate?.(8); } catch {} dirty(); bars(); env.changed?.(); env.live?.(tr('anShape_' + S.kind)); return true;
+  }
+  function goOn(sf, c, e) { // it was only a rest at a corner: the hand moves on, so the hand-drawn stroke is back in it and grows
+    const { raw, neat } = c.frozen; if (!A.strokes.has(key(me().id, neat.id))) return false; raw.done = false; raw.vis = null; stamp(raw); swap(neat, raw); A.mine = A.mine.filter((i) => i?.sw?.neat !== neat); A.mine.push(raw.id); A.cur = { st: raw, pid: c.pid, sent: raw.p.length, timer: 0, touch: c.touch }; void sf; void e; return true;
   }
   function swap(out, into) { const m = me().id; if (into) { A.strokes.set(key(m, into.id), into); resend(into, false); } if (out) { A.strokes.delete(key(m, out.id)); A.pend.delete(out.id); emit({ a: 'u', id: out.id }); } } // (first the new one, then the old one goes: nobody sees an empty moment)
   function unswap(sw, back) { const from = back ? sw.neat : sw.raw, to = back ? sw.raw : sw.neat; if (!A.strokes.has(key(me().id, from.id))) return false; to.done = true; to.vis = null; stamp(to); swap(from, to); return true; }
@@ -318,7 +321,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     });
     cv.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; }
-      if (A.og && A.O.pointer(sf, e, 'move')) return; const c = A.cur; if (!c || e.pointerId !== c.pid) return; e.preventDefault(); if (c.frozen) return;
+      if (A.og && A.O.pointer(sf, e, 'move')) return; let c = A.cur; if (!c || e.pointerId !== c.pid) return; e.preventDefault(); if (c.frozen) { if (Math.hypot(e.clientX - c.x, e.clientY - c.y) < 18 || !goOn(sf, c, e)) return; c = A.cur; }
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null, list = evs && evs.length ? evs : [e];
       if (c.erase) { for (const ev of list) erase(sf, fromEv(sf, ev)); return; }
       if (c.laser) { const now = performance.now(); if (now - c.at > 36) { c.at = now; laser(fromEv(sf, e)); } return; }

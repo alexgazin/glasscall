@@ -143,7 +143,8 @@ try {
         await A.click('#deskChip'); await A.click('#dmPic'); await wait(500); const off = await A.evaluate(() => ({ hidden: document.querySelector('#pv').hidden, msg: !document.querySelector('#pvHint').hidden, fab: !!document.querySelector('#deskRail .an-fab') })); check(off.hidden && off.msg && !off.fab, 'Hide picture (menu): the picture goes, a line says so, the panel stays');
         await A.click('#deskChip'); await A.click('#dmPic'); await wait(500); check(await A.evaluate(() => !document.querySelector('#pv').hidden && !!document.querySelector('#deskRail .an-fab')), 'Show picture brings it back');
         await A.click('#deskChip'); await A.click('#dmOther'); await wait(1500); check(await A.evaluate(() => window.__glass.S.sharing && !!document.querySelector('#pv:not([hidden])')), 'Share another window (menu) keeps sharing');
-        await A.click('#deskInvite'); await wait(300); check(await A.evaluate(() => !!document.querySelector('#deskInvite')), 'the invite key is in the panel');
+        await A.click('#deskInvite'); await wait(300); check(await A.evaluate(() => !!document.querySelector('#deskInvite')), 'the invite key is in the panel'); await A.keyboard.press('Escape'); await wait(200); // (its window with the QR code)
+        
         await A.click('#stopShare'); check(await until(() => A.evaluate(() => !window.__glass.S.sharing && !document.querySelector('#deskRail')), 4000), 'Stop (one click) ends the share and the panel goes');
       }
       await close(A);
