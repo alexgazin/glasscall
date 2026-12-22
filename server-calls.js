@@ -108,7 +108,7 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
     // two things need no key: declining from the notification itself (the ring id is a secret only the called person has), and a browser that has renewed its push address (it proves itself with the old one)
     if (a === 'no') { const r = rings.get(String(m.i)); if (r && r.st !== 'done') end(r, 'declined'); return [200, { ok: 1 }]; }
     if (a === 'resub') { const s = subOk(m.sub, testOrigin); if (!s || typeof m.old !== 'string' || !m.old || !rate(ip, 'resub', 20, 10)) return bad('sub'); for (const p of people.values()) for (const d of p.d) if (d.s?.e === m.old) { unsub(s.e, d); d.s = s; save(); } return [200, { ok: 1 }]; }
-    if (!KEY.test(key)) return bad('who', 401); const h = sha(key); let [id, dev] = byKey.get(h) || [];
+    if (!KEY.test(key) && a !== 'peek') return bad('who', 401); const h = sha(key); let [id, dev] = byKey.get(h) || []; // (somebody who opens their first invitation has no key yet)
     const inv = (c) => { // a wrong code is counted per address; ten in ten minutes, then nothing is looked up any more
       if (!CODE.test(String(c))) return null; const v = invites.get(sha('inv:' + c)); if (v && v.u > Date.now()) return v; o.rateOk(ip, 'cl-code', 10, 600000); return null; };
     const guessing = () => o.rateOk.count(ip, 'cl-code') >= 10;
