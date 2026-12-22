@@ -1,6 +1,7 @@
 // Design QA: screenshots of every screen/state on desktop, phone and phone-landscape + axe-core accessibility audit (contrast, names, roles).
+import { AXE_SRC } from './axe-lib.mjs';
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
-const require = createRequire(import.meta.url); const { chromium } = require('playwright'); const AXE = require.resolve('axe-core/axe.min.js');
+const require = createRequire(import.meta.url); const { chromium } = require('playwright');
 import { FAKE_SHARE } from './annot-lib.mjs';
 const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m'; const PORT = +process.env.PORT || 3130; const OUT = process.env.OUT || 'shots/design';
 fs.mkdirSync(OUT, { recursive: true });
@@ -8,7 +9,7 @@ const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio:
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox'] });
 const VPS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
 const issues = {}, PART = (process.env.PART || '').split(',').filter(Boolean), on = (n) => !PART.length || PART.includes(n); // PART=call,land,draw,book,marks,lesson runs some parts (the whole takes ~10 minutes)
-const AXE_SRC = fs.readFileSync(AXE, 'utf8'); // injected through the debugger protocol: the page's CSP (script-src 'self') rightly refuses an inline <script>
+// axe-core (axe-lib.mjs) is injected through the debugger protocol: the page's CSP (script-src 'self') rightly refuses an inline <script>
 const openChat = async (p) => { if (await p.isVisible('#bChat')) await p.click('#bChat'); else { await p.click('#bMore'); await p.click('#mChat'); } }; // mouse: the dock key; touch: More → Chat
 const audit = async (page, name) => { await page.mouse.move(1, 1).catch(() => {}); await page.waitForTimeout(280); await page.evaluate(AXE_SRC); // (a tooltip over a key is transient and sits outside the landmarks: the pointer is parked in a corner first)
   const r = await page.evaluate(async () => { const x = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }); return x.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, sample: v.nodes.slice(0, 2).map((n) => (n.html || '').slice(0, 90) + ' :: ' + (n.any?.[0]?.message || n.failureSummary || '').slice(0, 110)) })); }); if (r.length) issues[name] = r; };

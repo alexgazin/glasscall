@@ -107,7 +107,8 @@ const mk = async (name, room, { id, port = PORT, join = true, init, route, pause
     // every socket of the page is recorded; __net.down = no new socket ever opens (dead network); ws.__stall = an open socket that passes nothing (stalled TCP)
     window.__sock = []; window.__net = { down: false }; const OW = window.WebSocket;
     class W extends OW {
-      constructor(...a) { super(...a); const rec = (this.__rec = { sent: [], recv: [], closed: false }); window.__sock.push(rec); this.addEventListener('message', (e) => { if (this.__stall) return; try { const m = JSON.parse(e.data); rec.recv.push(m.type + (m.resumed ? ':resumed' : '')); } catch {} }); this.addEventListener('close', () => (rec.closed = true)); }
+      constructor(...a) { super(...a); const probe = /netcheck\.js/.test(new Error().stack), rec = (this.__rec = { sent: [], recv: [], closed: false, probe }); if (!probe) for (const x of window.__sock) if (x.probe && !x.closed && !x.closing) window.__leak = (window.__leak || 0) + 1; window.__sock.push(rec); this.addEventListener('message', (e) => { if (this.__stall) return; try { const m = JSON.parse(e.data); rec.recv.push(m.type + (m.resumed ? ':resumed' : '')); } catch {} }); this.addEventListener('close', () => (rec.closed = true)); }
+      close(...a) { this.__rec.closing = true; super.close(...a); }
       send(d) { if (this.__stall) return; try { const m = JSON.parse(d); this.__rec.sent.push(m.type === 'signal' ? 'signal:' + (m.data.description ? m.data.description.type : m.data.candidate ? 'cand' : m.data.reset ? 'reset' : '?') : m.type === 'join' ? 'join:' + !!m.resume : m.type); } catch {} super.send(d); }
       set onmessage(f) { super.onmessage = f ? (e) => { if (!this.__stall) f.call(this, e); } : null; } get onmessage() { return super.onmessage; }
     }
@@ -126,7 +127,8 @@ const until = async (fn, ms, step = 500) => { const t0 = Date.now(); while (Date
 const stable = async (p) => (await peersOf(p)).every((x) => x.sig === 'stable' && (x.conn === 'connected' || ['connected', 'completed'].includes(x.ice)));
 const ufrag = (p) => p.evaluate(() => [...window.__glass.peers.values()].map((x) => (x.pc.currentLocalDescription?.sdp.match(/a=ice-ufrag:(\S+)/) || [])[1]).join()); // of the description in force, not of a pending offer
 const restarted = (p, u0) => p.evaluate((u0) => { const ps = [...window.__glass.peers.values()]; return ps.every((x) => x.pc.signalingState === 'stable' && x.pc.connectionState === 'connected') && ps.map((x) => (x.pc.currentLocalDescription?.sdp.match(/a=ice-ufrag:(\S+)/) || [])[1]).join() !== u0; }, u0);
-const socks = (p) => p.evaluate(() => window.__sock);
+const socks = (p) => p.evaluate(() => window.__sock.filter((s) => !s.probe)); // the sockets of the call; the lobby's connection check opens one of its own (told by who made it, so a leaked socket of the call can never pass for it)
+const probes = (p) => p.evaluate(() => ({ n: window.__sock.filter((s) => s.probe).length, open: window.__sock.filter((s) => s.probe && !s.closed).length, leak: window.__leak || 0, other: window.__sock.filter((s) => s.probe).flatMap((s) => s.sent).filter((x) => x !== 'ping').length }));
 const close = async (...ps) => { for (const p of ps) await p.context().close(); };
 
 async function restartPart() {
@@ -187,6 +189,10 @@ async function ghostPart() {
   // going back into the same room afterwards: one socket, no eviction loop
   const n0 = (await socks(A)).length; await A.evaluate(() => { if (!document.querySelector('#ended').hidden) document.querySelector('#endedHome').click(); }); await A.click('#haveCode'); await A.waitForTimeout(300); await A.fill('#joinCode', 'ghost1'); await A.evaluate(() => document.querySelector('#joinForm').requestSubmit()); await A.waitForTimeout(1500); await A.click('#joinBtn'); await A.waitForTimeout(9000);
   const after = (await socks(A)).slice(n0); check(after.length === 1 && !after[0].closed && after[0].recv.filter((x) => x.startsWith('joined')).length === 1, `re-entering the room uses exactly one socket (${after.length})`);
+  const pr = await probes(A); check(pr.n >= 1 && !pr.open && !pr.leak && !pr.other, 'the connection check of the lobby used sockets of its own, sent only pings, and let go of them before the call opened its socket (' + JSON.stringify(pr) + ')');
+  // joining at once, while that check is still in the middle of its pings
+  const F = await mk('Fast', 'ghost2', { join: false, pause: 0 }); await until(async () => (await probes(F)).n > 0, 6000, 20); await F.click('#joinBtn'); await F.waitForTimeout(1500); const pf = await probes(F), sf = await socks(F);
+  check(pf.n >= 1 && !pf.open && !pf.leak && sf.length === 1 && sf[0].recv.includes('joined'), 'joining in the middle of the check: it is cut short, one socket is left (' + JSON.stringify(pf) + ')'); await close(F);
   check((await flowing(A)) && (await flowing(B)), 'and the call is up again');
   await close(A, B);
 }
