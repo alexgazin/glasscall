@@ -113,7 +113,8 @@
 .gm-l:not([disabled]):active{background:var(--onyx-4)}
 
 /* a low card (a small phone held upright): everything a little tighter */
-@container gm (max-height:400px){.gm-side{gap:6px;padding:6px 10px 8px}.gm-l{height:36px;font-size:var(--t-15)}.gm-abc{gap:3px}.gm-mid{gap:6px}.gm-mid h3,.gm-res h3{font-size:1.375rem}.gm-h{height:46px;padding-bottom:4px}.gm-lamps{--b:clamp(26px,9cqh,34px);margin-bottom:-8px}.gm-word{gap:4px}.gm-th{line-height:1.15}.gm-mid .btn.lg{height:44px;font-size:var(--t-15)}}
+@container gm (max-height:400px){.gm-side{gap:6px;padding:6px 10px 8px}.gm-l{height:36px;font-size:var(--t-15)}.gm-abc{gap:3px}.gm-mid{gap:6px}.gm-mid h3,.gm-res h3{font-size:1.375rem}.gm-h{height:46px;padding-bottom:4px}.gm-lamps{--b:clamp(26px,9cqh,34px);margin-bottom:-8px}.gm-word{gap:6px}.gm-th{line-height:1.15}.gm-mid .btn.lg{height:44px;font-size:var(--t-15)}}
+@container gm (max-height:380px) and (max-aspect-ratio:11/10){.gm-lamps{--b:clamp(20px,6.6cqh,26px)}.gm-word{padding-bottom:6px}} /* (the garland gives way: the theme, the word and what to do come first) */
 /* upright and not tall: the word to draw stands in the head, one line of guesses, one row of keys: what is left goes to the sheet */
 @container gm ((max-height:470px) and (max-aspect-ratio:11/10)) or ((min-height:380.02px) and (max-height:470px) and (max-aspect-ratio:5/4)){.gm-h h2:has(.gm-hw) .gm-nm{display:none}.gm-hw{display:inline}.gm-side:has(.gm-tools) .gm-secret{display:none}.gm-side:has(.gm-tools) .gm-gs{max-height:1.35em;flex-wrap:nowrap;justify-content:flex-start}.gm-side:has(.gm-tools) .gm-acts{flex-wrap:nowrap;gap:6px}.gm-side:has(.gm-tools) .gm-acts .btn{padding:0 10px;font-size:var(--t-13)}}
 @container gm (max-width:372px) and (max-aspect-ratio:11/10){.gm-side:has(.gm-tools) .gm-acts{flex-wrap:nowrap;gap:6px}.gm-side:has(.gm-tools) .gm-acts .btn{padding:0 10px;font-size:var(--t-13)}}

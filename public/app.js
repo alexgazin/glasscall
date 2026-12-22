@@ -88,7 +88,7 @@ const I18N = {
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
-    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
+    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFailS: 'Не~соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
@@ -257,7 +257,7 @@ const I18N = {
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
-    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFailT: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
+    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFailT: 'Cannot connect', connFailS: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
@@ -1060,7 +1060,7 @@ function makeTile(id, name, isSelf) {
   el.innerHTML = `<div class="tile-media"><video class="media${isSelf && S.facing === 'user' ? ' mirror' : ''}" playsinline autoplay ${isSelf ? 'muted' : ''}></video></div>
     <div class="tile-off" data-hue="${hueOf(isSelf ? S.id : id)}">${letterMed()}</div>
     <div class="tile-veil v-re awaychip">${svg('spin')}<span class="vr-t">${esc(t('reconnecting'))}</span></div>
-    <div class="tile-veil v-conn" role="status">${letterMed()}<div class="vc-art" aria-hidden="true"></div><b class="vc-h"></b><span class="vc-t"></span><button class="btn primary vc-retry" type="button" hidden>${svg('reset', 'ic-s')}<span>${esc(t('connRetry'))}</span></button></div>
+    <div class="tile-veil v-conn" role="status">${letterMed()}<div class="vc-art" aria-hidden="true"></div><b class="vc-h"></b><span class="vc-t"></span><button class="btn primary vc-retry" type="button" data-tip="connFail" hidden>${svg('reset', 'ic-s')}<span>${esc(t('connRetry'))}</span></button></div>
     <div class="tile-veil v-pause pausechip">${svg('pause')}<span class="vp-t">${esc(t('paused'))}</span><small>${esc(t('pausedSub'))}</small></div>
     <i class="ring"></i>
     <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<button class="chip chip-sm chip-btn zmode" type="button" data-zoomopen hidden></button>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
@@ -1284,6 +1284,7 @@ function deskMenuSync() {
   $('#deskMenuHead').textContent = presenter ? t(surf === 'monitor' ? 'dkMon' : surf === 'browser' ? 'dkTab' : 'dkWin') : board ? t('dkBoard') : t('dkWatch', { name: who });
   { const m = $('#dmMon'); m.hidden = !presenter; m.setAttribute('aria-checked', String(S.otherMon)); }
   $('#dmBoard').hidden = !(presenter && S.annotOn); { const mo = $('#dmMotion'); mo.hidden = !presenter; mo.setAttribute('aria-checked', String(!!S.shareMotion)); }
+  $('#dmInvite').hidden = !!$('#deskInvite')?.offsetParent; // (a narrow phone keeps the row under the page for the faces: the invitation is here)
   $('#dmNew').hidden = !(AN?.sess?.kind === 'share' && AN.isMod() && AN.count() > 0);
   $('#dmStop').hidden = !presenter; $('#dmOther').hidden = !presenter; $('#dmPause').hidden = !presenter; $('#dmPauseL').textContent = t(S.frozen ? 'pzGo' : 'pzRow'); $('#dmPause use').setAttribute('href', S.frozen ? '#i-play' : '#i-pause'); $('#dmPic').hidden = !presenter; $('#dmSave').hidden = false; $('#dmFull').hidden = !document.documentElement.requestFullscreen; $('#dmSep1').hidden = !presenter;
   $('#dmPicL').textContent = t(pvMode() === 'off' ? 'dmShowPic' : 'dmHidePic'); $$('#dmFaces button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.f === (S.fold ? 'H' : S.faces))));
@@ -1328,6 +1329,7 @@ function setShareMotion(on) { // 'Показываю видео': the frame rate
 }
 $('#dmMotion').onclick = () => { closeOverlay(true); setShareMotion(!S.shareMotion); };
 $('#dmMon').onclick = () => { closeOverlay(true); setOtherMon(!S.otherMon); };
+$('#dmInvite').onclick = (e) => { closeOverlay(true); invite($('#deskChip'), e.detail === 0); };
 $('#dmNew').onclick = () => { closeOverlay(true); anPageDone(); AN?.pageClear(); };
 $('#dmSave').onclick = () => savePage(); $('#dmFull').onclick = () => deskFull(); $('#dmFold').onclick = () => { closeOverlay(true); deskFold(); };
 $('#dmFaces').addEventListener('click', (e) => { const b = e.target.closest('button[data-f]'); if (b) { setFaces(b.dataset.f); } });
@@ -2464,7 +2466,7 @@ function renderPeerState(p) {
   tl.el.classList.toggle('vpaused', paused); if (paused) tl.el.querySelector('.vp-t').textContent = t(rh?.decStuck ? 'vNoDecode0' : p.vp ? 'paused' : 'vStalled');
   if (p.pc && pcUp(p.pc)) p.everUp = true; if (p.state.pz || $('.pz-lab')) pauseMarks();
   anRelease();
-  const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { const no = cs === 'fail', big = no && tl.el.clientWidth >= 300 && tl.el.clientHeight >= 330; vc.textContent = no ? t('connFail') : cs === 'first' ? '' : t('connWait'); tl.el.querySelector('.vc-h').textContent = no ? t('connFailT') : ''; tl.el.querySelector('.vc-retry').hidden = !no; tl.el.querySelector('.v-conn').classList.toggle('has-art', big); if (big) paintArt(tl.el.querySelector('.vc-art'), 'cut', scene2('snapped', '', true)); }
+  const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { const no = cs === 'fail', big = no && tl.el.clientWidth >= 300 && tl.el.clientHeight >= 330; vc.textContent = no ? t('connFail') : cs === 'first' ? '' : t('connWait'); tl.el.querySelector('.vc-h').innerHTML = no ? `<span class="l">${esc(t('connFailT'))}</span><span class="s" aria-hidden="true">${esc(t('connFailS'))}</span>` : ''; tl.el.querySelector('.vc-retry').hidden = !no; tl.el.querySelector('.v-conn').classList.toggle('has-art', big); if (big) paintArt(tl.el.querySelector('.vc-art'), 'cut', scene2('snapped', '', true)); }
   if (away) tl.el.querySelector('.vr-t').textContent = S.ws?.readyState === 1 ? t('backSoon', { name: dispName(p.id) || p.name }) : t('reconnecting');
   setLink(tl, away ? 'reconnecting' : cs ? (cs === 'fail' ? 'noconn' : cs === 'first' ? 'first' : 'connecting') : paused ? 'paused' : ''); tileAria(tl); updateControls();
 }
