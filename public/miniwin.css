@@ -37,3 +37,8 @@ html.mw,.mw body{height:100%;margin:0;min-width:0;min-height:0;overflow:hidden;b
 @media (max-width:210px){.mw-bar{gap:4px}.mw-bar .key{--key:36px}.mw-bar .mw-leave{width:44px;margin-left:2px}}
 @media (hover:hover){.mw-bar .mw-leave:hover{background:var(--rouge-up)}}
 @media (prefers-reduced-motion:reduce){.mw-ring{transition:none}}
+/* the finish of the call's own dock */
+.mw-bar{background:var(--rule) 0 0/100% 1px no-repeat}
+.mw-bar .key.off{color:var(--onyx-0);background:var(--k-off);box-shadow:inset 0 0 0 1px #b98a43,inset 0 0 0 2.5px #f6eedd,inset 0 0 0 3px rgba(150,104,40,.38)}.mw-bar .key.off .ic{--i2:#8a5d1c}
+.mw-bar .mw-leave,.mw-bar .mw-leave:hover{background:radial-gradient(130% 150% at 50% -10%,#dd4a54,#b8232f 52%,#8a1320);box-shadow:inset 0 0 0 1px rgba(255,205,150,.5),inset 0 2px 1px -1px rgba(255,235,220,.5)}.mw-bar .mw-leave .ic{--i2:#ffdcae;width:28px;height:28px}
+.mw-bar .key .ic{width:25px;height:25px}

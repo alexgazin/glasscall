@@ -78,3 +78,12 @@
 .fmp-now div{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:699.98px){#film{height:auto;max-height:calc(min(88dvh,680px) - var(--kb))}}
 @media (max-height:480px) and (orientation:landscape){.fmp .panel-body{padding:0 20px 12px;gap:12px}}
+/* the finish of the drawings */
+.fm{box-shadow:var(--hair),var(--toplight)}
+.fm-bar{background:var(--rule) 0 0/100% 1px no-repeat}
+.fm-r{--ft:linear-gradient(90deg,#b07d33,#ecc987)}
+.fm-r::-webkit-slider-runnable-track{background:var(--ft) 0/var(--p) 100% no-repeat,#5c4c33}
+.fm-r::-moz-range-track{background:var(--ft) 0/var(--p) 100% no-repeat,#5c4c33}
+.fm-r::-webkit-slider-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 1px 4px rgba(6,4,2,.6)}
+.fm-r::-moz-range-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 1px 4px rgba(6,4,2,.6)}
+.fm-tap .ic{padding:14px;background:var(--k-off);box-shadow:0 0 0 1px #b98a43}

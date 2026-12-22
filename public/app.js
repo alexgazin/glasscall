@@ -55,7 +55,7 @@ const I18N = {
     titleHome: 'Glass — звонки для своих', titleEnded: 'Звонок окончен — Glass',
     leaveRoom: 'Выйти из~комнаты', and: 'и',
     mic: 'Микрофон', cam: 'Камера', speaker: 'Динамик', micAndCam: 'Микрофон и камера', micLevel: 'Уровень микрофона', default: 'По~умолчанию',
-    devices: 'Звук и~камера', devDefault: 'По~умолчанию', effects: 'Эффекты', fxNone: 'Нет',
+    devices: 'Звук и~камера', devDefault: 'По~умолчанию', effects: 'Эффекты', fxNone: 'Нет', fxOff: 'Без~эффекта',
     roomPass: 'Пароль комнаты', passOptPh: 'Необязательно', passOptHelp: 'Если задать пароль (не короче 6 символов), войти смогут только те, кто его знает.', passSet: 'Задан',
     join: 'Войти в~звонок', joinNoCam: 'Войти без~камеры',
     heard: 'Вас слышно', rxAdd: 'Реакция на сообщение', micOffCap: 'Микрофон выключен', you: 'Вы',
@@ -223,7 +223,7 @@ const I18N = {
     titleHome: 'Glass — calls for your people', titleEnded: 'Call ended — Glass',
     leaveRoom: 'Leave the room', and: 'and',
     mic: 'Microphone', cam: 'Camera', speaker: 'Speaker', micAndCam: 'Microphone and camera', micLevel: 'Microphone level', default: 'Default',
-    devices: 'Sound and camera', devDefault: 'Default', effects: 'Effects', fxNone: 'None',
+    devices: 'Sound and camera', devDefault: 'Default', effects: 'Effects', fxNone: 'None', fxOff: 'No~effect',
     roomPass: 'Room password', passOptPh: 'Optional', passOptHelp: 'With a password (at least 6 characters), only people who know it can join.', passSet: 'Set',
     join: 'Join the call', joinNoCam: 'Join without a camera',
     heard: 'You can be heard', rxAdd: 'React to message', micOffCap: 'Microphone is off', you: 'You',
@@ -1238,7 +1238,8 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
     if (overlap > 0 && !S.sharing && AN?.sess?.kind === 'board' && limit > 120) { ph = Math.floor(limit); pw = Math.min(W, Math.floor(ph * d.ar)); top = 0; overlap = 0; } // (the whiteboard is ours to size: a short window gets a smaller sheet instead of keys over its last rows)
   }
   const ml = $('#marksLog'); if (ml) { if (d.small && d.box) { const l = Math.round((W - pw) / 2); Object.assign(ml.style, { left: l + 'px', width: pw + 'px', top: top + ph + 12 + 'px' }); } }
-  if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.(); } }
+  if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.();
+    const mid = ph * 0.46 + Math.max(0, 420 - ph) * 0.2, art = Math.min(240, mid - 48); d.plate.style.setProperty('--bmid', Math.round(top + mid) + 'px'); d.plate.style.setProperty('--bart', (art < 56 ? 0 : Math.round(art)) + 'px'); } } // (the words of an empty board and the drawing over them stay on the paper, however small it is)
   const tight = overlap > 16; if (S.deskTight !== tight) { S.deskTight = tight; wakeUI(); }
   g.dataset.tight = tight ? '1' : '';
   // a tall page leaves the sides empty: the faces take them
@@ -4203,6 +4204,8 @@ function placeInk(instant) { // the hairline under the tabs runs to its new plac
   clearTimeout(ink._t); ink._t = setTimeout(() => { ink.style.transitionDuration = ''; set(to); }, 110); inkBox = to;
 }
 $$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: EASE_OUT }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
+// the previews: our own engine on the drawn portrait (scripts/fxthumbs.mjs), 2-4 KB each, fetched when a row is about to be seen
+const FXPIC = '/art/v2/fx/', fxSee = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const i = e.target; fxSee.unobserve(i); i.onload = () => i.classList.add('in'); i.onerror = () => { i.closest('.fx-chip')?.classList.add('is-plain'); i.outerHTML = svg('blend'); }; i.src = i.dataset.src; } }, { root: $('#fxGrid'), rootMargin: '60px 0px' });
 function renderFx() {
   $$('#fxTabs [role="tab"]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === fxTab)));
   const isEnh = fxTab === 'enh'; $('#fxSearchWrap').hidden = isEnh; $('#fxRandom').hidden = isEnh;
@@ -4213,9 +4216,16 @@ function renderFx() {
   $$('#fxGroups button').forEach((b) => (b.onclick = () => { fxGroup[fxTab] = b.dataset.g; renderFx(); }));
   const q = fxQuery.trim().toLowerCase();
   const items = all.filter((i) => (i.id === 'none' || fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab]) && (!q || i.ru.toLowerCase().includes(q) || i.en.toLowerCase().includes(q)));
-  $('#fxGrid').innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id); return `<button class="fx-chip" type="button" data-id="${esc(i.id)}" aria-pressed="${isEnh ? !!Fx.cfg[i.id] : Fx.cfg[fxTab] === i.id}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${i.id === 'none' ? svg('none') : `<i class="e" aria-hidden="true">${i.e}</i>`}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i[lang])}</span></button>`; }).join('');
-  $$('#fxGrid .fx-chip').forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
-  if (!items.some((i) => i.id !== 'none')) $('#fxGrid').insertAdjacentHTML('beforeend', `<p class="fx-empty" role="status">${esc(t('fxEmpty'))}</p>`);
+  // a choice only moves the mark: the list, its scroll and its pictures stay
+  const g = $('#fxGrid'), onOf = (id) => String(isEnh ? !!Fx.cfg[id] : Fx.cfg[fxTab] === id), sig = [lang, fxTab, fxGroup[fxTab], q, all.length, items.map((i) => +Fx.filterAvailable(i.id)).join('')].join('|');
+  if (g._sig === sig) $$('.fx-chip', g).forEach((b) => b.setAttribute('aria-pressed', onOf(b.dataset.id)));
+  else {
+    g._sig = sig; const kind = fxTab + fxGroup[fxTab] + q, top = g._kind === kind ? g.scrollTop : 0; g._kind = kind;
+    g.innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id), plain = i.id === 'none' || i.id === 'image', pic = plain ? svg(i.id) : `<img alt="" width="240" height="180" decoding="async" data-src="${FXPIC}${fxTab}/${esc(i.id)}.webp">`; return `<button class="fx-chip${plain ? ' is-plain' : ''}" type="button" data-id="${esc(i.id)}" aria-pressed="${onOf(i.id)}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${pic}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i.id === 'none' ? t('fxOff') : i[lang])}</span></button>`; }).join('');
+    g.scrollTop = top; $$('.fx-chip', g).forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
+    if (!items.some((i) => i.id !== 'none')) g.insertAdjacentHTML('beforeend', `<p class="fx-empty" role="status">${esc(t('fxEmpty'))}</p>`);
+    fxSee.disconnect(); $$('img[data-src]', g).forEach((i) => fxSee.observe(i));
+  }
   fxHint(); placeInk(true);
 }
 $('#fxSearch').oninput = (e) => { fxQuery = e.target.value; renderFx(); };

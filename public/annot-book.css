@@ -28,7 +28,7 @@
 #grid[data-desk="strip"][data-book] .dk-faces > .tile.self{display:none}
 
 /* on the page itself */
-.bk-start{position:absolute;left:50%;top:calc(46% + 44px);translate:-50% 0;z-index:12;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 14px;border-radius:var(--r-pill);background:rgba(27,24,20,.07);color:#3b342c;box-shadow:inset 0 0 0 1px rgba(27,24,20,.16);font:500 var(--t-15)/1 var(--sans);white-space:nowrap}
+.bk-start{position:absolute;left:50%;top:calc(var(--bmid,46%) + 44px);translate:-50% 0;z-index:12;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 14px;border-radius:var(--r-pill);background:rgba(27,24,20,.07);color:#3b342c;box-shadow:inset 0 0 0 1px rgba(27,24,20,.16);font:500 var(--t-15)/1 var(--sans);white-space:nowrap}
 .bk-start:active{background:rgba(27,24,20,.14)}
 @media (hover:hover) and (pointer:fine){.bk-start:hover{background:rgba(27,24,20,.11)}}
 .bk-wait{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:5;display:grid;justify-items:center;gap:10px;min-width:210px;max-width:calc(100% - 24px);padding:14px 18px;border-radius:var(--r-20);background:var(--onyx-2);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float);font:500 var(--t-15)/1.35 var(--sans);text-align:center}

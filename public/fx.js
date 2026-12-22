@@ -7,29 +7,29 @@ import { makeTracker } from './fxlib/track.js';
 
 export const CATALOG = {
   bg: [
-    { id: 'none', e: '🚫', ru: 'Нет', en: 'None' },
-    { id: 'blur', e: '🌫️', ru: 'Размытие', en: 'Blur' },
-    { id: 'blur2', e: '💨', ru: 'Сильное', en: 'Heavy blur' },
-    { id: 'sunset', e: '🌇', ru: 'Закат', en: 'Sunset' },
-    { id: 'ocean', e: '🏝️', ru: 'Пляж', en: 'Beach' },
-    { id: 'synth', e: '🕹️', ru: 'Синтвейв', en: 'Synthwave' },
-    { id: 'space', e: '🪐', ru: 'Космос', en: 'Space' },
-    { id: 'mountain', e: '🏔️', ru: 'Горы', en: 'Mountains' },
-    { id: 'city', e: '🌃', ru: 'Город', en: 'City night' },
-    { id: 'image', e: '🖼️', ru: 'Своё фото', en: 'Your photo' },
+    { id: 'none', ru: 'Нет', en: 'None' },
+    { id: 'blur', ru: 'Размытие', en: 'Blur' },
+    { id: 'blur2', ru: 'Сильное', en: 'Heavy blur' },
+    { id: 'sunset', ru: 'Закат', en: 'Sunset' },
+    { id: 'ocean', ru: 'Пляж', en: 'Beach' },
+    { id: 'synth', ru: 'Синтвейв', en: 'Synthwave' },
+    { id: 'space', ru: 'Космос', en: 'Space' },
+    { id: 'mountain', ru: 'Горы', en: 'Mountains' },
+    { id: 'city', ru: 'Город', en: 'City night' },
+    { id: 'image', ru: 'Своё фото', en: 'Your photo' },
   ],
   face: FACE_ITEMS.map((i) => ({ ...i })),
   mask: MASK_ITEMS.map((i) => ({ ...i })),
   filter: [
-    { id: 'none', e: '🚫', ru: 'Нет', en: 'None' },
-    { id: 'retro', e: '📼', ru: 'Ретро', en: 'Retro' },
-    { id: 'bw', e: '🎞️', ru: 'Ч/Б кино', en: 'B&W' },
-    { id: 'cyber', e: '🌆', ru: 'Киберпанк', en: 'Cyberpunk' },
-    { id: 'comic', e: '💥', ru: 'Комикс', en: 'Comic' },
-    { id: 'warm', e: '🌅', ru: 'Тёплый', en: 'Warm' },
-    { id: 'dream', e: '💭', ru: 'Мечта', en: 'Dream' },
-    { id: 'mosaic', e: '🧱', ru: 'Пиксели', en: 'Pixels' },
-    { id: 'mirror', e: '🪞', ru: 'Зеркало', en: 'Mirror' },
+    { id: 'none', ru: 'Нет', en: 'None' },
+    { id: 'retro', ru: 'Ретро', en: 'Retro' },
+    { id: 'bw', ru: 'Ч/Б кино', en: 'B&W' },
+    { id: 'cyber', ru: 'Киберпанк', en: 'Cyberpunk' },
+    { id: 'comic', ru: 'Комикс', en: 'Comic' },
+    { id: 'warm', ru: 'Тёплый', en: 'Warm' },
+    { id: 'dream', ru: 'Мечта', en: 'Dream' },
+    { id: 'mosaic', ru: 'Пиксели', en: 'Pixels' },
+    { id: 'mirror', ru: 'Зеркало', en: 'Mirror' },
   ],
 };
 
@@ -135,7 +135,7 @@ function faceGeom(lm, w, h) {
 }
 function inFace(ctx, g, fn) { ctx.save(); ctx.translate(g.eyeC[0], g.eyeC[1]); ctx.rotate(g.roll); ctx.scale(g.fw, g.fw); fn(g.L); ctx.restore(); }
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-function emoji(ctx, ch, x, y, size, rot = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = `100px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.scale(size / 100, size / 100); ctx.fillText(ch, 0, 0); ctx.restore(); }
+function emoji(ctx, ch, x, y, size, rot = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = `100px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.scale(size / 100, size / 100); ctx.fillStyle = '#000'; ctx.fillText(ch, 0, 0); ctx.restore(); }
 function bulge(ctx, src, cx, cy, r, k) { // magnify (k>1) or pinch (k<1) a soft circle
   const d = Math.ceil(r * 2); if (d < 4) return; const t = cv('bulge', d, d); const sr = r / k;
   t.x.drawImage(src, cx - sr, cy - sr, sr * 2, sr * 2, 0, 0, d, d);
@@ -231,7 +231,7 @@ async function loadFun() { // heavy face-effect engine (WebGL warp, props, parti
 const wantsFun = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || cfg.face === 'comic';
 let glOk = null; // asked once: every probe creates a WebGL context, and browsers only keep ~16 alive
 export const funSupported = () => { if (glOk === null) { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); glOk = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { glOk = false; } } return glOk; };
-CATALOG.enh = [{ id: 'frame', e: '🎯', ru: 'Автокадр', en: 'Auto-frame', g: 'classic' }, { id: 'light', e: '💡', ru: 'Студийный свет', en: 'Studio light', g: 'classic' }];
+CATALOG.enh = [{ id: 'frame', ru: 'Автокадр', en: 'Auto-frame', g: 'classic' }, { id: 'light', ru: 'Студийный свет', en: 'Studio light', g: 'classic' }];
 export const GROUPS = {};
 function mergeLib() { // the classic entries first, then what the libraries add
   for (const k of ['bg', 'filter']) {

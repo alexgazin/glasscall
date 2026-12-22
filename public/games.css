@@ -165,3 +165,11 @@
 .gmp-now div{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:699.98px){#games{height:auto;max-height:min(88dvh,640px)}.gmp.has-back .panel-head{padding-left:16px}}
 @media (max-height:480px) and (orientation:landscape){.gmp .panel-body{padding:0 20px 12px;gap:10px}.gmp-g{min-height:60px;padding:8px 12px}}
+/* the finish of the drawings */
+.gm{box-shadow:var(--hair),var(--toplight)}
+.gm-cell:not(.is-win),.gm-l:not([disabled]){background:linear-gradient(#2d241a,#1f1811);box-shadow:var(--hair),var(--toplight)}
+.gm-cell.is-win{background:radial-gradient(circle at 50% 30%,#6b4e24,#3a2a14);box-shadow:inset 0 0 0 1.5px #dcb168}
+.gm-board.is-my .gm-cell:not([aria-disabled]):active,.gm-l:not([disabled]):active{background:#46361f}
+.gm-x{stroke:#dcae62}
+.gm-lamps i.is-lit{background:radial-gradient(circle at 50% 30%,#fff1c9,#e2b05c 60%,#b07d33);box-shadow:0 0 0 1px #8a5d1c,0 0 10px 2px rgba(236,180,96,.45)}
+.gmp-g{box-shadow:var(--hair),var(--toplight)}
