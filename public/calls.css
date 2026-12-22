@@ -16,28 +16,79 @@
 #peopleBody .row > .btn::before{content:"";position:absolute;inset:-6px}
 #peopleBody .row-switch[disabled]{opacity:.5}
 
-.ringing{position:fixed;inset:0;width:100%;max-width:none;height:calc(100dvh + var(--vgap,0px));max-height:none;margin:0;padding:0;border:0;color:var(--ivory);background:radial-gradient(120% 62% at 50% 22%,#3a2817 0,#1d130b 46%,var(--onyx-0) 100%);overflow:hidden}
-.ringing::backdrop{background:var(--onyx-0)}
-.ring-in{height:100dvh;display:grid;grid-template-rows:1fr auto;padding:max(24px,var(--safe-t)) max(24px,var(--safe-r)) calc(max(24px,var(--safe-b)) + 16px) max(24px,var(--safe-l));gap:var(--s-24)}
-.ring-who{align-self:center;display:grid;justify-items:center;gap:var(--s-12);text-align:center;min-width:0}
-.ring-who .statement{max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.ring-who .lede{color:var(--ivory-2)}
-.ring-face{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:rgba(12,9,6,.5);box-shadow:inset 0 0 0 1px var(--champagne-line);font-size:64px;line-height:1;margin-bottom:var(--s-16)}
-.is-live .ring-face::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--champagne);animation:ring-out 1.8s var(--ease-out) infinite}
-@keyframes ring-out{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.42)}}
-.ring-keys{display:grid;gap:var(--s-12);width:min(100%,420px);justify-self:center;justify-items:center}
-.ring-keys .btn{width:100%;height:64px;font-size:1.125rem;gap:10px}
-.ring-keys .textbtn{padding:14px 20px;color:var(--ivory-2)}
-.ring-no{background:var(--rouge);color:var(--ivory)}
-@media (max-height:560px) and (orientation:portrait),(max-height:480px){ .ring-face{width:96px;height:96px;font-size:46px;margin-bottom:var(--s-4)} .ring-keys .btn{height:56px} }
-@media (max-height:480px) and (orientation:landscape){ .ring-in{grid-template-rows:none;grid-template-columns:1fr minmax(240px,320px);align-items:center} .ring-who{gap:var(--s-8)} }
-@media (prefers-reduced-motion:reduce){ .is-live .ring-face::after{animation:none;opacity:.5;transform:scale(1.12)} }
+.p-face{display:grid;justify-items:center}
+#peopleBody .sheet-art{width:min(100%,280px);margin:-8px auto 0;aspect-ratio:4/3}
+#peopleBody .sheet-art:not(.cover){width:min(100%,232px);aspect-ratio:1;margin:-24px auto -12px}
+@media (max-height:480px){ #peopleBody .sheet-art{width:180px} }
 
+/* somebody is calling: the whole screen. The face stands in the laurel ring; behind it a lamp breathes and its rays turn very slowly. Everything that moves is opacity and transform. */
+.ringing{position:fixed;inset:0;width:100%;max-width:none;height:calc(100dvh + var(--vgap,0px));max-height:none;margin:0;padding:0;border:0;color:var(--ivory);background:radial-gradient(120% 58% at 50% 100%,rgba(74,44,18,.5) 0,rgba(12,9,6,0) 100%),var(--onyx-0);overflow:hidden}
+.ringing::backdrop{background:var(--onyx-0)}
+.ring-in{--w:min(92vw,50dvh,460px);position:relative;height:100dvh;display:grid;grid-template:"top" auto "face" minmax(0,1fr) "who" auto "keys" auto / minmax(0,1fr);justify-items:center;padding:max(20px,var(--safe-t)) max(24px,var(--safe-r)) calc(max(24px,var(--safe-b)) + 20px) max(24px,var(--safe-l))}
+.ring-top{grid-area:top;z-index:1;display:flex;align-items:center;gap:14px;width:min(100%,300px);margin:0;padding:10px 0;font:500 var(--t-13)/1.4 var(--sans);color:var(--champagne);white-space:nowrap}
+.ring-top::before,.ring-top::after{content:"";flex:1;height:7px;background:linear-gradient(90deg,rgba(211,164,87,0),#a97c3c) 0 50%/100% 1px no-repeat}
+.ring-top::after{scale:-1 1}
+.ring-face{grid-area:face;align-self:center;position:relative;width:var(--w);height:var(--w);z-index:1}
+.ring-face > .scene{width:100%;height:100%}
+.is-gone .ring-face{margin-bottom:28px}
+.ring-face > .med{position:absolute;left:50%;bottom:-32px;translate:-50% 0;box-shadow:0 0 0 6px var(--onyx-0)}
+.is-gone{--w:min(84vw,42dvh,400px)}
+.ring-who{grid-area:who;z-index:1;display:grid;justify-items:center;gap:6px;text-align:center;min-width:0;max-width:100%;padding-top:var(--s-8)}
+.ring-who .statement{font-size:clamp(2.25rem,min(11vw,7dvh),4rem);max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.08em}
+.ring-who .lede{color:var(--ivory-2)}
 .ring-who:focus{outline:none}
+.ring-sky{position:absolute;left:50%;top:0;width:0;height:100%}
+.ring-sky i{position:absolute;left:0;top:calc((100% - 200px) * .46);width:calc(var(--w) * 2.3);height:calc(var(--w) * 2.3);margin:calc(var(--w) * -1.15) 0 0 calc(var(--w) * -1.15);border-radius:50%}
+.ring-sky i:first-child{background:radial-gradient(closest-side,rgba(214,143,58,.42),rgba(150,88,30,.2) 42%,rgba(12,9,6,0) 100%)}
+.ring-sky i:last-child{background:repeating-conic-gradient(rgba(228,190,120,.16) 0 .5deg,rgba(228,190,120,0) .9deg 5.6deg,rgba(228,190,120,.16) 6deg);-webkit-mask:radial-gradient(closest-side,transparent 40%,#000 52%,transparent 96%);mask:radial-gradient(closest-side,transparent 40%,#000 52%,transparent 96%)}
+.is-gone .ring-sky{display:none}
+.is-gone .ring-face::before{content:"";position:absolute;inset:-14%;background:radial-gradient(circle closest-side,var(--onyx-0) 78%,rgba(12,9,6,0))}.is-gone .ring-face > *{position:relative}.is-gone .ring-face > .med{position:absolute}
+.is-live .ring-sky i:first-child{animation:ring-breath 3s var(--ease-in-out,ease-in-out) infinite alternate}
+.is-live .ring-sky i:last-child{animation:ring-turn 90s linear infinite}
+.is-live .ring-face::before,.is-live .ring-face::after{content:"";position:absolute;left:50%;top:48.54%;width:68%;height:68%;margin:-34%;border-radius:50%;box-shadow:0 0 0 1.5px var(--champagne);opacity:0;animation:ring-out 3s var(--ease-out) infinite}
+.is-live .ring-face::after{animation-delay:.5s}
+@keyframes ring-breath{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
+@keyframes ring-turn{to{transform:rotate(360deg)}}
+@keyframes ring-out{0%{opacity:.6;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.7)}}
+.ring-keys{grid-area:keys;z-index:1;display:flex;justify-content:center;gap:clamp(56px,24vw,112px);width:100%;padding-top:clamp(16px,4dvh,44px)}
+.ring-in:not(.is-live) .ring-keys{flex-direction:column;align-items:center;gap:0}
+.ring-key{--k:clamp(68px,10.4dvh,88px);flex-direction:column;gap:10px;height:auto;padding:0;border-radius:20px;font:500 var(--t-15)/1.3 var(--sans);color:var(--ivory)}
+.ring-key::before{content:"";position:absolute;inset:-8px -20px}
+.ring-o{display:grid;place-items:center;width:var(--k);height:var(--k);border-radius:50%;transition:filter var(--d-hover)}
+.ring-o .ic{width:44%;height:44%;stroke-width:1.5}
+.ring-yes .ring-o{color:var(--champagne-ink);background:radial-gradient(circle at 50% 30%,#fff3cf,#efcb7e 48%,#c98f3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(110,66,16,.35),0 0 0 5px rgba(12,9,6,.7),0 0 0 6px #a97c3c,0 14px 34px -12px rgba(6,4,2,.9)}
+.ring-no .ring-o{color:var(--ivory);background:linear-gradient(#d53b45,#a81f2d);box-shadow:inset 0 1px 0 rgba(255,220,200,.4),0 0 0 5px rgba(12,9,6,.7),0 0 0 6px rgba(200,80,80,.5),0 14px 34px -12px rgba(6,4,2,.9)}
+.is-live .ring-yes .ring-o{animation:ring-nod 3s var(--ease-in-out,ease-in-out) infinite}
+@keyframes ring-nod{0%,60%,100%{transform:none}72%{transform:rotate(-7deg) scale(1.03)}84%{transform:rotate(6deg) scale(1.03)}92%{transform:rotate(-2deg)}}
+.ring-key.busy .ring-o{opacity:.55;animation:none}
+.ring-keys .textbtn{padding:16px 24px;color:var(--ivory-2)}
+@media (hover:hover){ .ring-key:hover .ring-o{filter:brightness(1.07)} }
+@media (max-height:640px) and (orientation:portrait){ .ring-in{--w:min(84vw,44dvh)}.ring-top{padding:2px 0}.ring-who{gap:2px;padding-top:0} }
+@media (max-height:640px) and (min-width:700px),(max-height:480px) and (orientation:landscape){
+  .ring-in{--w:min(48vw,94dvh,460px);grid-template:"face ." 1fr "face top" auto "face who" auto "face keys" auto "face ." 1fr / minmax(0,1.05fr) minmax(260px,1fr);column-gap:24px;padding-top:max(8px,var(--safe-t));padding-bottom:max(8px,var(--safe-b))}
+  .is-gone{--w:min(44vw,84dvh,400px)}
+  .ring-top{width:min(100%,240px);padding:0 0 10px}
+  .ring-who .statement{font-size:clamp(2rem,10dvh,3rem)}
+  .ring-sky{left:26%}.ring-sky i{top:50%}
+  .ring-keys{gap:64px;padding-top:20px}.ring-key{--k:68px}
+}
+@media (prefers-reduced-motion:reduce){ .is-live .ring-sky i,.is-live .ring-face::before,.is-live .ring-face::after,.is-live .ring-yes .ring-o{animation:none!important} .is-live .ring-face::before{opacity:.35;transform:scale(1.18)} }
+
+/* we are calling: the friend in the same ring, on the waiting screen of the call (the words are written by paint() in calls.js) */
+.wait-ring{position:absolute;inset:0;display:grid;place-items:center;--w:min(100cqw,100cqh,440px)}
+.wait-ring::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--w) * 1.8);height:calc(var(--w) * 1.8);margin:calc(var(--w) * -.9);border-radius:50%;background:radial-gradient(closest-side,rgba(214,143,58,.3),rgba(150,88,30,.12) 45%,rgba(12,9,6,0));opacity:.35}
+.wait-ring::after{content:"";position:absolute;left:50%;top:calc(50% - var(--w) * .0146);width:calc(var(--w) * .68);height:calc(var(--w) * .68);margin:calc(var(--w) * -.34);border-radius:50%;box-shadow:0 0 0 1.5px var(--champagne);opacity:0}
+.is-live .wait-ring::before{animation:ring-breath 3s var(--ease-in-out,ease-in-out) infinite alternate}
+.is-live .wait-ring::after{animation:ring-out 3s var(--ease-out) infinite}
+.calling:not(.is-live) .wreath{opacity:.72}
+@container (max-height:112px){ .wait-ring{display:none} }
+@media (prefers-reduced-motion:reduce){ .is-live .wait-ring::before,.is-live .wait-ring::after{animation:none} }
 /* nobody answers: calling again comes first, the link after it */
 .calling #waitCopy{background:none;color:var(--ivory);box-shadow:inset 0 0 0 1px var(--line-field)}
 .calling .linkrow{margin-top:0}
 #waitAgain{margin-top:var(--s-8)}
 @media (max-width:699.98px){ #waitAgain{width:100%} }
 #peopleBody{grid-auto-rows:max-content}   /* (a long text never gives up its lines to the row below it) */
-@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .calling #waitCopy{display:none} .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:1.75rem} }   /* a small phone: the system's own "share" has copying in it */
+@media (max-width:699.98px) and (max-height:760px) and (orientation:portrait){ .calling #waitCopy{display:none} .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:1.75rem} }   /* a small phone: the system's own "share" has copying in it */
+
+/* the crop window of "Своё фото" (public/photopick.js) */

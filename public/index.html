@@ -30,9 +30,9 @@
 <meta name="apple-mobile-web-app-title" content="Glass">
 <meta name="application-name" content="Glass">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-32.png?v=2" sizes="32x32" type="image/png">
-<link rel="icon" href="/icon.svg?v=2" sizes="any" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+<link rel="icon" href="/icon-32.png?v=3" sizes="32x32" type="image/png">
+<link rel="icon" href="/icon.svg?v=3" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <!-- splash: written by scripts/splash.mjs; read by iOS only, when the app is added to the Home Screen -->
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="/splash/1320x2868.png">
 <link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="/splash/2868x1320.png">
@@ -77,13 +77,15 @@
 <!-- /splash -->
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
-<link rel="stylesheet" href="/styles.css?v=47">
+<link rel="stylesheet" href="/styles.css?v=48">
+<!--hero-->
 <!-- the page's code and its static imports are fetched side by side, not one level after another (the URLs match the imports exactly, the server puts the build id into every ?v=) -->
 <link rel="modulepreload" href="/app.js?v=55">
 <link rel="modulepreload" href="/fx.js">
 <link rel="modulepreload" href="/audio.js">
 <link rel="modulepreload" href="/sfu.js">
 <link rel="modulepreload" href="/ambient.js?v=1">
+<link rel="modulepreload" href="/art.js?v=1">
 <link rel="modulepreload" href="/fxlib/funcat.js">
 <link rel="modulepreload" href="/fxlib/track.js">
 </head>
@@ -174,10 +176,13 @@
   <section class="view home" id="home" hidden>
     <header class="masthead">
       <a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a>
-      <span class="mast-r"><button class="textbtn" type="button" id="homeWords" data-i18n="myWords" hidden>Мои слова</button><button class="textbtn" id="lang" type="button" lang="en">English</button></span>
+      <span class="mast-r"><button class="textbtn" type="button" id="homeWords" data-i18n="myWords" hidden>Мои слова</button><button class="ib ib-ghost amb-toggle" id="ambToggle" type="button" aria-pressed="true" data-i18n-attr="aria-label:ambMotion" data-tip-on="ambStop" data-tip-off="ambPlay"> <span class="swap-ico"><svg class="ic"><use href="#i-pause"/></svg><svg class="ic"><use href="#i-play"/></svg></span> </button><button class="textbtn" id="lang" type="button" lang="en">English</button></span>
     </header>
 
     <div class="home-body">
+      <!-- the drawn windows (or, with a refusal in words, the closed door): put here by startHome(), so a guest with a call link never downloads them -->
+      <div class="hero" id="hero" aria-hidden="true"></div>
+      <div class="home-say">
       <h1 class="display" id="homeTitle"><span class="ln"><span data-i18n="title1">Звонки</span></span><span class="ln"><span data-i18n="title2">для своих.</span></span></h1>
       <p class="lede rise r2" id="homeLede" data-i18n="homeLede"></p>
       <p class="notice rise r2" id="homeNote" role="alert" hidden><svg class="ic ic-m"><use href="#i-alert"/></svg><span></span></p>
@@ -192,6 +197,7 @@
         <h2 class="rooms-h" id="myRoomsH" data-i18n="myRooms">Мои комнаты</h2>
         <ul class="rooms-row" id="roomsRow"></ul>
       </section>
+      </div>
       </div>
 
       <div class="home-form rise r3" id="homeForm">
@@ -224,9 +230,6 @@
     </div>
 
     <p class="colophon rise r4" data-i18n="colophon"></p>
-    <button class="ib ib-ghost amb-toggle" id="ambToggle" type="button" aria-pressed="true" data-i18n-attr="aria-label:ambMotion" data-tip-on="ambStop" data-tip-off="ambPlay">
-      <span class="swap-ico"><svg class="ic"><use href="#i-pause"/></svg><svg class="ic"><use href="#i-play"/></svg></span>
-    </button>
   </section>
 
   <!-- ───────── LOBBY ───────── -->
@@ -313,6 +316,7 @@
 
         <!-- face 3: the host admits by hand -->
         <div class="lobby-face lf-wait" id="waitWrap" hidden>
+          <div class="lobby-art" id="doorArt" aria-hidden="true"></div>
           <p class="face-lede" data-i18n="waitNote"></p>
           <div class="join-bar">
             <button class="btn primary lg wide busy" type="button" id="waitBtn" aria-disabled="true"><span class="btn-spin" aria-hidden="true"><svg class="ic ic-m"><use href="#i-spin"/></svg></span><span class="btn-label" data-i18n="waitingHost">Ждём, когда вас впустят…</span></button>
@@ -368,6 +372,8 @@
 
       <!-- waiting alone -->
       <div class="alone" id="waiting" hidden>
+        <div class="stage-art" id="waitArt" aria-hidden="true"></div>
+        <div class="alone-say">
         <h2 class="statement" data-i18n="aloneTitle"></h2>
         <p class="lede" data-i18n="aloneLede"></p>
         <div class="linkrow">
@@ -375,6 +381,7 @@
           <button class="btn primary" type="button" id="waitCopy"><span class="swap"><span data-i18n="copyLink">Скопировать ссылку</span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
           <button class="btn ghost only-touch" type="button" id="waitShare" data-i18n="shareLink">Поделиться…</button>
           <button class="btn ghost" type="button" id="waitQr" data-i18n="showQr" data-i18n-attr="aria-label:showQrA">QR‑код</button>
+        </div>
         </div>
       </div>
 
@@ -389,6 +396,8 @@
   <section class="view ended" id="ended" hidden>
     <header class="masthead"><a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a></header>
     <div class="ended-body">
+      <div class="stage-art" id="endedArt" aria-hidden="true"></div>
+      <div class="ended-say">
       <p class="figure" aria-hidden="true" id="endedFigure">00:00</p>
       <h1 class="statement" id="endedT" data-i18n="endedTitle"></h1>
       <p class="lede" id="endedLede"></p>
@@ -398,6 +407,7 @@
       </div>
       <p class="ended-more"><button class="textbtn ended-words" type="button" id="endedChat" data-i18n="saveChat" hidden>Сохранить чат</button>
       <button class="textbtn ended-words" type="button" id="endedWords" data-i18n="myWords" hidden>Мои слова</button></p>
+    </div>
     </div>
   </section>
 </main>

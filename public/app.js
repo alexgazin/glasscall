@@ -3,6 +3,7 @@ import * as Fx from '/fx.js';
 import * as Aud from '/audio.js';
 import { Sfu } from '/sfu.js';
 import { createAmbient } from '/ambient.js?v=1';
+import { med, photos, stk, stkName, stkSrc, hasStk, scene, cover, ART } from '/art.js?v=1';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -406,7 +407,9 @@ const roomLink = (room) => `${location.origin}/r/${room}`;
 // "Мои комнаты": permanent rooms of this device: [{ c: code, k: the creator's key, n: name, e: emoji, at }] (made and edited in public/home.js; shown and used here)
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
 const callNames = {}; // a call to a friend: its room is called by the friend's name, on this page only
-const roomLabel = (code) => { if (callNames[code]) return callNames[code]; const r = myRooms().find((x) => x.c === code); return r ? `${r.e || ''} ${r.n}`.trim() : code || ''; }; // the name is only on this device: everybody else sees the code
+const roomLabel = (code) => { if (callNames[code]) return callNames[code].n; const r = myRooms().find((x) => x.c === code); return r ? r.n : code || ''; }; // the name is only on this device: everybody else sees the code
+function roomFace(code, px) { const f = callNames[code], r = f ? null : myRooms().find((x) => x.c === code); return f ? med(f.e, px, { photo: photos()['p:' + f.i] }) : r ? med(r.e, px, { or: 'house', photo: photos()['r:' + code] }) : ''; } // the medallion beside that name
+function paintRoom(el, px, text = roomLabel(S.room)) { const h = roomFace(S.room, px) + esc(text) + lang + JSON.stringify(photos()).length; if (el._h === h) return; el._h = h; el.innerHTML = roomFace(S.room, px); el.append(Object.assign(document.createElement('span'), { className: 'nm-t', textContent: text })); }
 const cleanRoom = (s) => { // a code, a link or a whole pasted message: the first /r/<code>, else the first word that holds a code
   s = String(s || '').trim(); const m = /(?:^|[/\s])r\/([a-z0-9-]+)/i.exec(s); let c = m ? m[1] : '';
   if (!c) for (const w of s.split(/\s+/)) { if (/^[a-z][a-z0-9+.-]*:\/\//i.test(w)) continue; c = w.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (c) break; }
@@ -428,7 +431,7 @@ function toast(o, ms) {
   el.setAttribute('role', o.kind === 'err' || o.knock ? 'alert' : 'status');
   if (o.id != null) el.dataset.id = o.id;
   const acts = (o.actions || []).map((a, i) => `<button class="btn sm ${a.primary ? 'primary' : 'ghost'}" type="button" data-i="${i}">${esc(a.label)}</button>`).join('');
-  el.innerHTML = (o.icon ? svg(o.icon, 'ic-m') : '') + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"></i>`);
+  el.innerHTML = (o.pic || (o.icon ? svg(o.icon, 'ic-m') : '')) + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"></i>`);
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
   toastFit(); box.prepend(el); pile.unshift(item);
@@ -770,24 +773,20 @@ if (!amb) { $('#ambToggle').hidden = true; $('#ambBtn').hidden = true; }
 function ambScene(name) {
   const wide = !mNarrow.matches, short = mShort.matches;
   const S2 = {
-    home: short ? { pane: [0.64, 0, 1, 1], focus: [0.83, 0.42], calm: [0, 0, 0, 0], gain: 1, flute: 20, scale: 0.8 }
-      : wide ? { pane: [0.54, 0, 1, 1], focus: [0.80, 0.40], calm: [0, 0, 0, 0], gain: 1, flute: 26, scale: 1 }
-        : { pane: [0, 0.09, 1, 0.372], focus: [0.60, 0.20], calm: [0, 0, 0, 0], gain: 1, flute: 17, scale: 0.5 },
+    home: short ? { pane: [0, 0, 1, 1], focus: [0.72, 0.42], calm: [0, 0, 0, 0], gain: 0.3, flute: 20, scale: 1 }
+      : wide ? { pane: [0, 0, 1, 1], focus: [0.5, 0.42], calm: [0, 0, 0, 0], gain: 0.3, flute: 26, scale: 1.3 }
+        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.3, flute: 17, scale: 0.75 },
     lobby: short ? { pane: [0, 0, 0.6, 1], focus: [0.28, 0.4], calm: [0, 0, 0, 0], gain: 0.62, flute: 20, scale: 1 }
       : wide ? { pane: [0, 0, 0.63, 1], focus: [0.30, 0.42], calm: [0, 0, 0, 0], gain: 0.66, flute: 26, scale: 1.25 }
         : { pane: [0, 0.09, 1, 0.56], focus: [0.5, 0.3], calm: [0, 0, 0, 0], gain: 0.7, flute: 17, scale: 0.75 },
-    alone: short ? { pane: [0, 0, 1, 1], focus: [0.74, 0.34], calm: [0.30, 0.5, 0.36, 0.5], gain: 0.9, flute: 20, scale: 0.9 }
-      : wide ? { pane: [0, 0, 1, 1], focus: [0.71, 0.36], calm: [0.24, 0.54, 0.30, 0.34], gain: 0.95, flute: 26, scale: 1 }
-        : { pane: [0, 0, 1, 1], focus: [0.58, 0.11], calm: [0.5, 0.45, 1.1, 0.23], gain: 0.95, flute: 17, scale: 0.5 },
-    ended: short ? { pane: [0.64, 0, 1, 1], focus: [0.83, 0.46], calm: [0, 0, 0, 0], gain: 0.7, flute: 20, scale: 0.8 }
-      : wide ? { pane: [0.54, 0, 1, 1], focus: [0.80, 0.46], calm: [0, 0, 0, 0], gain: 0.7, flute: 26, scale: 1 }
-        : { pane: [0, 0.09, 1, 0.372], focus: [0.42, 0.22], calm: [0, 0, 0, 0], gain: 0.7, flute: 17, scale: 0.5 },
+    alone: short ? { pane: [0, 0, 1, 1], focus: [0.7, 0.4], calm: [0.30, 0.5, 0.36, 0.5], gain: 0.3, flute: 20, scale: 0.9 }
+      : wide ? { pane: [0, 0, 1, 1], focus: [0.72, 0.4], calm: [0.24, 0.54, 0.30, 0.34], gain: 0.3, flute: 26, scale: 1.2 }
+        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.3, flute: 17, scale: 0.75 },
+    ended: short ? { pane: [0, 0, 1, 1], focus: [0.72, 0.46], calm: [0, 0, 0, 0], gain: 0.22, flute: 20, scale: 1 }
+      : wide ? { pane: [0, 0, 1, 1], focus: [0.72, 0.46], calm: [0, 0, 0, 0], gain: 0.22, flute: 26, scale: 1.3 }
+        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.22, flute: 17, scale: 0.75 },
   };
   const sc = S2[name], H = $('#ambient').clientHeight || innerHeight; // the pane is told in shares of the light's own height: in the Home Screen app it runs under the reported window to the real edge (--vgap)
-  if ((name === 'home' || name === 'ended') && !wide && !short) {
-    if (name === 'home') { const r = $('#homeTitle').getBoundingClientRect(); if (r.height) sc.pane[3] = r.top > H * 0.26 ? Math.min(0.372, (r.top - 8) / H) : Math.min(0.44, (r.bottom + 10) / H); } // its lower edge stands above the headline, or, on a small phone, under it: never through the words
-    const wm = $(`#${name} .wordmark`).getBoundingClientRect(); if (INSTALLED || sc.pane[1] * H < wm.bottom + 4) { sc.pane[1] = -0.02; sc.focus[1] -= 0.02; } // the light runs up behind the status bar (and on a small phone behind the masthead) instead of starting with a line through the wordmark
-  }
   if (name === 'lobby') { // the pane is placed from the layout: never a near-tangent, never under the words
     const a = $('#preview'), b = $('#lobbySide');
     if (a && a.offsetWidth) {
@@ -826,6 +825,11 @@ function homeFace(which) {
   $('#homeFaces').dataset.face = which; $('.face-new').toggleAttribute('inert', which !== 'new'); $('#joinForm').toggleAttribute('inert', which !== 'code');
   if (which === 'code' && !isTouch()) setTimeout(() => $('#joinCode').focus(), 120);
 }
+const heroArt = () => { const a = ART, w = (x) => `srcset="${a}home-wide.${x} 1120w, ${a}home-wide-2.${x} 1600w" sizes="min(100vw,calc((100vh - 330px) * 2.65))"`, src = (m, x, f) => `<source media="${m}" type="image/${x}" srcset="${a}${f}.${x}">`, N = '(max-width:699.98px),(max-height:480px) and (orientation:landscape)', P = '(min-width:700px) and (orientation:portrait)'; // (the same choice as the preload lines of server.js)
+  return `<picture class="scene hero-win">${src(N, 'avif', 'home-tall')}${src(P, 'avif', 'home-tall-2')}${src(N, 'webp', 'home-tall')}${src(P, 'webp', 'home-tall-2')}<source type="image/avif" ${w('avif')}><img src="${a}home-wide.webp" ${w('webp')} alt="" draggable="false" decoding="async" fetchpriority="high"></picture>`; };
+const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
+function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
+function hero() { const shut = SHUT.includes(homeNoteKey); paintArt($('#hero'), shut ? 'shut' : 'win', shut ? scene('s/closed', 'hero-shut') : heroArt()); }
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
 const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
@@ -849,7 +853,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= import('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: (room, n) => { callNames[room] = n; }, hasRooms: () => myRooms().length > 0,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: (room, p) => { callNames[room] = p; }, hasRooms: () => myRooms().length > 0,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { S.name = n; try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); return null; });
@@ -870,7 +874,7 @@ async function quickJoin(room) { // one tap on a room of yours: the lobby is onl
 }
 function startHome(note) {
   homeRooms(myRooms().length); if (CALLS && myPeople()) callsLoad(); if (myRooms().length) homeLoad().then((h) => h?.render());
-  show('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); setAmbient('home'); document.title = t('titleHome');
+  show('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); hero(); setAmbient('home'); document.title = t('titleHome');
   if (!entered && !RM.matches) { entered = true; const h = document.documentElement; h.classList.add('enter'); setTimeout(() => h.classList.remove('enter'), 1700); }
   entered = true;
 }
@@ -959,12 +963,12 @@ async function moveLobby(room, c, back) {
 }
 async function startLobby(room) {
   if (S.move && S.room && S.room !== room) S.move = null; $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
-  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); $('#lobbyRoom').textContent = roomLabel(room); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
+  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
   $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
   syncJoinLabel(); lobbySync(); meterLvl = 0; meterShow(0);
-  requestAnimationFrame(() => setAmbient('lobby'));
+  requestAnimationFrame(() => { if (!$('#lobby').hidden) setAmbient('lobby'); });
   await acquire(); if (S.room === room && !S.live && !$('#lobby').hidden) ncStart();
 }
 $('#lobbyGrid').addEventListener('scroll', () => $('#lobby').classList.toggle('scrolled', $('#lobbyGrid').scrollTop > 6), { passive: true });
@@ -1714,8 +1718,8 @@ function layout() {
     if (w >= h) g.style.gridTemplateRows = `repeat(${Math.max(1, k)},minmax(0,calc(clamp(180px,17vw,248px) * 1.3))) minmax(0,1fr)`;
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
   const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
-  $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; requestAnimationFrame(updatePan);
-  $('#roomChip').textContent = roomLabel(S.room); $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
+  $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; if (S.entered && !$('#waiting').hidden && !$('#waiting').classList.contains('calling') && !callNames[S.room]?.dial) paintArt($('#waitArt'), 'waiting', scene('s/waiting', '', !mNarrow.matches && !mShort.matches)); requestAnimationFrame(updatePan);
+  paintRoom($('#roomChip'), 22); $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
   const total = all.length, cnt = $('#count'); cnt.hidden = total < 3;
   if (!cnt.hidden && cnt.dataset.n !== String(total) + lang) { cnt.dataset.n = String(total) + lang; cnt.innerHTML = svg('users', 'ic-s') + `<span class="n">${total}</span><span class="w">${esc(plural('people', total).replace(/^\d+\s*/, ''))}</span>`; cnt.setAttribute('aria-label', plural('people', total)); }
   $('#lockIco').hidden = !(S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted);
@@ -2164,7 +2168,7 @@ function onWS(m) {
   else if (m.type === 'mod') onMod(m);
   else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
   else if (m.type === 'removed') { S.removed = true; leave(true, 'deniedRemoved'); }
-  else if (m.type === 'waiting') lobbyFace('wait');
+  else if (m.type === 'waiting') { paintArt($('#doorArt'), 'door', scene('s/door')); lobbyFace('wait'); }
   else if (m.type === 'knock') addKnock(m.id, m.name); else if (m.type === 'knock-cancel') dropKnock(m.id);
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
@@ -2348,8 +2352,8 @@ function stopCaps() { S.caps = false; try { recog && (recog.onend = null, recog.
 function mutedToast() { toast({ icon: 'mic-off', text: t(IS_MOBILE || isTouch() ? 'mutedTalk' : 'mutedTalkSp'), dwell: 4500, actions: [{ label: t('unmute'), run: () => { if (!(S.micOn && S.audioTrack)) $('#bMic').click(); } }] }); }
 // ---- small things from public/quiet.js: loaded by the first of them, never by a plain call
 let QT = null, qtP = null; const quiet = () => (qtP ||= import('/quiet.js?v=1').then((m) => { addStrings(m.STR); return (QT = m); }).catch((e) => { console.warn('quiet', e); qtP = null; staleProbe('/quiet.js?v=1'); return null; }));
-function sasRow(p) { // the four signs of this connection, for "Связь и качество"; worked out once per pair of fingerprints
-  if (!QT) { quiet(); return ''; } const k = p.pc ? QT.pairKey(p.pc) : ''; if (!k) return ''; if (p.sas?.k !== k) { const o = (p.sas = { k, e: null }); QT.code(k).then((e) => { o.e = e; }, () => {}); } return p.sas.e ? fact('sasL', `<span class="sas">${p.sas.e.join(' ')}</span>`) : '';
+function sasRow(p) { // the four words of this connection (small, under them, the same words in the other language: the two people may have different ones), for "Связь и качество"; worked out once per pair of fingerprints
+  if (!QT) { quiet(); return ''; } const k = p.pc ? QT.pairKey(p.pc) : ''; if (!k) return ''; if (p.sas?.k !== k) { const o = (p.sas = { k, e: null }); QT.code(k).then((e) => { o.e = e; }, () => {}); } return p.sas.e ? fact('sasL', `<span class="sas">${p.sas.e.map((n) => esc(QT.signs()[lang][n])).join('<i> · </i>')}</span><small class="sas-2" lang="${lang === 'ru' ? 'en' : 'ru'}">${p.sas.e.map((n) => esc(QT.signs()[lang === 'ru' ? 'en' : 'ru'][n])).join(' · ')}</small>`) : '';
 }
 function tileTime(p) { // in the menu of a person's tile: what time it is there, when it is another time than here
   const el = $('#tileTime'), tz = p?.state?.tz; el.hidden = true; if (!Number.isInteger(tz) || tz === -new Date().getTimezoneOffset()) return; quiet().then((m) => { const s = m && tileFor?.id === p.id ? m.theirTime(dispName(p.id) || p.name, tz, t, lang) : ''; el.textContent = s; el.hidden = !s; });
@@ -3115,7 +3119,7 @@ function leave(toHome, note) {
   if (toHome || !wasIn) startHome(note); else showEnded(ms, met); callNews();
 }
 function showEnded(ms, names) {
-  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); setAmbient('ended'); document.title = t('titleEnded');
+  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); paintArt($('#endedArt'), S.movedTo ? 'moved' : 'ended', scene(S.movedTo ? 's/calling' : 's/ended', '', true)); setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? 'mvTitle' : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
   $('#endedLede').textContent = S.movedTo ? t('mvLede') : names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
@@ -4169,13 +4173,13 @@ $('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S
 S.simple = false; S.simpleLink = false;
 function simpleSync() {
   const micOn = S.live ? S.micOn && !!S.audioTrack : S.micOn, camOn = S.live ? !!S.videoTrack : S.camOn; document.body.classList.toggle('simple', S.simple); document.body.classList.toggle('simple-link', S.simple && S.simpleLink); if (!S.simple) return;
-  $('#kwMic').textContent = t(micOn ? 'kwMic' : 'kwMicOff'); $('#kwCam').textContent = t(camOn ? 'kwCam' : 'kwCamOff'); $('#kwLeave').textContent = t('kwLeave'); if (!$('#lobby').hidden) $('#lobbyRoom').textContent = roomLabel(S.room) === S.room ? t('simpleTitle') : roomLabel(S.room);
+  $('#kwMic').textContent = t(micOn ? 'kwMic' : 'kwMicOff'); $('#kwCam').textContent = t(camOn ? 'kwCam' : 'kwCamOff'); $('#kwLeave').textContent = t('kwLeave'); if (!$('#lobby').hidden) paintRoom($('#lobbyRoom'), 52, roomLabel(S.room) === S.room ? t('simpleTitle') : roomLabel(S.room));
 }
 function setSimple(on, link) {
   S.simple = !!on; S.simpleLink = !!(on && link); try { if (link) sessionStorage.setItem('gc-simple', '1'); else sessionStorage.removeItem('gc-simple'); if (!link) localStorage.setItem('gc-simple', on ? '1' : '0'); } catch {}
   if (!on && /[?&]simple=1/.test(location.search)) history.replaceState({}, '', location.pathname);
   if (on && open) closeOverlay(true, true); if (on && S.pin) S.pin = null; document.body.classList.toggle('simple', S.simple); $('#waiting .lede').textContent = t(S.simple ? 'simpleAlone' : 'aloneLede'); renderSwitches(); simpleSync();
-  if (!on && !$('#lobby').hidden && S.room) { $('#lobbyRoom').textContent = roomLabel(S.room); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true);
+  if (!on && !$('#lobby').hidden && S.room) { paintRoom($('#lobbyRoom'), 52); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true);
 }
 function simpleBoot() { const q = /[?&]simple=([01])/.exec(location.search)?.[1]; let ls = false, ss = false; try { ls = localStorage.getItem('gc-simple') === '1'; ss = sessionStorage.getItem('gc-simple') === '1'; } catch {} if (q === '1' || (q !== '0' && ss)) setSimple(true, true); else if (q === '0') setSimple(false); else if (ls) setSimple(true); }
 function ask(title, text, yes, no, run) {
