@@ -74,7 +74,7 @@ export const stk = (e, cls = '', lazy = false) => (hasStk(e) ? `<img class="stk$
 // a scene or a cover; `two` = the browser may take the large one (a laptop, a tablet). Always decorative: the words next to it say everything
 export const scene = (n, cls = '', two = false, w = 720, h = 720, A = ART) => { const s = (x) => (two ? `${A}${n}.${x} ${w}w, ${A}${n}-2.${x} ${w === 640 ? 1280 : 1200}w` : `${A}${n}.${x}`), z = two ? ' sizes="(min-width:700px) and (min-height:481px) 460px, 300px"' : '';
   return `<picture class="scene${cls ? ' ' + cls : ''}" aria-hidden="true"><source type="image/avif" srcset="${s('avif')}"${z}><img src="${A}${n}.webp"${two ? ` srcset="${s('webp')}"${z}` : ''} width="${w}" height="${h}" alt="" draggable="false" decoding="async"></picture>`; };
-// the second set (/art/v2/s): the torn wire, the curtain, the cup, the dove, the key, the lens, the cat in the film
+// the second set (/art/v2/s): the torn wire, the curtain, the cup, the dove, the key, the lens, the cat in the film, the hourglass
 export const scene2 = (n, cls = '', two = false) => (n === 'blocked' || n === 'reel' ? scene('s/' + n, cls, two, 640, 480, ART2) : scene('s/' + n, cls, two, 720, 720, ART2));
 export const cover = (n, cls = '') => scene('c/' + n, 'cover ' + cls, false, 640, 480);
 // a face in the laurel ring, for the call screens

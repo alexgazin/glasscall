@@ -842,7 +842,7 @@ const heroArt = () => { const a = ART, w = (x) => `srcset="${a}home-wide.${x} 11
 const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
 function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
 const hasNote = () => SHUT.includes(homeNoteKey);
-function hero() { const shut = SHUT.includes(homeNoteKey); paintArt($('#hero'), shut ? 'shut' : 'win', shut ? scene('s/closed', 'hero-shut', true) : heroArt()); }
+function hero() { const shut = SHUT.includes(homeNoteKey), wait = homeNoteKey === 'noteFull' || homeNoteKey === 'deniedMany'; paintArt($('#hero'), wait ? 'sand' : shut ? 'shut' : 'win', wait ? scene2('sand', 'hero-shut', true) : shut ? scene('s/closed', 'hero-shut', true) : heroArt()); } // full or too many tries: only wait, so an hourglass and not the closed door
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
 const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
