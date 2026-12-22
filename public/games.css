@@ -182,7 +182,7 @@
 /* the end of a game: the cup for a win, the lamp for a word nobody guessed; the words and the key come first when the card is low */
 .gm-end .scene{width:min(170px,30cqh,60%);height:auto;aspect-ratio:1;margin:-8px 0 -4px}
 @container gm (max-height:430px){ .gm-end .scene{display:none} }
-@container gm (max-aspect-ratio:11/10) and (max-height:700px){ .gm-end{grid-auto-flow:column;align-items:center;justify-content:center;gap:10px} .gm-end .scene{width:76px;margin:-8px 0} }
+@container gm (max-aspect-ratio:11/10) and (max-height:1000px){ .gm-end:has(h3){grid-auto-flow:column;align-items:center;justify-content:center;gap:10px} .gm-end:has(h3) .scene{width:76px;margin:-8px 0} }
 .gm-end:not(:has(h3)) .scene{width:min(132px,24cqh)}
 .gm-pop{width:64px;height:64px;margin:-6px 0 -2px;animation:gm-stamp 320ms var(--ease-out) both}
 @container gm (max-height:470px){ .gm-pop{display:none} }

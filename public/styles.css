@@ -865,7 +865,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .att-menu button{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:var(--r-10);text-align:left;font-size:var(--t-15);color:var(--ivory)}
 .att-menu button:active{background:var(--onyx-4)}
 @media (hover:hover){.att-menu button:hover{background:var(--onyx-4)}}
-.drop-hint{position:absolute;inset:8px;z-index:6;display:grid;place-content:center;justify-items:center;gap:8px;border-radius:var(--r-14);background:#100c08;outline:1.5px dashed #c2924a;outline-offset:-14px;color:var(--ivory);font:400 1.25rem/1.25 var(--serif);text-align:center;pointer-events:none}.drop-hint .cnr{width:32px;height:32px}.drop-hint .cnr::before{content:"";position:absolute;inset:3px -4px -4px 3px;z-index:-1;background:#100c08}.drop-art{width:min(200px,46vw)}.drop-art .scene{width:100%;height:auto;aspect-ratio:4/3}
+.drop-hint{position:absolute;inset:8px;z-index:6;display:grid;place-content:center;justify-items:center;gap:8px;border-radius:var(--r-14);background:#100c08;color:var(--ivory);font:400 1.25rem/1.25 var(--serif);text-align:center;pointer-events:none}.drop-hint::before{content:"";position:absolute;inset:14px;border:1.5px dashed #c2924a}.drop-hint .cnr{width:40px;height:40px;background-color:#100c08}.drop-art{width:min(200px,46vw)}.drop-art .scene{width:100%;height:auto;aspect-ratio:4/3}
 .chat-search{display:flex;align-items:center;gap:2px;padding:0 8px 8px 16px;flex:none}
 .chat-search .input{flex:1;min-width:0;height:40px;font-size:var(--t-15)}
 .chat-search .ib{--key:40px}
@@ -1040,7 +1040,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .join-bar{position:sticky;bottom:0;margin:auto -24px 0;padding:20px 16px max(16px,var(--safe-b));background:linear-gradient(rgba(12,9,6,0),var(--onyx-0) 24px);z-index:6}
 
   .tile.pip{width:96px;height:128px}
-  .tile.main[data-link="noconn"] .v-conn{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 64px + 140px);padding-top:56px}.tile.main .vc-art{width:min(300px,72cqw,100cqh - 452px)}   /* (the small window of oneself never lies on the advice or the key) */
+  @media (orientation:portrait){ .tile.main[data-link="noconn"] .v-conn{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 64px + 140px);padding-top:56px}.tile.main .vc-art{width:min(300px,72cqw,100cqh - 452px)} }   /* (the small window of oneself never lies on the advice or the key) */
   .grid[data-layout="grid"],.grid[data-layout="lead"],.grid[data-layout="present"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}
   .grid[data-layout="solo"] > .tile.main > .tile-foot{left:12px;bottom:calc(max(12px,var(--safe-b) + 4px) + 64px);max-width:calc(100% - 132px)}
   .grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot{right:12px}
@@ -2425,7 +2425,8 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
   .lobby:has(.preview[data-media="denied"]) .lf-form{display:contents}.lobby:has(.preview[data-media="denied"]) .lf-form > *{order:3;flex:none;margin-inline:8px}.lobby:has(.preview[data-media="denied"]) .lf-form > .join-bar{margin:auto -16px 0}
   .key-art .scene{width:min(132px,16dvh)}.lf-pass{gap:var(--s-12)}.lobby:has([data-face="pass"]) .ptile.preview{height:clamp(120px,24dvh,240px)}
 }
-@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .note-art,.key-art{display:none} }
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .note-art,.key-art{display:none} .ptile.preview[data-media="denied"] .tile-note{padding:12px 16px 14px}.note-say{gap:8px}.note-say .title-serif{font-size:1.25rem}.tile-note p{font-size:var(--t-13);line-height:1.4}.note-bar svg{height:38px;width:auto} }
+@media (max-width:699.98px) and (max-height:700px) and (orientation:portrait){ .tile.main > .tile-off,.tile.main:not([data-link="noconn"]) > .v-conn{padding-bottom:112px} }
 @media (max-height:480px) and (orientation:landscape){ .key-art{display:none} .title-room{padding-bottom:12px} .tile-note{padding:12px 16px;gap:8px 12px;overflow-y:auto} .note-say{gap:8px} .note-say .title-serif{font-size:1.25rem} .tile-note p{font-size:var(--t-13)} .note-bar{display:none} }
 @media (max-width:700px) and (max-height:480px) and (orientation:landscape){ .tile-note{grid-template-columns:minmax(0,1fr)} .note-art{display:none} }
 /* a tablet held upright: the picture first and large, the form under it, both in the middle */
