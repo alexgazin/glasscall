@@ -1,9 +1,11 @@
 // The home page's extras, loaded only there and only when used: "Мои комнаты" (permanent rooms kept on this device) and the help for adding Glass to the Home Screen.
 // Never loaded by a guest who opens a call link, never in a call.
 
+import { MED, med, medName, medFile, photos, setPhoto } from './art.js?v=1';
+
 export const STR = {
   ru: {
-    roomNewT: 'Новая комната', roomEditT: 'Изменить комнату', roomName: 'Название', roomNamePh: 'Например, Семья', roomIcon: 'Значок', roomNewP: 'Ссылка этой комнаты не~меняется: отправьте её один раз, и~она~будет работать всегда. Название видите только~вы.',
+    roomNewT: 'Новая комната', roomEditT: 'Изменить комнату', roomName: 'Название', roomNamePh: 'Например, Семья', roomIcon: 'Значок', roomPhoto: 'Своё фото', roomNewP: 'Ссылка этой комнаты не~меняется: отправьте её один раз, и~она~будет работать всегда. Название видите только~вы.',
     roomMake: 'Создать комнату', roomSave: 'Сохранить', roomNoName: 'Назовите комнату, чтобы её узнавать.', roomMore: 'Действия с~комнатой {name}', roomGo: 'Войти в~комнату {name}',
     roomEnter: 'Войти', roomShare: 'Отправить ссылку', roomSimple: 'Ссылка с~крупными кнопками', roomSimpleP: 'Для тех, кому важна простота: только микрофон, камера и~выход', roomEdit: 'Название и~значок', roomDrop: 'Убрать комнату',
     roomGone: 'Комната «{name}» убрана.', roomBack: 'Вернуть', roomFull: 'Здесь уже {n} комнаты. Уберите ненужную, чтобы создать новую.', roomNoStore: 'Браузер не~даёт сохранять данные (частный режим?). Комната не~сохранена.', roomCopied: 'Ссылка скопирована',
@@ -14,7 +16,7 @@ export const STR = {
     inApp1: 'Эта страница открыта внутри другого приложения, отсюда установить нельзя.', inApp2i: 'Нажмите «•••» или значок компаса и~выберите «Открыть в~Safari» (или в~браузере).', inApp2a: 'Нажмите «⋮» и~выберите «Открыть в~браузере».', inApp3: 'В~браузере снова откройте эту подсказку: она внизу главной страницы.', inAppCopy: 'Скопировать адрес',
   },
   en: {
-    roomNewT: 'New room', roomEditT: 'Edit the room', roomName: 'Name', roomNamePh: 'For example, Family', roomIcon: 'Icon', roomNewP: 'The link of this room never changes: send it once and it keeps working. Only you see the name.',
+    roomNewT: 'New room', roomEditT: 'Edit the room', roomName: 'Name', roomNamePh: 'For example, Family', roomIcon: 'Icon', roomPhoto: 'Your photo', roomNewP: 'The link of this room never changes: send it once and it keeps working. Only you see the name.',
     roomMake: 'Create the room', roomSave: 'Save', roomNoName: 'Give the room a name you will recognise.', roomMore: 'Actions for the room {name}', roomGo: 'Join the room {name}',
     roomEnter: 'Join', roomShare: 'Send the link', roomSimple: 'Link with large buttons', roomSimpleP: 'For anyone who likes it simple: only microphone, camera and leave', roomEdit: 'Name and icon', roomDrop: 'Remove the room',
     roomGone: 'The room “{name}” is removed.', roomBack: 'Undo', roomFull: 'There are {n} rooms here already. Remove one to create another.', roomNoStore: 'The browser does not let the page keep data (a private window?). The room is not saved.', roomCopied: 'Link copied',
@@ -26,7 +28,7 @@ export const STR = {
   },
 };
 
-const MAX = 24, EMOJI = ['🏡', '❤️', '👵', '👶', '🎓', '📚', '💼', '🎮', '🎨', '🎵', '⚽', '🍀', '🐶', '🐱', '✈️', '🌙'];
+const MAX = 24, EMOJI = MED.rooms;
 const B32 = 'abcdefghijklmnopqrstuvwxyz234567';
 // The code of a permanent room is a promise about a secret key: the first 80 bits of SHA-256('glass-room:' + key). The key stays on this device and is shown only to the server, on joining, so the creator's right needs no memory anywhere else.
 export async function newOwnRoom(words) {
@@ -61,9 +63,9 @@ const STEPS = {
 };
 
 export function createHome(x) { // x: what the page lends (see homeLoad in app.js)
-  const { $, $$, t, esc, svg, toast, live } = x, row = $('#roomsRow'), body = $('#homeSheetBody'), title = $('#homeSheetT'); let mode = null, cur = null;
+  const { $, $$, t, esc, svg, toast, live } = x, row = $('#roomsRow'), body = $('#homeSheetBody'), title = $('#homeSheetT'); let mode = null, cur = null, pic = ''; // pic: the photo chosen in the open form
   const list = () => x.rooms(), save = (a) => { try { localStorage.setItem('gc-rooms', JSON.stringify(a)); return localStorage.getItem('gc-rooms') === JSON.stringify(a); } catch { return false; } };
-  const face = (r) => `<span class="room-e" aria-hidden="true">${esc(r.e || '')}</span>`;
+  const face = (r, px = 40) => med(r.e, px, { or: 'house', photo: photos()['r:' + r.c] }); // (`e` stays an emoji in the storage: older tabs understand it)
   function render() {
     const a = list(); x.homeRooms(a.length); row.innerHTML = a.map((r) => `<li class="room-card"><button class="room-go" type="button" data-room="${esc(r.c)}" aria-label="${esc(t('roomGo', { name: r.n }))}">${face(r)}<span class="room-n">${esc(r.n)}</span></button><button class="ib ib-quiet room-more" type="button" data-roommore="${esc(r.c)}" aria-haspopup="dialog" aria-label="${esc(t('roomMore', { name: r.n }))}">${svg('dots-v')}</button></li>`).join('') +
       `<li class="room-card room-plus"><button class="room-go" type="button" data-roomnew aria-label="${esc(t('roomNewT'))}">${svg('plus', 'ic-m')}</button></li>`;
@@ -72,29 +74,31 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
   const byCode = (c) => list().find((r) => r.c === c);
   function show(m, r, trigger, byKey) { mode = m; cur = r || null; draw(); x.open(trigger, byKey); }
   function draw() { body.scrollTop = 0; body.onclick = null; if (mode === 'edit') edit(); else if (mode === 'menu') { cur = byCode(cur?.c); if (cur) menu(); } else if (mode === 'a2hs') help(); }
-  function edit() {
+  function edit(keep) {
+    if (keep === undefined) pic = photos()['r:' + cur?.c] || ''; const typed = keep ? $('#roomNameIn').value : null;
     title.textContent = t(cur ? 'roomEditT' : 'roomNewT'); const e = cur?.e || EMOJI[list().length % EMOJI.length];
     body.innerHTML = `<form class="room-form" novalidate><div class="field"><label for="roomNameIn">${esc(t('roomName'))}</label><input class="input" id="roomNameIn" maxlength="30" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-describedby="roomHelp" placeholder="${esc(t('roomNamePh'))}"><p class="help" id="roomHelp" role="status"></p></div>` +
-      `<div class="field"><span class="flabel" id="roomIconL">${esc(t('roomIcon'))}</span><div class="emo-pick" role="group" aria-labelledby="roomIconL">${EMOJI.map((y) => `<button type="button" data-ico="${y}" aria-pressed="${y === e}" aria-label="${y}">${y}</button>`).join('')}</div></div>` +
+      `<div class="field"><span class="flabel" id="roomIconL">${esc(t('roomIcon'))}</span><div class="emo-pick" role="group" aria-labelledby="roomIconL">${EMOJI.map((y) => `<button type="button" data-ico="${y}" aria-pressed="${!pic && medFile(y) === medFile(e)}" aria-label="${esc(medName(y))}">${med(y, 48, { lazy: true })}</button>`).join('')}<button type="button" data-ico="photo" class="pick-photo" aria-pressed="${!!pic}" aria-label="${esc(t('roomPhoto'))}">${pic ? med('', 48, { photo: pic }) : `<span class="med med-add" style="--m:3rem">${svg('image')}</span>`}</button></div></div>` +
       (cur ? '' : `<p class="room-note">${esc(t('roomNewP'))}</p>`) + `<button class="btn primary lg wide" type="submit">${esc(t(cur ? 'roomSave' : 'roomMake'))}</button></form>`;
-    const inp = $('#roomNameIn'); inp.value = cur?.n || ''; if (!x.touch()) setTimeout(() => inp.focus({ preventScroll: true }), 80);
+    const inp = $('#roomNameIn'); inp.value = typed ?? (cur?.n || ''); if (!x.touch()) setTimeout(() => inp.focus({ preventScroll: true }), 80);
     inp.oninput = () => { inp.closest('.field').classList.remove('invalid'); $('#roomHelp').textContent = ''; $('#roomHelp').classList.remove('err'); };
-    $('.emo-pick', body).onclick = (ev) => { const b = ev.target.closest('[data-ico]'); if (b) $$('[data-ico]', body).forEach((y) => y.setAttribute('aria-pressed', String(y === b))); };
+    $('.emo-pick', body).onclick = (ev) => { const b = ev.target.closest('[data-ico]'); if (b?.dataset.ico === 'photo') return photo(); if (b) $$('[data-ico]', body).forEach((y) => y.setAttribute('aria-pressed', String(y === b))); };
     $('form', body).onsubmit = async (ev) => {
-      ev.preventDefault(); const n = inp.value.replace(/\s+/g, ' ').trim(), ico = $('[data-ico][aria-pressed="true"]', body)?.dataset.ico || ''; const bad = (k, v) => { inp.closest('.field').classList.add('invalid'); $('#roomHelp').classList.add('err'); $('#roomHelp').textContent = t(k, v); };
+      ev.preventDefault(); const n = inp.value.replace(/\s+/g, ' ').trim(), on = $('[data-ico][aria-pressed="true"]', body)?.dataset.ico || '', own = on === 'photo', ico = own ? cur?.e || EMOJI[0] : on; const bad = (k, v) => { inp.closest('.field').classList.add('invalid'); $('#roomHelp').classList.add('err'); $('#roomHelp').textContent = t(k, v); };
       if (!n) { bad('roomNoName'); inp.focus(); return; }
-      if (cur) { const a = list(), r = a.find((y) => y.c === cur.c); if (r) { r.n = n; r.e = ico; if (!save(a)) return bad('roomNoStore'); } x.close(); render(); return; }
+      if (cur) { const a = list(), r = a.find((y) => y.c === cur.c); if (r) { r.n = n; r.e = ico; if (!save(a) || !setPhoto('r:' + r.c, own ? pic : '')) return bad('roomNoStore'); } x.close(); render(); return; }
       if (list().length >= MAX) return bad('roomFull', { n: MAX });
-      let own; try { own = await newOwnRoom(x.words); } catch { return bad('roomNoStore'); }
-      const r = { ...own, n, e: ico, at: Date.now() }; if (!save([...list(), r])) { save(list().filter((y) => y.c !== r.c)); return bad('roomNoStore'); }
+      let key; try { key = await newOwnRoom(x.words); } catch { return bad('roomNoStore'); }
+      const r = { ...key, n, e: ico, at: Date.now() }; if (!save([...list(), r])) { save(list().filter((y) => y.c !== r.c)); return bad('roomNoStore'); } if (own) setPhoto('r:' + r.c, pic);
       try { navigator.storage?.persist?.().catch?.(() => {}); } catch {} // ask the browser not to clear these when space runs low
       cur = r; mode = 'menu'; render(); row.scrollLeft = row.scrollWidth; live(n); // the room is there: next comes its link
     };
   }
+  async function photo() { const m = await import('./photopick.js?v=1').catch(() => null); if (!m) return; const u = await m.pickPhoto({ host: body, title }); if (u && mode === 'edit') { pic = u; edit(true); } }
   function menu() {
-    const r = cur, link = x.link(r.c); title.innerHTML = `${face(r)} ${esc(r.n)}`;
+    const r = cur, link = x.link(r.c); title.textContent = r.n;
     const it = (a, icon, l, p, cls) => `<button class="row${cls || ''}" type="button" data-ra="${a}">${svg(icon, 'ic-m')}<span class="row-l">${p ? `<b>${esc(t(l))}</b><small>${esc(t(p))}</small>` : esc(t(l))}</span></button>`;
-    body.innerHTML = `<p class="room-url" translate="no">${esc(link.replace(/^https?:\/\//, ''))}</p><button class="btn primary lg wide" type="button" data-ra="go">${esc(t('roomEnter'))}</button><div class="rows room-acts">${it('share', 'export', 'roomShare')}${it('simple', 'user', 'roomSimple', 'roomSimpleP')}${it('edit', 'pen', 'roomEdit')}${it('drop', 'trash', 'roomDrop', '', ' danger')}</div>`;
+    body.innerHTML = `<div class="p-face">${face(r, 112)}</div><p class="room-url" translate="no">${esc(link.replace(/^https?:\/\//, ''))}</p><button class="btn primary lg wide" type="button" data-ra="go">${esc(t('roomEnter'))}</button><div class="rows room-acts">${it('share', 'export', 'roomShare')}${it('simple', 'user', 'roomSimple', 'roomSimpleP')}${it('edit', 'pen', 'roomEdit')}${it('drop', 'trash', 'roomDrop', '', ' danger')}</div>`;
     body.onclick = (ev) => {
       const b = ev.target.closest('[data-ra]'); if (!b || mode !== 'menu') return; const a = b.dataset.ra;
       if (a === 'go') { x.close(true); x.join(r.c); }
@@ -108,12 +112,12 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
     try { await navigator.clipboard.writeText(url); toast({ icon: 'check', text: t('roomCopied'), dwell: 2600 }); } catch { toast({ kind: 'err', icon: 'alert', text: t('copyFail'), sticky: true, actions: [{ label: t('gotIt') }] }); }
   }
   function drop(r) {
-    const a = list(), i = a.findIndex((y) => y.c === r.c); if (i < 0) return; const was = a.splice(i, 1)[0]; save(a); x.close(); mode = null; render();
-    toast({ icon: 'trash', text: t('roomGone', { name: r.n }), dwell: 10000, actions: [{ label: t('roomBack'), primary: true, run: () => { const b = list(); if (!b.some((y) => y.c === was.c)) { b.splice(Math.min(i, b.length), 0, was); save(b); } render(); } }] });
+    const a = list(), i = a.findIndex((y) => y.c === r.c); if (i < 0) return; const was = a.splice(i, 1)[0], shot = photos()['r:' + r.c]; save(a); setPhoto('r:' + r.c); x.close(); mode = null; render();
+    toast({ icon: 'trash', text: t('roomGone', { name: r.n }), dwell: 10000, actions: [{ label: t('roomBack'), primary: true, run: () => { const b = list(); if (!b.some((y) => y.c === was.c)) { b.splice(Math.min(i, b.length), 0, was); save(b); if (shot) setPhoto('r:' + was.c, shot); } render(); } }] });
   }
   function help() {
     const k = browserKind(), app = k.startsWith('inapp'), bip = !app && x.bip(); title.textContent = t('a2hsT');
-    body.innerHTML = `<p class="room-note">${esc(t(app ? 'inApp1' : 'a2hsP'))}</p>` + (bip ? `<button class="btn primary lg wide" type="button" data-a2="do">${esc(t('a2hsDo'))}</button>` : `<ol class="steps">${STEPS[k].map(([p, s]) => `<li>${PIC[p]}<span>${esc(t(s))}</span></li>`).join('')}</ol>`) +
+    body.innerHTML = `<div class="a2-lamp" aria-hidden="true"><img src="/icon-192.png?v=3" width="72" height="72" alt=""></div><p class="room-note">${esc(t(app ? 'inApp1' : 'a2hsP'))}</p>` + (bip ? `<button class="btn primary lg wide" type="button" data-a2="do">${esc(t('a2hsDo'))}</button>` : `<ol class="steps">${STEPS[k].map(([p, s]) => `<li>${PIC[p]}<span>${esc(t(s))}</span></li>`).join('')}</ol>`) +
       (app ? `<button class="btn primary lg wide" type="button" data-a2="copy">${esc(t('inAppCopy'))}</button>` : `<p class="help">${esc(t('a2hsApart'))}</p>`) + `<button class="textbtn a2-hide" type="button" data-a2="hide">${esc(t('a2hsHide'))}</button>`;
     body.onclick = async (ev) => {
       const a = ev.target.closest('[data-a2]')?.dataset.a2; if (!a || mode !== 'a2hs') return;
@@ -125,6 +129,6 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
     const g = e.target.closest('[data-room]'), m = e.target.closest('[data-roommore]'), k = e.detail === 0;
     if (g) x.join(g.dataset.room); else if (m) { const r = byCode(m.dataset.roommore); if (r) show('menu', r, m, k); } else if (e.target.closest('[data-roomnew]')) show('edit', null, e.target.closest('button'), k);
   };
-  addEventListener('storage', (e) => { if (e.key === 'gc-rooms') render(); }); // another tab changed the list
+  addEventListener('storage', (e) => { if (e.key === 'gc-rooms' || e.key === 'gc-photos') render(); }); // another tab changed the list
   return { render, newRoom: (tr, k) => show('edit', null, tr, k), help: (tr, k) => show('a2hs', null, tr, k) };
 }

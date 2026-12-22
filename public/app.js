@@ -3,6 +3,7 @@ import * as Fx from '/fx.js';
 import * as Aud from '/audio.js';
 import { Sfu } from '/sfu.js';
 import { createAmbient } from '/ambient.js?v=1';
+import { med, photos, stk, stkName, stkSrc, hasStk, scene, cover, ART } from '/art.js?v=1';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -99,7 +100,7 @@ const I18N = {
     anColor: 'Цвет', anColorN: 'Цвет {n}', anWidth: 'Толщина', anWidthN: 'Толщина {n}', anUndo: 'Отменить', anClear: 'Стереть мои линии', anClearAll: 'Стереть всё', anPerm: 'Все могут рисовать', anPermTip: 'Все могут рисовать', anDone: 'Готово',
     anEraseAll: 'Ластик: стирает любые линии', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.',
     anCleared: 'Ваши линии стёрты', anClearedAll: 'Всё стёрто', anRestore: 'Вернуть', anRestoreFail: 'Вернуть не получилось: прошло слишком много времени или нет связи.',
-    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', marksT: 'Пометки', marksNone: 'Пока ничего. Когда ученик отметит что-то на вашем экране, оно появится здесь.', marksMap: 'Карта пометок: куда ученики рисовали на вашем экране', pvHintMap: 'Вы показываете весь экран, и Glass виден на нём же, поэтому здесь не картинка, а карта: линии и список пометок.', mapPos: '{v}{h}', posT: 'вверху', posM: 'посередине', posB: 'внизу', posL: ' слева', posC: '', posR: ' справа', marksAgo: '{n} с назад', monT: 'Glass на другом мониторе', monHint: 'Если вы показываете весь экран, а Glass открыт на другом мониторе, включите: вы увидите свой показ вживую.', dmMon: 'Glass на другом мониторе', secShow: 'Показ экрана', shHint: 'Для чёткого текста выберите окно или вкладку, а не весь экран.', shBoard: 'Доска', shMon: 'Показан весь экран: на телефоне текст будет мельче. Лучше окно или вкладка.', shOther: 'Другое окно', dmBoard: 'Доска вместо показа', inkTitle: '✎ {name} рисует', pageNew: 'Новая страница', pageClear: 'Стереть пометки', pageKeep: 'Оставить', pageAria: 'Показ сменился. Стереть пометки или оставить?', dmNew: 'Новая страница: стереть пометки', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anSee: 'Показать всем это место', anSeeDone: 'Показано', anSeeGot: '{name} показывает это место', anShape_line: 'Ровная линия', anShape_ellipse: 'Ровный овал', anShape_rect: 'Ровный прямоугольник', anShape_triangle: 'Ровный треугольник', pzRow: 'Поставить показ на паузу', pzChip: 'Пауза', pzT: 'Показ на паузе. Все видят последнюю картинку, а не ваше окно.', pzSee: 'Показ на паузе', pzGo: 'Продолжить показ', pzFail: 'Не получилось поставить на паузу: картинка ещё не готова. Попробуйте ещё раз.', pzOff: 'Показ продолжается', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
+    anQuota: 'У вас много линий: самые старые скоро начнут стираться.', anEvicted: 'Самые старые ваши линии стёрты: их стало слишком много.', anHint: 'Можно рисовать на экране', marksT: 'Пометки', marksNone: 'Пока ничего. Когда ученик отметит что-то на вашем экране, оно появится здесь.', marksMap: 'Карта пометок: куда ученики рисовали на вашем экране', pvHintMap: 'Вы показываете весь экран, и Glass виден на нём же, поэтому здесь не картинка, а карта: линии и список пометок.', mapPos: '{v}{h}', posT: 'вверху', posM: 'посередине', posB: 'внизу', posL: ' слева', posC: '', posR: ' справа', marksAgo: '{n} с назад', monT: 'Glass на другом мониторе', monHint: 'Если вы показываете весь экран, а Glass открыт на другом мониторе, включите: вы увидите свой показ вживую.', dmMon: 'Glass на другом мониторе', secShow: 'Показ экрана', shHint: 'Для чёткого текста выберите окно или вкладку, а не весь экран.', shBoard: 'Доска', shMon: 'Показан весь экран: на телефоне текст будет мельче. Лучше окно или вкладка.', shOther: 'Другое окно', dmBoard: 'Доска вместо показа', inkTitle: '{name} рисует', pageNew: 'Новая страница', pageClear: 'Стереть пометки', pageKeep: 'Оставить', pageAria: 'Показ сменился. Стереть пометки или оставить?', dmNew: 'Новая страница: стереть пометки', anHintTouch: 'Можно рисовать на экране. Двумя пальцами — увеличить.', anSee: 'Показать всем это место', anSeeDone: 'Показано', anSeeGot: '{name} показывает это место', anShape_line: 'Ровная линия', anShape_ellipse: 'Ровный овал', anShape_rect: 'Ровный прямоугольник', anShape_triangle: 'Ровный треугольник', pzRow: 'Поставить показ на паузу', pzChip: 'Пауза', pzT: 'Показ на паузе. Все видят последнюю картинку, а не ваше окно.', pzSee: 'Показ на паузе', pzGo: 'Продолжить показ', pzFail: 'Не получилось поставить на паузу: картинка ещё не готова. Попробуйте ещё раз.', pzOff: 'Показ продолжается', anZoomReset: 'Вернуть масштаб 1×', anMore: 'Ещё', anPermMe: 'Только я рисую', stopAsk: 'Пометки пропадут. Остановить?', stopYes: 'Остановить', stopNo: 'Отмена',
     anPermOn: 'Теперь рисовать могут все.', anPermOff: 'Теперь рисует только ведущий.', anOldHost: 'У ведущего старая версия страницы: ваши рисунки он не увидит.', anOldViewer: '{names}: старая версия страницы, рисунки не видны.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Показ', chatEarlier: 'Показать ранние сообщения', dmMotion: 'Показываю видео (плавнее)', motionOn: 'Режим «видео»: движение плавное, мелкий текст чуть мягче. Выключите, когда снова показываете текст.', motionOff: 'Режим «текст»: чёткие буквы.', deskLbl: 'Урок', deskMenuLbl: 'Меню урока', deskChipShare: 'Показ', deskChipBoard: 'Доска', deskChipWatch: 'Показ экрана', deskMenuT: 'Показ', deskInvite: 'Пригласить', dkTab: 'Вы показываете: вкладку', dkWin: 'Вы показываете: окно', dkMon: 'Вы показываете: весь экран', dkWatch: '{name} показывает экран', dkBoard: 'Доска',
@@ -267,7 +268,7 @@ const I18N = {
     anColor: 'Colour', anColorN: 'Colour {n}', anWidth: 'Thickness', anWidthN: 'Thickness {n}', anUndo: 'Undo', anClear: 'Clear my strokes', anClearAll: 'Clear everything', anPerm: 'Everyone can draw', anPermTip: 'Everyone can draw', anDone: 'Done',
     anEraseAll: 'Eraser: removes any stroke', anClearAsk: 'Clear everything?', anClearAskMine: 'Clear mine?', anClearLine: 'Clear everything? Tap again.', anClearLineMine: 'Clear your strokes? Tap again.',
     anCleared: 'Your strokes are cleared', anClearedAll: 'Everything is cleared', anRestore: 'Undo', anRestoreFail: 'Could not bring them back: too much time has passed, or there is no connection.',
-    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', marksT: 'Marks', marksNone: 'Nothing yet. When a student marks something on your screen it appears here.', marksMap: 'Map of marks: where students drew on your screen', pvHintMap: 'You share a whole screen with Glass on it, so this is not a picture but a map: the lines and a list of marks.', mapPos: '{v}{h}', posT: 'top', posM: 'middle', posB: 'bottom', posL: ' left', posC: '', posR: ' right', marksAgo: '{n} s ago', monT: 'Glass on another monitor', monHint: 'If you share a whole screen and Glass is open on another monitor, turn this on: you will see your share live.', dmMon: 'Glass on another monitor', secShow: 'Screen sharing', shHint: 'For sharp text pick a window or a tab, not the whole screen.', shBoard: 'Whiteboard', shMon: 'The whole screen is shared: text will be smaller on a phone. A window or a tab is better.', shOther: 'Another window', dmBoard: 'Whiteboard instead of sharing', inkTitle: '✎ {name} is drawing', pageNew: 'New page', pageClear: 'Clear marks', pageKeep: 'Keep', pageAria: 'The shared picture changed. Clear the marks or keep them?', dmNew: 'New page: clear the marks', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anSee: 'Show this place to everybody', anSeeDone: 'Shown', anSeeGot: '{name} is showing this place', anShape_line: 'Straight line', anShape_ellipse: 'Neat ellipse', anShape_rect: 'Neat rectangle', anShape_triangle: 'Neat triangle', pzRow: 'Pause the sharing', pzChip: 'Paused', pzT: 'Sharing is paused. Everybody sees the last picture, not your window.', pzSee: 'Sharing is paused', pzGo: 'Resume sharing', pzFail: 'Could not pause: the picture is not ready yet. Try again.', pzOff: 'Sharing goes on', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
+    anQuota: 'You have a lot of strokes: the oldest will start to disappear soon.', anEvicted: 'Your oldest strokes were removed: there were too many.', anHint: 'You can draw on the screen', marksT: 'Marks', marksNone: 'Nothing yet. When a student marks something on your screen it appears here.', marksMap: 'Map of marks: where students drew on your screen', pvHintMap: 'You share a whole screen with Glass on it, so this is not a picture but a map: the lines and a list of marks.', mapPos: '{v}{h}', posT: 'top', posM: 'middle', posB: 'bottom', posL: ' left', posC: '', posR: ' right', marksAgo: '{n} s ago', monT: 'Glass on another monitor', monHint: 'If you share a whole screen and Glass is open on another monitor, turn this on: you will see your share live.', dmMon: 'Glass on another monitor', secShow: 'Screen sharing', shHint: 'For sharp text pick a window or a tab, not the whole screen.', shBoard: 'Whiteboard', shMon: 'The whole screen is shared: text will be smaller on a phone. A window or a tab is better.', shOther: 'Another window', dmBoard: 'Whiteboard instead of sharing', inkTitle: '{name} is drawing', pageNew: 'New page', pageClear: 'Clear marks', pageKeep: 'Keep', pageAria: 'The shared picture changed. Clear the marks or keep them?', dmNew: 'New page: clear the marks', anHintTouch: 'You can draw on the screen. Two fingers zoom.', anSee: 'Show this place to everybody', anSeeDone: 'Shown', anSeeGot: '{name} is showing this place', anShape_line: 'Straight line', anShape_ellipse: 'Neat ellipse', anShape_rect: 'Neat rectangle', anShape_triangle: 'Neat triangle', pzRow: 'Pause the sharing', pzChip: 'Paused', pzT: 'Sharing is paused. Everybody sees the last picture, not your window.', pzSee: 'Sharing is paused', pzGo: 'Resume sharing', pzFail: 'Could not pause: the picture is not ready yet. Try again.', pzOff: 'Sharing goes on', anZoomReset: 'Back to 1×', anMore: 'More', anPermMe: 'Only I draw', stopAsk: 'The marks will be lost. Stop sharing?', stopYes: 'Stop', stopNo: 'Keep',
     anPermOn: 'Everyone can draw now.', anPermOff: 'Only the presenter draws now.', anOldHost: 'The presenter has an old version of the page: they will not see your drawings.', anOldViewer: '{names}: old version of the page, drawings are not shown.',
     // the desk (the lesson screen): one narrow panel beside the picture
     deskAria: 'Sharing', chatEarlier: 'Show earlier messages', dmMotion: 'I am playing a video (smoother)', motionOn: 'Video mode: motion stays smooth, small text is a little softer. Turn it off when you show text again.', motionOff: 'Text mode: sharp letters.', deskLbl: 'Lesson', deskMenuLbl: 'Lesson menu', deskChipShare: 'Sharing', deskChipBoard: 'Board', deskChipWatch: 'Screen share', deskMenuT: 'Sharing', deskInvite: 'Invite', dkTab: 'You are sharing a tab', dkWin: 'You are sharing a window', dkMon: 'You are sharing the whole screen', dkWatch: '{name} is sharing a screen', dkBoard: 'Board',
@@ -406,7 +407,9 @@ const roomLink = (room) => `${location.origin}/r/${room}`;
 // "Мои комнаты": permanent rooms of this device: [{ c: code, k: the creator's key, n: name, e: emoji, at }] (made and edited in public/home.js; shown and used here)
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
 const callNames = {}; // a call to a friend: its room is called by the friend's name, on this page only
-const roomLabel = (code) => { if (callNames[code]) return callNames[code]; const r = myRooms().find((x) => x.c === code); return r ? `${r.e || ''} ${r.n}`.trim() : code || ''; }; // the name is only on this device: everybody else sees the code
+const roomLabel = (code) => { if (callNames[code]) return callNames[code].n; const r = myRooms().find((x) => x.c === code); return r ? r.n : code || ''; }; // the name is only on this device: everybody else sees the code
+function roomFace(code, px) { const f = callNames[code], r = f ? null : myRooms().find((x) => x.c === code); return f ? med(f.e, px, { photo: photos()['p:' + f.i] }) : r ? med(r.e, px, { or: 'house', photo: photos()['r:' + code] }) : ''; } // the medallion beside that name
+function paintRoom(el, px, text = roomLabel(S.room)) { const h = roomFace(S.room, px) + esc(text) + lang + JSON.stringify(photos()).length; if (el._h === h) return; el._h = h; el.innerHTML = roomFace(S.room, px); el.append(Object.assign(document.createElement('span'), { className: 'nm-t', textContent: text })); }
 const cleanRoom = (s) => { // a code, a link or a whole pasted message: the first /r/<code>, else the first word that holds a code
   s = String(s || '').trim(); const m = /(?:^|[/\s])r\/([a-z0-9-]+)/i.exec(s); let c = m ? m[1] : '';
   if (!c) for (const w of s.split(/\s+/)) { if (/^[a-z][a-z0-9+.-]*:\/\//i.test(w)) continue; c = w.toLowerCase().replace(/[^a-z0-9-]/g, ''); if (c) break; }
@@ -428,7 +431,7 @@ function toast(o, ms) {
   el.setAttribute('role', o.kind === 'err' || o.knock ? 'alert' : 'status');
   if (o.id != null) el.dataset.id = o.id;
   const acts = (o.actions || []).map((a, i) => `<button class="btn sm ${a.primary ? 'primary' : 'ghost'}" type="button" data-i="${i}">${esc(a.label)}</button>`).join('');
-  el.innerHTML = (o.icon ? svg(o.icon, 'ic-m') : '') + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"></i>`);
+  el.innerHTML = (o.pic || (o.icon ? svg(o.icon, 'ic-m') : '')) + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"></i>`);
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
   toastFit(); box.prepend(el); pile.unshift(item);
@@ -770,24 +773,20 @@ if (!amb) { $('#ambToggle').hidden = true; $('#ambBtn').hidden = true; }
 function ambScene(name) {
   const wide = !mNarrow.matches, short = mShort.matches;
   const S2 = {
-    home: short ? { pane: [0.64, 0, 1, 1], focus: [0.83, 0.42], calm: [0, 0, 0, 0], gain: 1, flute: 20, scale: 0.8 }
-      : wide ? { pane: [0.54, 0, 1, 1], focus: [0.80, 0.40], calm: [0, 0, 0, 0], gain: 1, flute: 26, scale: 1 }
-        : { pane: [0, 0.09, 1, 0.372], focus: [0.60, 0.20], calm: [0, 0, 0, 0], gain: 1, flute: 17, scale: 0.5 },
+    home: short ? { pane: [0, 0, 1, 1], focus: [0.72, 0.42], calm: [0, 0, 0, 0], gain: 0.3, flute: 20, scale: 1 }
+      : wide ? { pane: [0, 0, 1, 1], focus: [0.5, 0.42], calm: [0, 0, 0, 0], gain: 0.3, flute: 26, scale: 1.3 }
+        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.3, flute: 17, scale: 0.75 },
     lobby: short ? { pane: [0, 0, 0.6, 1], focus: [0.28, 0.4], calm: [0, 0, 0, 0], gain: 0.62, flute: 20, scale: 1 }
       : wide ? { pane: [0, 0, 0.63, 1], focus: [0.30, 0.42], calm: [0, 0, 0, 0], gain: 0.66, flute: 26, scale: 1.25 }
         : { pane: [0, 0.09, 1, 0.56], focus: [0.5, 0.3], calm: [0, 0, 0, 0], gain: 0.7, flute: 17, scale: 0.75 },
-    alone: short ? { pane: [0, 0, 1, 1], focus: [0.74, 0.34], calm: [0.30, 0.5, 0.36, 0.5], gain: 0.9, flute: 20, scale: 0.9 }
-      : wide ? { pane: [0, 0, 1, 1], focus: [0.71, 0.36], calm: [0.24, 0.54, 0.30, 0.34], gain: 0.95, flute: 26, scale: 1 }
-        : { pane: [0, 0, 1, 1], focus: [0.58, 0.11], calm: [0.5, 0.45, 1.1, 0.23], gain: 0.95, flute: 17, scale: 0.5 },
-    ended: short ? { pane: [0.64, 0, 1, 1], focus: [0.83, 0.46], calm: [0, 0, 0, 0], gain: 0.7, flute: 20, scale: 0.8 }
-      : wide ? { pane: [0.54, 0, 1, 1], focus: [0.80, 0.46], calm: [0, 0, 0, 0], gain: 0.7, flute: 26, scale: 1 }
-        : { pane: [0, 0.09, 1, 0.372], focus: [0.42, 0.22], calm: [0, 0, 0, 0], gain: 0.7, flute: 17, scale: 0.5 },
+    alone: short ? { pane: [0, 0, 1, 1], focus: [0.7, 0.4], calm: [0.30, 0.5, 0.36, 0.5], gain: 0.22, flute: 20, scale: 0.9 }
+      : wide ? { pane: [0, 0, 1, 1], focus: [0.72, 0.4], calm: [0.24, 0.54, 0.30, 0.34], gain: 0.24, flute: 26, scale: 1.2 }
+        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.2, flute: 17, scale: 0.75 },
+    ended: short ? { pane: [0, 0, 1, 1], focus: [0.72, 0.46], calm: [0, 0, 0, 0], gain: 0.22, flute: 20, scale: 1 }
+      : wide ? { pane: [0, 0, 1, 1], focus: [0.72, 0.46], calm: [0, 0, 0, 0], gain: 0.22, flute: 26, scale: 1.3 }
+        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.22, flute: 17, scale: 0.75 },
   };
   const sc = S2[name], H = $('#ambient').clientHeight || innerHeight; // the pane is told in shares of the light's own height: in the Home Screen app it runs under the reported window to the real edge (--vgap)
-  if ((name === 'home' || name === 'ended') && !wide && !short) {
-    if (name === 'home') { const r = $('#homeTitle').getBoundingClientRect(); if (r.height) sc.pane[3] = r.top > H * 0.26 ? Math.min(0.372, (r.top - 8) / H) : Math.min(0.44, (r.bottom + 10) / H); } // its lower edge stands above the headline, or, on a small phone, under it: never through the words
-    const wm = $(`#${name} .wordmark`).getBoundingClientRect(); if (INSTALLED || sc.pane[1] * H < wm.bottom + 4) { sc.pane[1] = -0.02; sc.focus[1] -= 0.02; } // the light runs up behind the status bar (and on a small phone behind the masthead) instead of starting with a line through the wordmark
-  }
   if (name === 'lobby') { // the pane is placed from the layout: never a near-tangent, never under the words
     const a = $('#preview'), b = $('#lobbySide');
     if (a && a.offsetWidth) {
@@ -826,6 +825,11 @@ function homeFace(which) {
   $('#homeFaces').dataset.face = which; $('.face-new').toggleAttribute('inert', which !== 'new'); $('#joinForm').toggleAttribute('inert', which !== 'code');
   if (which === 'code' && !isTouch()) setTimeout(() => $('#joinCode').focus(), 120);
 }
+const heroArt = () => { const a = ART, w = (x) => `srcset="${a}home-wide.${x} 1120w, ${a}home-wide-2.${x} 1600w" sizes="min(100vw,calc((100vh - 330px) * 2.65))"`, src = (m, x, f) => `<source media="${m}" type="image/${x}" srcset="${a}${f}.${x}">`, N = '(max-width:699.98px),(max-height:480px) and (orientation:landscape)', P = '(min-width:700px) and (orientation:portrait)'; // (the same choice as the preload lines of server.js)
+  return `<picture class="scene hero-win">${src(N, 'avif', 'home-tall')}${src(P, 'avif', 'home-tall-2')}${src(N, 'webp', 'home-tall')}${src(P, 'webp', 'home-tall-2')}<source type="image/avif" ${w('avif')}><img src="${a}home-wide.webp" ${w('webp')} alt="" draggable="false" decoding="async" fetchpriority="high"></picture>`; };
+const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
+function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
+function hero() { const shut = SHUT.includes(homeNoteKey); paintArt($('#hero'), shut ? 'shut' : 'win', shut ? scene('s/closed', 'hero-shut') : heroArt()); }
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
 const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
@@ -849,7 +853,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= import('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: (room, n) => { callNames[room] = n; }, hasRooms: () => myRooms().length > 0,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: (room, p) => { callNames[room] = p; }, hasRooms: () => myRooms().length > 0,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { S.name = n; try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); return null; });
@@ -870,7 +874,7 @@ async function quickJoin(room) { // one tap on a room of yours: the lobby is onl
 }
 function startHome(note) {
   homeRooms(myRooms().length); if (CALLS && myPeople()) callsLoad(); if (myRooms().length) homeLoad().then((h) => h?.render());
-  show('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); setAmbient('home'); document.title = t('titleHome');
+  show('home'); $('#homeName').value = S.name; homeFace('new'); nameError(false); homeNote(note); hero(); setAmbient('home'); document.title = t('titleHome');
   if (!entered && !RM.matches) { entered = true; const h = document.documentElement; h.classList.add('enter'); setTimeout(() => h.classList.remove('enter'), 1700); }
   entered = true;
 }
@@ -882,7 +886,7 @@ $('#joinForm').onsubmit = (e) => { e.preventDefault(); if (inviteIn($('#joinCode
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -959,12 +963,12 @@ async function moveLobby(room, c, back) {
 }
 async function startLobby(room) {
   if (S.move && S.room && S.room !== room) S.move = null; $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
-  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); $('#lobbyRoom').textContent = roomLabel(room); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
+  S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
   $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
   syncJoinLabel(); lobbySync(); meterLvl = 0; meterShow(0);
-  requestAnimationFrame(() => setAmbient('lobby'));
+  requestAnimationFrame(() => { if (!$('#lobby').hidden) setAmbient('lobby'); });
   await acquire(); if (S.room === room && !S.live && !$('#lobby').hidden) ncStart();
 }
 $('#lobbyGrid').addEventListener('scroll', () => $('#lobby').classList.toggle('scrolled', $('#lobbyGrid').scrollTop > 6), { passive: true });
@@ -1020,7 +1024,7 @@ function setState(tl, key, on) { // the state chips beside the name: one recipe,
   if (!on) { have.remove(); return; }
   const s = STATE[key], c = document.createElement('span');
   c.className = 'chip chip-sm state' + (s.accent ? ' chip-accent' : '') + (S.entered && !RM.matches ? ' arrive' : ''); c.dataset.s = key;
-  c.innerHTML = svg(s.ico, 'ic-s') + `<span class="lbl">${esc(t(s.key))}</span>`; el.querySelector('.badges').appendChild(c);
+  c.innerHTML = (key === 'hand' ? stk('🙌', 'hand-stk') : svg(s.ico, 'ic-s')) + `<span class="lbl">${esc(t(s.key))}</span>`; el.querySelector('.badges').appendChild(c);
 }
 const backChip = () => `<button class="chip chip-sm chip-btn selfback" type="button" data-tile="back" hidden aria-label="${esc(t('selfBackAria'))}">${svg('back', 'ic-s')}<span>${esc(t('selfBack'))}</span></button>`;
 function uniqName(id, base) { // the later of two identical names shows as "Name (2)" (tiles, pens, chat): who is who stays clear
@@ -1714,8 +1718,8 @@ function layout() {
     if (w >= h) g.style.gridTemplateRows = `repeat(${Math.max(1, k)},minmax(0,calc(clamp(180px,17vw,248px) * 1.3))) minmax(0,1fr)`;
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
   const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
-  $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; requestAnimationFrame(updatePan);
-  $('#roomChip').textContent = roomLabel(S.room); $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
+  $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; if (S.entered && !$('#waiting').hidden && !$('#waiting').classList.contains('calling') && !callNames[S.room]?.dial) paintArt($('#waitArt'), 'waiting', scene('s/waiting', '', !mNarrow.matches && !mShort.matches)); requestAnimationFrame(updatePan);
+  paintRoom($('#roomChip'), 22); $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
   const total = all.length, cnt = $('#count'); cnt.hidden = total < 3;
   if (!cnt.hidden && cnt.dataset.n !== String(total) + lang) { cnt.dataset.n = String(total) + lang; cnt.innerHTML = svg('users', 'ic-s') + `<span class="n">${total}</span><span class="w">${esc(plural('people', total).replace(/^\d+\s*/, ''))}</span>`; cnt.setAttribute('aria-label', plural('people', total)); }
   $('#lockIco').hidden = !(S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted);
@@ -2164,7 +2168,7 @@ function onWS(m) {
   else if (m.type === 'mod') onMod(m);
   else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
   else if (m.type === 'removed') { S.removed = true; leave(true, 'deniedRemoved'); }
-  else if (m.type === 'waiting') lobbyFace('wait');
+  else if (m.type === 'waiting') { paintArt($('#doorArt'), 'door', scene('s/door')); lobbyFace('wait'); }
   else if (m.type === 'knock') addKnock(m.id, m.name); else if (m.type === 'knock-cancel') dropKnock(m.id);
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
@@ -2348,13 +2352,13 @@ function stopCaps() { S.caps = false; try { recog && (recog.onend = null, recog.
 function mutedToast() { toast({ icon: 'mic-off', text: t(IS_MOBILE || isTouch() ? 'mutedTalk' : 'mutedTalkSp'), dwell: 4500, actions: [{ label: t('unmute'), run: () => { if (!(S.micOn && S.audioTrack)) $('#bMic').click(); } }] }); }
 // ---- small things from public/quiet.js: loaded by the first of them, never by a plain call
 let QT = null, qtP = null; const quiet = () => (qtP ||= import('/quiet.js?v=1').then((m) => { addStrings(m.STR); return (QT = m); }).catch((e) => { console.warn('quiet', e); qtP = null; staleProbe('/quiet.js?v=1'); return null; }));
-function sasRow(p) { // the four signs of this connection, for "Связь и качество"; worked out once per pair of fingerprints
-  if (!QT) { quiet(); return ''; } const k = p.pc ? QT.pairKey(p.pc) : ''; if (!k) return ''; if (p.sas?.k !== k) { const o = (p.sas = { k, e: null }); QT.code(k).then((e) => { o.e = e; }, () => {}); } return p.sas.e ? fact('sasL', `<span class="sas">${p.sas.e.join(' ')}</span>`) : '';
+function sasRow(p) { // the four words of this connection (small, under them, the same words in the other language: the two people may have different ones), for "Связь и качество"; worked out once per pair of fingerprints
+  if (!QT) { quiet(); return ''; } const k = p.pc ? QT.pairKey(p.pc) : ''; if (!k) return ''; if (p.sas?.k !== k) { const o = (p.sas = { k, e: null }); QT.code(k).then((e) => { o.e = e; }, () => {}); } return p.sas.e ? fact('sasL', `<span class="sas">${p.sas.e.map((n) => esc(QT.signs()[lang][n])).join('<i> · </i>')}</span><small class="sas-2" lang="${lang === 'ru' ? 'en' : 'ru'}">${p.sas.e.map((n) => esc(QT.signs()[lang === 'ru' ? 'en' : 'ru'][n])).join(' · ')}</small>`) : '';
 }
 function tileTime(p) { // in the menu of a person's tile: what time it is there, when it is another time than here
   const el = $('#tileTime'), tz = p?.state?.tz; el.hidden = true; if (!Number.isInteger(tz) || tz === -new Date().getTimezoneOffset()) return; quiet().then((m) => { const s = m && tileFor?.id === p.id ? m.theirTime(dispName(p.id) || p.name, tz, t, lang) : ''; el.textContent = s; el.hidden = !s; });
 }
-function party(text) { if (RM.matches || document.hidden || S.simple || lessonNow() || filmOn() || gameOn() || !/рожд|birth|b-?day|днюх/i.test(text)) return; quiet().then((m) => { if (m?.isBirthday(text) && S.entered && !lessonNow()) m.confetti(['#e4c78a', '#f1ebde', '#cf9296', '#8fb38f', '#86acc8']); }); }
+function party(text) { if (RM.matches || document.hidden || S.simple || lessonNow() || filmOn() || gameOn() || !/рожд|birth|b-?day|днюх/i.test(text)) return; quiet().then((m) => { if (m?.isBirthday(text) && S.entered && !lessonNow()) m.confetti(['#e0b25a', '#f1dfb8', '#c86a3c', '#8f9a4e']); }); }
 $('#endedChat').onclick = async () => { const m = await quiet(), s = m?.chatText(chatMsgs.values(), t, lang); if (!s) return toast({ icon: 'alert', text: t(m ? 'chNo' : 'fileFail'), dwell: 4000 }); saveOut(new Blob(['\ufeff' + s], { type: 'text/plain' }), `glass-chat-${stampName().slice(0, 13)}.txt`); };
 // A dark room: a few looks at your own small picture in the first minutes, once per device an offer of the studio light. A covered lens (all black, no detail) is not a dark room; a camera that is off, an effect, a lesson or a call of others are left alone.
 const darkEye = document.createElement('canvas'); darkEye.width = 24; darkEye.height = 16;
@@ -3115,7 +3119,7 @@ function leave(toHome, note) {
   if (toHome || !wasIn) startHome(note); else showEnded(ms, met); callNews();
 }
 function showEnded(ms, names) {
-  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); setAmbient('ended'); document.title = t('titleEnded');
+  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); paintArt($('#endedArt'), S.movedTo ? 'moved' : 'ended', scene(S.movedTo ? 's/calling' : 's/ended', '', true)); setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? 'mvTitle' : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
   $('#endedLede').textContent = S.movedTo ? t('mvLede') : names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
@@ -3283,7 +3287,8 @@ $('#hideUi').onclick = () => hideUiNow();
 
 // ---------------- reactions, hand, More ----------------
 const REACTIONS = ['❤️', '😂', '👏', '🔥', '🎉', '👍', '😮'];
-$$('.emoji-row').forEach((row) => { const mi = row.closest('[role="menu"]') ? ' role="menuitem"' : ''; row.innerHTML = REACTIONS.map((e) => `<button type="button" data-e="${e}" aria-label="${e}"${mi}>${e}</button>`).join(''); });
+$$('.emoji-row').forEach((row) => { const mi = row.closest('[role="menu"]') ? ' role="menuitem"' : ''; row.innerHTML = REACTIONS.map((e) => `<button type="button" data-e="${e}" data-stk="${e}" aria-label="${esc(stkName(e))}"${mi}>${stk(e, '', true)}</button>`).join(''); }); // (drawn stickers; on the wire a reaction stays an emoji)
+const relabelStk = () => { for (const b of $$('[data-stk]')) b.setAttribute('aria-label', stkName(b.dataset.stk)); };
 function setHand(up) { S.hand = up; broadcastState(); updateControls(); live(t(up ? 'liveHandUp' : 'liveHandDown')); }
 $('#handBtn').onclick = () => setHand(!S.hand);
 $('#mHand').onclick = () => { setHand(!S.hand); closeOverlay(); };
@@ -3307,9 +3312,10 @@ $('#mSnap').onclick = async () => { const all = $('#mSnap').dataset.k === 'all';
 function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: from the sender's tile, transform and opacity only, at most six in the air
   const layer = $('#reactLayer'); if (layer.childElementCount >= 6) return;
   const tl = tiles.get(fromId === S.id ? 'self' : fromId), c = $('#callMain').getBoundingClientRect(), r = tl?.el.getBoundingClientRect() || c;
-  const s = document.createElement('span'); s.className = 'float-emoji'; s.textContent = emojiChar;
+  const s = document.createElement('span'), src = stkSrc(emojiChar); s.className = 'float-emoji';
   s.style.setProperty('--x', r.left - c.left + r.width / 2 - 17 + 'px'); s.style.setProperty('--y', r.top - c.top + r.height / 2 - 17 + 'px'); s.style.setProperty('--dx', Math.round(Math.random() * 40 - 20) + 'px');
-  layer.appendChild(s); setTimeout(() => s.remove(), RM.matches ? 1600 : 2300);
+  const fly = () => { if (s.isConnected || layer.childElementCount >= 6) return; layer.appendChild(s); setTimeout(() => s.remove(), RM.matches ? 1600 : 2300); };
+  if (!src) { s.textContent = emojiChar; return fly(); } const i = new Image(); i.alt = ''; i.className = 'stk'; i.src = src; s.append(i); i.decode().then(fly, fly); // (it takes off when it is there: the first one of a kind is 6 KB)
 }
 
 // ---- calm UI: the panels leave after 3.5 s of stillness so the picture is all you see; any movement, tap or key brings them back. Hidden chrome is inert.
@@ -3369,7 +3375,7 @@ const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
 const chatTyping = new Map(); // peer id -> { name, until }
 const chat = { reply: 0, edit: 0, stash: '', last: null, day: '', firstUnread: null, typedAt: 0, mention: null, typT: 0 };
 const firstLine = (s, n = 80) => String(s).split('\n')[0].slice(0, n);
-const plainOf = (m) => (m.file ? '📎 ' + m.file.name : m.img ? '📷 ' + t('attImg') : m.text); // what a message says when it is not shown as text (quotes, reply chip, labels, toasts)
+const plainOf = (m) => (m.file ? m.file.name : m.img ? t('attImg') : m.text), noClip = (s) => String(s || '').replace(/^(?:📎|📷) /u, ''); // what a message says when it is not shown as text (quotes, reply chip, labels, toasts)
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const mentionsMe = (text) => !!S.name && new RegExp('(^|[^\\p{L}\\p{N}_])@' + reEsc(S.name) + '(?![\\p{L}\\p{N}_])', 'iu').test(text);
 const URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
@@ -3407,7 +3413,7 @@ function quoteEl(m) { // the quoted message above a reply; a tap jumps to the or
   const b = document.createElement('button'); b.type = 'button'; b.className = 'quote'; b.dataset.re = m.re; b.append(document.createElement('b'), document.createElement('span')); b.lastChild.dir = 'auto'; b.setAttribute('aria-label', t('quoteGo')); paintQuote(b, m); return b;
 }
 function paintQuote(b, m) {
-  const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.textContent = o ? (o.del ? t('msgDeleted') : firstLine(plainOf(o))) : rq.t || '';
+  const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.textContent = o ? (o.del ? t('msgDeleted') : firstLine(plainOf(o))) : noClip(rq.t);
   b.firstChild.style.setProperty('--who', o && o.from !== S.id ? `var(--p-${hueOf(o.from)})` : ''); b.classList.toggle('gone', !!o?.del);
 }
 function msgEl(m, mine, failed) {
@@ -3422,7 +3428,7 @@ function paintMsg(el) { // text, edited flag, deleted state: everything that can
   if (typeof el === 'number') el = chatLog.querySelector(`.msg[data-mid="${el}"]`); const m = el && chatMsgs.get(+el.dataset.mid); if (!m) return;
   const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'), media = !m.del && !!(m.img || m.file); el.classList.toggle('deleted', m.del); el.classList.toggle('mmedia', media); el.classList.toggle('mentioned', m.from !== S.id && !m.del && !media && mentionsMe(m.text));
   if (m.del) { tx.className = 'txt'; delete tx.dataset.built; tx.removeAttribute('style'); tx.removeAttribute('dir'); tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
-  else { if (m.file) paintFile(tx, m); else if (m.img) paintImg(tx, m); else { tx.dir = 'auto'; richText(tx, m.text); } mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
+  else { if (m.file) paintFile(tx, m); else if (m.img) paintImg(tx, m); else { const big = hasStk(m.text) && m.text.trim().length <= 8; tx.classList.toggle('is-stk', big); tx.dir = 'auto'; if (big) { tx.innerHTML = stk(m.text); tx.firstChild.alt = stkName(m.text); } else richText(tx, m.text); } mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
   el.querySelector('.ed').hidden = !m.ed || m.del;
 }
 function paintQuotes(id) { for (const b of $$(`.quote[data-re="${id}"]`, chatLog)) paintQuote(b, chatMsgs.get(+b.closest('.msg').dataset.mid) || {}); }
@@ -3434,8 +3440,8 @@ function renderRx(id) {
   const have = new Map([...box.children].map((c) => [c.dataset.rx, c]));
   for (const [e, c] of have) if (!want.some(([x]) => x === e)) { c.remove(); have.delete(e); }
   want.forEach(([e, who], i) => {
-    let c = have.get(e); if (!c) { c = document.createElement('button'); c.type = 'button'; c.className = 'rx'; c.dataset.rx = e; c.innerHTML = '<span></span><span class="tnum"></span>'; c.firstChild.textContent = e; c.classList.add('in'); }
-    c.setAttribute('aria-pressed', String(e === mine)); c.setAttribute('aria-label', e + ' ' + who.size); c.lastChild.textContent = who.size;
+    let c = have.get(e); if (!c) { c = document.createElement('button'); c.type = 'button'; c.className = 'rx'; c.dataset.rx = e; c.innerHTML = '<span></span><span class="tnum"></span>'; if (hasStk(e)) c.firstChild.innerHTML = stk(e); else c.firstChild.textContent = e; c.classList.add('in'); }
+    c.setAttribute('aria-pressed', String(e === mine)); c.setAttribute('aria-label', stkName(e) + ' ' + who.size); c.lastChild.textContent = who.size;
     if (box.children[i] !== c) box.insertBefore(c, box.children[i] || null);
   });
   for (const b of $$('.msg-menu [data-rxp]', el)) b.setAttribute('aria-pressed', String(b.dataset.rxp === mine));
@@ -3456,7 +3462,7 @@ const onChatReact = (m) => onChatRx({ ...m, tog: 1 }); // an older server still 
 // ---- the menu under a tapped message: reactions (six, and a bigger set behind "…") and actions
 function buildMenu(msg) {
   const m = chatMsgs.get(+msg.dataset.mid), own = m.from === S.id, mn = document.createElement('span'); mn.className = 'msg-menu'; mn.setAttribute('role', 'group'); mn.setAttribute('aria-label', t('msgMenu'));
-  const mine = myRx(m.id), btn = (e) => `<button type="button" data-rxp="${e}" aria-label="${e}" aria-pressed="${e === mine}">${e}</button>`;
+  const mine = myRx(m.id), btn = (e) => `<button type="button" data-rxp="${e}" aria-label="${esc(stkName(e))}" aria-pressed="${e === mine}">${stk(e, '', true)}</button>`;
   mn.innerHTML = `<span class="rx-pick">${CHAT_REACTS.map(btn).join('')}<button type="button" data-rxmore aria-expanded="false" aria-label="${esc(t('rxMore'))}">…</button></span><span class="rx-more" hidden>${CHAT_EMOJI.map(btn).join('')}</span>`
     + `<span class="acts"><button type="button" data-act="reply">${svg('reply', 'ic-s')}${esc(t('actReply'))}</button>` + (m.img || m.file ? (m.img?.url && !m.file ? `<button type="button" data-act="save">${svg('download', 'ic-s')}${esc(t('actSave'))}</button>` : '') : `<button type="button" data-act="copy">${svg('copy', 'ic-s')}${esc(t('actCopy'))}</button>`) + (own ? (m.img || m.file ? '' : `<button type="button" data-act="edit">${esc(t('actEdit'))}</button>`) + `<button type="button" data-act="del" class="danger">${esc(t('actDel'))}</button>` : '') + '</span>';
   msg.append(mn);
@@ -3609,7 +3615,7 @@ function chatEsc() { // Esc closes the smallest thing first; true = it was used 
   if (closeMenus(true)) return true; if (chat.reply || chat.edit) { setCtx(''); chatIn.focus({ preventScroll: true }); return true; } return false;
 }
 // emoji for the composer
-const emoGrid = $('#emoGrid'); emoGrid.innerHTML = CHAT_EMOJI.map((e) => `<button type="button" data-emo="${e}" aria-label="${e}">${e}</button>`).join('');
+const emoGrid = $('#emoGrid'); emoGrid.innerHTML = CHAT_EMOJI.map((e) => `<button type="button" data-emo="${e}" data-stk="${e}" aria-label="${esc(stkName(e))}">${stk(e, '', true)}</button>`).join('');
 function emoClose(focus) { emoGrid.hidden = true; $('#chatEmo').setAttribute('aria-expanded', 'false'); if (focus) $('#chatEmo').focus({ preventScroll: true }); }
 $('#chatEmo').onclick = () => { if (emoGrid.hidden) { mentionClose(); emoGrid.hidden = false; $('#chatEmo').setAttribute('aria-expanded', 'true'); if (!isTouch()) emoGrid.querySelector('button').focus({ preventScroll: true }); } else emoClose(); };
 emoGrid.addEventListener('click', (ev) => { const b = ev.target.closest('[data-emo]'); if (!b) return; const s = chatIn.selectionStart ?? chatIn.value.length, e = chatIn.selectionEnd ?? s; if (chatIn.value.length + b.dataset.emo.length > 1000) return; chatIn.setRangeText(b.dataset.emo, s, e, 'end'); emoClose(); chatIn.focus({ preventScroll: true }); chatIn.dispatchEvent(new Event('input')); });
@@ -4169,13 +4175,13 @@ $('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S
 S.simple = false; S.simpleLink = false;
 function simpleSync() {
   const micOn = S.live ? S.micOn && !!S.audioTrack : S.micOn, camOn = S.live ? !!S.videoTrack : S.camOn; document.body.classList.toggle('simple', S.simple); document.body.classList.toggle('simple-link', S.simple && S.simpleLink); if (!S.simple) return;
-  $('#kwMic').textContent = t(micOn ? 'kwMic' : 'kwMicOff'); $('#kwCam').textContent = t(camOn ? 'kwCam' : 'kwCamOff'); $('#kwLeave').textContent = t('kwLeave'); if (!$('#lobby').hidden) $('#lobbyRoom').textContent = roomLabel(S.room) === S.room ? t('simpleTitle') : roomLabel(S.room);
+  $('#kwMic').textContent = t(micOn ? 'kwMic' : 'kwMicOff'); $('#kwCam').textContent = t(camOn ? 'kwCam' : 'kwCamOff'); $('#kwLeave').textContent = t('kwLeave'); if (!$('#lobby').hidden) paintRoom($('#lobbyRoom'), 52, roomLabel(S.room) === S.room ? t('simpleTitle') : roomLabel(S.room));
 }
 function setSimple(on, link) {
   S.simple = !!on; S.simpleLink = !!(on && link); try { if (link) sessionStorage.setItem('gc-simple', '1'); else sessionStorage.removeItem('gc-simple'); if (!link) localStorage.setItem('gc-simple', on ? '1' : '0'); } catch {}
   if (!on && /[?&]simple=1/.test(location.search)) history.replaceState({}, '', location.pathname);
   if (on && open) closeOverlay(true, true); if (on && S.pin) S.pin = null; document.body.classList.toggle('simple', S.simple); $('#waiting .lede').textContent = t(S.simple ? 'simpleAlone' : 'aloneLede'); renderSwitches(); simpleSync();
-  if (!on && !$('#lobby').hidden && S.room) { $('#lobbyRoom').textContent = roomLabel(S.room); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true);
+  if (!on && !$('#lobby').hidden && S.room) { paintRoom($('#lobbyRoom'), 52); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true);
 }
 function simpleBoot() { const q = /[?&]simple=([01])/.exec(location.search)?.[1]; let ls = false, ss = false; try { ls = localStorage.getItem('gc-simple') === '1'; ss = sessionStorage.getItem('gc-simple') === '1'; } catch {} if (q === '1' || (q !== '0' && ss)) setSimple(true, true); else if (q === '0') setSimple(false); else if (ls) setSimple(true); }
 function ask(title, text, yes, no, run) {

@@ -41,9 +41,9 @@ try {
   await A.evaluate(() => { document.querySelector('#chatLog').scrollTop = document.querySelector('#chatLog').scrollHeight; }); await A.click('.quote'); check(await A.waitForSelector('.msg.hl', { timeout: 2000 }).then(() => true, () => false), 'tap on the quote jumps to and highlights the original');
   // reactions (quick, more)
   const aFirst = A.locator('#chatLog .msg').nth(0); await B.locator('#chatLog .msg').nth(0).locator('.txt').click(); await B.click('#chatLog .msg.sel [data-rxp="👍"]'); await A.waitForSelector('.rx');
-  check((await aFirst.locator('.rx').innerText()).includes('👍'), 'reaction syncs to the author');
+  check((await aFirst.locator('.rx').getAttribute('data-rx')) === '👍' && /r\/thumb\.webp$/.test(await aFirst.locator('.rx img').getAttribute('src')), 'reaction syncs to the author, as a drawn sticker');
   await B.locator('#chatLog .msg').nth(0).locator('.txt').click(); await B.click('#chatLog .msg.sel [data-rxmore]'); check((await B.locator('#chatLog .msg.sel .rx-more button').count()) === 24, 'the "…" opens 24 emoji'); await B.click('#chatLog .msg.sel .rx-more [data-rxp="🎉"]');
-  check(await until(async () => (await aFirst.locator('.rx').count()) === 1 && (await aFirst.locator('.rx').innerText()).includes('🎉')), 'one reaction per person: a second emoji from B REPLACES the first (one chip, now 🎉)'); await B.locator('#chatLog .msg').nth(0).locator('.txt').click(); await B.waitForTimeout(100); if (await B.locator('#chatLog .msg.sel').count()) await B.keyboard.press('Escape');
+  check(await until(async () => (await aFirst.locator('.rx').count()) === 1 && (await aFirst.locator('.rx').getAttribute('data-rx')) === '🎉'), 'one reaction per person: a second emoji from B REPLACES the first (one chip, now 🎉)'); await B.locator('#chatLog .msg').nth(0).locator('.txt').click(); await B.waitForTimeout(100); if (await B.locator('#chatLog .msg.sel').count()) await B.keyboard.press('Escape');
   // edit / delete
   const aId = await idOf(A), mid = await A.evaluate(() => document.querySelectorAll('#chatLog .msg')[0].dataset.mid);
   check((await B.locator('#chatLog .msg').nth(0).locator('.txt').click().then(() => B.locator('#chatLog .msg.sel [data-act="edit"]').count())) === 0, "someone else's message has no Edit/Delete"); await B.keyboard.press('Escape');

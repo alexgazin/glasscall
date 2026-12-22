@@ -1,6 +1,7 @@
 // Glass — the group photo of a call. One person calls everybody together; every screen shows the picture as it is going to be, live, with a countdown and a plain way out ("Без меня") until the last moment. At zero each page takes a still of its OWN camera
 // (as sharp as the camera gives it, with the effects that are on) and passes it to the others; every page puts the same picture together and keeps it until its owner saves it or lets it go. The server passes the pieces on and keeps none of them.
 // Whoever said no is in nobody's picture. A person without a camera is there as their initial. Loaded with the first photo, never in a plain call.
+import { cover } from '/art.js?v=1';
 export const STR = {
   ru: {
     gpT: 'Общее фото', gpCall: '{name} зовёт сделать общее фото. Его получат все в~звонке.', gpMine: 'Все видят отсчёт и~могут отказаться.', gpIn: 'Снимок через {n}~с', gpReady: 'Готовы: {n} из~{m}', gpNo: 'Без меня', gpBack: 'Всё-таки со~мной', gpOk: 'Готово!', gpWait: 'Ждём остальных', gpStop: 'Отменить', gpOut: 'Вас не~будет на~фото.',
@@ -43,7 +44,7 @@ function paint(cx, P, pics, words) { // pics: [{ el, w, h, flip, name, hue }], e
 export function createPhoto(x) { // x: what the page lends, see photoLoad in app.js
   const { t, esc, live, toast } = x; const G = { st: '', q: 0, ids: [], no: [], ok: [], in: [], old: [], got: new Map(), blob: null, url: '', prev: null, end: 0, said: 0, tick: 0 };
   const el = document.createElement('dialog'); el.className = 'gp'; el.id = 'gp'; el.setAttribute('aria-labelledby', 'gpT');
-  el.innerHTML = '<div class="gp-stage" id="gpStage"><canvas id="gpCv" aria-hidden="true"></canvas><img id="gpImg" alt="" hidden></div><div class="gp-bar"><b class="gp-n" id="gpN" aria-hidden="true"></b><div class="gp-w"><h2 class="title-serif" id="gpT" tabindex="-1"></h2><p id="gpP"></p><p class="gp-s" id="gpS"></p></div><div class="gp-b" id="gpB"></div></div>'; document.body.appendChild(el);
+  el.innerHTML = '<div class="gp-stage" id="gpStage"><canvas id="gpCv" aria-hidden="true"></canvas><img id="gpImg" alt="" hidden></div><div class="gp-bar"><div class="gp-cam" aria-hidden="true">' + cover('photo') + '</div><b class="gp-n" id="gpN" aria-hidden="true"></b><div class="gp-w"><h2 class="title-serif" id="gpT" tabindex="-1"></h2><p id="gpP"></p><p class="gp-s" id="gpS"></p></div><div class="gp-b" id="gpB"></div></div>'; document.body.appendChild(el);
   const $ = (s) => el.querySelector(s), cv = $('#gpCv'), cx = cv.getContext('2d'), mine = () => G.by === x.me(), date = () => new Date().toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
   const picOf = (id) => { const tl = x.tile(id), v = tl?.video, off = !v || !v.videoWidth || tl.el.classList.contains('cam-off'); return { id, el: off ? null : v, w: off ? 0 : v.videoWidth, h: off ? 0 : v.videoHeight, name: x.name(id), ini: x.initial(x.name(id)), hue: x.hue(id) }; };
   const btn = (a, k, cls) => `<button type="button" class="btn lg ${cls}" data-g="${a}">${esc(t(k))}</button>`;

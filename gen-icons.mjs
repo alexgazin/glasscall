@@ -1,28 +1,17 @@
-// node gen-icons.mjs  — draws the app icon (a lamp behind reeded glass: the light of the home page) and writes public/icon.svg and the PNG sizes (needs playwright)
+// node gen-icons.mjs  — the app icon. The drawn icon (a lamp of reeded glass with its rays) is a painting: its PNG sizes in public/ are cut from the masters and are not made here.
+// This script draws the same lamp as a small SVG for the browser tab (public/icon.svg, sharp at any size, and icon-32.png from it) and the one-colour badge of a notification (public/badge-96.png). Needs playwright.
 import { createRequire } from 'node:module'; import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const N = 8, W = 512 / N, R = 158, CX = 256, CY = 250; // eight flutes across the whole icon; the disc stays inside the 80 % circle a maskable icon may be cut to
-const DY = [0, 22, -10, 14, -14, 10, -22, 0]; // each flute shows its slice of the lamp a little higher or lower, the way ribbed glass does
-const flute = (i) => { const x = i * W; return `<g clip-path="url(#c${i})"><g transform="translate(0 ${DY[i]})"><circle cx="${CX}" cy="${CY}" r="${R + 46}" fill="url(#h)"/><circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#l)"/></g><rect x="${x}" width="${W}" height="512" fill="url(#r)"/></g>`; };
-const art = (rx) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
-<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d130b"/><stop offset=".5" stop-color="#2e1d10"/><stop offset="1" stop-color="#120c07"/></linearGradient>
-<radialGradient id="h"><stop offset=".72" stop-color="#c98a3e" stop-opacity=".5"/><stop offset="1" stop-color="#c98a3e" stop-opacity="0"/></radialGradient>
-<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".45" stop-color="#f1dfb8"/><stop offset=".8" stop-color="#e0b468"/><stop offset="1" stop-color="#b8742c"/></linearGradient>
-<linearGradient id="r"><stop offset="0" stop-color="#0c0906" stop-opacity=".78"/><stop offset=".12" stop-color="#0c0906" stop-opacity=".3"/><stop offset=".4" stop-color="#0c0906" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".12"/><stop offset=".9" stop-color="#0c0906" stop-opacity=".16"/><stop offset="1" stop-color="#0c0906" stop-opacity=".6"/></linearGradient>
-<clipPath id="k"><rect width="512" height="512" rx="${rx}"/></clipPath>
-${Array.from({ length: N }, (_, i) => `<clipPath id="c${i}"><rect x="${i * W - 0.4}" width="${W + 0.8}" height="512"/></clipPath>`).join('')}
-</defs>
-<g clip-path="url(#k)">
-<rect width="512" height="512" fill="url(#w)"/>
-${Array.from({ length: N }, (_, i) => flute(i)).join('\n')}
-</g>
-</svg>
+const C = 256, R = 156, EDGE = [-1, -0.8, -0.54, -0.2, 0.2, 0.54, 0.8, 1].map((k) => +(C + k * R).toFixed(1)); // seven flutes, narrower towards the sides
+const TONE = [['#5a2c08', '#b8701c'], ['#8a4a10', '#eab457'], ['#a8651c', '#f8d98c'], ['#c98f35', '#fff6d6']], tone = (i) => TONE[Math.min(i, 6 - i)];
+const ray = (i, r1, r2, w1, w2) => { const a = (i / 24) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), p = (r, w) => `${(C + s * r + c * w).toFixed(1)} ${(C - c * r + s * w).toFixed(1)}`; return `M${p(r1, w1)}L${p(r2, w2)}L${p(r2, -w2)}L${p(r1, -w1)}Z`; };
+const rays = (r1, r2, w1, w2) => Array.from({ length: 24 }, (_, i) => ray(i, r1, r2, w1, w2)).join('');
+const svg = (rx) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>${[0, 1, 2, 3, 4, 5, 6].map((i) => { const [d, l] = tone(i), at = i < 3 ? 0.62 : i > 3 ? 0.38 : 0.5; return `<linearGradient id="g${i}"><stop offset="0" stop-color="${d}"/><stop offset="${at}" stop-color="${l}"/><stop offset="1" stop-color="${d}"/></linearGradient>`; }).join('')}
+<radialGradient id="s"><stop offset="0" stop-color="#fff8e0" stop-opacity=".75"/><stop offset=".55" stop-color="#ffd98a" stop-opacity=".12"/><stop offset="1" stop-color="#3a1a04" stop-opacity=".5"/></radialGradient><linearGradient id="y" x2="0" y2="1"><stop stop-color="#f6d98f"/><stop offset="1" stop-color="#b98234"/></linearGradient><clipPath id="c"><circle cx="${C}" cy="${C}" r="${R}"/></clipPath></defs>
+<rect width="512" height="512" rx="${rx}" fill="#0c0906"/><path d="${rays(R + 11, R + 66, 3.4, 5.6)}" fill="url(#y)"/>
+<g clip-path="url(#c)">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${EDGE[i]}" y="${C - R}" width="${(EDGE[i + 1] - EDGE[i]).toFixed(1)}" height="${2 * R}" fill="url(#g${i})"/>`).join('')}<circle cx="${C}" cy="${C}" r="${R}" fill="url(#s)"/><path d="${EDGE.slice(1, -1).map((x) => `M${x} ${C - R}v${2 * R}`).join('')}" stroke="#4a2206" stroke-width="4"/></g><circle cx="${C}" cy="${C}" r="${R - 1.5}" fill="none" stroke="#f2cf7e" stroke-width="4"/></svg>
 `;
-fs.writeFileSync('public/icon.svg', art(112)); // (the browser tab: rounded; the PNG icons fill the square, the system cuts its own shape)
-const b = await chromium.launch();
-for (const [n, s, rx] of [['icon-512.png', 512, 0], ['icon-192.png', 192, 0], ['apple-touch-icon.png', 180, 0], ['icon-32.png', 32, 112]]) {
-  const p = await b.newPage({ viewport: { width: s, height: s } });
-  await p.setContent(`<body style="margin:0;background:transparent">${art(rx).replace('<svg ', `<svg width="${s}" height="${s}" style="display:block" `)}</body>`); await p.screenshot({ path: 'public/' + n, omitBackground: !!rx }); await p.close();
-}
-await b.close();
+const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${56} ${56} 400 400" width="96" height="96" style="display:block"><path d="${rays(R - 14, R + 42, 6, 9)}" fill="#fff"/><g clip-path="url(#b)"><circle cx="${C}" cy="${C}" r="${R - 30}" fill="#fff"/></g><clipPath id="b">${[[-0.8, -0.42], [-0.34, 0.34], [0.42, 0.8]].map(([a, z]) => `<rect x="${C + a * R}" y="0" width="${(z - a) * R}" height="512"/>`).join('')}</clipPath></svg>`;
+fs.writeFileSync('public/icon.svg', svg(112));
+const b = await chromium.launch(), snap = async (body, s, path) => { const p = await b.newPage({ viewport: { width: s, height: s } }); await p.setContent(`<body style="margin:0;background:transparent">${body}</body>`); await p.screenshot({ path, omitBackground: true }); await p.close(); };
+await snap(svg(112).replace('<svg ', '<svg width="32" height="32" style="display:block" '), 32, 'public/icon-32.png'); await snap(badge, 96, 'public/badge-96.png'); await b.close();
