@@ -972,7 +972,8 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 #homeWords::before{content:"";position:absolute;inset:-6px -4px}
 .ended-words{color:var(--stone);font-weight:400;padding:8px 0}
 .simple .ended-words,.simple #homeWords{display:none}
-.ended-actions.guard,.ended-actions.guard + .ended-words{pointer-events:none}        /* for 600 ms after Leave nothing here answers: a second tap of a double tap lands on nothing */
+.ended-more{display:flex;flex-wrap:wrap;gap:0 var(--s-24);margin:0}.ended-more:not(:has(> :not([hidden]))){display:none}
+.ended-actions.guard,.ended-actions.guard + .ended-more{pointer-events:none}        /* for 600 ms after Leave nothing here answers: a second tap of a double tap lands on nothing */
 
 /* ───────── touch: larger keys, wider gaps, Leave further away ───────── */
 @media (hover:none) and (pointer:coarse){
@@ -1961,3 +1962,12 @@ body.simple{--dock-h:96px}
 
 /* a call that goes on here from another device: whose it is is known already, a password is not asked */
 .lobby.moving #adv{display:none}
+
+/* Space held to talk: the sign stands above the dock, also when the panels have gone */
+.hold-sign{position:absolute;left:50%;bottom:calc(max(16px,var(--safe-b)) + 64px);translate:-50% 0;z-index:8;display:flex;align-items:center;gap:8px;margin:0;padding:10px 16px 10px 12px;border-radius:var(--r-pill);background:var(--champagne);color:var(--champagne-ink);font:500 var(--t-15)/1.2 var(--sans);box-shadow:var(--float);white-space:nowrap;pointer-events:none}
+.hold-sign[hidden]{display:none}
+#call[data-desk="side"] .hold-sign{left:var(--desk-cx,50%)}
+.pop .tile-time{padding:6px 12px 8px;color:var(--ivory-2)}
+.sas{font-size:1.375rem;letter-spacing:.08em;line-height:1.2;white-space:nowrap}
+.sas-p{margin:var(--s-12) 0 0;line-height:1.5}
+.confetti{position:fixed;inset:0;width:100%;height:100%;z-index:var(--z-toast);pointer-events:none}

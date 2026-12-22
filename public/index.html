@@ -380,6 +380,7 @@
 
       <button class="chip chip-btn simple-only simple-off" type="button" data-simpleoff data-i18n="simpleOff">Обычный вид</button>
       <div class="react-layer" id="reactLayer" aria-hidden="true"></div>
+      <p class="hold-sign" id="holdSign" hidden><svg class="ic ic-m"><use href="#i-mic"/></svg><span data-i18n="holdOn"></span></p>
       <div class="caps" id="caps" role="log" aria-live="polite" hidden></div>
     </div>
   </section>
@@ -395,7 +396,8 @@
         <button class="btn primary lg" type="button" id="rejoin" data-i18n="rejoin">Вернуться в звонок</button>
         <button class="btn ghost lg" type="button" id="endedHome" data-i18n="toHome">На главную</button>
       </div>
-      <button class="textbtn ended-words" type="button" id="endedWords" data-i18n="myWords" hidden>Мои слова</button>
+      <p class="ended-more"><button class="textbtn ended-words" type="button" id="endedChat" data-i18n="saveChat" hidden>Сохранить чат</button>
+      <button class="textbtn ended-words" type="button" id="endedWords" data-i18n="myWords" hidden>Мои слова</button></p>
     </div>
   </section>
 </main>
@@ -488,6 +490,7 @@
   <div class="pop sheetable pop-tile" id="tilePop" role="menu" hidden>
     <div class="grab only-sheet" aria-hidden="true"><i></i></div>
     <p class="pop-title only-sheet" id="tilePopName"></p>
+    <p class="pop-note tile-time" id="tileTime" hidden></p>
     <div class="menu-group">
       <button class="row" role="menuitem" type="button" data-tile="pin"><svg class="ic ic-m"><use href="#i-pin"/></svg><span class="row-l" id="tPinL"></span></button>
       <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" data-tile="fit"><svg class="ic ic-m"><use href="#i-fit"/></svg><span class="row-l" data-i18n="fit">Кадр целиком</span><span class="switch" aria-hidden="true"></span></button>

@@ -2,6 +2,7 @@
 // Loaded only when somebody is already on the list, when an invitation is opened, or on a tap. The server's half is server-calls.js, the notification is public/sw.js.
 import { browserKind } from '/home.js?v=1';
 
+import { dative } from './names.js?v=1';
 export const STR = {
   ru: {
     pHubT: 'Люди и~комнаты', pHubAdd: 'Добавить человека', pHubAddP: 'Потом звоните друг другу одним касанием', pHubCode: 'Ввести код приглашения', pHubCodeP: 'Если вам прислали приглашение', pHubRoomP: 'Ссылка, которая работает всегда',
@@ -46,11 +47,7 @@ const LOOK = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', Р: 'P', С
 export function readCode(s) { // a code, a link or a whole pasted message -> eight characters, or '' when there is none
   s = String(s || ''); const link = /\/add#([A-Za-z0-9-]{8,9})/.exec(s); if (link) s = link[1]; const up = s.toUpperCase().replace(/[А-Я]/g, (c) => LOOK[c] || c), m = /(?:^|[^A-Z0-9])([A-HJ-NP-Z2-9]{4})[\s-]?([A-HJ-NP-Z2-9]{4})(?![A-Z0-9])/.exec(up); return m ? m[1] + m[2] : '';
 }
-const MEN = 'Александр Алексей Анатолий Андрей Антон Аркадий Артём Артем Артур Богдан Борис Вадим Валентин Валерий Василий Виктор Виталий Владимир Владислав Вячеслав Геннадий Георгий Герман Глеб Григорий Давид Даниил Денис Дмитрий Евгений Егор Захар Иван Игорь Кирилл Константин Леонид Макар Максим Марк Матвей Михаил Николай Олег Павел Пётр Петр Роман Руслан Семён Семен Сергей Станислав Степан Тимофей Тимур Фёдор Федор Филипп Эдуард Юрий Ярослав дед брат сын друг'.toLowerCase().split(' ');
-export function dative(name) { // «Звоним Маше…»; when the form is not certain: null, and the words avoid it
-  const one = (w) => { const l = w.toLowerCase(); if (/^[а-яё]+$/.test(l)) { if (/ия$/.test(l) && l.length > 3) return w.slice(0, -1) + 'и'; if (/(ая|яя|ова|ева|ёва|ина|ына)$/.test(l) && !/^(марина|ирина|нина|карина|полина|алина|арина|галина|екатерина|кристина|ангелина|алевтина|валентина|регина|сабина|катерина|дина|лина|инна|павлина|фаина|рина|зина|тина|ева|рая|мая|зоя)$/.test(l)) return null; if (/[ая]$/.test(l) && l.length > 2) return w.slice(0, -1) + 'е'; if (MEN.includes(l)) { if (l === 'павел') return w.slice(0, -2) + 'лу'; if (/(пётр)$/.test(l)) return w[0] + 'етру'; return /й$|ь$/.test(l) ? w.slice(0, -1) + 'ю' : w + 'у'; } } return null; };
-  const ws = String(name).trim().split(/\s+/); if (ws.length > 2 || (ws.length === 2 && !/^(баба|тётя|тетя|дядя|бабушка|дедушка|мама|папа)$/i.test(ws[0]))) return null; const out = ws.map(one); return out.every(Boolean) ? out.join(' ') : null;
-}
+export { dative };
 
 const db = () => new Promise((ok, no) => { const q = indexedDB.open('glass-calls', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 async function kv(fn, mode = 'readwrite') { const d = await db(); try { return await new Promise((ok, no) => { const tx = d.transaction('kv', mode), out = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(out?.result); tx.onerror = tx.onabort = () => no(tx.error); }); } finally { d.close(); } }

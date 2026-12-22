@@ -394,7 +394,7 @@ const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.
 function cleanState(s) { // peers relay each other's state: only booleans and small numeric arrays get through (it is rendered in the UI)
   const o = {}; if (!isObj(s)) return o;
   for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv']) if (typeof s[k] === 'boolean') o[k] = s[k]; // cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track
-  const cr = nums(s.camRes, 3); if (cr) o.camRes = cr;
+  const cr = nums(s.camRes, 3); if (cr) o.camRes = cr; if (Number.isInteger(s.tz) && s.tz >= -720 && s.tz <= 840) o.tz = s.tz; // (minutes ahead of UTC: the local time in the menu of a tile)
   if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other', 'net'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
   return o;
 }
