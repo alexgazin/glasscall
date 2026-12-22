@@ -39,7 +39,7 @@
 .wd-mode b{font-weight:500}
 .wd-mode small{font-size:var(--t-13);color:var(--stone)}
 .wd-mode[disabled]{opacity:.55}
-@media (hover:hover) and (pointer:fine){.wd-p:is(button):hover,.wd-c:hover{background:rgba(241,235,222,.06)}.cd-o:not([aria-disabled]):hover{background:var(--onyx-4)}}
+@media (hover:hover) and (pointer:fine){.wd-p:is(button):hover,.wd-c:hover{background:rgba(222,170,92,.1)}.cd-o:not([aria-disabled]):hover{background:var(--onyx-4)}}
 .wd button:focus-visible{outline:var(--ring);outline-offset:2px}
 .cd-o:focus-visible,.wd-p:focus-visible{outline-offset:-2px!important}
 
