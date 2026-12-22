@@ -108,13 +108,13 @@ try {
     check(await T.evaluate(() => [...document.querySelectorAll('#dmPoll [data-n]')].map((b) => b.dataset.n).join('') === '234' && /Быстрый опрос/.test(document.querySelector('#dmPoll').textContent) && /опрос/i.test(document.querySelector('#dmPoll').textContent) && document.querySelector('#dmPollEnd').hidden), 'the menu offers a poll with a choice of 2, 3 or 4 options');
     await T.click('#dmPoll [data-n="4"]'); await wait(900);
     check(await V.locator('.dk-pv').count() === 4 && await S.locator('.dk-pv').count() === 4, 'four options: four keys on each student screen');
-    const t1 = await chip(T); check(/^Опрос Ответили 0 из 2/.test(t1) && /Задайте вопрос голосом: ученики ответят кнопками/.test(t1), 'the leader sees the label "Опрос", "Ответили 0 из 2" and the hint: ' + t1);
+    const t1 = await chip(T); check(/^Опрос Ответили 0 из 2/.test(t1) && await T.evaluate(() => !!document.querySelector('#deskRail #lessonChips') && /Вопрос задайте голосом/.test(document.querySelector('#dmPoll').textContent)), 'the leader sees the label "Опрос" and "Ответили 0 из 2" in the panel (that the question is asked aloud stands in the menu): ' + t1);
     check(/^Ответьте на вопрос учителя/.test(await chip(V)), 'a student sees the caption "Ответьте на вопрос учителя" with the keys: ' + await chip(V));
     check((await live(T)).includes('Опрос начался') && (await live(V)).includes('Опрос: выберите ответ'), 'the start is announced to a screen reader (leader and student)');
     const keys = await V.evaluate(() => [...document.querySelectorAll('.dk-pv')].map((k) => { const r = k.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
     check(keys.every(([w, h]) => w >= 44 && h >= 44), 'B15 the answer keys are at least 44x44 on a phone: ' + JSON.stringify(keys));
     await V.screenshot({ path: SHOTS + 'poll-student-390x844.png' });
-    await V.tap('.dk-pv[data-v="2"]'); await wait(700);
+    await V.tap('.dk-pv[data-v="2"]'); await wait(350);
     check(/^Ваш ответ:/.test(await chip(V)) && (await V.getAttribute('.dk-pv[data-v="2"]', 'aria-pressed')) === 'true' && (await live(V)).includes('Ваш ответ: В'), 'the student gets a confirmation: the label turns into "Ваш ответ:", the chosen key is lit, "Ваш ответ: В" is announced');
     const t2 = await chip(T); check(/Ответили 1 из 2/.test(t2) && !/Задайте вопрос/.test(t2) && /В 1/.test(t2), 'the leader sees "Ответили 1 из 2" and the counts; the hint is gone: ' + t2); check((await live(T)).includes('Ответили 1 из 2'), 'the vote is announced to the leader');
     await S.click('.dk-pv[data-v="0"]'); await wait(600); await T.screenshot({ path: SHOTS + 'poll-leader-1280x720.png' });

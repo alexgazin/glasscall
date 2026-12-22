@@ -1257,7 +1257,7 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
   }
   const ml = $('#marksLog'); if (ml) { if (d.small && d.box) { const l = Math.round((W - pw) / 2); Object.assign(ml.style, { left: l + 'px', width: pw + 'px', top: top + ph + 12 + 'px' }); } }
   if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.();
-    const mid = ph * 0.46 + Math.max(0, 420 - ph) * 0.2, art = Math.min(240, mid - 48); d.plate.style.setProperty('--bmid', Math.round(top + mid) + 'px'); d.plate.style.setProperty('--bart', (art < 56 ? 0 : Math.round(art)) + 'px'); } } // (the words of an empty board and the drawing over them stay on the paper, however small it is)
+    const mid = ph * 0.46 + Math.max(0, 420 - ph) * 0.2, art = Math.min(240, pw * 0.4, mid - 76); d.plate.style.setProperty('--bmid', Math.round(top + mid) + 'px'); d.plate.style.setProperty('--bart', (art < 56 ? 0 : Math.round(art)) + 'px'); } } // (the words of an empty board and the drawing over them stay on the paper, however small it is)
   const tight = overlap > 16; if (S.deskTight !== tight) { S.deskTight = tight; wakeUI(); }
   g.dataset.tight = tight ? '1' : '';
   // a tall page leaves the sides empty: the faces take them
@@ -1457,7 +1457,7 @@ function lessonPlace(box, plate) { // the chips take a free band above (else bel
 }
 function anLesson() { // (an answered poll folds into one chip a second later: the task is in sight again; a press on it opens the letters)
   const A = AN; const plate = A?.sess ? (deskMode ? deskPlateInfo()?.plate : null) || $('.tile.share') || null : null; let box = $('#lessonChips');
-  const tm = A?.tm, pl = A?.pl, last = A?.plLast && performance.now() - A.plLast.at < 14000 ? A.plLast : null; clearTimeout(S.lastT);
+  const tm = A?.tm, pl = A?.pl, last = A?.plLast && performance.now() - A.plLast.at < 14000 ? A.plLast : null; clearTimeout(S.lastT); if (!pl) { S.plFold = null; clearTimeout(S.plT); }
   if (A?.plLast && last) S.lastT = setTimeout(anLesson, 14100 - (performance.now() - A.plLast.at));
   if (!plate || !(tm || pl || last)) { if (box) box.remove(); const sn = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 }); if (!pl) sn.q = 0; if (!tm) sn.tm = 0; return; }
   if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); const q = AN.pl?.q; clearTimeout(S.plT); S.plT = setTimeout(() => { if (AN?.pl?.q === q && AN.pl.v >= 0) { const f = box.contains(document.activeElement); S.plFold = q; anLesson(); if (f) $('#lcPoll')?.focus({ preventScroll: true }); } }, 1100); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } else if (k === 'pfold' || k === 'punfold') { S.plFold = k === 'pfold' ? AN.pl?.q : null; box.dataset.s = ''; anLesson(); } }; }

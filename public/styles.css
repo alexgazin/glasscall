@@ -2448,6 +2448,7 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 }
 
 @media (max-width:1454.98px){ #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip:has(.dk-fl:not([hidden])) > .ic{display:none} } /* (a sign of a weak line or a recording takes the place of the arrow: both do not fit into 160 px) */
+@media (max-width:1454.98px){ .big-text #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip{padding:0 10px;justify-content:center} .big-text #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip > .ic{display:none} } /* (large text: the words fill the key, the arrow gives way) */
 
 /* ====================================================================================================================================
    One hand: what every screen shares. The corner (a double line and a small fan) stands only around the camera of the lobby, on dialogs, on the map of marks, where a file is dropped and on the printed photo.
