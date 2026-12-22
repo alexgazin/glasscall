@@ -1,5 +1,5 @@
 // "Позвонить другу": people who know each other are paired by a one-time code, one calls, the other gets a notification.
-// What is kept (one small file, CALLS_FILE): a name and an emoji per person, the hash of each device's secret key with its push address, who is paired with whom, who blocked whom, open invitations (hashes).
+// What is kept (one small file, CALLS_FILE; the photos people chose for themselves beside it, in CALLS_FILE.faces): a name and an emoji per person, the hash of each device's secret key with its push address, who is paired with whom, who blocked whom, open invitations (hashes).
 // What is never kept or logged: who called whom, when, whether anybody answered, who is online. A ring lives in memory until its room is empty.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 import { createPush, subOk } from './server-push.js';
@@ -8,7 +8,7 @@ const HOUR = 3600e3, INV_TTL = 72 * HOUR, RING_MS = Math.max(1000, Number(proces
 const MAX = { people: 2000, friends: 30, devs: 6, invites: 5, blocks: 100, bytes: 6 * 1024 * 1024 };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex'), rid = (n = 10) => crypto.randomBytes(n).toString('hex');
 const pk = (a, b) => (a < b ? a + ' ' + b : b + ' ' + a);
-const ID = /^[0-9a-f]{20}$/, KEY = /^[0-9a-f]{64}$/, HASH = KEY, ROOM = /^call-[a-z2-7]{24}$/, CODE = new RegExp(`^[${ALPHA}]{8}$`);
+const ID = /^[0-9a-f]{20}$/, KEY = /^[0-9a-f]{64}$/, HASH = KEY, PH = /^[0-9a-f]{16}$/, ROOM = /^call-[a-z2-7]{24}$/, CODE = new RegExp(`^[${ALPHA}]{8}$`);
 
 export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) -> room id | null, present(room) -> is anybody still there, env }
   const env = o.env, FILE = String(env.CALLS_FILE || ''), off = { on: false, key: '', line() {}, unline() {}, joined() {}, left() {}, flush() {}, api: null };
@@ -25,7 +25,7 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
   const kind = (v) => (['iphone', 'ipad', 'android', 'pc'].includes(v) ? v : 'pc');
   function take(j) { // a file is believed only piece by piece
     if (!j || typeof j !== 'object' || j.v !== 1 || !j.people || typeof j.people !== 'object' || !Array.isArray(j.pairs)) throw new Error('not the calls file');
-    for (const [id, p] of Object.entries(j.people)) { if (!ID.test(id) || !p || typeof p.n !== 'string' || !Array.isArray(p.d)) continue; const d = []; for (const x of p.d.slice(0, MAX.devs)) if (x && ID.test(x.i) && HASH.test(x.h)) d.push({ i: x.i, h: x.h, t: kind(x.t), s: x.s ? subOk(x.s, testOrigin) : null }); if (d.length) people.set(id, { n: name(p.n) || '?', e: emoji(p.e), at: Number(p.at) || 0, d }); }
+    for (const [id, p] of Object.entries(j.people)) { if (!ID.test(id) || !p || typeof p.n !== 'string' || !Array.isArray(p.d)) continue; const d = []; for (const x of p.d.slice(0, MAX.devs)) if (x && ID.test(x.i) && HASH.test(x.h)) d.push({ i: x.i, h: x.h, t: kind(x.t), s: x.s ? subOk(x.s, testOrigin) : null }); if (d.length) people.set(id, { n: name(p.n) || '?', e: emoji(p.e), at: Number(p.at) || 0, d, ...(PH.test(p.ph) ? { ph: p.ph } : {}) }); }
     for (const [set, list] of [[pairs, j.pairs], [blocks, j.blocks || []]]) for (const s of list) { const [a, b] = String(s).split(' '); if (a !== b && people.has(a) && people.has(b)) set.add(set === pairs ? pk(a, b) : a + ' ' + b); }
     for (const [h, v] of Object.entries(j.inv || {})) if (HASH.test(h) && v && people.has(v.p) && v.u > Date.now()) invites.set(h, { p: v.p, k: v.k === 'd' ? 'd' : 'f', u: v.u });
   }
@@ -48,12 +48,16 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
   }
   const save = (forget) => { dirty = true; if (forget) flush(true); else if (!timer) { timer = setTimeout(flush, 250); timer.unref?.(); } };
 
+  // ---- a person's own photo: a small picture their friends (and whoever holds their open invitation) see instead of the icon
+  const FACES = FILE + '.faces', faceFile = (id) => path.join(FACES, id), dropFace = (id) => { if (ID.test(id)) try { fs.unlinkSync(faceFile(id)); } catch {} }, face = (id) => { if (!people.get(id)?.ph) return ''; try { return fs.readFileSync(faceFile(id), 'utf8'); } catch { return ''; } };
+  const faceOk = (d) => { const m = typeof d === 'string' && d.length <= 90000 && /^data:image\/(webp|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(d); if (!m) return false; const b = Buffer.from(m[2], 'base64'); return m[1] === 'jpeg' ? b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP'; };
+
   // ---- people
   const friends = (id) => { const out = []; for (const s of pairs) { const [a, b] = s.split(' '); if (a === id) out.push(b); else if (b === id) out.push(a); } return out; };
-  const card = (id) => ({ i: id, n: people.get(id).n, e: people.get(id).e });
+  const card = (id) => { const p = people.get(id); return { i: id, n: p.n, e: p.e, ...(p.ph ? { ph: p.ph } : {}) }; };
   const state = (id, dev) => ({ me: card(id), f: friends(id).map(card), d: people.get(id).d.map((d) => ({ i: d.i, t: d.t, me: d === dev, on: !!d.s })), b: [...blocks].filter((s) => s.startsWith(id + ' ')).map((s) => card(s.split(' ')[1])), sub: dev.s ? sha(dev.s.e).slice(0, 16) : '' });
   const drop = (set, re) => { for (const s of set) if (re(s)) set.delete(s); }, has = (id) => (s) => s.split(' ').includes(id);
-  function forgetPerson(id) { const p = people.get(id); if (!p) return; for (const f of friends(id)) told(f); for (const d of p.d) byKey.delete(d.h); drop(pairs, has(id)); drop(blocks, has(id)); for (const [h, v] of invites) if (v.p === id) invites.delete(h); for (const r of rings.values()) if (r.from === id || r.to === id) end(r, 'over'); people.delete(id); }
+  function forgetPerson(id) { const p = people.get(id); if (!p) return; if (p.ph) dropFace(id); for (const f of friends(id)) told(f); for (const d of p.d) byKey.delete(d.h); drop(pairs, has(id)); drop(blocks, has(id)); for (const [h, v] of invites) if (v.p === id) invites.delete(h); for (const r of rings.values()) if (r.from === id || r.to === id) end(r, 'over'); people.delete(id); }
   function forgetDev(id, d) { const p = people.get(id); p.d = p.d.filter((x) => x !== d); byKey.delete(d.h); for (const ws of lines.get(id) || []) if (ws.ln.dev === d) { o.send(ws, { type: 'line-no' }); unline(ws); } if (!p.d.length) forgetPerson(id); }
   const unsub = (e, except) => { for (const p of people.values()) for (const d of p.d) if (d.s?.e === e && d !== except) d.s = null; }; // one push address belongs to one device
   setInterval(() => { // open invitations run out; somebody who has nobody and waits for nobody is forgotten
@@ -117,7 +121,7 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
       if (id) { const p = people.get(id); if (m.n !== undefined) { p.n = name(m.n) || p.n; p.e = emoji(m.e); } return true; }
       if (people.size >= MAX.people || size > MAX.bytes || !rate(ip, 'new', 12, 10)) return false; const n = name(m.n); if (!n) return false;
       id = rid(); dev = { i: rid(), h, t: kind(m.t), s: null }; people.set(id, { n, e: emoji(m.e), at: Date.now(), d: [dev] }); byKey.set(h, [id, dev]); return true; };
-    if (a === 'peek') { if (guessing()) return many(); const v = inv(m.c); return v ? [200, { who: { n: people.get(v.p).n, e: people.get(v.p).e }, k: v.k, own: v.p === id ? 1 : 0 }] : bad('code', 404); }
+    if (a === 'peek') { if (guessing()) return many(); const v = inv(m.c); return v ? [200, { who: { n: people.get(v.p).n, e: people.get(v.p).e, ...(v.k !== 'd' && face(v.p) ? { d: face(v.p) } : {}) }, k: v.k, own: v.p === id ? 1 : 0 }] : bad('code', 404); }
     if (a === 'invite') {
       if (!name(m.n) && !id) return bad('name'); if (!rate(ip, 'inv', 30, 10) || id && !rate(id, 'inv', 10, 10)) return many(); if (!make()) return bad('full', 503); if (m.k !== 'd' && friends(id).length >= MAX.friends) return bad('friends');
       const mine = [...invites].filter(([, v]) => v.p === id); while (mine.length >= MAX.invites) invites.delete(mine.shift()[0]); const c = mkCode(), u = Date.now() + (m.k === 'd' ? HOUR : INV_TTL); invites.set(sha('inv:' + c), { p: id, k: m.k === 'd' ? 'd' : 'f', u }); save(); return [200, { c, u, st: state(id, dev) }];
@@ -137,6 +141,13 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
     if (!id) return bad('who', 401); const them = String(m.i || '');
     if (a === 'me') return [200, state(id, dev)];
     if (a === 'set') { if (!rate(id, 'set', 20, 10)) return many(); if (!name(m.n)) return bad('name'); make(); save(); for (const f of friends(id)) told(f); return [200, state(id, dev)]; }
+    if (a === 'face') { const w = them === id || paired(them) ? them : ''; return [200, w && face(w) ? { d: face(w), ph: people.get(w).ph } : {}]; }
+    if (a === 'photo') {
+      if (!rate(id, 'photo', 12, 10)) return many(); const p = people.get(id); if (m.d === null) { dropFace(id); delete p.ph; } else {
+        if (!faceOk(m.d)) return bad('photo'); if (!p.ph && [...people.values()].filter((y) => y.ph).length >= 1000) return bad('full', 503);
+        try { fs.mkdirSync(FACES, { recursive: true, mode: 0o700 }); put(faceFile(id), m.d); } catch { return bad('full', 503); } p.ph = sha(m.d).slice(0, 16); }
+      save(true); told(id); for (const f of friends(id)) told(f); return [200, state(id, dev)];
+    }
     if (a === 'sub') { if (!rate(id, 'sub', 30, 10)) return many(); if (m.sub === null) { dev.s = null; save(true); return [200, state(id, dev)]; } const s = subOk(m.sub, testOrigin); if (!s) return bad('sub'); unsub(s.e, dev); dev.s = s; save(); return [200, state(id, dev)]; }
     if (a === 'drop' || a === 'block') { if (!paired(them)) return [200, state(id, dev)]; if (a === 'block') { let n = 0; for (const s of blocks) if (s.startsWith(id + ' ')) n++; if (n >= MAX.blocks) return bad('full'); blocks.add(id + ' ' + them); } else undo.set(id, { other: them, u: Date.now() + 20000 }); pairs.delete(pk(id, them)); for (const r of [...rings.values()]) if (pk(r.from, r.to) === pk(id, them)) end(r, r.to === id ? 'declined' : 'over'); save(true); told(them); told(id); return [200, state(id, dev)]; }
     if (a === 'undo') { const u = undo.get(id); undo.delete(id); if (u && u.u > Date.now() && people.has(u.other) && !blocks.has(u.other + ' ' + id) && !blocks.has(id + ' ' + u.other)) { pairs.add(pk(id, u.other)); save(); told(u.other); } return [200, state(id, dev)]; }
@@ -159,7 +170,7 @@ export function createCalls(o) { // o: { rateOk, cleanLine, send, seatIn(token) 
   async function api(req, res, headers, ip) {
     const out = (code, obj) => { res.writeHead(code, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
     if (req.method !== 'POST') return out(405, { e: 'post' }); if (req.headers.origin) { let h = ''; try { h = new URL(req.headers.origin).host; } catch {} if (h !== req.headers.host) return out(403, { e: 'origin' }); }
-    let body = ''; for await (const c of req) { body += c; if (body.length > 4096) return out(413, { e: 'big' }); } let m; try { m = JSON.parse(body); } catch { return out(400, { e: 'json' }); } if (!m || typeof m !== 'object' || Array.isArray(m)) return out(400, { e: 'json' });
+    const top = byKey.has(sha(String(req.headers['x-call-key'] || ''))) ? 100000 : 4096; /* (a photo comes only from somebody the server knows) */ let body = ''; for await (const c of req) { body += c; if (body.length > top) return out(413, { e: 'big' }); } let m; try { m = JSON.parse(body); } catch { return out(400, { e: 'json' }); } if (!m || typeof m !== 'object' || Array.isArray(m)) return out(400, { e: 'json' });
     out(...act(m, String(req.headers['x-call-key'] || ''), ip));
   }
   return { on: true, key: push.publicKey, api, line, unline, joined, left, flush: () => flush() };

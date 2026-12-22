@@ -41,7 +41,7 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
   let m = null; try { m = e.data.json(); } catch { /* not ours */ }
   const lang = await kv((s) => s.get('lang'), 'readonly').catch(() => null), w = W[lang === 'en' || lang === 'ru' ? lang : RU ? 'ru' : 'en'], base = { icon: '/icon-192.png?v=2', badge: '/badge-96.png', lang: w === W.ru ? 'ru' : 'en' };
   if (!m || !/^[0-9a-f]{32}$/.test(m.i || '')) return self.registration.showNotification(w.some, { ...base, body: w.someB, tag: 'glass' }); // (every push must show something: iPhone takes the right away otherwise)
-  const n = `${String(m.n || 'Glass').slice(0, 40)}`, who = n, tag = 'call-' + m.f, data = { k: m.k, i: m.i, f: m.f }; base.icon = await kv((s) => s.get('photos'), 'readonly').then((o) => o?.['p:' + m.f], () => null) || medal(m.e);
+  const n = `${String(m.n || 'Glass').slice(0, 40)}`, who = n, tag = 'call-' + m.f, data = { k: m.k, i: m.i, f: m.f }; base.icon = await kv((s) => s.get('photos'), 'readonly').then((o) => o?.['p:' + m.f] || o?.['u:' + m.f], () => null) || medal(m.e);
   let k = m.k; if (k === 'ring' && (await kv((s) => s.get('over'), 'readonly').catch(() => null)) === m.i) k = 'missed'; // the news that it is over came first
   if (k === 'ring') await self.registration.showNotification(w.ring(who), { ...base, body: w.ringB, tag, data, renotify: !m.q, silent: !!m.q, requireInteraction: !m.q, ...(m.q ? {} : { vibrate: [400, 200, 400, 1200, 400, 200, 400] }), actions: [{ action: 'yes', title: w.yes }, { action: 'no', title: w.no }] });
   else if (k === 'missed') {

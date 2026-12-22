@@ -415,7 +415,7 @@ const roomLink = (room) => `${location.origin}/r/${room}`;
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
 const callNames = {}; // a call to a friend: its room is called by the friend's name, on this page only
 const roomLabel = (code) => { if (callNames[code]) return callNames[code].n; const r = myRooms().find((x) => x.c === code); return r ? r.n : code || ''; }; // the name is only on this device: everybody else sees the code
-function roomFace(code, px) { const f = callNames[code], r = f ? null : myRooms().find((x) => x.c === code); return f ? med(f.e, px, { photo: photos()['p:' + f.i] }) : r ? med(r.e, px, { or: 'house', photo: photos()['r:' + code] }) : ''; } // the medallion beside that name
+function roomFace(code, px) { const f = callNames[code], r = f ? null : myRooms().find((x) => x.c === code); return f ? med(f.e, px, { photo: photos()['p:' + f.i] || photos()['u:' + f.i] }) : r ? med(r.e, px, { or: 'house', photo: photos()['r:' + code] }) : ''; } // the medallion beside that name
 function paintRoom(el, px, text = roomLabel(S.room)) { const h = roomFace(S.room, px) + esc(text) + lang + JSON.stringify(photos()).length; if (el._h === h) return; el._h = h; el.innerHTML = roomFace(S.room, px); el.append(Object.assign(document.createElement('span'), { className: 'nm-t', textContent: text })); }
 const cleanRoom = (s) => { // a code, a link or a whole pasted message: the first /r/<code>, else the first word that holds a code
   s = String(s || '').trim(); const m = /(?:^|[/\s])r\/([a-z0-9-]+)/i.exec(s); let c = m ? m[1] : '';
@@ -433,7 +433,7 @@ const num = (x, d = 1) => Number(x).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en
 
 // the missing face: its drawing goes into the page's own sprite once; the lobby takes it from there
 $('svg.sprite').insertAdjacentHTML('beforeend', MEDAL_DEFS()); $('#previewMono').insertAdjacentHTML('afterbegin', letterMed().replace(/^<span[^>]*>|<span><\/span><\/span>$/g, ''));
-const friendMed = (name) => { const f = callNames[S.room]; return f && peers.size < 2 && String(f.n).trim().toLowerCase() === String(name).trim().toLowerCase() ? med(f.e, 90, { photo: photos()['p:' + f.i] }) : ''; }; // a call to one of "Мои люди": their own medallion or photo instead of the letter
+const friendMed = (name) => { const f = callNames[S.room]; return f && peers.size < 2 && String(f.n).trim().toLowerCase() === String(name).trim().toLowerCase() ? med(f.e, 90, { photo: photos()['p:' + f.i] || photos()['u:' + f.i] }) : ''; }; // a call to one of "Мои люди": their own medallion or photo instead of the letter
 
 // ---------------- toasts and requests: one pile, newest in front ----------------
 // toast('text', ms) or toast({ icon, text | html, actions: [{ label, primary, run }], sticky, dwell, kind: 'err', knock })

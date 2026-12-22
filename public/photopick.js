@@ -1,4 +1,4 @@
-// "Своё фото": one picture from the device, moved and enlarged under a round window, kept small (256 px, about 15 KB) and only on this device. Loaded by the tap on it; the picture is never sent anywhere.
+// "Своё фото": one picture from the device, moved and enlarged under a round window, kept small (256 px, about 15 KB) and only on this device. Loaded by the tap on it; nothing is sent from here (only one's own photo in "Мои данные" goes to the server, see calls.js).
 // It becomes a data: address for public/art.js (setPhoto). Returns '' when the person changes their mind.
 const W = { ru: { t: 'Своё фото', p: 'Подвиньте картинку и~выберите размер.', z: 'Размер', ok: 'Готово', no: 'Отмена', bad: 'Эту картинку открыть не~получилось. Выберите другую.' }, en: { t: 'Your photo', p: 'Move the picture and choose its size.', z: 'Size', ok: 'Done', no: 'Cancel', bad: 'This picture could not be opened. Choose another one.' } };
 const say = (k) => W[document.documentElement.lang === 'en' ? 'en' : 'ru'][k].replace(/~/g, '\u00a0');
