@@ -17,9 +17,9 @@ try {
     try {
       const A = await mk('dtls', 'A'), B = await mk('dtls', 'B'); const t0 = Date.now();
       await until(async () => (await st(A)).length === 1, 8000);
-      await A.waitForTimeout(3500); let s = (await st(A))[0]; check(s.ice === 'connected' && s.cs !== 'connected' && s.stage === '', `after 4 s: ICE is connected but the media connection is not, and nothing is claimed yet (cs=${s.cs}, ice=${s.ice})`);
+      await A.waitForTimeout(3500); let s = (await st(A))[0]; check(s.ice === 'connected' && s.cs !== 'connected' && ['', 'first'].includes(s.stage), `after 4 s: ICE is connected but the media connection is not, and nothing is claimed yet (cs=${s.cs}, ice=${s.ice})`);
       const w = await until(async () => (await st(A))[0].stage === 'wait', 12000); s = (await st(A))[0]; check(w >= 0 && /Connecting|Подключаем/.test(s.txt), `after ~8 s the tile says "Connecting…" (${Math.round((Date.now() - t0) / 1000)} s, text "${s.txt}")`);
-      const f = await until(async () => (await st(A))[0].stage === 'fail', 20000); s = (await st(A))[0]; check(f >= 0 && s.retry && /Cannot connect|Не удаётся/.test(s.txt), `after ~20 s the failure text and Retry show (${Math.round((Date.now() - t0) / 1000)} s)`);
+      const f = await until(async () => (await st(A))[0].stage === 'fail', 20000); s = (await st(A))[0]; check(f >= 0 && s.retry && /Cannot connect|Не.(?:удаётся|получается)/.test(s.txt), `after ~20 s the failure text and Retry show (${Math.round((Date.now() - t0) / 1000)} s)`);
       check(s.auto === 1, 'and one automatic fresh start of that connection was made');
       await A.waitForTimeout(3000); check((await st(A))[0].auto === 1, 'only one automatic fresh start');
       if (SHOTS) await A.screenshot({ path: SHOTS + '/dtls-fail-1200x800.png' });

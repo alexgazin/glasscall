@@ -1,6 +1,7 @@
 /* the notebook of the board (annot-book.js, annot-pdf.js): loaded with them, never in a plain call. Tokens are the ones of styles.css. */
 .bk-bar{position:relative;display:grid;grid-template-columns:44px minmax(44px,1fr) 44px;align-items:center;flex:none;height:44px;border-radius:var(--r-pill);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight)}
 .bk-k,.bk-n{height:44px;border-radius:var(--r-pill);color:var(--ivory);display:grid;place-items:center;font:600 var(--t-15)/1 var(--sans);white-space:nowrap;transition:background-color var(--d-hover-out),scale var(--d-press) var(--ease-out)}
+.bk-n{box-shadow:var(--hair)}
 .bk-k:active,.bk-n:active{scale:.96;background:rgba(241,235,222,.1)}
 .bk-k[aria-disabled="true"]{color:var(--stone);opacity:.45;cursor:default}
 .bk-k[data-add="1"]{color:var(--champagne)}

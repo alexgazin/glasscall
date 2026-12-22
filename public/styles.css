@@ -257,7 +257,7 @@ body:not([data-view="call"]) [aria-pressed="false"] > .swap-ico > .ic:first-chil
 .input-line:focus-visible{outline:none}
 .input-display{font:300 2rem/1.15 var(--serif);letter-spacing:-.01em;padding:2px 0 10px}
 .input-display.sm{font:400 1.625rem/1.15 var(--serif)}
-.field.invalid .input-line{border-bottom-color:var(--rouge-text);box-shadow:0 1px 0 var(--rouge-text)}
+.field.invalid .input-line{border-bottom-color:var(--rouge-text)}
 .input{width:100%;height:44px;padding:0 14px;border:0;border-radius:var(--r-10);background:rgba(241,235,222,.045);box-shadow:inset 0 0 0 1px var(--line-field);font-size:var(--t-16);color:var(--ivory);outline:2px solid transparent;outline-offset:-1px}
 .input:focus{box-shadow:inset 0 0 0 1px #d6b478,inset 0 0 12px rgba(228,199,138,.13)}   /* where you type: the hairline brightens and the ground glows a little, no second line */
 .field.invalid .input{box-shadow:inset 0 0 0 1px var(--rouge-text)}.field.invalid .input:focus{box-shadow:inset 0 0 0 1px var(--rouge-text),inset 0 0 12px rgba(240,144,106,.14)}
@@ -821,11 +821,11 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .mention-list{display:grid}
 .mention-list button{height:40px;padding:0 12px;border-radius:var(--r-10);text-align:left;font-size:var(--t-15);color:var(--ivory)}
 .mention-list b{font-weight:500;color:var(--who,var(--ivory))}
-.mention-list [aria-selected="true"]{background:var(--onyx-4)}
+.mention-list [aria-selected="true"]{background:linear-gradient(90deg,rgba(222,170,92,.2),rgba(222,170,92,.06))}
 .emo-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
 .emo-grid button{height:40px;border-radius:var(--r-10);font-size:21px;line-height:1;display:grid;place-items:center}
 .emo-grid button:active{background:var(--onyx-4)}
-@media (hover:hover){.emo-grid button:hover,.mention-list button:hover{background:var(--onyx-4)}}
+@media (hover:hover){.emo-grid button:hover,.mention-list button:hover{background:rgba(222,170,92,.14)}}
 .composer .ib{--key:40px}
 @media (hover:none) and (pointer:coarse){ .composer .input,.fx-search .input{font-size:var(--t-16);height:44px} .composer textarea.input{min-height:44px;padding:11px 14px} .composer .ib{--key:44px} .composer .ctx .ib{--key:32px} .mention-list button,.emo-grid button{height:44px} }
 
@@ -1836,7 +1836,7 @@ video.media{display:block;background:transparent}
 .room-go{display:flex;align-items:center;gap:10px;height:56px;padding:0 4px 0 8px;border-radius:var(--r-14);font:500 var(--t-16)/1.2 var(--sans);color:var(--ivory);min-width:0;transition:scale var(--d-press) var(--ease-out)}
 .room-go:active{scale:.97}
 .room-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(190px,46vw)}
-.room-more{--key:44px;color:var(--stone);margin-right:2px}
+.room-more{--key:44px;color:#c9ad79;margin-right:2px}
 .room-more .ic{width:18px;height:18px}
 .room-plus{background:none;box-shadow:inset 0 0 0 1px var(--line-2)}
 .room-plus .room-go{width:56px;padding:0;justify-content:center;color:var(--ivory-2)}
@@ -2485,13 +2485,15 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
    lines: 1 px hair (a rule, a card, a key at rest, a field, brighter while you type in it), 1.5 px the focus ring, 2 px only what is chosen among pictures
    a dot is a gem (as in the key «…»), a mark is the four-pointed star, a count is a gold-rimmed badge; the badge is filled when it says «new» */
 :root{--gem:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])){color:var(--champagne);background:var(--k-face);box-shadow:var(--k-ring)}
+.ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])){color:var(--champagne);background:none;box-shadow:none;isolation:isolate}
+.ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"]))::after{content:"";position:absolute;inset:calc(50% - 18px);z-index:-1;border-radius:50%;background:var(--k-face);box-shadow:var(--k-ring)}   /* 36 px to look at, 40 or 44 to press */
 .ib > .ic:has(> use:is([href="#i-x"],[href="#i-back"])){width:22px;height:22px}
-:is(.toast,.ctx,.tray,.chip,.an-hint) .ib:has(> .ic > use[href="#i-x"]){background:none;box-shadow:none}
+:is(.toast,.ctx,.tray,.chip,.an-hint) .ib:has(> .ic > use[href="#i-x"])::after{display:none}
+.dk-stop > .ic:has(> use[href="#i-x"]){width:22px;height:22px}
 svg:has(> use[href^="#i-chev"]){color:var(--champagne);opacity:.82;transition:opacity var(--d-hover-out)}
-@media (hover:hover) and (pointer:fine){ .ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])):hover{color:#f8e6be;box-shadow:var(--k-ring),0 0 0 1px rgba(222,176,102,.45)} :is(button,a,label,summary,.select):hover svg:has(> use[href^="#i-chev"]){opacity:1;color:#f8e6be} }
+@media (hover:hover) and (pointer:fine){ .ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])):hover{color:#f8e6be;background:none} .ib:has(> .ic > use:is([href="#i-x"],[href="#i-back"],[href="#i-reset"])):hover::after{box-shadow:var(--k-ring),0 0 0 1px rgba(222,176,102,.45)} :is(button,a,label,summary,.select):hover svg:has(> use[href^="#i-chev"]){opacity:1;color:#f8e6be} }
 .is-pz svg:has(> use[href^="#i-chev"]){color:inherit}
-.fm-time,.gm-time,.gm-sc b,.dk-tmr b,.dk-t,.pill small,.msg .who time,.wd-run small,.im-no,.t-n{font-family:var(--figs);letter-spacing:0}
+.fm-time,.gm-time,.gm-sc b,.dk-tmr b,.dk-t,.pill small,.msg .who time,.wd-run small,.im-no,body .tnum{font-family:var(--figs);letter-spacing:0}
 .chip-room .timer,.dk-t,.fm-time,.gm-time{color:var(--champagne)}.chip-room .timer,.dk-t{font-size:var(--t-14)}.chip-room .timer{min-width:calc(4ch + 26px)}
 .pill small,.badge{box-sizing:border-box;display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 6px;border-radius:9px;font:500 var(--t-12)/18px var(--figs);letter-spacing:0;text-align:center}
 .pill small{margin-right:-6px;color:var(--champagne);background:rgba(12,9,6,.35);box-shadow:inset 0 0 0 1px rgba(206,158,86,.42)}
