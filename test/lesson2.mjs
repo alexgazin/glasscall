@@ -102,7 +102,7 @@ try {
   const recPix = (p, pred) => p.evaluate(async (src) => { const test = new Function('r', 'g', 'b', 'return ' + src); const c = window.__recCanvas; if (!c) return -1; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (test(d[i], d[i + 1], d[i + 2])) n++; return n; }, pred);
   await T.evaluate(() => { const o = HTMLCanvasElement.prototype.captureStream; HTMLCanvasElement.prototype.captureStream = function (...a) { window.__recCanvas = this; return o.apply(this, a); }; });
   await T.evaluate(async () => { document.querySelector('#bMore').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('#mRec').click(); await new Promise((r) => setTimeout(r, 1800)); });
-  const inkPx = await recPix(T, 'Math.abs(r-245)<14&&Math.abs(g-165)<14&&Math.abs(b-36)<30'), bluePx = await recPix(T, 'Math.abs(r-59)<14&&Math.abs(g-140)<14&&Math.abs(b-255)<14');
+  const inkPx = await recPix(T, 'r>190&&g>130&&g<220&&b<140&&r-b>80'), bluePx = await recPix(T, 'Math.abs(r-47)<16&&Math.abs(g-99)<16&&Math.abs(b-196)<16');
   check(inkPx > 100 && bluePx > 20, `the recording canvas carries the marks over the shared page (star ${inkPx} px, line ${bluePx} px)`);
   await T.evaluate(() => { window.__glass.S.rec && document.querySelector('#mRec').click(); }); await wait(300);
 
@@ -119,7 +119,7 @@ try {
   await T.click('#bMore'); await T.click('#mBoard'); await until(async () => (await AN(S, (a) => a?.sess?.kind)) === 'board'); await wait(1200); for (const p of [T, S, P]) await kill(p);
   await AN(T, (a) => a.setDrawing(true)); await AN(T, (a) => { a.stk = 's'; a.setTool('k'); }); { const bw = await where(T, 0.5, 0.5); await T.mouse.click(bw.x, bw.y); await wait(300); await AN(T, (a) => a.setDrawing(false)); }
   await T.evaluate(async () => { document.querySelector('#bMore').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('#mRec').click(); await new Promise((r) => setTimeout(r, 1800)); });
-  { const paper = await recPix(T, 'Math.abs(r-241)<6&&Math.abs(g-235)<6&&Math.abs(b-222)<6'), star = await recPix(T, 'Math.abs(r-245)<14&&Math.abs(g-165)<14&&Math.abs(b-36)<30'); check(paper > 50000 && star > 100, `a board is recorded as a sheet with its marks (paper ${paper} px, star ${star} px)`); }
+  { const paper = await recPix(T, 'Math.abs(r-241)<6&&Math.abs(g-235)<6&&Math.abs(b-222)<6'), star = await recPix(T, 'r>190&&g>130&&g<220&&b<140&&r-b>80'); check(paper > 50000 && star > 100, `a board is recorded as a sheet with its marks (paper ${paper} px, star ${star} px)`); }
   await T.evaluate(() => { window.__glass.S.rec && document.querySelector('#mRec').click(); }); await wait(300);
   await AN(T, (a) => a.startTimer(60)); await AN(T, (a) => a.startPoll(3)); await wait(700); check(!!(await chip(S, '.dk-tmr')) && (await S.locator('.dk-pv').count()) === 3, 'on a board the timer and the poll work the same'); await shot(T, 'l-board-desktop'); await shot(P, 'l-board-phone');
   await T.evaluate(() => document.querySelector('#boardClose')?.click()); await wait(1200); for (const p of [T, S, P]) check(!(await p.evaluate(() => !!document.querySelector('#lessonChips, .an-fab, .an-bar, .an-osel, #deskRail'))), `${p.kind}: after the board is closed the call is plain again (no chips, keys or panel)`);

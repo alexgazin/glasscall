@@ -3409,6 +3409,7 @@ function niceHost(h) {
 }
 function niceTail(x) { return x.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { const d = decodeURIComponent(m); return /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\/?#&=%+]/.test(d) ? m : d; } catch { return m; } }); } // (only plain letters and spaces are decoded: an escaped / ? # & = stays escaped, and so does a broken sequence)
 const STK_RE = /\p{Extended_Pictographic}(?:\ufe0f|\p{Emoji_Modifier})?(?:\u200d\p{Extended_Pictographic}\ufe0f?)*/gu;
+const signs = (s) => esc(s).replace(STK_RE, (m) => (hasStk(m) ? `<img class="stk in-txt" src="${stkSrc(m)}" alt="${m}" width="128" height="128" draggable="false" decoding="async">` : m)); // the same for a line of a message shown elsewhere (a toast, a quote)
 function richText(box, text) { // plain text, links and @mentions, all built as text nodes: nothing here is ever parsed as HTML
   box.textContent = '';
   const names = [...new Set([S.name, ...[...peers.values()].map((p) => p.name)].filter(Boolean))].sort((a, b) => b.length - a.length);
@@ -3433,7 +3434,7 @@ function quoteEl(m) { // the quoted message above a reply; a tap jumps to the or
   const b = document.createElement('button'); b.type = 'button'; b.className = 'quote'; b.dataset.re = m.re; b.append(document.createElement('b'), document.createElement('span')); b.lastChild.dir = 'auto'; b.setAttribute('aria-label', t('quoteGo')); paintQuote(b, m); return b;
 }
 function paintQuote(b, m) {
-  const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.textContent = o ? (o.del ? t('msgDeleted') : firstLine(plainOf(o))) : noClip(rq.t);
+  const o = chatMsgs.get(+b.dataset.re), rq = m.rq || {}; b.firstChild.textContent = o ? (o.from === S.id ? t('you') : o.name) : rq.n || ''; b.lastChild.innerHTML = signs(o ? (o.del ? t('msgDeleted') : firstLine(plainOf(o))) : noClip(rq.t));
   b.firstChild.style.setProperty('--who', o && o.from !== S.id ? `var(--p-${hueOf(o.from)})` : ''); b.classList.toggle('gone', !!o?.del);
 }
 function msgEl(m, mine, failed) {
@@ -3576,7 +3577,7 @@ function addChat(m, quiet) {
   showLog(); const el = msgEl(m, mine); appendLog(el, m); capLog(); if (quiet) { chatLog.scrollTop = chatLog.scrollHeight; return; }
   if (!m.img && !m.file) party(m.text);
   const ment = !mine && !m.img && !m.file && mentionsMe(m.text), preview = firstLine(plainOf(m).replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat')) };
-  const note = () => toast({ pic: letterMed(initial(m.name)), html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${esc(preview)}` : `<b>${esc(m.name)}:</b> ${esc(preview)}`, dwell: ment ? 7000 : 5000, actions: S.simple ? [] : [openIt], chatNote: true });
+  const note = () => toast({ pic: letterMed(initial(m.name)), html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${signs(preview)}` : `<b>${esc(m.name)}:</b> ${signs(preview)}`, dwell: ment ? 7000 : 5000, actions: S.simple ? [] : [openIt], chatNote: true });
   if (isOpen) { if (atEnd || mine) chatLog.scrollTop = chatLog.scrollHeight; else { $('#chatNew').hidden = false; if (ment) { setUnread(S.unread + 1); note(); } } }
   else { chatLog.scrollTop = chatLog.scrollHeight; if (!mine) { chat.firstUnread ||= el; setUnread(S.unread + 1); note(); snd('chat'); } }
   searchSoon();

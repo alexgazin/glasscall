@@ -446,6 +446,7 @@ body[data-scene="alone"] .call{background:transparent}
 .v-conn .vc-retry{margin-top:6px;height:44px;padding:0 20px 0 16px}
 .v-conn .vc-retry[hidden]{display:none}
 .vc-art{display:none;position:relative;width:min(360px,72cqw,44cqh);aspect-ratio:1;margin-bottom:-6px}
+@container tile (min-width:340px) and (min-height:340px){ .tile:not([data-link="noconn"]) .v-conn .vc-t:not(:empty){margin-top:30px} }
 .v-conn.has-art .vc-art{display:block}.v-conn.has-art .monogram{display:none}
 .vc-art::before{content:"";position:absolute;inset:-22%;background:radial-gradient(circle closest-side,var(--onyx-0) 70%,rgba(12,9,6,0))}.vc-art .scene{position:relative}
 @container tile (max-width:299.98px) or (max-height:260px){ .tile[data-link="noconn"] .vc-t{display:none} .vc-h{font-size:var(--t-15);font-family:var(--sans);font-weight:500} .v-conn{gap:6px} .v-conn .vc-retry{height:44px;font-size:var(--t-13);padding:0 14px 0 10px;margin-top:0} }
@@ -1039,6 +1040,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .join-bar{position:sticky;bottom:0;margin:auto -24px 0;padding:20px 16px max(16px,var(--safe-b));background:linear-gradient(rgba(12,9,6,0),var(--onyx-0) 24px);z-index:6}
 
   .tile.pip{width:96px;height:128px}
+  .tile.main[data-link="noconn"] .v-conn{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 64px + 140px);padding-top:56px}.tile.main .vc-art{width:min(300px,72cqw,100cqh - 452px)}   /* (the small window of oneself never lies on the advice or the key) */
   .grid[data-layout="grid"],.grid[data-layout="lead"],.grid[data-layout="present"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}
   .grid[data-layout="solo"] > .tile.main > .tile-foot{left:12px;bottom:calc(max(12px,var(--safe-b) + 4px) + 64px);max-width:calc(100% - 132px)}
   .grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot{right:12px}
@@ -2443,6 +2445,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
   .home.is-shut .home-body{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr)}
   .home.is-shut .hero{grid-area:1/2/5/3;margin:0}.home.is-shut .hero::before,.home.is-shut .hero::after{display:none}.home.is-shut .home-say{grid-area:2/1}.home.is-shut .home-form{grid-area:3/1;margin-top:var(--s-48);width:min(100%,420px)}.home.is-shut .home-links{grid-area:4/1;align-self:start}.home.is-shut .mine{display:none}
 }
+@media (max-width:340px){ .home.is-shut .home-say .display{font-size:1.75rem} }
 @media (max-width:699.98px){ .home.is-shut .display{font-size:2rem} .home.is-shut .home-body .lede{font-size:var(--t-15)} }
 
 /* ---- settings and the connection: sections parted by gold, rows by nothing but space */
