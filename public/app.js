@@ -19,7 +19,7 @@ const mNarrow = matchMedia('(max-width: 699.98px)');
 const mShort = matchMedia('(max-height: 480px) and (orientation: landscape)');
 const isTouch = () => mTouch.matches;
 const sheetMode = () => (mShort.matches ? 'side' : mNarrow.matches ? 'bottom' : null); // how overlays are presented
-const EASE_OUT = 'cubic-bezier(.23,1,.32,1)', EASE_IO = 'cubic-bezier(.77,0,.175,1)', EASE_DRAWER = 'cubic-bezier(.32,.72,0,1)';
+const EASE_OUT = 'cubic-bezier(.23,1,.32,1)';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const svg = (id, cls) => `<svg class="ic ${cls || ''}${id === 'spin' ? ' turns' : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const live = (text) => { const l = $('#live'); l.textContent = ''; setTimeout(() => { l.textContent = text; }, 30); }; // the one polite live region
@@ -1086,7 +1086,7 @@ function makeTile(id, name, isSelf) {
   if (!isSelf && S.devices.spk && tile.video.setSinkId) tile.video.setSinkId(S.devices.spk).catch(() => {});
   const g = grid(), animate = S.entered && !RM.matches && g.dataset.layout === 'grid';
   if (animate) flip(flowEls(), () => { g.appendChild(el); layout(); }); else { g.appendChild(el); layout(); }
-  if (animate && !isSelf) el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 300, easing: EASE_OUT });
+  if (animate && !isSelf) el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], Mv.spring('sheet'));
   return tile;
 }
 function setTileName(tile, name) {
@@ -1147,7 +1147,7 @@ function presentCardLegacy() { // the old card (glass.desk=0), kept for one rele
       `<div class="pv" id="pv" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div><span class="chip chip-sm pv-tag" id="pvTag"></span></div><p class="pv-hint" id="pvHint" hidden></p>`;
     grid().prepend(c); c.querySelector('#stopShare').onclick = () => stopShareAsk(); c.querySelector('#shareOther').onclick = () => startShare();
     c.querySelector('#pvToggle').onclick = () => { S.pvOff = !S.pvOff; layout(); };
-    if (!RM.matches) [c, ...$$('.tile', grid())].forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, delay: i ? 40 : 0, easing: EASE_OUT, fill: 'backwards' }));
+    if (!RM.matches) [c, ...$$('.tile', grid())].forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { ...Mv.spring('sheet'), delay: i ? 40 : 0, fill: 'backwards' }));
   }
   const others = [...tiles.values()].filter((x) => !x.isSelf).map((x) => x.name), surf = S.screenTrack?.getSettings?.().displaySurface;
   $('#presentLede').textContent = others.length ? t('presentLede', { who: listNames(others), see: t(others.length > 1 ? 'seeMany' : 'seeOne'), what: t(surf === 'monitor' ? 'surfMonitor' : surf === 'browser' ? 'surfTab' : 'surfWindow') }) : t('presentLedeAlone');
@@ -1376,7 +1376,7 @@ function presentCard() {
     c = document.createElement('div'); c.className = 'desk-plate lead'; c.id = 'presentCard';
     c.innerHTML = `<div class="pv" id="pv" role="group" hidden><div class="pv-stage" id="pvStage"><video muted playsinline></video></div></div><section class="dk-marks" id="marksLog" hidden><div class="dk-msg" id="pvHint" hidden></div><h3 class="sec-h dk-marks-h" id="marksT"></h3><p class="dk-marks-none" id="marksNone"></p><ol class="dk-marks-l" id="marksList"></ol></section>`;
     grid().prepend(c); const v = $('#pv video', c); for (const ev of ['loadedmetadata', 'resize']) v.addEventListener(ev, () => fitStage());
-    if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT, fill: 'backwards' });
+    if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { ...Mv.spring('sheet'), fill: 'backwards' });
   }
   const mode = pvMode(), pv = $('#pv'), vid = $('video', pv), tr = S.screenTrack;
   c.classList.toggle('has-pv', mode === 'big'); c.classList.toggle('has-pv-s', mode === 'small'); pv.hidden = mode === 'off'; pv.classList.toggle('compact', mode === 'small'); pv.setAttribute('aria-label', t('pvAria'));
@@ -1396,7 +1396,7 @@ function boardCard() {
   if (!on) { c?.remove(); return null; }
   if (!c) {
     c = document.createElement('div'); c.className = 'desk-plate boardcard lead'; c.id = 'boardCard'; c.innerHTML = `<div class="bd-sheet" id="boardSheet"></div><p class="bd-hint" id="bdHint">${esc(t('boardEmpty'))}</p>`;
-    grid().prepend(c); if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT });
+    grid().prepend(c); if (!RM.matches) c.animate([{ opacity: 0, scale: '.985' }, { opacity: 1, scale: '1' }], Mv.spring('sheet'));
   }
   return c;
 }
@@ -1688,7 +1688,7 @@ function boardCardLegacy() {
     c = document.createElement('div'); c.className = 'present boardcard lead'; c.id = 'boardCard';
     c.innerHTML = `<div class="bd-head"><h2>${esc(t('boardTitle'))}</h2><span class="sub" id="boardSub"></span><button class="btn ghost" type="button" id="boardClose">${esc(t('boardClose'))}</button></div><div class="bd-sheet" id="boardSheet"></div><p class="bd-hint" id="bdHint">${esc(t('boardEmpty'))}</p>`;
     grid().prepend(c); c.querySelector('#boardClose').onclick = () => boardClose();
-    if (!RM.matches) c.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, easing: EASE_OUT });
+    if (!RM.matches) c.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], Mv.spring('sheet'));
   }
   const own = AN.canClose(); $('#boardClose').hidden = !own; $('#boardClose').textContent = t('boardClose'); c.querySelector('h2').textContent = t('boardTitle');
   $('#boardSub').textContent = (own ? '' : t('boardBy', { name: peers.get(sess.owner)?.name || '' }) + ' · ') + t(sess.allow ? 'boardSub1' : 'boardSub0'); return c;
@@ -1728,7 +1728,7 @@ function layout() {
     tileAria(x);
   }
   const wasRing = lay === 'solo' && S.lastLay === 'alone' && S.entered && !!callNames[S.room] && Mv.stood($('#waitArt .wreath-face')); if (wasRing) requestAnimationFrame(() => Mv.carry(personAt())); // they have answered: the face goes from the ring into the middle of their picture, and the picture will open out of it
-  else if (lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], { duration: 420, easing: EASE_OUT }); // someone arrives: the picture settles in
+  else if (lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], Mv.spring('soft')); // someone arrives: the picture settles in
   S.lastLay = lay; g.dataset.layout = lay; g.dataset.selfview = sv ? '1' : ''; zoomUI(); g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
@@ -3019,9 +3019,9 @@ function enterCall() {
   if (RM.matches) return;
   const flew = own && Mv.carry(personAt()); if (!flew) Mv.forget();
   const pip = pipEl(); if (pip && pvr.width) { const to = pip.getBoundingClientRect(), sx = pvr.width / to.width, sy = pvr.height / to.height; pip.animate([{ transformOrigin: '0 0', transform: `translate3d(${pvr.left}px,${pvr.top}px,0) scale(${sx},${sy})` }, { transformOrigin: '0 0', transform: pip.style.transform + ' scale(1,1)' }], Mv.spring('soft')); }
-  if (!$('#waiting').hidden) (flew ? $('.alone-say') : $('#waiting')).animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { duration: 700, delay: 180, easing: EASE_OUT, fill: 'backwards' });
-  $('#dock').animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 260, easing: EASE_OUT, fill: 'backwards' });
-  $('#topbar').animate([{ opacity: 0, translate: '0 -8px' }, { opacity: 1, translate: '0 0' }], { duration: 420, delay: 260, easing: EASE_OUT, fill: 'backwards' });
+  if (!$('#waiting').hidden) (flew ? $('.alone-say') : $('#waiting')).animate([{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { ...Mv.spring('soft'), delay: 180, fill: 'backwards' });
+  $('#dock').animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { ...Mv.spring('soft'), delay: 260, fill: 'backwards' });
+  $('#topbar').animate([{ opacity: 0, translate: '0 -8px' }, { opacity: 1, translate: '0 0' }], { ...Mv.spring('soft'), delay: 260, fill: 'backwards' });
 }
 const personAt = () => { for (const e of [$('#waitArt .wreath-face'), $('.tile.main .v-conn .med')]) if (e?.offsetWidth) return e; return null; }; // the face that stands for the other person now: in the laurel ring while we call, in the medallion while the picture is on its way
 const callNews = () => dispatchEvent(new Event('gc-call')); // public/calls.js listens: a call was entered or left, somebody came in
@@ -3275,7 +3275,7 @@ async function stopShare(skipRestore) {
   shHintOff(); try { sessionStorage.removeItem('gc-reshare'); } catch {} if (!S.sharing) return; S.shareOver = false; S.shareMotion = false; anPageDone(); thawShare(true); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();
-  if (!RM.matches) flowEls().forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { duration: 320, delay: i ? 40 : 0, easing: EASE_OUT, fill: 'backwards' }));
+  if (!RM.matches) flowEls().forEach((el, i) => el.animate([{ opacity: 0, scale: '.97' }, { opacity: 1, scale: '1' }], { ...Mv.spring('sheet'), delay: i ? 40 : 0, fill: 'backwards' }));
   toast({ icon: 'share', text: t('shareStopped'), dwell: 3000 }); wakeUI();
 }
 function stopShareAsk(after) { // a share with ink on it is not ended by one stray tap: the marks go with it (after: what to do once it has stopped)
@@ -4272,7 +4272,7 @@ function placeInk(instant) { // the hairline under the tabs runs to its new plac
   const l = Math.min(inkBox.l, to.l), r = Math.max(inkBox.l + inkBox.w, to.l + to.w); ink.style.transitionDuration = '170ms'; set({ l, w: r - l });
   clearTimeout(ink._t); ink._t = setTimeout(() => { ink.style.transitionDuration = ''; set(to); }, 110); inkBox = to;
 }
-$$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], { duration: 220, easing: EASE_OUT }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
+$$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], Mv.spring('sheet')); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
 // the previews: our own engine on the drawn portrait (scripts/fxthumbs.mjs), 2-4 KB each, fetched when a row is about to be seen
 const FXPIC = '/art/v2/fx/', fxSee = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const i = e.target; fxSee.unobserve(i); i.onload = () => i.classList.add('in'); i.onerror = () => { i.closest('.fx-chip')?.classList.add('is-plain'); i.outerHTML = svg('blend'); }; i.src = i.dataset.src; } }, { root: $('#fxGrid'), rootMargin: '60px 0px' });
 function renderFx() {
