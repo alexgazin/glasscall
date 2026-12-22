@@ -66,7 +66,7 @@ function filePlayer({ box, title, sink, ev }) { // the frame is ours and empty u
 export function createFilm(x) { // x: what the page lends, see filmLoad in app.js
   const { t, esc, svg, live, toast } = x, F = { s: null, p: null, bad: '', blocked: false, quit: false, up: false, vol: 0.7, volNow: -1, duck: false, drag: false, said: '', cmdAt: 0, wantAt: 0, bufAt: 0, sentBuf: false, off: null, rtt: 1e9, draft: '', err: '', tapAt: 0, talkAt: 0, quietAt: 0, seekAt: 0 };
   { const v = parseFloat(x.store('gc-film-vol')); if (v >= 0 && v <= 1) F.vol = v; } const noVol = x.ios; // (iPhone and iPad ignore a volume set by a page)
-  const me = () => x.me(), nm = (id) => (id === me() ? t('you') : x.name(id)), names = (l) => l.map(nm).join(', '), mine = () => F.s?.ans === 'ok' || F.s?.ans === 'bad', on = () => !!F.s && F.s.ans !== 'no', send = (o) => { if (x.send({ ...(F.s ? { q: F.s.q } : {}), ...o })) return true; toast({ kind: 'err', icon: 'alert', text: t('fmNet'), dwell: 3500 }); return false; };
+  const me = () => x.me(), nm = (id) => (id === me() ? t('you') : x.name(id)), names = (l) => [...l].sort((a, b) => (b === me()) - (a === me())).map(nm).join(', '), mine = () => F.s?.ans === 'ok' || F.s?.ans === 'bad', on = () => !!F.s && F.s.ans !== 'no', send = (o) => { if (x.send({ ...(F.s ? { q: F.s.q } : {}), ...o })) return true; toast({ kind: 'err', icon: 'alert', text: t('fmNet'), dwell: 3500 }); return false; };
   const now = () => performance.now(), srv = () => now() + F.off, goes = () => !!F.s?.on && !F.s.hold.length, where = () => { const s = F.s; if (!s) return 0; const p = goes() ? s.pos + Math.max(0, srv() - s.at) / 1000 : s.pos; return F.p?.dur ? Math.min(p, F.p.dur) : p; };
 
   // ---------- the card on the stage ----------
