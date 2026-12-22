@@ -849,7 +849,7 @@ $('#joinForm').onsubmit = (e) => { e.preventDefault(); const r = cleanRoom($('#j
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); GM?.words(); FM?.words(); GP?.words(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $('#homeHelp').textContent = t(homeErrKey); homeM?.render(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -1523,7 +1523,7 @@ function filmLoad() {
 }
 async function filmOpen(byKey) { closeOverlay(true, true); const f = await filmLoad(); if (!f) return toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); f.prepare(); openOverlay('film', $('#bMore'), byKey); if (byKey || !isTouch()) setTimeout(() => $('#fmpIn')?.focus({ preventScroll: true }), 80); }
 const filmFace = (p) => !!FM?.watching(p.id); // both of us watch: each is a small picture beside the film, and the film needs the line
-function playMenu() { // two rows of More: "Игры" (there is somebody to play with, no lesson is on) and one row for pictures: the photo of everybody, or, alone and in a lesson, the picture of one tile as before (that one is always on the tile itself too)
+function playMenu() { $('#mPip').hidden = !peers.size || !pipMode(); // two rows of More: "Игры" (there is somebody to play with, no lesson is on) and one row for pictures: the photo of everybody, or, alone and in a lesson, the picture of one tile as before (that one is always on the tile itself too)
   const l = lessonNow(), many = peers.size > 0 && S.playOn && !S.simple; $('#mGames').hidden = !many || l; $('#mFilm').hidden = !(peers.size > 0 && S.filmOk && !S.simple) || l; $('#mFilmV').textContent = FM?.kind() || ''; $('#mGamesV').textContent = GM?.G.s ? GM.kind() : ''; const g = many && !l; $('#mSnap').dataset.k = g ? 'all' : ''; $('#mSnap .row-l').textContent = t(g ? 'gpRow' : 'snap');
 }
 const gameAsk = (run) => (filmOn() ? ask('fmOverT', 'fmOverP', 'fmOverY', 'fmOverN', run) : gameOn() ? ask('gmOverT', 'gmOverP', 'gmOverY', 'gmOverN', run) : run()); // a share or a board never ends a game or a film silently
@@ -2174,9 +2174,9 @@ function layerFor(tw, th, sw, sh, dpr, cur) {
   const s = Math.max((tw * dpr) / sw, (th * dpr) / sh), T = [0.31, 0.62]; let k = 'qhf'.indexOf(cur); if (k < 0) return s > T[1] ? 'f' : s > T[0] ? 'h' : 'q';
   while (k < 2 && s > T[k] * 1.1) k++; while (k > 0 && s < T[k - 1] * 0.9) k--; return 'qhf'[k];
 }
-const inPip = () => !!document.pictureInPictureElement || [...tiles.values()].some((x) => x.video.webkitPresentationMode === 'picture-in-picture');
+const inPip = () => !!MW?.isOpen() || !!document.pictureInPictureElement || [...tiles.values()].some((x) => x.video.webkitPresentationMode === 'picture-in-picture');
 function wantedLayer(peer) {
-  const tl = tiles.get(peer.id); if (!tl) return 'h'; if (document.hidden && !S.rec && !inPip()) return 'q'; // nobody is looking
+  const tl = tiles.get(peer.id); if (!tl) return 'h'; if (document.hidden && !S.rec && !inPip()) return 'q'; /* nobody is looking */ if (document.hidden && MW?.isOpen()) return 'h'; // (only the small window is seen)
   if (peer.state.sharing && !peer.state.sv) return 'f'; // a screen on the camera line is read, not watched: never a reduced copy (a screen with its own line has no layers; the face tile is sized like any other)
   // The tile is measured at its largest since the last real change of the layout: the panels hide and come back all the time and the tiles grow and shrink with them, which must not switch layers.
   const v = tl.video, tw = (tl.bigW = Math.max(tl.bigW || 0, tl.el.clientWidth)), th = (tl.bigH = Math.max(tl.bigH || 0, tl.el.clientHeight)), cr = peer.state.camRes;
@@ -2264,11 +2264,25 @@ function takeSnapshot(id) {
   toast({ icon: 'snap', text: t('snapSaved') + (tl.isSelf ? '' : ' ' + t('snapTold', { name: tl.name })), dwell: 4000 }); if (!tl.isSelf) wsSend({ type: 'snap', target: id });
 }
 // ---- picture in picture ----
+// Chrome and Edge on a computer: a small window above every program with everybody's face and the keys of the call (miniwin.js). Everywhere else one picture floats, as before: 'std' = the standard call, 'webkit' = the older Safari way (some iPhones know only that one). '' = nothing works here (Firefox has a button of its own on every video): the row is not shown.
+let MW = null, mwP = null, mwBusy = false;
+const pipMode = () => ('documentPictureInPicture' in window && !IS_MOBILE ? 'doc' : document.pictureInPictureEnabled && 'requestPictureInPicture' in HTMLVideoElement.prototype ? 'std' : tiles.get('self')?.video.webkitSupportsPresentationMode?.('picture-in-picture') ? 'webkit' : '');
+const mwState = () => { const of = (tl, p) => ({ id: tl.id, name: p ? dispName(tl.id) || tl.name : t('you'), initial: initial(tl.name), hue: hueOf(p ? tl.id : S.id), track: tl.video.srcObject?.getVideoTracks?.()[0] || null, off: tl.el.classList.contains('cam-off'), muted: tl.el.classList.contains('mic-off'), speaking: !!tl.speaking, self: !p, mirror: !p && S.facing === 'user' });
+  return { people: [...tiles.values()].filter((x) => !x.isSelf).map((x) => of(x, peers.get(x.id) || {})), me: tiles.get('self') ? of(tiles.get('self')) : null, mic: S.micOn && !!S.audioTrack, cam: !!S.videoTrack }; };
+async function miniOpen() { // asked for at once, inside the press itself (the browser allows it only then); the contents come a moment later. Never called from a share
+  if (mwBusy) return true; mwBusy = true; const n = peers.size; let w = null;
+  try { w = await window.documentPictureInPicture.requestWindow({ width: n > 2 ? 440 : 340, height: n > 2 ? 360 : 300 }); } catch (e) { console.warn('mini window', e.name); mwBusy = false; return false; }
+  w.document.documentElement.style.background = '#0c0906'; let shut = false; w.addEventListener('pagehide', () => { shut = true; });
+  const m = await (MW ? Promise.resolve(MW) : (mwP ||= import('/miniwin.js?v=1').then((k) => { addStrings(k.STR); return (MW = k.createMini({ t, esc, svg, lang: () => lang, css: () => $('link[href*="styles.css"]').href, state: mwState, leave: () => leave(), press: (a) => $(a === 'mic' ? '#bMic' : '#bCam').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })), closed: () => { adaptLayers(); } })); }).catch((e) => { console.warn('mini window', e); mwP = null; staleProbe('/miniwin.js?v=1'); return null; })));
+  mwBusy = false; if (shut) return true; if (!m || !S.live) { w.close(); if (!m) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return true; } m.open(w); live(t('mwOpen')); return true;
+}
 async function togglePip() {
+  if (MW?.isOpen()) return MW.close(); const mode = pipMode();
   try {
-    if (document.pictureInPictureElement) return await document.exitPictureInPicture();
-    const pick = tiles.get(S.pin) || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth); const v = pick?.video;
-    if (!v || !document.pictureInPictureEnabled) return toast(t('pipNo')); await v.requestPictureInPicture();
+    if (document.pictureInPictureElement) return await document.exitPictureInPicture(); if (mode === 'doc' && (await miniOpen())) return;
+    const seen = (x) => x?.video?.videoWidth && !x.el.classList.contains('cam-off'), pick = [...screens.values(), tiles.get(S.pin), tiles.get(S.activeId), ...[...tiles.values()].filter((x) => !x.isSelf)].find(seen), v = pick?.video; // (a shared screen first: that is what somebody who looks at another program wants to keep in sight)
+    if (!mode) return toast(t('pipNo')); if (!v) return toast({ icon: 'cam-off', text: t('pipNone'), dwell: 3500 });
+    if (mode === 'webkit' || !document.pictureInPictureEnabled) { if (!v.webkitSetPresentationMode) return toast(t('pipNo')); return v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture'); } await v.requestPictureInPicture();
   } catch { toast(t('pipNo')); }
 }
 // ---- live captions (each person opts in: your speech is recognised by your own browser and shared as text) ----
@@ -2860,7 +2874,7 @@ async function joinCall() {
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn));
   me.el.classList.toggle('mic-off', !(S.micOn && S.audioTrack));
   updateControls(); layout();
-  $('#bShare').hidden = IS_MOBILE || !navigator.mediaDevices?.getDisplayMedia; $('#mRec').hidden = !window.MediaRecorder; $('#mPip').hidden = !document.pictureInPictureEnabled && !('webkitSetPresentationMode' in HTMLVideoElement.prototype);
+  $('#bShare').hidden = IS_MOBILE || !navigator.mediaDevices?.getDisplayMedia; $('#mRec').hidden = !window.MediaRecorder; 
   // The TURN credentials request (started in the lobby) must never hold up the call. The socket opens in parallel; the first 'joined' waits for the credentials at most 1.5 s,
   // after that the call starts with STUN only and live connections get the relay when it arrives (upgradeIce).
   if (!S.ice.length) S.ice = STUN_ONLY; // (the relay credentials come with the seat token, see iceAfterJoin)
@@ -3011,7 +3025,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => p.o.knock).forEach((p) => dismiss(p, true)); lobbyFace('form');
   closeViewer(true); xfReset(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
+  stopVideo(); zoomReset(); stopAudio(); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'has-panel'); $$('.chrome').forEach((c) => { c.inert = false; }); clearTimeout(idleTimer);
@@ -4236,7 +4250,7 @@ addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
-window.__glass = { gm: () => GM, fm: () => FM, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
+window.__glass = { gm: () => GM, fm: () => FM, mw: () => MW, pipMode, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); syncAmbToggle(); renderSwitches(); zoomUI();
 simpleBoot(); boot();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });
