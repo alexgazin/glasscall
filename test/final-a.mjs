@@ -87,7 +87,7 @@ try {
     check(!seen.some((x) => /connecting|noconn/.test(x)), `a normal connect never shows the message (${[...new Set(seen)].join(' ; ')})`);
     check(await A.evaluate(() => [...window.__glass.peers.values()].every((p) => p.everUp)), 'the normal pair is up');
     await A.click('#bMore'); await wait(500); await A.click('#mStats'); await wait(2500);
-    const stt = await A.evaluate(() => document.querySelector('#statsBody')?.innerText.replace(/\s+/g, ' ')); check(/Каналы\s+\S+ ⇄ \S+/.test(stt), `the stats panel shows the candidate types (${stt?.slice(0, 160)})`);
+    const stt = await A.evaluate(() => document.querySelector('#statsBody')?.innerText.replace(/\s+/g, ' ')); check(/Каналы\s+\S+ – \S+/.test(stt), `the stats panel shows the candidate types (${stt?.slice(0, 160)})`);
     await shot(A, 'stats-1280x720'); await A.context().close(); await B.context().close();
     // a connection that never forms
     const C = await mk('390x844', 'Анна', 'fa-bad', { stub: false, init: RELAY }); const D = await mk('1280x720', 'Миша', 'fa-bad', { stub: false, init: RELAY });
