@@ -4,17 +4,17 @@ const require = createRequire(import.meta.url); const { chromium } = require('pl
 import { FAKE_SHARE } from './annot-lib.mjs';
 const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m'; const PORT = +process.env.PORT || 3130; const OUT = process.env.OUT || 'shots/design';
 fs.mkdirSync(OUT, { recursive: true });
-const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800)); process.on('exit', () => srv.kill()); // (also when a step fails: a server left behind would answer the next run)
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox'] });
 const VPS = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
-const issues = {};
+const issues = {}, PART = (process.env.PART || '').split(',').filter(Boolean), on = (n) => !PART.length || PART.includes(n); // PART=call,land,draw,book,marks,lesson runs some parts (the whole takes ~10 minutes)
 const AXE_SRC = fs.readFileSync(AXE, 'utf8'); // injected through the debugger protocol: the page's CSP (script-src 'self') rightly refuses an inline <script>
 const openChat = async (p) => { if (await p.isVisible('#bChat')) await p.click('#bChat'); else { await p.click('#bMore'); await p.click('#mChat'); } }; // mouse: the dock key; touch: More → Chat
 const audit = async (page, name) => { await page.mouse.move(1, 1).catch(() => {}); await page.waitForTimeout(280); await page.evaluate(AXE_SRC); // (a tooltip over a key is transient and sits outside the landmarks: the pointer is parked in a corner first)
   const r = await page.evaluate(async () => { const x = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }); return x.violations.map((v) => ({ id: v.id, impact: v.impact, n: v.nodes.length, sample: v.nodes.slice(0, 2).map((n) => (n.html || '').slice(0, 90) + ' :: ' + (n.any?.[0]?.message || n.failureSummary || '').slice(0, 110)) })); }); if (r.length) issues[name] = r; };
 const mk = async (kind, name, room) => { const ctx = await b.newContext({ ...VPS[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); await ctx.addInitScript(FAKE_SHARE); const p = await ctx.newPage(); await p.goto(`http://localhost:${PORT}${room}`); if (name) await p.fill('#lobbyName', name); return p; };
 const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
-for (const kind of ['desktop', 'phone']) {
+if (on('call')) for (const kind of ['desktop', 'phone']) {
   const h = await mk(kind, null, '/'); await h.waitForTimeout(700); await shot(h, `${kind}-1-home`); await audit(h, `${kind}-home`);
   const A = await mk(kind, 'Alex', '/r/design-1'); await A.waitForTimeout(1800); await shot(A, `${kind}-2-lobby`); await audit(A, `${kind}-lobby`);
   await A.click('.adv summary'); await A.waitForTimeout(300); await shot(A, `${kind}-3-lobby-more`);
@@ -41,9 +41,9 @@ for (const kind of ['desktop', 'phone']) {
   await A.click('.tile.self .tile-foot .selfback'); await A.waitForTimeout(500);
   await A.evaluate(() => { window.__noIdle = false; }); await A.mouse.move(5, 5); await A.waitForTimeout(5200); await shot(A, `${kind}-12-idle`);
 }
-const L = await mk('land', 'Lio', '/r/design-2'); await L.waitForTimeout(1500); await shot(L, 'land-1-lobby'); await L.click('#joinBtn'); await L.waitForTimeout(1500); await shot(L, 'land-2-call'); await audit(L, 'land-call');
+if (on('land')) { const L = await mk('land', 'Lio', '/r/design-2'); await L.waitForTimeout(1500); await shot(L, 'land-1-lobby'); await L.click('#joinBtn'); await L.waitForTimeout(1500); await shot(L, 'land-2-call'); await audit(L, 'land-call'); }
 // shared drawing: the presenter's preview, a viewer's toolbar (desktop and phone), the "everyone can draw" switch, the whiteboard
-for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop', 'land']]) {
+if (on('draw')) for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop', 'land']]) {
   const room = `/r/design-draw-${vk}`, P = await mk(pk, 'Mia', room), V = await mk(vk, 'Ben', room); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
   await P.click('#bShare'); await V.waitForSelector('#deskRail .an-fab, .tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500); await shot(P, `draw-${vk}-presenter`); await audit(P, `draw-${vk}-presenter`); await audit(V, `draw-${vk}-viewer-key`);
   await V.click('.an-fab'); await V.waitForSelector('.an-bar'); await V.waitForTimeout(500); await shot(V, `draw-${vk}-viewer-bar`); await audit(V, `draw-${vk}-viewer-bar`);
@@ -70,13 +70,13 @@ for (const [pk, vk] of [['desktop', 'phone'], ['desktop', 'desktop'], ['desktop'
 
 // the notebook: the offer on an empty board, the chooser, the page keys, the list, a student looking at another page (laptop, phone, phone on its side, tablet)
 VPS.tablet = { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-for (const k of ['desktop', 'phone', 'land', 'tablet']) {
+if (on('book')) for (const k of ['desktop', 'phone', 'land', 'tablet']) {
   const room = `/r/design-book-${k}`, P = await mk(k, 'Mia', room), V = await mk(k, 'Ben', room); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(1500); await P.click('#bMore'); await P.click('#mBoard'); await P.waitForSelector('#bookStart'); await P.waitForTimeout(600); await shot(P, `book-${k}-empty`); await audit(P, `book-${k}-empty`);
   const pdf = fs.readFileSync(new URL('./fixtures/textbook.pdf', import.meta.url)).toString('base64'); await P.evaluate((d) => window.__glass.openOnBoard([new File([Uint8Array.from(atob(d), (c) => c.charCodeAt(0))], 'a.pdf', { type: 'application/pdf' })]), pdf); await P.waitForSelector('#imGrid .im-th canvas'); await P.waitForTimeout(700); await shot(P, `book-${k}-choose`); await audit(P, `book-${k}-choose`); await P.click('#pgImport [data-i="add"]');
   await V.waitForFunction(() => window.__glass.an().order.length === 6, null, { timeout: 30000 }); await P.waitForTimeout(3600); await shot(P, `book-${k}-leader`); await audit(P, `book-${k}-leader`); await P.click('#bookBar [data-b="a"]'); await P.waitForTimeout(900); await shot(P, `book-${k}-list`); await audit(P, `book-${k}-list`); await P.keyboard.press('Escape'); await V.click('#bookBar [data-b="n"]'); await V.waitForTimeout(900); await shot(V, `book-${k}-away`); await audit(V, `book-${k}-away`); await P.context().close(); await V.context().close();
 }
 // wave 1: the map of marks and the list (whole screen), the page chip, the phone's zoom chip, the phone board stage, the share menu with its new rows
-{
+if (on('marks')) {
   const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
   const P = await mk('desktop', 'Mia', '/r/design-w1'), V = await mk('phone', 'Ben', '/r/design-w1'); for (const p of [P, V]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
   await P.evaluate(() => { window.__surface = 'monitor'; localStorage.setItem('gc-shh', '9'); }); await P.click('#bShare'); await V.waitForSelector('.tile.share .an-fab', { timeout: 9000 }); await P.waitForTimeout(1500);
@@ -98,7 +98,7 @@ for (const k of ['desktop', 'phone', 'land', 'tablet']) {
 }
 
 // wave 2: text and stickers (editor over the page, the bar of the selected object, stickers on the phone's flyout, the phone's editor above the keyboard), the timer and poll chips, the people list, a muted student
-{
+if (on('lesson')) {
   const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
   const where = (p, nx, ny) => AN(p, (a, [nx, ny]) => { const sf = [...a.surfaces][0]; a.measure(sf); const bb = sf.box.getBoundingClientRect(); return { x: bb.left + sf.rect.x + sf.rect.w * nx, y: bb.top + sf.rect.y + sf.rect.h * ny }; }, [nx, ny]);
   const P = await mk('desktop', 'Mia', '/r/design-w2'), V = await mk('phone', 'Ben', '/r/design-w2'), S = await mk('desktop', 'Sam', '/r/design-w2'); for (const p of [P, V, S]) { await p.click('#joinBtn'); await p.waitForTimeout(500); } await P.waitForTimeout(2500);
