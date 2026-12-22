@@ -19,13 +19,13 @@
 .p-face{display:grid;justify-items:center}
 #peopleBody .sheet-art{width:min(100%,280px);margin:-8px auto 0;aspect-ratio:4/3}
 #peopleBody .sheet-art:not(.cover){width:min(100%,232px);aspect-ratio:1;margin:-24px auto -12px}
-@media (max-height:480px){ #peopleBody .sheet-art{width:180px} }
+@media (max-height:480px){ #peopleBody .sheet-art,#peopleBody .sheet-art:not(.cover){width:150px;margin:-12px auto -8px} }
 
 /* somebody is calling: the whole screen. The face stands in the laurel ring; behind it a lamp breathes and its rays turn very slowly. Everything that moves is opacity and transform. */
 .ringing{position:fixed;inset:0;width:100%;max-width:none;height:calc(100dvh + var(--vgap,0px));max-height:none;margin:0;padding:0;border:0;color:var(--ivory);background:radial-gradient(120% 58% at 50% 100%,rgba(74,44,18,.5) 0,rgba(12,9,6,0) 100%),var(--onyx-0);overflow:hidden}
 .ringing::backdrop{background:var(--onyx-0)}
 .ring-in{--w:min(92vw,50dvh,460px);position:relative;height:100dvh;display:grid;grid-template:"top" auto "face" minmax(0,1fr) "who" auto "keys" auto / minmax(0,1fr);justify-items:center;padding:max(20px,var(--safe-t)) max(24px,var(--safe-r)) calc(max(24px,var(--safe-b)) + 20px) max(24px,var(--safe-l))}
-.ring-top{grid-area:top;z-index:1;display:flex;align-items:center;gap:14px;width:min(100%,300px);margin:0;padding:10px 0;font:500 var(--t-13)/1.4 var(--sans);color:var(--champagne);white-space:nowrap}
+.ring-top{grid-area:top;position:relative;z-index:2;display:flex;align-items:center;gap:14px;width:min(100%,300px);margin:0;padding:10px 0;font:500 var(--t-13)/1.4 var(--sans);color:var(--champagne);white-space:nowrap}
 .ring-top::before,.ring-top::after{content:"";flex:1;height:7px;background:linear-gradient(90deg,rgba(211,164,87,0),#a97c3c) 0 50%/100% 1px no-repeat}
 .ring-top::after{scale:-1 1}
 .ring-face{grid-area:face;align-self:center;position:relative;width:var(--w);height:var(--w);z-index:1}
@@ -63,7 +63,7 @@
 .ring-key.busy .ring-o{opacity:.55;animation:none}
 .ring-keys .textbtn{padding:16px 24px;color:var(--ivory-2)}
 @media (hover:hover){ .ring-key:hover .ring-o{filter:brightness(1.07)} }
-@media (max-height:640px) and (orientation:portrait){ .ring-in{--w:min(84vw,44dvh)}.ring-top{padding:2px 0}.ring-who{gap:2px;padding-top:0} }
+@media (max-height:640px) and (orientation:portrait){ .ring-in{--w:min(84vw,44dvh)}.ring-in.is-gone{--w:min(76vw,31dvh)}.ring-top{padding:2px 0}.ring-who{gap:2px;padding-top:0} }
 @media (max-height:640px) and (min-width:700px),(max-height:480px) and (orientation:landscape){
   .ring-in{--w:min(48vw,94dvh,460px);grid-template:"face ." 1fr "face top" auto "face who" auto "face keys" auto "face ." 1fr / minmax(0,1.05fr) minmax(260px,1fr);column-gap:24px;padding-top:max(8px,var(--safe-t));padding-bottom:max(8px,var(--safe-b))}
   .is-gone{--w:min(44vw,84dvh,400px)}
