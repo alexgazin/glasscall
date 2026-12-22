@@ -190,6 +190,9 @@ const BUILD = String(process.env.BUILD_ID || '').replace(/[^\w.-]/g, '').slice(0
 // The service worker (public/sw.js: notifications and the "no internet" screen, never a copy of the site). SW=0 takes it away everywhere: the address then serves a worker that removes itself, and every page that is opened removes it too.
 const SW_ON = !/^(0|off|false|no)$/i.test(String(process.env.SW ?? '1').trim());
 const SW_BYE = "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.registration.unregister()));";
+// Where the site lives, for the picture of the link card (messengers want a full address). Never taken from the request: a made-up Host header must not end up in a page. SITE_URL wins, then the domain Railway gives the service.
+const SITE = (/^https?:\/\/[\w.:-]+/.exec(process.env.SITE_URL || '') || [])[0] || (/^[\w.-]+$/.test(process.env.RAILWAY_PUBLIC_DOMAIN || '') ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : 'https://glasscall.up.railway.app');
+const CARD_CALL = 'Вас зовут в Glass', CARD_HOME = 'Glass, видеозвонки для своих';
 const NOT_FOUND_HTML = Buffer.from('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Страница не найдена — Glass</title>' +
   '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0906;color:#f1ebde;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:22px;margin:0 0 8px}p{margin:0 0 20px;color:#a49d95}a{display:inline-block;padding:14px 26px;border-radius:999px;background:#f1ebde;color:#0c0906;text-decoration:none;font-weight:600}</style>' +
   '<main><h1>Такой страницы нет</h1><p>Ссылка устарела или набрана с ошибкой.<br>Page not found.</p><a href="/">На главную</a></main>');
@@ -223,19 +226,20 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/sw.js' && !SW_ON) { res.writeHead(200, { ...headers, 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(SW_BYE); }
     // /r/<room>, /add#<invitation> -> app shell
     let rel; try { rel = url.pathname.startsWith('/r/') || url.pathname === '/' || url.pathname === '/add' ? '/index.html' : decodeURIComponent(url.pathname); } catch { res.writeHead(400, headers); return res.end('Bad request'); }
+    const homeCard = url.pathname === '/'; // (the link of a room or an invitation says "somebody is calling you", the home page says what this is)
     if (rel.includes('\0')) return notFound(res, headers); // a NUL byte in a path makes fs throw: it is simply not a file
-    const file = path.normalize(path.join(PUBLIC, rel)); if (file === path.join(PUBLIC, 'film.html')) headers = FILM_HEADERS;
+    const file = path.normalize(path.join(PUBLIC, rel)); if (file === path.join(PUBLIC, 'film.html')) headers = FILM_HEADERS; else if (file === path.join(PUBLIC, 'card.jpg')) headers = { ...SEC_HEADERS, 'Cross-Origin-Resource-Policy': 'cross-origin' };
     if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403, headers); return res.end(); }
     fs.stat(file, (e1, st) => {
       if (e1 || !st.isFile()) return notFound(res, headers);
       const ext = path.extname(file), pinned = ['.html', '.js', '.mjs'].includes(ext) && !rel.startsWith('/vendor/'); // pinned: the "?v=" tokens inside carry the build id (see below)
       const qv = url.searchParams.get('v'); if ((ext === '.js' || ext === '.mjs') && qv && qv !== BUILD && !/^\d{1,4}$/.test(qv)) { res.writeHead(409, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('stale build'); } // a page of an older build asks for a module of its own build: it is not given the new one (it would run next to an old app.js); the page shows "new version available"
       const mined = ext === '.js' && minifiable(file) ? minCache.get(minKey(file, st)) : null; // (the minified copy, when it is ready)
-      const tag = etagOf(st, ext, pinned).replace(/"$/, (mined ? '-m' : '') + (ext === '.html' ? SHELL_TAG : '') + '"'); // revalidate cheaply instead of re-downloading
+      const tag = etagOf(st, ext, pinned).replace(/"$/, (mined ? '-m' : '') + (ext === '.html' ? SHELL_TAG + (homeCard ? 'h' : '') : '') + '"'); // revalidate cheaply instead of re-downloading
       const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name)
       if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
       (mined ? Promise.resolve(mined) : fs.promises.readFile(file)).then((data) => {
-        if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD).replace('__CALLS__', calls.key).replace('__SW__', SW_ON ? '1' : '0'); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
+        if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD).replace(/__SITE__/g, SITE).replace(/__CARD__/g, homeCard ? CARD_HOME : CARD_CALL).replace('__CALLS__', calls.key).replace('__SW__', SW_ON ? '1' : '0'); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
         const ae = String(req.headers['accept-encoding'] || '');
         if (ext !== '.wasm' && GZ_EXT.includes(ext) && /\bbr\b/.test(ae)) { const key = 'br|' + file + tag, z = brReady.get(key); if (z) { res.writeHead(200, { ...h, 'content-encoding': 'br', vary: 'Accept-Encoding' }); return res.end(z); } brotliWarm(key, data); }
         if (GZ_EXT.includes(ext) && /\bgzip\b/.test(ae)) {
@@ -331,7 +335,7 @@ const take = (o, key, cap, perMs, cost = 1) => { const now = Date.now(), b = ((o
 const watch = createWatch({ send, take, V: 8, game: { on: (room) => !!room.gm, end: (room, pid) => play.endFor(room, pid) } }); // "Смотрим вместе" (server-watch.js): 8 = the protocol level of a page that knows it
 const play = createPlay({ send, take, cleanLine, V: 7, film: watch }); // the group photo and the games of a family call (server-play.js): 7 = the protocol level of a page that knows them
 const calls = createCalls({ rateOk, cleanLine, send, env: { ...process.env, SW: SW_ON ? '1' : '0' }, seatIn: (tok) => peerIndex.get(tok) || null, present: (id) => !!rooms.get(id)?.peers.size }); // "Позвонить другу" (server-calls.js)
-const SHELL_TAG = '-c' + tokHash(calls.key + SW_ON).slice(0, 6); // (the page says whether the feature is there: another answer is another page)
+const SHELL_TAG = '-c' + tokHash(calls.key + SW_ON + SITE).slice(0, 6); // (the page says whether the feature is there: another answer is another page)
 const humanSize = (n) => { const f = (x, d) => x.toFixed(d).replace(/\.0$/, '').replace('.', ','); return n < 1024 ? n + ' Б' : n < 1048576 ? f(n / 1024, n < 10240 ? 1 : 0) + ' КБ' : f(n / 1048576, n < 10485760 ? 1 : 0) + ' МБ'; }; // (the text line is for older clients, which speak Russian)
 const cleanName = (v) => { // a file name is shown and offered to "save as": no path, no control or bidi characters, no leading dots, no trailing dots or spaces, <= 120 characters keeping the extension
   let s = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc/\\:*?"<>|]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '');
