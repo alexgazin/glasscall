@@ -57,7 +57,7 @@ try {
     J(A, { type: 'an', s: sB.s, a: 'tm', d: 60 }); await until(() => last(C, 'an')?.a === 'tm'); check(last(C, 'an')?.a === 'tm', 'the host still runs the timer');
     J(B, { type: 'an', s: sB.s, a: 'close' }); await until(() => last(C, 'an')?.a === 'off'); check(last(C, 'an')?.a === 'off', 'the opener may close their own board');
     // cooldown applies only after the HOST closed one; the host can always open
-    J(A, { type: 'an', a: 'open', ar: 160 }); await until(() => last(C, 'an')?.a === 'sess'); J(A, { type: 'an', s: last(C, 'an').s, a: 'close' }); await wait(200); J(A, { type: 'an', a: 'open', ar: 160 }); await wait(250); check(last(C, 'an')?.a === 'sess' && last(C, 'an').owner === 'A', 'the host may reopen at once');
+    const sess = () => all(C, 'an').filter((m) => m.a === 'sess').pop(); C.msgs.length = 0; J(A, { type: 'an', a: 'open', ar: 160 }); await until(() => sess()); const s1 = sess()?.s; J(A, { type: 'an', s: s1, a: 'close' }); await wait(200); J(A, { type: 'an', a: 'open', ar: 160 }); await wait(250); check(sess()?.s > s1 && sess().owner === 'A', 'the host may reopen at once'); check(all(C, 'an').some((m) => m.a === 'tm' && m.rem > 0), 'and the timer that is running goes on there');
   }
   // ---------- P2-1: admit / muteall / knocks
   {

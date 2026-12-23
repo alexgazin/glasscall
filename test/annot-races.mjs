@@ -12,7 +12,7 @@ const PAGE_JS = `(() => {
   const an = () => window.__glass.an();
   window.__hash = () => { const a = an(); if (!a) return 'none'; const items = [...a.strokes].map(([k, st]) => k + '|' + st.t + st.c + st.w + (st.done ? 1 : 0) + '|' + st.p.join(',')).sort(); let h = 2166136261; const s = items.join(';'); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return items.length + ':' + h.toString(16); };
   const sf = () => [...an().surfaces][0], at = (nx, ny) => { const f = sf(); an().measure(f); const bb = f.box.getBoundingClientRect(); return { clientX: bb.left + f.rect.x + nx * f.rect.w, clientY: bb.top + f.rect.y + ny * f.rect.h }; };
-  const ev = (type, nx, ny, id = 7) => sf().cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, ...at(nx, ny) }));
+  const ev = (type, nx, ny, id = 7) => { sf().cv.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, ...at(nx, ny) })); if (type === 'pointermove') clearTimeout(an().cur?.hold); }; // (on a slow machine a pen that waits for the next step here would count as held still, and its line would be made straight)
   const z = (ms) => new Promise((r) => setTimeout(r, ms));
   window.__pen = { down: (nx, ny) => ev('pointerdown', nx, ny), move: (nx, ny) => ev('pointermove', nx, ny), up: (nx, ny) => ev('pointerup', nx, ny) };
   window.__strokes = async (n, row, gap = 6) => { for (let i = 0; i < n; i++) { const y = 0.05 + row * 0.3 + (i % 10) * 0.02, x = 0.05 + (i % 8) * 0.11; ev('pointerdown', x, y); await z(gap); ev('pointermove', x + 0.03, y + 0.01); await z(gap); ev('pointermove', x + 0.06, y); await z(gap); ev('pointerup', x + 0.06, y); await z(gap); } };
@@ -74,10 +74,10 @@ try {
 
   // ---------- 4. the quota evicts the author's own oldest strokes, the author sees it too ----------
   { const [A, B, C] = await wire('rc-4'); const ps = [A, B, C];
-    await A.evaluate(() => window.__strokes(3, 0)); await B.evaluate(() => window.__strokes(95, 1, 4)); let hs = await converge(ps, 15000);
+    await A.evaluate(() => window.__strokes(3, 0)); await B.evaluate(() => window.__strokes(425, 1, 2)); let hs = await converge(ps, 30000); // (a board keeps 400 lines of one person on a page)
     const mine = await B.evaluate(() => window.__glass.an().count(true)), others = await A.evaluate(() => window.__glass.an().count(false));
-    check(same(hs) && mine === 80 && others === 83, 'a student draws 95 strokes: 80 are kept, by everybody INCLUDING the author; the teacher\'s 3 are untouched (' + mine + ' / ' + others + ')');
-    check(await B.evaluate(() => window.__glass.an().mine.length) <= 80, 'the author\'s undo list does not hold the evicted strokes');
+    check(same(hs) && mine === 400 && others === 403, 'a student draws 425 strokes: 400 are kept, by everybody INCLUDING the author; the teacher\'s 3 are untouched (' + mine + ' / ' + others + ')');
+    check(await B.evaluate(() => window.__glass.an().mine.length) <= 400, 'the author\'s undo list does not hold the evicted strokes');
     await clean(ps); }
 
   // ---------- 5. a clear-all while somebody draws ----------

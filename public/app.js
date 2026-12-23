@@ -892,7 +892,7 @@ function homeRooms(n) { // what the page shows is known before the module is her
 }
 function homeLoad() {
   return homeP ||= part('/home.js?v=1').then((m) => {
-    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, refocus, keepFocus, touch: isTouch, rooms: myRooms, homeRooms, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
+    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, homeRooms, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
     homeM.render(); return homeM;
   }).catch((e) => { console.warn('home', e); homeP = null; staleProbe('/home.js?v=1'); return null; });
 }
@@ -904,11 +904,17 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= part('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, refocus, keepFocus, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0,
-      homeSync: () => homeRooms(myRooms().length), setName: (n) => { S.name = n; S.noName = false; try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0,
+      homeSync: () => homeRooms(myRooms().length), setName: (n) => { if (!S.live) { S.name = n; S.noName = false; } try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
-  }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); return null; });
+  }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); callsAgain(); return null; });
 }
+let callsN = 0, callsT = 0; function callsAgain() { clearTimeout(callsT); if (!callsM && callKey()) callsT = setTimeout(callsLoad, Math.min(60000, 3000 * 2 ** callsN++)); } // (the list did not come: the home page would show "Позвонить" with nothing under it until it is opened anew)
+addEventListener('online', () => { if (CALLS && !callsM && callKey()) { callsN = 0; callsLoad(); } });
+// On a device with a list of people the name belongs to its owner: what somebody types in a lobby (a child's lesson on the mother's computer) counts for that room only, or all her friends would see it.
+const ownName = () => { if (!CALLS || !myPeople()) return ''; try { return localStorage.getItem('gc-name') || JSON.parse(localStorage.getItem('gc-people')).me.n || ''; } catch { return ''; } };
+function asName(room, n) { let o = {}; try { o = JSON.parse(localStorage.getItem('gc-as') || '{}') || {}; } catch {} if (n === undefined) return typeof o[room] === 'string' ? o[room] : null; delete o[room]; if (n !== null) o[room] = n; try { localStorage.setItem('gc-as', JSON.stringify(Object.fromEntries(Object.entries(o).slice(-20)))); } catch {} }
+const codeLike = (s) => !/\/r\//.test(s) && (/^\s*[a-zа-я2-9]{4}[-\s\u2010-\u2015\u2212]*[a-zа-я2-9]{4}\s*$/i.test(s) || /(?:^|[^a-zа-я0-9-])[a-zа-я2-9]{4}\s?[-\u2010-\u2015\u2212]\s?[a-zа-я2-9]{4}(?![a-zа-я0-9]|\s?[-\u2010-\u2015\u2212])/i.test(s)); // could there be a code in it (which one, and whether, is asked in calls.js)
 const inviteIn = (s) => (CALLS && (/\/add#[A-Za-z0-9-]{8}/.test(s) || /^\s*[A-HJ-NP-Z2-9]{4}-?[A-HJ-NP-Z2-9]{4}\s*$/.test(s)) ? s : ''); // an invitation typed where a room's code belongs
 $('#peopleNew').onclick = async (e) => (await callsLoad() || void noLoad())?.show(myRooms().length ? 'add' : 'hub', $('#peopleNew'), e.detail === 0);
 // The service worker (public/sw.js): only for the Home Screen app and for people who can be called, long after the page is up. SW=0 on the server takes it away.
@@ -925,15 +931,15 @@ async function quickJoin(room) { // one tap on a room of yours: the lobby is onl
 }
 function startHome(note) {
   homeRooms(myRooms().length); if (CALLS && myPeople()) callsLoad(); if (myRooms().length) homeLoad().then((h) => h?.render());
-  show('home'); $('#homeName').value = S.noName ? '' : S.name; homeFace('new'); nameError(false); homeNote(note); hero(); setAmbient('home'); document.title = t('titleHome');
+  { const own = ownName(); if (own && !S.live) { S.name = own; S.noName = false; } } show('home'); callsM?.seen(); $('#homeName').value = S.noName ? '' : S.name; homeFace('new'); nameError(false); homeNote(note); hero(); setAmbient('home'); document.title = t('titleHome');
   if (!entered && !RM.matches) { entered = true; const h = document.documentElement; h.classList.add('enter'); setTimeout(() => h.classList.remove('enter'), 1700); }
   entered = true;
 }
-function needName() { const n = $('#homeName').value.trim() || ($('#home').hidden ? S.name : ''); /* ("Ответить" on the farewell page or in a lobby: the field of the home page was never filled in there) */ if (!n) { nameError(true); return null; } nameError(false); if (S.noName && $('#home').hidden) return n; S.name = n; S.noName = false; put('gc-name', n); return n; }
+function needName() { const n = $('#homeName').value.trim() || ($('#home').hidden ? ownName() || S.name : ''); /* ("Ответить" on the farewell page or in a lobby: the field of the home page was never filled in there) */ if (!n) { nameError(true); return null; } nameError(false); if (S.noName && $('#home').hidden) return n; S.name = n; S.noName = false; put('gc-name', n); return n; }
 $('#newCall').onclick = () => { if (needName()) goRoom(newRoomId()); };
 $('#haveCode').onclick = () => homeFace('code');
 $('#codeBack').onclick = () => { nameError(false); homeFace('new'); $('#haveCode').focus(); };
-$('#joinForm').onsubmit = async (e) => { e.preventDefault(); const raw = $('#joinCode').value; if (CALLS && !inviteIn(raw) && /^\s*[a-z2-9]{4}[-\s]?[a-z2-9]{4}\s*$/i.test(raw) && await (await callsLoad())?.typed(raw)) { $('#joinCode').value = ''; homeFace('new'); return; } /* (an invitation typed in small letters looks like a room: asked first) */ if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
+$('#joinForm').onsubmit = async (e) => { e.preventDefault(); const raw = $('#joinCode').value; if (CALLS && !inviteIn(raw) && codeLike(raw) && await (await callsLoad())?.typed(raw)) { $('#joinCode').value = ''; homeFace('new'); return; } /* (an invitation typed in small letters, on a Russian keyboard or pasted with its whole message looks like a room: asked first) */ if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#joinCode').addEventListener('input', () => { if (homeErrKey === 'errCode') nameError(false); });
 $('#homeName').addEventListener('change', () => { const n = $('#homeName').value.trim(); if (!n) return; S.name = n; S.noName = false; try { localStorage.setItem('gc-name', n); } catch {} callsM?.syncName(); }); // (the friends in "Позвонить" see the same name)
@@ -1037,6 +1043,7 @@ async function startLobby(room) {
   if (S.move && S.move.room !== room) dropMove(); $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
   S.room = room; S.lastRoom = room; S.heard = false; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   $('#lobbyPass').value = ''; $('#advV').textContent = t('fxNone'); // (a password belongs to the room it was typed for: the next one said "Задан", or a friend was asked for it)
+  { const as = S.move || S.quick ? null : asName(room), own = ownName(); if (own && !S.move) { S.name = as || own; S.noName = as === ''; } }
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.noName ? '' : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
   $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
@@ -1055,12 +1062,19 @@ $('#pvFx').onclick = (e) => openOverlay('fx', $('#pvFx'), e.detail === 0);
 $('#openDevices').onclick = (e) => openOverlay('devices', $('#openDevices'), e.detail === 0);
 $('#retryMedia').onclick = () => acquire();
 $('#lobbyPass').oninput = () => { $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone'); };
-function lobbyOff() { previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; S.facing = 'user'; dropMove(); } // the lobby is left: the camera's light goes out
+function lobbyOff() { previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; S.facing = 'user'; S.micOn = S.camOn = true; dropMove(); } // the lobby is left: the camera's light goes out (and what was switched off there does not follow into the next call, where no lobby may be shown)
 $('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ lobbyOff(); history.pushState({}, '', '/'); Mv.screens(() => { if (!S.room && !S.live) startHome(); }); };
-let tapAt = 0, tapX = 0, tapY = 0; addEventListener('click', (e) => { if (!e.isTrusted) return; const b = $('#joinBtn'), twice = e.timeStamp - tapAt < 380 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 24 && e.detail > 0; if (twice && b.contains(e.target) && tapWas !== b) { e.stopPropagation(); e.preventDefault(); } tapAt = e.timeStamp; tapX = e.clientX; tapY = e.clientY; tapWas = e.target.closest?.('button') || e.target; }, true); let tapWas = null; // (the second tap of a double tap on "Создать звонок" or on a room lands where "Войти" has just appeared)
+// A double tap is one tap. People who tap everything twice pressed whatever had just come up under the finger: "Удалить" in the question about all their data, "Создать звонок" after "Отклонить", "Войти" in a lobby.
+// So a second tap at the same place counts only when the control that was tapped is still the one under the finger.
+let tapT = -1e9, tapX = 0, tapY = 0, tapOn = null; const tapThing = (el) => { const c = el.closest?.('button,a,summary,label,input,select,textarea,[role="button"],[role="switch"],#scrim'); return (c?.matches('label') && c.control) || c || null; };
+addEventListener('click', (e) => {
+  if (!e.isTrusted || !(e.detail > 0)) return; const c = tapThing(e.target), sig = c ? pressSig(c) || (c.getAttribute('aria-label') || c.textContent).trim().slice(0, 60) : '';
+  if (tapOn && c !== tapOn.el && !(sig && sig === tapOn.sig) && e.timeStamp - tapT < 500 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 24) { e.stopImmediatePropagation(); e.preventDefault(); tapT = e.timeStamp; return; }
+  tapT = e.timeStamp; tapX = e.clientX; tapY = e.clientY; tapOn = c && { el: c, sig };
+}, true);
 $('#joinBtn').onclick = () => {
   if (S.live) return;
-  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; S.noName = !typed; if (S.move) ; else if (typed) put('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
+  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; S.noName = !typed; if (S.move) ; else if (ownName()) { if (!S.passed) asName(S.room, typed === ownName() ? null : typed); } else if (typed) put('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
   const b = $('#joinBtn'); clearTimeout(S.busyT); S.busyT = setTimeout(() => b.classList.add('busy'), 200); // the indicator appears only if it takes a moment
   joinCall();
 };
@@ -2004,7 +2018,7 @@ function openOverlay(name, trigger, byKey) {
   void el.offsetWidth; el.dataset.open = 'true';
   if (kind === 'sheet') { const sc = $('#scrim'); sc.hidden = false; sc.style.opacity = ''; void sc.offsetWidth; sc.dataset.open = 'true'; $('#app').inert = true; }
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
-  open = { el, name, trigger, kind, byKey: !!byKey };
+  open = { el, name, trigger, kind, byKey: !!byKey, at: location.pathname + location.search + location.hash };
   wakeUI(); hideTip();
   if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = kind === 'sheet' ? 0 : ms.scrollHeight; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // a sheet (phone, tablet) opens at the top: Settings, Connection and quality and Recording are the first rows; the soft edge at its foot shows that more waits below. The popover (mouse) keeps the rows next to the hand in reach
   if (name === 'chat') { if (!$('#chatEmpty').hidden) paintArt($('#chatArt'), 'dove', scene2('dove')); chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
@@ -4630,6 +4644,7 @@ function boot() { let at = location.pathname; try { at = decodeURIComponent(at);
 // During a call the Back key (Android, a browser's own, the swipe from the edge of an iPhone) closes what lies on top: the picture, then the chat or the menu. With nothing on top it asks once; pressed again it leaves. One entry of the history stands guard for that.
 const guardOn = () => { if (S.live && S.entered && history.state?.gc !== 'call') history.pushState({ gc: 'call' }, '', location.href); };
 addEventListener('popstate', () => {
+  if (!S.live && open && open.kind !== 'pop' && !location.hash) { const at = open.at; closeOverlay(); if (location.pathname + location.search !== at) history.pushState({}, '', at); return; } // (Back closes the sheet that lies on top, and the page under it stays)
   if (!S.live) { const over = $('#lobby').hidden && S.doneRoom && location.pathname === roomPath(S.doneRoom).split('?')[0]; if (!$('#lobby').hidden) lobbyOff(); if (over) { history.replaceState({}, '', '/'); return startHome(); } /* (from the page after a call Back does not lead into the lobby of that call, with the camera on) */ return boot(); }
   if (!S.entered) return leave(true); // (waiting at the door, or the password: Back gives up, like "Отменить")
   if (history.state?.gc === 'call') return;

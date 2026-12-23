@@ -40,16 +40,16 @@ try {
   check(snap.some((x) => x.a === 'sess' && x.snap) && objs.some((o) => o.id === 't1' && o.from === 'v1' && o.t === 'Исправлено') && objs.filter((o) => o.k === 's').length === 3 && !objs.some((o) => o.id === 't3'), 'a late joiner gets the live objects in the snapshot, not the deleted ones');
   check(snap.some((x) => x.a === 'tm' && x.rem > 100 && x.rem <= 120) && snap.some((x) => x.a === 'pl' && x.o === 3) && snap.at(-1).a === 'snapEnd' && !snap.some((x) => x.a === 'pc'), 'and the running timer and poll, but not the counts');
   // ---- per-author count and per-room count
-  const Q = await conn(room, 'q1', 'Flood'); for (let i = 0; i < 28; i++) { ab(Q, T('f' + i, { x: 100 + i * 10 })); await wait(45); } await wait(300);
-  const Z = await conn(room, 'z1', 'Z'); const zs = an(Z, 'obulk').flatMap((x) => x.objs).filter((o) => o.from === 'q1'); bye(Z); bye(Q); check(zs.length === 20 && !zs.some((o) => o.id === 'f0') && zs.some((o) => o.id === 'f27'), `one person keeps at most 20 objects, the oldest go first (${zs.length})`);
-  check(an(P, 'od').some((x) => x.ev && x.from === 'q1' && x.id === 'f0'), 'an eviction is announced (ev)');
+  const Q = await conn(room, 'q1', 'Flood'); for (let i = 0; i < 34; i++) { ab(Q, T('f' + i, { x: 100 + i * 10 })); await wait(45); } await wait(300);
+  const Z = await conn(room, 'z1', 'Z'); const zs = an(Z, 'obulk').flatMap((x) => x.objs).filter((o) => o.from === 'q1'); bye(Z); check(zs.length === 30 && zs.some((o) => o.id === 'f0') && !zs.some((o) => o.id === 'f30'), `one person keeps at most 30 objects over a screen; the next ones are refused, nothing old is thrown away (${zs.length})`);
+  check(an(Q, 'orej').some((x) => x.id === 'f33') && an(Q, 'warn').some((x) => x.k === 'objs') && !an(P, 'od').some((x) => x.ev && x.from === 'q1'), 'their author is told that there is no more room'); bye(Q);
   // ---- rate limit
-  const Rt = await conn(room, 'r1', 'Burst'); const st0 = (await admin()).stats; for (let i = 0; i < 120; i++) ab(Rt, T('r' + (i % 5), { x: 100 + i })); await wait(400); const st1 = (await admin()).stats; bye(Rt);
-  check(st1.objLimited - st0.objLimited >= 50, `a burst of 120 object messages is limited (${st1.objLimited - st0.objLimited} dropped)`);
+  const Rt = await conn(room, 'r1', 'Burst'); const st0 = (await admin()).stats; for (let i = 0; i < 240; i++) ab(Rt, T('r' + (i % 5), { x: 100 + i })); await wait(400); const st1 = (await admin()).stats; bye(Rt);
+  check(st1.objLimited - st0.objLimited >= 80, `a burst of 240 object messages is limited (${st1.objLimited - st0.objLimited} dropped)`);
   // ---- moderation: mute one person
   ab(P, { a: 'mu', who: 'v2', on: true }); await wait(200); check(an(V3, 'sess').pop().mu?.includes('v2') && an(V2, 'sess').pop().mu?.includes('v2'), 'the presenter turns drawing off for ONE person: everybody is told');
-  const nb = an(P, 'b').length, no = an(P, 'ob').length; ab(V2, { a: 'b', id: 'mm1', t: 'p', c: '#3b8cff', w: 38, p: [10, 10] }); ab(V2, T('mt1')); await wait(250);
-  check(an(P, 'b').length === nb && an(P, 'ob').length === no && an(V2, 'rej').some((x) => x.id === 'mm1') && an(V2, 'orej').some((x) => x.id === 'mt1'), 'the muted person cannot draw a line or place a text; they are told');
+  const nb = an(P, 'b').length, no = an(P, 'ob').length; ab(V2, { a: 'b', id: 'mm1', t: 'p', c: '#3b8cff', w: 38, p: [10, 10] }); ab(V2, T('mt1')); ab(V2, T('mt2')); await wait(250);
+  check(an(P, 'b').length === nb && an(P, 'ob').length === no + 1 && an(V2, 'rej').some((x) => x.id === 'mm1') && !an(V2, 'orej').some((x) => x.id === 'mt1') && an(V2, 'orej').some((x) => x.id === 'mt2'), 'the muted person cannot draw a line or place a text (only the one text that was being written in that moment); they are told');
   ab(V3, { a: 'b', id: 'mm2', t: 'p', c: '#3b8cff', w: 38, p: [10, 10] }); await wait(150); check(an(P, 'b').some((x) => x.id === 'mm2'), 'everybody else still can');
   ab(V, { a: 'mu', who: 'v3', on: true }); await wait(120); check(!an(V3, 'sess').pop().mu?.includes('v3'), 'a student cannot mute anybody');
   ab(P, { a: 'mu', who: 'pr', on: true }); await wait(120); check(!an(V3, 'sess').pop().mu?.includes('pr'), 'the presenter cannot be muted');

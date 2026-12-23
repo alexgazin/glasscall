@@ -71,7 +71,7 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
   function render() {
     const a = list(); x.homeRooms(a.length); x.keepFocus(row, () => { row.innerHTML = a.map((r) => `<li class="room-card"><button class="room-go" type="button" data-room="${esc(r.c)}" aria-label="${esc(t('roomGo', { name: r.n }))}">${face(r)}<span class="room-n">${esc(r.n)}</span></button><button class="ib ib-quiet room-more" type="button" data-roommore="${esc(r.c)}" aria-haspopup="dialog" aria-label="${esc(t('roomMore', { name: r.n }))}">${svg('dots-v')}</button></li>`).join('') +
       `<li class="room-card room-plus"><button class="room-go" type="button" data-roomnew aria-label="${esc(t('roomNewT'))}">${svg('plus', 'ic-m')}</button></li>`; });
-    if (mode && x.isOpen()) draw();
+    if (mode && x.isOpen()) { if (mode === 'edit' && $('#roomNameIn')) edit(true); else draw(); } // (a form that is being filled in keeps what was typed)
   }
   const byCode = (c) => list().find((r) => r.c === c);
   function show(m, r, trigger, byKey) { mode = m; cur = r || null; draw(); x.open(trigger, byKey); }
@@ -96,7 +96,7 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
       cur = r; mode = 'menu'; render(); row.scrollLeft = row.scrollWidth; live(n); // the room is there: next comes its link
     };
   }
-  async function photo() { const file = chooseFile(), m = await import('./photopick.js?v=1').catch(() => null); if (!m) return; const u = await m.pickPhoto({ host: body, title, file }); if (u && mode === 'edit') { pic = u; edit(true); } }
+  async function photo() { const file = chooseFile(), m = await import('./photopick.js?v=1').catch(() => null); if (!m) return void x.noLoad(); const u = await m.pickPhoto({ host: body, title, file }); if (u && mode === 'edit') { pic = u; edit(true); } }
   function menu() {
     const r = cur, link = x.link(r.c); title.textContent = r.n;
     const it = (a, icon, l, p, cls) => `<button class="row${cls || ''}" type="button" data-ra="${a}">${svg(icon, 'ic-m')}<span class="row-l">${p ? `<b>${esc(t(l))}</b><small>${esc(t(p))}</small>` : esc(t(l))}</span></button>`;
