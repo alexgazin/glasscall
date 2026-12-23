@@ -4428,11 +4428,11 @@ function searchGo(i, scroll = true) {
 }
 const searchSoon = () => { if (!srch.on || srch.pending) return; clearTimeout(srch.T); srch.T = setTimeout(() => searchRun(true), 150); };
 function searchOpen() {
-  chatEarlier(); if (srch.on) return $('#chatSearchIn').focus(); srch.on = true; srch.scroll = chatLog.scrollTop; $('#chatSearch').hidden = false; const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-label', t('searchClose')); $('#chatSearchIn').focus({ preventScroll: true });
+  chatEarlier(); if (srch.on) return $('#chatSearchIn').focus(); srch.on = true; srch.scroll = chatLog.scrollTop + chatLog.clientHeight; /* (the lower edge: on a phone the keyboard is still there when the search closes, and goes a moment later) */ $('#chatSearch').hidden = false; const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-label', t('searchClose')); $('#chatSearchIn').focus({ preventScroll: true });
 }
 function searchClose(quiet) {
   if (!srch.on) return; srch.on = false; clearTimeout(srch.T); searchClear(); $('#chatSearchIn').value = ''; $('#chatSearchN').textContent = ''; $('#chatSearch').hidden = true;
-  const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', t('searchOpen')); if (!quiet) { const at = srch.scroll, back = () => { chatLog.scrollTop = at; chatLog.keep(); }; back(); requestAnimationFrame(() => { if (!srch.on) back(); }); /* (the list may still be gliding to a hit: a last piece of that way comes after the first order) */ b.focus({ preventScroll: true }); }
+  const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', t('searchOpen')); if (!quiet) { const at = srch.scroll, back = () => { chatLog.scrollTop = at - chatLog.clientHeight; chatLog.keep(); }; back(); requestAnimationFrame(() => { if (!srch.on) back(); }); /* (the list may still be gliding to a hit: a last piece of that way comes after the first order) */ b.focus({ preventScroll: true }); }
 }
 $('#chatSearchBtn').onclick = () => (srch.on ? searchClose() : searchOpen());
 $('#chatSearchIn').addEventListener('input', () => { clearTimeout(srch.T); srch.pending = true; srch.T = setTimeout(() => searchRun(false), 150); });
