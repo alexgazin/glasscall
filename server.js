@@ -474,7 +474,7 @@ const AN_PAGES = 30, AN_BOOK_PTS = 400000, AN_BOOK_STROKES = 4000, AN_BOOK_OBJS 
 const PG_V = 6; // the protocol level of a page that knows notebooks. An older one is always shown the leader's page: a turn reaches it as "cleared" and the ink of the new page
 const AN_CLAIM_MS = 5000, AN_UNDO_MS = 12000, AN_RS_MS = 60000; // a change of presenter by a claim at most once per 5 s; a page can be taken back for 12 s, a clear for a minute (its notice stays while the mouse rests on it)
 const AN_UNDOS = 8, AN_UNDO_PTS = 200000; // every clear can be taken back by itself: the last few are kept
-const AN_LATE_MS = 5000, AN_BIN = 120, AN_BIN_PTS = 20000; // a text that was being written when drawing was switched off is still taken (once, for 5 s); what a moderator's eraser took from others is kept, bounded, so that "Отменить" can give it back
+const AN_LATE_MS = 5000, AN_BIN = 600, AN_BIN_PTS = 30000; // a text that was being written when drawing was switched off is still taken (once, for 5 s); what a moderator's eraser took from others is kept, bounded, so that "Отменить" can give it back
 const anPage = (id) => ({ id, bg: null, strokes: new Map(), objs: new Map(), pts: 0, by: new Map(), warned: new Set() });
 const anGet = (an, id) => an.pages.find((g) => g.id === id) || null, anCur = (an) => anGet(an, an.cur) || an.pages[0];
 const anAr = (an) => { const b = anCur(an)?.bg; return b ? Math.max(30, Math.min(400, Math.round((100 * b.w) / b.ht))) : an.ar; }; // the shape of the page everybody is on (x100)
@@ -485,7 +485,7 @@ function anStart(room, kind, owner, ar) {
   // What the leader has decided for the lesson goes on from the board to the screen and back: who may draw (as long as the room lives), a timer that is still running, a poll that is open.
   const bk = kind === 'board' ? bookTake(room, owner) : null, ls = (room.ls ||= { allow: true, mu: new Set(), timer: null }), poll = room.an?.poll || null;
   // aq: per person the number of the last message of theirs that was taken (they number them), so that after a gap a page knows exactly what was lost with its socket; gap: whose messages are not taken any more until their page has asked for the picture (see anDrop); undos: what the last clears took away; given: which of them were taken back; gone: texts and stickers that somebody else has deleted a moment ago
-  const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: ls.allow, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undels: [], mu: ls.mu, timer: anLeft(ls) > 0 ? ls.timer : null, poll, ar: bk ? bk.ar : ar || 0, cr: isCreatorSeat(room, room.peers.get(owner)), undos: [], given: new Set(), aq: new Map(), gap: new Set(), gone: new Map(), folk: bk?.folk }; ANSTAT.sessions++; seenBy(room);
+  const an = room.an = { kind, s: (room.anq = (room.anq || clockNo()) + 1), owner, allow: ls.allow, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undels: [], mu: ls.mu, timer: anLeft(ls) > 0 ? ls.timer : null, poll, ar: bk ? bk.ar : ar || 0, cr: isCreatorSeat(room, room.peers.get(owner)), undos: [], given: new Set(), aq: new Map(), gap: new Set(), gone: new Map(), folk: bk?.folk }; ANSTAT.sessions++; seenBy(room);
   if (bk) for (const [, p] of room.peers) anSend(p.ws, room); else { broadcast(room, anInfo(an)); for (const [id, p] of room.peers) { anExtras(room, p.ws, id); wdSend(room, p.ws, id); } }
 }
 // A notebook is work: when a share takes its place, or its leader's page reloads or drops out, the pages wait in the room's memory (only the ink and the descriptions) and the board opens with them again. Closing the board throws them away.
@@ -746,12 +746,13 @@ function anOp(room, pid, m) {
     if (any && u.u) { an.given.add(u.u); if (an.given.size > 30) an.given.delete(an.given.values().next().value); }
     if (!any && !an.given.has(m.u)) send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'late' }); // (asked twice: it is back already)
   } else if (a === 'rv') { // a moderator takes back what their eraser (or the bin) took from others: under its author's name, to everybody
-    if (!mod || !Array.isArray(m.l) || !an.bin) return; const back = [], bo = [];
-    for (const x of m.l.slice(0, AN_BIN)) {
-      if (!Array.isArray(x)) continue; const k = x[0] + ':' + x[1], obj = x[2] === 1, i = an.bin.findIndex((e) => e.k === k && e.obj === obj && e.pg === g.id); if (i < 0) continue; const [{ it }] = an.bin.splice(i, 1);
+    if (!mod || !Array.isArray(m.l) || !an.bin) return; const back = [], bo = []; let lost = 0;
+    for (const x of m.l.slice(0, 200)) {
+      if (!Array.isArray(x)) continue; const k = x[0] + ':' + x[1], obj = x[2] === 1, i = an.bin.findIndex((e) => e.k === k && e.obj === obj && e.pg === g.id); if (i < 0) { if (!(obj ? g.objs : g.strokes).has(k)) lost++; continue; } const [{ it }] = an.bin.splice(i, 1);
       if (obj) { if (g.objs.has(k) || g.objs.size >= anLim(an).objs) continue; an.gone.delete(k); g.objs.set(k, it); bo.push(it); } else { if (g.strokes.has(k) || g.strokes.size >= anLim(an).strokes || g.pts + it.p.length / 2 > anLim(an).pts) continue; it.done = true; g.strokes.set(k, it); anAdd(g, it.from, 1, it.p.length / 2); back.push(it); }
     }
     for (const msg of anChunks(an, back, g)) anCast(room, an, g, msg); for (const msg of anObjChunks(an, bo, g)) anCast(room, an, g, msg);
+    if (lost && take(room.peers.get(pid), 'anlost', 1, 3000)) send(room.peers.get(pid).ws, { type: 'an', a: 'warn', s: an.s, k: 'late' }); // (a part of it was too much to keep: said)
   } else if (a === 'see') { // "Показать всем это место": the leader's part of the page, once; each page goes there by itself and is free to leave
     if (!anLead(room, an, pid) || !Array.isArray(m.p) || m.p.length !== 4 || !m.p.every(pt) || m.p[2] - m.p[0] < 50 || m.p[3] - m.p[1] < 50 || !take(room.peers.get(pid), 'ansee', 6, 10000)) return; out({ a: 'see', s: an.s, p: m.p });
   } else if (a === 'l') { if (!can) return; if (m.p === null) return out({ a: 'l', p: null }); if (Array.isArray(m.p) && m.p.length === 2 && m.p.every(pt)) out({ a: 'l', p: m.p, ...(typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? { c: m.c } : {}) }); }

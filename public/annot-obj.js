@@ -32,8 +32,10 @@ export function installObjects(A, X) {
     const k = key(o.from, o.id), now = state(o), at = performance.now(), last = A.mine[A.mine.length - 1]?.ch; A.redoSt = [];
     if (last && last.k === k && last.kind === kind && kind !== 'drag' && at - last.at < 1200) { last.now = now; last.at = at; } else A.mine.push({ ch: { k, kind, was, now, at } }); bars();
   }
-  O.change = (ch, which) => { // a change is taken back, or done again
-    const o = A.objs.get(ch.k); if (!o || !canMod(o) || isHand(o)) return false; if (which === 'was') ch.now = state(o); Object.assign(o, ch[which]); o._l = null; send(o, true); if (A.tool === 't' || A.tool === 'k') A.sel = ch.k; syncUI(); dirty(); return true;
+  O.change = (ch, which) => { // a change is taken back, or done again: only what this step had changed. What somebody has written, moved or enlarged since stays (a move that is taken back moves it by the same way)
+    const o = A.objs.get(ch.k); if (!o || !canMod(o) || isHand(o)) return false; const to = ch[which], from = ch[which === 'was' ? 'now' : 'was']; let exact = true, did = false; if (from.t !== to.t && o.t !== from.t) return false; // (other words are there by now)
+    for (const f of ['t', 'c', 'auto', 'x', 'y', 'r', 'w', 'fs']) { if (from[f] === to[f]) continue; if (o[f] === from[f]) o[f] = to[f]; else if (typeof o[f] !== 'number') continue; else { exact = false; o[f] = f === 'r' ? (((o.r + to.r - from.r) % 360) + 360) % 360 : f === 'w' ? Math.max(MIN_W, Math.min(MAXC, o.w * to.w / from.w)) : f === 'fs' ? Math.max(MIN_FS, Math.min(MAX_FS, o.fs * to.fs / from.fs)) : Math.max(0, Math.min(MAXC, o[f] + to[f] - from[f])); } did = true; }
+    if (!did) return false; o._l = null; if (!exact) { const sf = [...A.surfaces][0]; try { if (sf) { measure(sf); fitIn(o, sf); } } catch {} } send(o, true); if (A.tool === 't' || A.tool === 'k') A.sel = ch.k; syncUI(); dirty(); return true;
   };
 
   // ---------- geometry (everything in layout px of the picture box: the same px as the strokes, before the viewer's zoom) ----------

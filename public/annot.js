@@ -369,7 +369,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (it.st) { const st = it.st, k = key(me().id, st.id); if (A.strokes.has(k)) continue; st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); if (cancel && it.at >= 0) A.mine.splice(Math.min(it.at, A.mine.length), 0, st.id); else if (!A.mine.some((i) => i?.sw?.neat.id === st.id)) A.mine.push(st.id); resend(st, false); n++; }
       else if (it.o && A.O.redoObj({ ...it.o }, cancel ? it.at : -1)) n++;
     }
-    if (others.length) emit({ a: 'rv', l: others }); if (cancel) { dirty(); bars(); return n > 0; }
+    for (let i = 0; i < others.length; i += 200) emit({ a: 'rv', l: others.slice(i, i + 200) }); if (cancel) { dirty(); bars(); return n > 0; }
     if (!n) return false; A.redoSt.push({ reErase: items }); if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true;
   };
   A.reerase = (items) => {

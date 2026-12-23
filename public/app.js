@@ -2397,8 +2397,8 @@ async function pullPeer(peer) { // pull whatever the peer is currently sending
   const again = res.failed.filter((n) => wantedTracks(peer).includes(n)); if (!again.length) { if (!wait.size) peer.tries = 0; return; }
   // Not there (yet): the SFU has a track only once its owner sends packets. Ask again, soon at first, then every 8 s for as long as the track is wanted. Someone who only listens
   // (no microphone, camera off) never has anything to pull: that says nothing about the SFU and must never take the whole room off it.
-  const none = again.every((n) => (n === 'mic' && peer.state.nm) || (n === 'share' && peer.state.ns)); // (they say so themselves: no microphone, no sound of the window. Asked for again now and then only: a class of 16 with four listeners kept the server busy all lesson long)
-  again.forEach((n) => wait.add(n)); const k = (peer.tries = (peer.tries || 0) + 1); clearTimeout(peer.pullT); peer.pullT = setTimeout(() => { wait.clear(); pullPeer(peer); }, none ? 45000 : k < 10 ? 400 + k * 600 : 8000);
+  again.forEach((n) => wait.add(n)); const none = [...wait].every((n) => (n === 'mic' && peer.state.nm) || (n === 'share' && peer.state.ns)); // (they say so themselves: no microphone, no sound of the window. Asked for again now and then only: a class of 16 with four listeners kept the server busy all lesson long)
+  const k = (peer.tries = (peer.tries || 0) + 1); clearTimeout(peer.pullT); peer.pullT = setTimeout(() => { wait.clear(); pullPeer(peer); }, none ? 45000 : k < 10 ? 400 + k * 600 : 8000);
 }
 // ---- simulcast: each tile asks the SFU for the layer that fits it (f = the full picture, h = half, q = a quarter of its size)
 // Which layer a tile of tw x th CSS px needs from a camera whose full picture is sw x sh (the picture covers the tile, so the tighter side decides). cur = the layer it has now:
