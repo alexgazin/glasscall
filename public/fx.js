@@ -87,12 +87,12 @@ function lostTask(kind, m) { // the browser took the graphics context away (a ph
 export async function ensureModels() {
   ensureLib(); // (the lists of the effects panel; a running effect waits for it in start)
   const needFace = needsFace(), needSeg = cfg.bg !== 'none';
-  if (wantsFun()) loadFun();
+  if (wantsFun()) loadFun().then((e) => e?.warm(cfg.face));
   if (!needFace && !needSeg) return;
   if ((needFace && !ML.face) || (needSeg && !ML.seg)) setStatus('loading');
   try {
     if (!ML.fileset) { ML.mod = await import('/vendor/mediapipe/vision_bundle.mjs'); ML.fileset = await ML.mod.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm'); }
-    if (needFace && !ML.faceP) ML.faceP = createTask('face', ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true }).then((m) => { ML.faces = 1; return (ML.face = m); });
+    const asked = twoFaces(); if (needFace && !ML.faceP) ML.faceP = createTask('face', ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: asked, outputFaceBlendshapes: true }).then((m) => { ML.faces = asked; return (ML.face = m); });
     if (needSeg && !ML.segP) ML.segP = createTask('seg', ML.mod.ImageSegmenter, '/models/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }).then((m) => (ML.seg = m));
     await Promise.all([needFace && ML.faceP, needSeg && ML.segP]);
     if (needFace && !ML.face) ML.faceP = null; if (needSeg && !ML.seg) ML.segP = null; // (did not load: the next choice asks for it again)
@@ -130,17 +130,25 @@ const EYE_L = [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 
 const LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
 const BROW_R = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46]; const BROW_L = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276];
 // everybody in the picture: two at most, each with an own smoothing and a number that stays theirs from frame to frame
-let folk = [], lastId = 0, main = 0; const nobody = () => { folk = []; if (st) st.lm = null; FUN.eng?.resetState(); };
+let folk = [], lastId = 0, main = 0, front = 0, weak = false; const nobody = () => { folk = []; if (st) st.lm = null; FUN.eng?.resetState(); };
 const spotOf = (lm) => ({ x: lm[1].x * st.w, y: lm[1].y * st.h, r: Math.hypot((lm[454].x - lm[234].x) * st.w, (lm[454].y - lm[234].y) * st.h) || 1, hi: Math.hypot((lm[152].x - lm[10].x) * st.w, (lm[152].y - lm[10].y) * st.h) || 1 });
+function carry(now) { // a slow device looks at every other frame: in between the points go on the way they were going, else the face would swim behind the picture
+  for (const f of folk) { if (!f.prev || !(f.gap > 0) || debug.open) { f.view = f.lm; continue; } const k = Math.min(0.6, (now - f.looked) / f.gap) * 0.85, v = (f.ext ||= f.lm.map((q) => ({ ...q }))); for (let i = 0; i < v.length; i++) { const a = f.lm[i], b = f.prev[i]; v[i].x = a.x + (a.x - b.x) * k; v[i].y = a.y + (a.y - b.y) * k; v[i].z = a.z; } f.view = v; }
+}
 debug.folk = () => ({ ms: st?.ms || 0, faces: ML.faces || 0, folk: folk.map((f) => ({ id: f.id, x: f.x, y: f.y, size: f.size })), now: FUN.eng?.now() || '' });
+const copy = (a, b) => { for (let i = 0; i < a.length; i++) { b[i].x = a[i].x; b[i].y = a[i].y; b[i].z = a[i].z; } return b; };
 function meet(r, now) { // the faces found in this frame go to the people of the last one
   const seen = []; (r.faceLandmarks || []).forEach((raw, i) => { const p = { raw, i, ...spotOf(raw) }; p.size = Math.max(p.r, p.hi * 0.75); if (!seen.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.4 * Math.max(p.size, q.size))) seen.push(p); }); // (one face found twice counts once)
+  if (seen.length) st.faceAt = now;
   const pairs = []; for (const f of folk) for (const p of seen) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < 0.9 * Math.max(p.size, f.size)) pairs.push([d, f, p]); } pairs.sort((a, b) => a[0] - b[0]);
-  const put = (f, p) => { f.x = p.x; f.y = p.y; f.size = p.size; f.at = now; f.lm = f.tr.update(p.raw, now); p.used = f.now = true; FUN.eng?.update(f.id, r.faceBlendshapes?.[p.i]?.categories, now); };
+  const put = (f, p) => { f.x = p.x; f.y = p.y; f.size = p.size; f.at = now; f.prev = f.lm ? copy(f.lm, f.spare ||= f.lm.map(() => ({ x: 0, y: 0, z: 0 }))) : null; f.gap = now - (f.looked || now); f.looked = now; f.lm = f.view = f.tr.update(p.raw, now, st.h / st.w); p.used = f.now = true; FUN.eng?.update(f.id, r.faceBlendshapes?.[p.i]?.categories, now); };
   for (const f of folk) f.now = false; for (const [, f, p] of pairs) if (!f.now && !p.used) put(f, p);
-  for (const p of seen) if (!p.used) { const f = { id: ++lastId, tr: makeTracker() }; put(f, p); folk.push(f); }
-  folk = folk.filter((f) => now - f.at < 250).sort((a, b) => b.at - a.at).slice(0, 2).sort((a, b) => a.size - b.size); // (a hiccup of the model: the last pose stays instead of flickering; the one in front comes last)
-  const big = folk.at(-1), m = folk.find((f) => f.id === main); if (big && (!m || big.size > m.size * 1.25)) main = big.id; // (the light and the framing keep to one person)
+  for (const p of seen) if (!p.used) { // somebody new, or the same face after a jump: then it takes the place, the old one does not stay on the wall
+    let f = folk.find((q) => !q.now && q.size / p.size > 0.6 && q.size / p.size < 1.6); if (f) { f.tr.reset(); f.lm = null; } else folk.push((f = { id: ++lastId, tr: makeTracker() })); put(f, p); if (!f.prev) f.gap = 0;
+  }
+  folk = folk.filter((f) => now - f.at < 250).sort((a, b) => b.at - a.at).slice(0, 2); // (a hiccup of the model: the last pose stays instead of flickering)
+  const [a, b] = folk; if (b) { const f = folk.find((q) => q.id === front) || (a.size > b.size ? a : b), o = f === a ? b : a; front = (o.size > f.size * 1.15 ? o : f).id; folk.sort((p, q) => (p.id === front) - (q.id === front)); } // (the one in front comes last, and two of the same size do not change places all the time)
+  const big = folk.reduce((x, f) => (!x || f.size > x.size ? f : x), null), m = folk.find((f) => f.id === main); if (big && (!m || big.size > m.size * 1.25)) main = big.id; // (the light and the framing keep to one person)
 }
 const FUN = { mod: null, eng: null, loading: null, failAt: 0 };
 function faceGeom(lm, w, h) {
@@ -254,6 +262,7 @@ export function ensureLib() {
 async function loadFun() { // heavy face-effect engine (WebGL warp, props, particles): fetched only when such an effect is first chosen
   if (FUN.eng) return FUN.eng; if (FUN.failAt && performance.now() - FUN.failAt < 15000) return null; if (!FUN.loading) FUN.loading = import('./fxlib/fun.js?v=1').then((m) => { FUN.failAt = 0; if (status === 'error') setStatus('ready'); return (FUN.eng = m.create(KIT)); }).catch((e) => { console.warn('fx engine', e); FUN.loading = null; FUN.failAt = performance.now(); setStatus('error'); /* (asked from every frame: not again for a while) */ try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/fun.js?v=1' })); } catch {} return null; }); return FUN.loading;
 }
+const twoFaces = () => (wantsFun() && !weak ? 2 : 1);
 const wantsFun = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || cfg.face === 'comic';
 let glOk = null; // asked once: every probe creates a WebGL context, and browsers only keep ~16 alive
 export const funSupported = () => { if (glOk === null) { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); glOk = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { glOk = false; } } return glOk; };
@@ -337,17 +346,19 @@ function render(now) {
   if (st.video.readyState < 2) return; fitSource(); const t0 = performance.now(); const { video, ctx, w, h } = st;
   const needFace = needsFace() && ML.face, needSeg = cfg.bg !== 'none' && ML.seg;
   const zc = zoomStep(); const zoomOnly = !!zc && cfg.bg === 'none' && !needsFace() && !wantsFun() && cfg.filter === 'none' && !cfg.frame && !cfg.light;
+  if (!needFace && folk.length) nobody(); // (nobody looks: a pose from before would be drawn when an effect is chosen again)
   let ts = Math.max(now, st.last + 1); st.last = ts;
   let g = null, lm = null;
   if (needFace || needSeg) {
     const sk = 640 / Math.max(w, h), sw = Math.round(w * sk), sh = Math.round(h * sk); const small = cv('small', sw, sh); small.x.drawImage(video, 0, 0, sw, sh);
     if (needFace) {
-      const slow = st.ms > 24 && (st.n++ & 1) && st.lm; // slow device: look for the face every other frame, reuse the smoothed landmarks in between
-      if (slow) lm = st.lm; else {
-        const want = wantsFun() && !st.weak ? 2 : 1; if (ML.faces !== want) { ML.faces = want; ML.face.setOptions({ numFaces: want })?.catch?.(() => {}); }
-        meet(ML.face.detectForVideo(small.c, ts), now); lm = st.lm = folk.find((f) => f.id === main)?.lm || null;
+      const slow = st.ms > 24 && (st.n++ & 1) && st.lm && folk.some((f) => now - f.at < 250); // slow device: look for the face every other frame, carry the smoothed landmarks on in between
+      if (slow) carry(now); else {
+        const want = weak ? 1 : Math.max(twoFaces(), ML.faces || 1); if (ML.faces !== want) { ML.faces = want; ML.face.setOptions({ numFaces: want })?.catch?.(() => {}); }
+        meet(ML.face.detectForVideo(small.c, ts), now);
       }
-      if (debug.open) for (const { lm } of folk) { const lw = Math.hypot(lm[454].x - lm[234].x, lm[454].y - lm[234].y); for (const i of [14, 17, 84, 181, 91, 146, 375, 321, 405, 314, 87, 178, 88, 95, 317, 402, 318, 324, 152, 148, 176, 377, 400, 378]) lm[i] = { x: lm[i].x, y: lm[i].y + lw * debug.open * (i === 152 || i === 148 || i === 176 || i === 377 || i === 400 || i === 378 ? 1 : 0.9), z: lm[i].z }; }
+      lm = st.lm = folk.find((f) => f.id === main)?.view || null;
+      if (debug.open && !slow) for (const { lm } of folk) { const lw = Math.hypot(lm[454].x - lm[234].x, lm[454].y - lm[234].y); for (const i of [14, 17, 84, 181, 91, 146, 375, 321, 405, 314, 87, 178, 88, 95, 317, 402, 318, 324, 152, 148, 176, 377, 400, 378]) lm[i] = { x: lm[i].x, y: lm[i].y + lw * debug.open * (i === 152 || i === 148 || i === 176 || i === 377 || i === 400 || i === 378 ? 1 : 0.9), z: lm[i].z }; }
       if (lm) g = faceGeom(lm, w, h);
     }
     if (needSeg && (cfg.bg === 'blur' || cfg.bg === 'blur2' || true)) { try { ML.seg.segmentForVideo(small.c, ts, updateMask); } catch (e) { console.warn('seg', e); } }
@@ -362,12 +373,12 @@ function render(now) {
   else ctx.drawImage(video, 0, 0, w, h);
   if (g && cfg.light) studioLight(ctx, g, w, h);
   // face effects (warp / re-skin / props / particles): heavy engine loaded on first use
-  if (wantsFun()) { if (FUN.eng) FUN.eng.run(ctx, folk.map((f) => ({ id: f.id, lm: f.lm, g: f.lm === lm ? g : faceGeom(f.lm, w, h) })), debug.bs, now, w, h, cfg.face, cfg.mask); else loadFun(); }
+  if (wantsFun()) { if (FUN.eng) FUN.eng.run(ctx, folk.map((f) => ({ id: f.id, lm: f.view, g: f.view === lm ? g : faceGeom(f.view, w, h), lost: !f.now && now - f.at > 100 })), debug.bs, now, w, h, cfg.face, cfg.mask); else loadFun(); }
   if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
   if (cfg.frame) autoFrame(ctx, g, w, h);
   if (zc && zoomOnly && zshow.z > 1.5) sharpen(ctx, w, h);
   if (zc && !zoomOnly) { const snap = cv('zsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, zc.sx * w, zc.sy * h, zc.sw * w, zc.sh * h, 0, 0, w, h); if (zshow.z > 1.5) sharpen(ctx, w, h); } // on top of everything, auto-frame included
   st.ms += (performance.now() - t0 - st.ms) * 0.1;
-  if (st.ms > 34 && ML.faces === 2 && !debug.patient) { if (++st.heavy > 60) st.weak = true; } else st.heavy = 0; // (too much for this device: one face from now on)
-  if (FUN.eng) FUN.eng.quality.n = st.ms > 26 ? 64 : st.ms > 18 ? 88 : 112; // slow device: coarser warp mesh
+  if (st.ms > 34 && ML.faces === 2 && !debug.patient) { if (++st.heavy > 60) weak = true; } else st.heavy = 0; // (too much for this device: one face from now on, until the page is opened again)
+  if (FUN.eng) { FUN.eng.quality.n = st.ms > 26 ? 64 : st.ms > 18 ? 88 : 112; if (st.ms > 28) FUN.eng.quality.samples = 2; else if (st.ms < 18) FUN.eng.quality.samples = 4; } // slow device: coarser warp mesh
 }

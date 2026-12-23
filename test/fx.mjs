@@ -25,6 +25,8 @@ const groups = await p.$$eval('#fxGroups .pill', (a) => a.map((x) => x.textConte
 // pick the first effect through the UI: this starts the pipeline and fetches the engine
 await p.click('#fxGrid [data-id="dad"]'); await p.waitForTimeout(3500);
 check(reqs.some((r) => /fxlib\/fun\.js/.test(r)), 'the engine is fetched lazily on first use');
+await p.waitForFunction(() => window.__glass.Fx.faceFound(), null, { timeout: 9000 }).catch(() => {}); await p.waitForTimeout(1000);
+const hint = await p.evaluate(() => [window.__glass.Fx.faceFound(), document.querySelector('#fxHint').textContent.trim()]); check(hint[0] && !/не найдено|No face|not found/i.test(hint[1]), 'the face is found and the panel does not say otherwise: ' + JSON.stringify(hint));
 const only = process.argv[3] ? process.argv[3].split(',') : null;
 const cases = [...['chin', 'heavy', 'skyward', 'nosey', 'specs', 'saucers', 'panic', 'crybaby', 'egghead', 'bigmouth', 'buck', 'lips', 'surprise'].map((i) => ['face', i]), ['face', 'dad'], ['face', 'alien'], ['face', 'baby'], ['face', 'zombie'], ['face', 'statue'], ['face', 'bobble'], ['face', 'bugeyes'], ['face', 'longface'], ['face', 'hamster'], ['face', 'jelly'], ['face', 'tiny'], ['face', 'spud'], ['face', 'grin'], ['face', 'fire'], ['face', 'portal'], ['face', 'steam'], ['face', 'brows'], ['face', 'googly'], ['face', 'comic'],
   ['mask', 'moustache'], ['mask', 'bunny'], ['mask', 'crown'], ['mask', 'gent'], ['mask', 'santa'], ['mask', 'glasses'], ['bg', 'sunset'], ['filter', 'retro']];

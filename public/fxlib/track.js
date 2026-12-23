@@ -3,21 +3,22 @@ const TAU = Math.PI * 2;
 const alpha = (cut, dt) => { const r = TAU * cut * dt; return r / (r + 1); };
 
 // One-Euro filter over all landmark coordinates at once (adaptive: still head = steady, fast head = no lag).
-export function makeTracker({ minCut = 2.2, beta = 40, dCut = 1.2 } = {}) {
+const QUICK = new Set([61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146, 78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95]); // lips open in one frame: they follow faster
+export function makeTracker({ minCut = 0.6, beta = 20, dCut = 1 } = {}) { // (speeds in widths of the face a second: a small face far away is as steady as a big one)
   let x = null, dx = null, lastT = 0; const out = [];
   return {
     reset() { x = null; dx = null; },
     get has() { return !!x; },
-    update(raw, ts) { // raw: [{x,y,z}] normalised -> smoothed [{x,y,z}]
+    update(raw, ts, asp = 1) { // raw: [{x,y,z}] normalised -> smoothed [{x,y,z}]
       const n = raw.length; const dt = Math.max(0.004, Math.min(0.2, (ts - lastT) / 1000)); lastT = ts;
       if (!x || x.length !== n * 3) { x = new Float32Array(n * 3); dx = new Float32Array(n * 3); out.length = 0; for (let i = 0; i < n; i++) { const p = raw[i]; x[i * 3] = p.x; x[i * 3 + 1] = p.y; x[i * 3 + 2] = p.z; out.push({ x: p.x, y: p.y, z: p.z }); } return out; }
-      const ad = alpha(dCut, dt);
+      const fw = Math.hypot(raw[454].x - raw[234].x, (raw[454].y - raw[234].y) * asp) || 0.1, ad = alpha(dCut, dt), aq = alpha(5, dt);
       for (let i = 0; i < n; i++) {
-        const p = raw[i]; const o = out[i];
+        const p = raw[i], o = out[i], q = QUICK.has(i), be = q ? beta * 2.5 : beta, av = q ? aq : ad;
         for (let k = 0; k < 3; k++) {
           const j = i * 3 + k, v = k === 0 ? p.x : k === 1 ? p.y : p.z;
-          const d = (v - x[j]) / dt; dx[j] += (d - dx[j]) * ad;
-          const a = alpha(minCut + beta * Math.abs(dx[j]), dt); x[j] += (v - x[j]) * a;
+          const d = ((v - x[j]) / dt / fw) * (k === 1 ? asp : 1); dx[j] += (d - dx[j]) * av;
+          const a = alpha(minCut + be * Math.abs(dx[j]), dt); x[j] += (v - x[j]) * a;
           if (k === 0) o.x = x[j]; else if (k === 1) o.y = x[j]; else o.z = x[j];
         }
       }
@@ -28,7 +29,7 @@ export function makeTracker({ minCut = 2.2, beta = 40, dCut = 1.2 } = {}) {
 
 // Blendshape scores -> smoothed dictionary with a few derived channels (0..1).
 export function makeExpr() {
-  const s = {}; const raw = {};
+  const s = Object.fromEntries(['jaw', 'smile', 'browUp', 'browDown', 'blinkL', 'blinkR', 'blink', 'wide', 'puff', 'pucker', 'funnel', 'sneer', 'frown', 'press', 'squint', 'lookX'].map((k) => [k, 0])), raw = {}; // (every channel is a number from the start: an effect may be drawn before the first look)
   const f = (name, v, k) => { s[name] = (s[name] || 0) + (v - (s[name] || 0)) * k; };
   return {
     s,

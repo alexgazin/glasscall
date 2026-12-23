@@ -186,7 +186,7 @@ const I18N = {
     autoHideHintFine: 'Через несколько секунд без~движения мыши. Клавиша~H~— спрятать сразу.', autoHideHintTouch: 'Через несколько секунд. Коснитесь экрана, чтобы вернуть.',
     fxSeen: 'Так вас видят', fxRandom: 'Случайный', fxReset: 'Сбросить всё', fxRandomAria: 'Случайный эффект', fxResetAria: 'Сбросить все эффекты',
     fxKinds: 'Виды эффектов', fxCats: 'Категории', fxSearchL: 'Поиск эффектов', search: 'Поиск эффектов…',
-    tabEnh: 'Улучшения', tabBg: 'Фон', tabFace: 'Превращения', tabMask: 'Реквизит', tabFilter: 'Фильтры', all: 'Все',
+    tabEnh: 'Улучшения', tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Реквизит', tabFilter: 'Фильтры', all: 'Все',
     fxFace: 'Покажите лицо в~кадре: маски и~эффекты лица следят за~ним.',
     fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не~найдено: сядьте ближе к~камере и~включите свет.', fxError: 'Не~удалось загрузить эффекты.', fxBgWait: 'Готовим фон. Пока вся картинка размыта.', fxBgFail: 'Фон не~загрузился. Картинка размыта целиком: комнату не~видно.', fxBgOff: 'Без фона', bgBad: 'Эту картинку браузер открыть не~может. Возьмите JPG или PNG.', fxNoCam: 'Включите камеру, чтобы увидеть эффект.', fxNoFilter: 'Не~поддерживается этим браузером', fxEmpty: 'Ничего не~найдено',
     diagOk: 'Всё в~порядке: картинка идёт без~ограничений.',
@@ -358,7 +358,7 @@ const I18N = {
     autoHideHintFine: 'After a few seconds without mouse movement. The H key hides them at once.', autoHideHintTouch: 'After a few seconds. Tap the screen to bring them back.',
     fxSeen: 'How others see you', fxRandom: 'Random', fxReset: 'Reset all', fxRandomAria: 'Random effect', fxResetAria: 'Reset all effects',
     fxKinds: 'Kinds of effects', fxCats: 'Categories', fxSearchL: 'Search effects', search: 'Search effects…',
-    tabEnh: 'Enhance', tabBg: 'Background', tabFace: 'Transform', tabMask: 'Props', tabFilter: 'Filters', all: 'All',
+    tabEnh: 'Enhance', tabBg: 'Background', tabFace: 'Face', tabMask: 'Props', tabFilter: 'Filters', all: 'All',
     fxFace: 'Keep your face in the picture: masks and face effects follow it.',
     fxLoading: 'Loading the neural networks…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load the effects.', fxBgWait: 'Preparing the background. The whole picture is blurred for now.', fxBgFail: 'The background did not load. The whole picture is blurred: your room is not seen.', fxBgOff: 'No background', bgBad: 'The browser cannot open this picture. Use a JPG or a PNG.', fxNoCam: 'Turn the camera on to see the effect.', fxNoFilter: 'Not supported by this browser', fxEmpty: 'Nothing found',
     diagOk: 'All good: the picture runs without limits.',
@@ -2133,7 +2133,7 @@ document.addEventListener('keydown', (e) => { // menus are operable from the key
 })();
 function onOpen(name) {
   if (name === 'settings') openSheet();
-  else if (name === 'fx') { $('#fxSearch').placeholder = t('search'); renderFx(); Fx.ensureModels(); refreshFxLive(); }
+  else if (name === 'fx') { $('#fxSearch').placeholder = t('search'); renderFx(); requestAnimationFrame(() => fxShow()); Fx.ensureModels(); refreshFxLive(); }
   else if (name === 'stats') { $('#statsBody').innerHTML = `<p class="verdict">${raySign(0)}<span>${esc(t('connecting'))}</span></p>`; setTimeout(pollStats, 0); }
   else if (name === 'protect') openProtect();
   else if (name === 'zoom') zoomUI();
@@ -4567,7 +4567,7 @@ function placeInk(instant) { // the hairline under the tabs runs to its new plac
   const l = Math.min(inkBox.l, to.l), r = Math.max(inkBox.l + inkBox.w, to.l + to.w); ink.style.transitionDuration = '170ms'; set({ l, w: r - l });
   clearTimeout(ink._t); ink._t = setTimeout(() => { ink.style.transitionDuration = ''; set(to); }, 110); inkBox = to;
 }
-$$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], Mv.spring('sheet')); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
+$$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); fxShow(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], Mv.spring('sheet')); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
 // the previews: our own engine on the drawn portrait (scripts/fxthumbs.mjs), 2-4 KB each, fetched when a row is about to be seen
 const FXPIC = '/art/v2/fx/', fxSee = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const i = e.target; fxSee.unobserve(i); i.onload = () => i.classList.add('in'); i.onerror = () => { i.closest('.fx-chip')?.classList.add('is-plain'); i.outerHTML = svg('blend'); }; i.src = i.dataset.src; } }, { root: $('#fxGrid'), rootMargin: '60px 0px' });
 function renderFx() {
@@ -4578,8 +4578,8 @@ function renderFx() {
   $('#fxGroups').hidden = isEnh || !!fxQuery.trim() || !gk.length;
   $('#fxGroups').innerHTML = [`<button class="pill" type="button" data-g="all" aria-pressed="${fxGroup[fxTab] === 'all'}">${esc(t('all'))}<small>${all.length}</small></button>`, ...gk.map((k) => `<button class="pill" type="button" data-g="${k}" aria-pressed="${fxGroup[fxTab] === k}">${esc(gs[k][lang === 'ru' ? 0 : 1])}<small>${counts[k]}</small></button>`)].join('');
   $$('#fxGroups button').forEach((b) => (b.onclick = () => { fxGroup[fxTab] = b.dataset.g; renderFx(); }));
-  const q = fxQuery.trim().toLowerCase();
-  const items = all.filter((i) => (i.id === 'none' || fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab]) && (!q || i.ru.toLowerCase().includes(q) || i.en.toLowerCase().includes(q)));
+  const norm = (s) => s.toLowerCase().replace(/ё/g, 'е'), q = norm(fxQuery.trim()); // (a search goes through the whole tab)
+  const items = all.filter((i) => (q || i.id === 'none' || fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab]) && (!q || norm(i.ru).includes(q) || i.en.toLowerCase().includes(q)));
   // a choice only moves the mark: the list, its scroll and its pictures stay
   const g = $('#fxGrid'), onOf = (id) => String(isEnh ? !!Fx.cfg[id] : Fx.cfg[fxTab] === id), sig = [lang, fxTab, fxGroup[fxTab], q, all.length, items.map((i) => +Fx.filterAvailable(i.id)).join('')].join('|');
   if (g._sig === sig) $$('.fx-chip', g).forEach((b) => b.setAttribute('aria-pressed', onOf(b.dataset.id)));
@@ -4593,7 +4593,8 @@ function renderFx() {
   fxHint(); placeInk(true);
 }
 $('#fxSearch').oninput = (e) => { fxQuery = e.target.value; renderFx(); };
-$('#fxRandom').onclick = () => { const pool = Fx.CATALOG[fxTab].filter((i) => i.id !== 'none' && i.id !== 'image' && Fx.filterAvailable(i.id) && (fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab])); if (pool.length) pickFx(fxTab, pool[Math.floor(Math.random() * pool.length)].id); };
+$('#fxRandom').onclick = () => { const pool = Fx.CATALOG[fxTab].filter((i) => i.id !== 'none' && i.id !== 'image' && Fx.filterAvailable(i.id) && (fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab])); if (pool.length) pickFx(fxTab, pool[Math.floor(Math.random() * pool.length)].id).then(() => fxShow(true)); };
+function fxShow(smooth) { $('#fxGrid [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', behavior: smooth && !RM.matches ? 'smooth' : 'auto' }); } // the chosen one is in sight
 $('#fxReset').onclick = async () => { Object.assign(Fx.cfg, { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false }); await applyFx(); };
 function fxHint() {
   const h = $('#fxHint'); const st = Fx.status; const wantFace = Fx.needsFace();

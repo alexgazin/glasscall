@@ -97,7 +97,7 @@ export const FUNNY = {
     eyes: () => ({ ball: 0.6, up: -0.1, iris: 0.62, pupil: 0.5, red: 0.95, lid: 0.35 }), mouth: () => ({ top: [0.7, 0.8, 0.6], tongue: [0.1, 0.6, 0.7] }),
     draw(F, ctx) { // the tears: a wet track down each cheek and drops that slide along it
       const s = F.H.s, Q = F.q; ctx.lineCap = 'round'; for (const [k, ids] of [[0, [145, 230, 101, 205, 207, 214]], [1, [374, 450, 330, 425, 427, 434]]]) {
-        const p = ids.map(Q), at = (t) => { const u = clamp(t, 0, 0.999) * (p.length - 1), i = Math.floor(u), f = u - i; return [mix(p[i][0], p[i + 1][0], f), mix(p[i][1], p[i + 1][1], f)]; }; const go = clamp((F.amt - 0.4) / 0.6, 0, 1); if (!go) continue;
+        const p = ids.map(Q), at = (t) => { const u = clamp(t, 0, 0.999) * (p.length - 1), i = Math.floor(u), f = u - i; return [mix(p[i][0], p[i + 1][0], f), mix(p[i][1], p[i + 1][1], f)]; }; const go = clamp((F.amt - 0.4) / 0.6, 0, 1) * clamp((0.6 - (k ? 1 : -1) * F.H.yaw) / 0.2, 0, 1); if (!go) continue; // (not on a cheek that is turned away)
         const path = () => { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) ctx.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); ctx.lineTo(p[p.length - 1][0], p[p.length - 1][1]); ctx.stroke(); };
         ctx.globalAlpha = go; ctx.lineWidth = 0.5 * s; ctx.strokeStyle = 'rgba(170,205,230,.16)'; path(); ctx.lineWidth = 0.14 * s; ctx.strokeStyle = 'rgba(240,248,255,.34)'; path();
         for (let i = 0; i < 3; i++) { const t = (F.t * 0.42 + i / 3 + k * 0.17) % 1, [x, y] = at(t * t * 0.7 + t * 0.3), r = (0.34 + 0.2 * Math.min(1, t * 4)) * s; ctx.save(); ctx.translate(x, y); ctx.rotate(F.roll); ctx.globalAlpha = go * Math.min(1, t * 8, (1 - t) * 6); const g = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 0, 0, 0, r * 1.25); g.addColorStop(0, 'rgba(235,248,255,.5)'); g.addColorStop(0.7, 'rgba(150,205,240,.42)'); g.addColorStop(1, 'rgba(70,130,180,.5)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, -r * 2.1); ctx.bezierCurveTo(r * 0.5, -r * 0.9, r, -r * 0.5, r, r * 0.1); ctx.arc(0, r * 0.1, r, 0, Math.PI); ctx.bezierCurveTo(-r, -r * 0.5, -r * 0.5, -r * 0.9, 0, -r * 2.1); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.1, r * 0.18, r * 0.3, 0.4, 0, 7); ctx.fill(); ctx.restore(); }
@@ -126,7 +126,7 @@ export const FUNNY = {
   // two front teeth in front of everything
   buck: {
     b: [
-      { slit: 2, up: 0.25, lo: 0.9, o: (F) => 1 + jaw(F) * 0.7, s: [2.2, 0.6], up1: [0.9, 2], lo1: [5, 10] }, { at: 0, r: [3.6, 2.6], k: [1.15, 1.2, 1.4] }, { at: 0, r: [4, 3], mv: [0, 0.4, 1.4] }, { at: [199, 152], r: [8, 8, 4.5, 8], f: 'dome', p: 0.1, k: [0.68, 0.75, 0.9] }, { at: 152, r: [9, 9, 6, 9], mv: [0, 1, -1.2] },
+      { slit: 2, up: 0.25, lo: 0.9, o: (F) => 1 + jaw(F) * 0.7, s: [2.2, 0.6], up1: [0.9, 2], lo1: [5, 10] }, { at: 0, r: [3.6, 2.6], k: [1.15, 1.2, 1.4] }, { at: 0, r: [4, 3], mv: [0, 0.4, 1.4] }, { at: [199, 152], r: [8, 8, 4.5, 8], f: 'dome', p: 0.1, k: [0.68, 0.75, 0.9] }, { at: 152, r: [9, 9, 6, 9], mv: [0, 1, -1.2], turn: 1 },
       { at: [33, 133], r: [3.4, 4], mv: [0.55, 0, 0], two: 1 }, { at: 205, r: 4.8, mv: [-0.9, 0.5, 1.6], two: 1 }, { at: [105, 66], r: [4.2, 3.2], mv: [0, 1, 0.2], two: 1 }, { at: [4, 1], r: [4.4, 4.4], k: [1.35, 1.1, 1.25] },
     ],
     ears: () => ({ w: 4.6, h: 7.4, y: 1.4, out: 0.35 }),

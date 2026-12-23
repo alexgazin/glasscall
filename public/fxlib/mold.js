@@ -31,7 +31,7 @@ export function mesh() {
   // from every point of the outline a row of points towards the middle: on the far side of a turned head one of these is what is seen as the edge
   const col = new Uint16Array(L * CN); loop.forEach((o, j) => { for (let k = 0; k < CN; k++) { const r = 1 - k * 0.045, x = c[o * 3] * r, y = CY + (c[o * 3 + 1] - CY) * r; let d0 = 1e9; for (let i = 0; i < nf; i++) { const d = (c[i * 3] - x) ** 2 + (c[i * 3 + 1] - y) ** 2; if (d < d0) { d0 = d; col[j * CN + k] = i; } } } });
   const area = Float32Array.from(F, ([p, q, r]) => (c[q * 3] - c[p * 3]) * (c[r * 3 + 1] - c[p * 3 + 1]) - (c[q * 3 + 1] - c[p * 3 + 1]) * (c[r * 3] - c[p * 3])); console.assert?.(area.filter((v) => v < 0).length < 200, 'the mesh is wound the other way');
-  const twin = new Uint16Array(nf); for (let i = 0; i < nf; i++) { let d0 = 1e9; for (let j = 0; j < nf; j++) { const d = (c[i * 3] + c[j * 3]) ** 2 + (c[i * 3 + 1] - c[j * 3 + 1]) ** 2 + (c[i * 3 + 2] - c[j * 3 + 2]) ** 2; if (d < d0) { d0 = d; twin[i] = j; } } }
+  const twin = new Uint16Array(nf); for (let i = 0; i < nf; i++) { const e = i < NL ? mirror[i] : mids.get(Math.min(mirror[A[i - NL]], mirror[B[i - NL]]) * 1000 + Math.max(mirror[A[i - NL]], mirror[B[i - NL]])); if (e !== undefined) { twin[i] = e; continue; } let d0 = 1e9; for (let j = 0; j < nf; j++) { const d = (c[i * 3] + c[j * 3]) ** 2 + (c[i * 3 + 1] - c[j * 3 + 1]) ** 2 + (c[i * 3 + 2] - c[j * 3 + 2]) ** 2; if (d < d0) { d0 = d; twin[i] = j; } } }
   return (MESH = { area, twin, col, n, nf, c, uv, A: Uint16Array.from(A), B: Uint16Array.from(B), loop: Uint16Array.from(loop), L, face: Uint16Array.from(F.flat()), ring: Uint16Array.from(ring), lipY, mirror });
 }
 
@@ -60,7 +60,8 @@ export function compile(list) {
   const one = (b, s) => { // s = -1: the mirrored twin
     const at = [].concat(b.at).map((i) => (s < 0 ? M.mirror[i] : i)), off = [(b.off?.[0] || 0) * s, b.off?.[1] || 0, b.off?.[2] || 0]; let cx = off[0] * at.length, cy = off[1] * at.length; for (const i of at) { cx += c[i * 3]; cy += c[i * 3 + 1]; } cx /= at.length; cy /= at.length;
     const r = Array.isArray(b.r) ? (b.r.length === 2 ? [b.r[0], b.r[0], b.r[1], b.r[1]] : b.r) : [b.r, b.r, b.r, b.r], S = (v) => v && [v[0] * s, v[1], v[2] || 0], side = cx < -0.01 ? -1 : 1, q = side < 0 ? [r[1], r[0], r[2], r[3]] : r; // (to the viewer's left, to the right, up, down)
-    const o = { at, off, r: q.map((v) => 1 / v), f: { bell: 0, cone: 1, dome: 2 }[b.f || (b.k ? 'cone' : 'bell')], p: b.p ?? 0.45, bg: b.bg ?? 1, k: b.k && (Array.isArray(b.k) ? b.k : [b.k, b.k, b.k]), mv: typeof b.mv === 'function' ? (F) => S(b.mv(F, s)) : S(b.mv), ang: b.ang && b.ang * s, a: b.a };
+    const o = { at, off, r: q.map((v) => 1 / v), f: { bell: 0, cone: 1, dome: 2 }[b.f || (b.k ? 'cone' : 'bell')], p: b.p ?? 0.45, bg: b.bg ?? 1, k: b.k && (Array.isArray(b.k) ? b.k : [b.k, b.k, b.k]), mv: typeof b.mv === 'function' ? (F) => S(b.mv(F, s)) : S(b.mv), ang: b.ang && b.ang * s, a: b.a, cx, turn: 0 };
+    const kx = o.k?.[0] ?? 1, mv = typeof b.mv === 'function' ? null : o.mv; o.turn = b.turn ?? (Math.abs(cx) <= 1 ? +(kx < 1 && Math.max(...r) > 6.5) : +(kx <= 1 && !!(mv || kx < 1) && (cy > 1 || (mv ? mv[0] * side < 0 : true)))); // (1: lets go of the far side when the head turns; else the camera's own brow or chin would look out from behind the new one)
     if (b.own) { o.w = new Float32Array(M.nf); for (let i = 0; i < M.nf; i++) { const x = c[i * 3] - cx, y = c[i * 3 + 1] - cy, u = x * (x < 0 ? o.r[0] : o.r[1]), v = y * (y > 0 ? o.r[2] : o.r[3]), t2 = u * u + v * v; o.w[i] = t2 < 1 ? fall(o.f, o.p, t2) : 0; } } out.push(o);
   };
   for (const b of list) if (b.slit !== undefined) { slit(b, b.slit); if (b.two) slit(b, 1 - b.slit); } for (const b of list) if (b.slit === undefined) { one(b, 1); if (b.two) one(b, -1); } return out;
@@ -73,9 +74,9 @@ function push(Q, b, a, F) {
     for (let i = 0; i <= SN; i++) { const k = b.cols[i], base = mix(Q[p], Q[q], i / SN) + b.bow * k.bow; dU[i] = b.set ? base + U * o * k.v - lerpAt(Q, k.up, 1) : U * o * k.v; dL[i] = b.set ? base - L * o * k.v - lerpAt(Q, k.lo, 1) : -L * o * k.v; }
     for (let j = 0; j < n; j++) { const v = b.col[j], D = v > 0 ? dU : dL, t = Math.abs(v), k = Math.min(SN, Math.floor(t)); Q[idx[j] * 3 + 1] += mix(D[k], D[Math.min(SN, k + 1)], t - k) * w[j] * a; } return;
   }
-  const M = mesh(), [cx, cy, cz] = at3(Q, b.at, b.off), [rl, rr, ru, rd] = b.r, { f, p, w } = b, m = typeof b.mv === 'function' ? b.mv(F) : b.mv, mx = m ? m[0] * a : 0, my = m ? m[1] * a : 0, mz = m ? m[2] * a : 0, kx = b.k ? (b.k[0] - 1) * a : 0, ky = b.k ? (b.k[1] - 1) * a : 0, kz = b.k ? ((b.k[2] ?? 1) - 1) * a : 0, ang = (b.ang || 0) * a, n = b.bg && !w ? M.n : M.nf;
+  const M = mesh(), [cx, cy, cz] = at3(Q, b.at, b.off), [rl, rr, ru, rd] = b.r, { f, p, w } = b, m = typeof b.mv === 'function' ? b.mv(F) : b.mv, mx = m ? m[0] * a : 0, my = m ? m[1] * a : 0, mz = m ? m[2] * a : 0, kx = b.k ? (b.k[0] - 1) * a : 0, ky = b.k ? (b.k[1] - 1) * a : 0, kz = b.k ? ((b.k[2] ?? 1) - 1) * a : 0, ang = (b.ang || 0) * a, n = b.bg && !w ? M.n : M.nf, nf = M.nf, bg = b.bg, ip = 1 / (1 - p);
   for (let i = 0, j = 0; i < n; i++, j += 3) {
-    const x = Q[j] - cx, y = Q[j + 1] - cy; let v; if (w) { v = w[i]; if (!v) continue; } else { const tx = x * (x < 0 ? rl : rr), ty = y * (y > 0 ? ru : rd), t2 = tx * tx + ty * ty; if (t2 >= 1) continue; v = fall(f, p, t2); if (i >= M.nf) v *= b.bg; }
+    const x = Q[j] - cx, y = Q[j + 1] - cy; let v; if (w) { v = w[i]; if (!v) continue; } else { const tx = x * (x < 0 ? rl : rr), ty = y * (y > 0 ? ru : rd), t2 = tx * tx + ty * ty; if (t2 >= 1) continue; if (f === 0) { v = 1 - t2; v *= v; } else { v = Math.sqrt(t2); if (f === 1) { v = 1 - v; v *= v; } else if (v <= p) v = 1; else { v = (v - p) * ip; v = 1 - v * v * (3 - 2 * v); } } if (i >= nf) v *= bg; }
     if (ang) { const cs = Math.cos(ang * v), sn = Math.sin(ang * v); Q[j] = cx + x * cs - y * sn; Q[j + 1] = cy + x * sn + y * cs; }
     Q[j] += (x * kx + mx) * v; Q[j + 1] += (y * ky + my) * v; Q[j + 2] += ((Q[j + 2] - cz) * kz + mz) * v;
   }
@@ -97,49 +98,56 @@ function fit(P, st) {
 const LIGHT = [0, 0.5, 0.87]; // above and in front, as a lamp or a window mostly is
 const buf = {}; const room = (k, n) => (buf[k]?.length >= n ? buf[k] : (buf[k] = new Float32Array(n)));
 // one face for this frame: where every point was (base) and where the effect puts it (pos), in pixels
+const near = new Float32Array(2200);
 export function shape(spec, F, lm, st, w, h, amt) {
   const M = mesh(), { n, nf, A, B, loop, L } = M, P = room('P', n * 3), Q0 = room('Q0', n * 3), Q = room('Q', n * 3), iris = [];
   for (let i = 0; i < NL; i++) { P[i * 3] = lm[i].x * w; P[i * 3 + 1] = -lm[i].y * h; P[i * 3 + 2] = -lm[i].z * w; }
   const H = fit(P, st), { R, s, t } = H, back = (x, y, z, o, i) => { x = (x - t[0]) / s; y = (y - t[1]) / s; z = (z - t[2]) / s; o[i] = R[0] * x + R[3] * y + R[6] * z; o[i + 1] = R[1] * x + R[4] * y + R[7] * z; o[i + 2] = R[2] * x + R[5] * y + R[8] * z; };
-  for (let i = 0; i < NL; i++) back(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], Q0, i * 3);
+  const [r0, r1, r2, r3, r4, r5, r6, r7, r8] = R, t0 = t[0], t1 = t[1], t2 = t[2], is = 1 / s, home = (a, b) => { for (let j = a * 3; j < b * 3; j += 3) { const x = (P[j] - t0) * is, y = (P[j + 1] - t1) * is, z = (P[j + 2] - t2) * is; Q0[j] = r0 * x + r3 * y + r6 * z; Q0[j + 1] = r1 * x + r4 * y + r7 * z; Q0[j + 2] = r2 * x + r5 * y + r8 * z; } }; home(0, NL);
   F.eye = []; for (const e of EYES) { const o = [0, 0, 0], p = lm[e.iris] || lm[e.up[4]]; back(p.x * w, -p.y * h, -p.z * w, o, 0); iris.push(o); F.eye.push([p.x * w, p.y * h]); }
-  for (let i = NL; i < nf; i++) { const a = A[i - NL] * 3, b = B[i - NL] * 3, j = i * 3; for (let k = 0; k < 3; k++) { P[j + k] = (P[a + k] + P[b + k]) / 2; Q0[j + k] = (Q0[a + k] + Q0[b + k]) / 2; } }
+  for (let i = NL, j = NL * 3; i < nf; i++, j += 3) { const a = A[i - NL] * 3, b = B[i - NL] * 3; P[j] = (P[a] + P[b]) / 2; P[j + 1] = (P[a + 1] + P[b + 1]) / 2; P[j + 2] = (P[a + 2] + P[b + 2]) / 2; Q0[j] = (Q0[a] + Q0[b]) / 2; Q0[j + 1] = (Q0[a + 1] + Q0[b + 1]) / 2; Q0[j + 2] = (Q0[a + 2] + Q0[b + 2]) / 2; }
   // the edge of the face as it is seen, and rings around it for what is behind
   let mx = 0, my = 0; for (let j = 0; j < L; j++) { mx += P[loop[j] * 3] / L; my += P[loop[j] * 3 + 1] / L; } mx = (mx + P[5 * 3]) / 2; my = (my + P[5 * 3 + 1]) / 2; const sil = (F.sil ||= new Uint16Array(L));
   for (let j = 0; j < L; j++) { const o = loop[j] * 3; let ux = P[o] - mx, uy = P[o + 1] - my, best = -1; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; for (let k = 0; k < CN; k++) { const i = M.col[j * CN + k], d = (P[i * 3] - mx) * ux + (P[i * 3 + 1] - my) * uy - k * 0.02 * s; if (d > best) { best = d; sil[j] = i; } } }
-  for (let k = 0; k < RINGS.length; k++) for (let j = 0; j < L; j++) { const o = sil[j] * 3, i = (nf + k * L + j) * 3, r = RINGS[k]; P[i] = mx + (P[o] - mx) * r; P[i + 1] = my + (P[o + 1] - my) * r; P[i + 2] = P[o + 2] - Math.max(0, r - 1) * 4 * s; back(P[i], P[i + 1], P[i + 2], Q0, i); }
+  for (let k = 0; k < RINGS.length; k++) for (let j = 0; j < L; j++) { const o = sil[j] * 3, i = (nf + k * L + j) * 3, r = RINGS[k]; P[i] = mx + (P[o] - mx) * r; P[i + 1] = my + (P[o + 1] - my) * r; P[i + 2] = P[o + 2] - Math.max(0, r - 1) * 4 * s; } home(nf, n);
   Q.set(Q0.subarray(0, n * 3)); F.H = H; F.Q = Q; F.Q0 = Q0; F.iris = iris; F.at = (x, y, z) => [t[0] + s * (R[0] * x + R[1] * y + R[2] * z), -(t[1] + s * (R[3] * x + R[4] * y + R[5] * z))];
-  F.lid = [F.ex.blinkR || 0, F.ex.blinkL || 0].map((v) => 1 - step(0.38, 0.74, v)); spec.tick?.(F);
+  F.lid = EYES.map((e, i) => { const d = (a, b) => Math.hypot(Q0[a * 3] - Q0[b * 3], Q0[a * 3 + 1] - Q0[b * 3 + 1], Q0[a * 3 + 2] - Q0[b * 3 + 2]); return Math.min(step(0.1, 0.17, d(e.up[4], e.lo[4]) / (d(e.out, e.in) || 1)), 1 - step(0.58, 0.72, (i ? F.ex.blinkL : F.ex.blinkR) || 0)); }); // (measured on the head itself: the score of the model alone takes one shut eye for half open)
+  spec.tick?.(F);
   const turn = 1 - 0.55 * step(0.75, 1.15, Math.abs(H.yaw)); // (from the side the far half of the face is a guess: the effect grows smaller there instead of tearing)
-  for (const b of spec.br) { const a = amt * turn * (b.a ? b.a(F) : 1); if (Math.abs(a) > 1e-3) push(Q, b, a, F); }
-  const pos = room('pos', n * 2); for (let i = 0; i < n; i++) { const j = i * 3, x = Q[j] - Q0[j], y = Q[j + 1] - Q0[j + 1], z = Q[j + 2] - Q0[j + 2]; pos[i * 2] = P[j] + s * (R[0] * x + R[1] * y + R[2] * z); pos[i * 2 + 1] = -(P[j + 1] + s * (R[3] * x + R[4] * y + R[5] * z)); }
+  const side = Math.sign(H.yaw), loose = 1 - step(0.4, 0.68, Math.abs(H.yaw)); for (const b of spec.br) { const a = amt * turn * (b.a ? b.a(F) : 1) * (b.turn && b.cx * side > -1 ? loose : 1); if (Math.abs(a) > 1e-3) push(Q, b, a, F); }
+  const pos = room('pos', n * 2); for (let i = 0; i < n; i++) { const j = i * 3, x = Q[j] - Q0[j], y = Q[j + 1] - Q0[j + 1], z = Q[j + 2] - Q0[j + 2]; pos[i * 2] = P[j] + s * (r0 * x + r1 * y + r2 * z); pos[i * 2 + 1] = -(P[j + 1] + s * (r3 * x + r4 * y + r5 * z)); }
   // the light on the new shape against the light on the old one
   const lx = R[0] * LIGHT[0] + R[3] * LIGHT[1] + R[6] * LIGHT[2], ly = R[1] * LIGHT[0] + R[4] * LIGHT[1] + R[7] * LIGHT[2], lz = R[2] * LIGHT[0] + R[5] * LIGHT[1] + R[8] * LIGHT[2], N0 = room('N0', nf * 3), N1 = room('N1', nf * 3), T = M.face; N0.fill(0); N1.fill(0);
   const add = (q, o) => { for (let k = 0; k < T.length; k += 3) { const a = T[k] * 3, b = T[k + 1] * 3, c = T[k + 2] * 3, ux = q[b] - q[a], uy = q[b + 1] - q[a + 1], uz = q[b + 2] - q[a + 2], vx = q[c] - q[a], vy = q[c + 1] - q[a + 1], vz = q[c + 2] - q[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; o[a] += x; o[a + 1] += y; o[a + 2] += z; o[b] += x; o[b + 1] += y; o[b + 2] += z; o[c] += x; o[c + 1] += y; o[c + 2] += z; } };
-  add(Q0, N0); add(Q, N1); const shade = room('shade', n), g = spec.relief ?? 1, lit = (o, i) => { const x = o[i], y = o[i + 1], z = o[i + 2]; return 0.42 + 0.58 * Math.max(0, (x * lx + y * ly + z * lz) / (Math.hypot(x, y, z) || 1)); };
-  for (let i = 0; i < nf; i++) shade[i] = clamp(1 + (lit(N1, i * 3) / lit(N0, i * 3) - 1) * g, 0.45, 1.5);
+  add(Q0, N0); add(Q, N1); const shade = room('shade', n), g = spec.relief ?? 1, lit = (x, y, z, d) => 0.42 + 0.58 * Math.max(0, d / (Math.sqrt(x * x + y * y + z * z) || 1));
+  for (let i = 0, j = 0; i < nf; i++, j += 3) { const x = N1[j], y = N1[j + 1], z = N1[j + 2], u = N0[j], v = N0[j + 1], q = N0[j + 2], k = 1 + (lit(x, y, z, x * lx + y * ly + z * lz) / lit(u, v, q, u * lx + v * ly + q * lz) - 1) * g; shade[i] = k < 0.45 ? 0.45 : k > 1.5 ? 1.5 : k; }
   for (let k = 0; k < RINGS.length; k++) for (let j = 0; j < L; j++) shade[nf + k * L + j] = 1;
   // how deep every point now lies, and how much of its skin has to come from the other half of the face: a cheek turned away from the camera has no skin in the picture
-  const deep = room('deep', nf), far = room('far', nf), face = room('facing', nf); for (let i = 0; i < nf; i++) { const j = i * 3, x = N0[j], y = N0[j + 1], z = N0[j + 2]; face[i] = (R[6] * x + R[7] * y + R[8] * z) / (Math.hypot(x, y, z) || 1); deep[i] = R[6] * Q[j] + R[7] * Q[j + 1] + R[8] * Q[j + 2]; }
-  for (let i = 0; i < nf; i++) far[i] = (1 - step(0.26, 0.62, face[i])) * step(0.05, 0.24, face[M.twin[i]] - face[i]) * step(0.02, 0.2, Math.hypot(pos[i * 2] - P[i * 3], pos[i * 2 + 1] + P[i * 3 + 1]) / s);
+  const deep = room('deep', nf), far = room('far', nf), face = room('facing', nf); for (let i = 0; i < nf; i++) { const j = i * 3, x = N0[j], y = N0[j + 1], z = N0[j + 2]; face[i] = (r6 * x + r7 * y + r8 * z) / (Math.sqrt(x * x + y * y + z * z) || 1); deep[i] = r6 * Q[j] + r7 * Q[j + 1] + r8 * Q[j + 2]; }
+  const tw = M.twin; for (let i = 0; i < nf; i++) { const f = face[i], d = face[tw[i]] - f; if (f >= 0.62 || d <= 0.05) { far[i] = 0; continue; } const x = pos[i * 2] - P[i * 3], y = pos[i * 2 + 1] + P[i * 3 + 1]; far[i] = (1 - step(0.26, 0.62, f)) * step(0.05, 0.24, d) * step(0.02, 0.2, Math.sqrt(x * x + y * y) / s); }
+  if (Math.abs(H.yaw) > 0.2) for (let n = 0; n < 3; n++) { // (no seam where the borrowed skin begins)
+    near.fill(0); for (let k = 0; k < M.face.length; k += 3) { const a = M.face[k], b = M.face[k + 1], c = M.face[k + 2], v = far[a] + far[b] + far[c]; near[a * 2] += v; near[b * 2] += v; near[c * 2] += v; near[a * 2 + 1] += 3; near[b * 2 + 1] += 3; near[c * 2 + 1] += 3; }
+    for (let i = 0; i < nf; i++) if (near[i * 2 + 1]) far[i] = Math.max(far[i], (near[i * 2] / near[i * 2 + 1]) * 0.9);
+  }
+  for (let j = -10; j <= 10; j++) for (let k = 0; k < 5; k++) { const i = M.col[((j + L) % L) * CN + k], t = k / 5 + Math.max(0, (Math.abs(j) - 7) / 3) * (1 - k / 5); shade[i] = mix(1, shade[i], t); far[i] *= t; } // (no step at the hairline)
   // the hem: a narrow strip around the face, half of it see-through, goes with the face over what is behind it; and how far each piece of the outline has gone outwards: there it casts a shadow
   const hem = room('hem', L * 9), dark = room('dark', L * 3), e = s * 0.3; for (let j = 0; j < L; j++) {
     const o = sil[j], a = nf + L + ((j + L - 1) % L), b = nf + L + ((j + 1) % L), q = j * 9, u = sil[(j + L - 1) % L], v = sil[(j + 1) % L], tx = pos[v * 2] - pos[u * 2], ty = pos[v * 2 + 1] - pos[u * 2 + 1], l = Math.hypot(tx, ty) || 1, nx = ty / l, ny = -tx / l, ux = P[b * 3] - P[a * 3], uy = -(P[b * 3 + 1] - P[a * 3 + 1]), m = Math.hypot(ux, uy) || 1, kx = uy / m, ky = -ux / m;
-    const f = nf + L + j, gone = step(0.02, 0.14, Math.hypot(pos[o * 2] - P[o * 3] - pos[f * 2] + P[f * 3], pos[o * 2 + 1] + P[o * 3 + 1] - pos[f * 2 + 1] - P[f * 3 + 1]) / s), g = -e * 1.3 * gone;
+    const f = nf + L + j, gone = step(0.02, 0.14, Math.hypot(pos[o * 2] - P[o * 3] - pos[f * 2] + P[f * 3], pos[o * 2 + 1] + P[o * 3 + 1] - pos[f * 2 + 1] - P[f * 3 + 1]) / s), g = -e * 2 * gone;
     hem[q] = pos[o * 2]; hem[q + 1] = pos[o * 2 + 1]; hem[q + 2] = P[o * 3] + kx * g; hem[q + 3] = -P[o * 3 + 1] + ky * g; hem[q + 4] = pos[o * 2] + nx * e; hem[q + 5] = pos[o * 2 + 1] + ny * e; hem[q + 6] = P[o * 3] + kx * (g - e); hem[q + 7] = -P[o * 3 + 1] + ky * (g - e); hem[q + 8] = gone; // (only where the face has left its surroundings behind; there it is made of the face, and so is its edge: the outline of the camera's face is never exact)
     dark[j * 3] = nx; dark[j * 3 + 1] = ny; dark[j * 3 + 2] = clamp(((pos[o * 2] - P[o * 3]) * nx + (pos[o * 2 + 1] + P[o * 3 + 1]) * ny) / s / 2.2, 0, 1) * clamp(0.35 + ny * 0.8, 0.12, 1);
   }
-  return { P, pos, shade, H, n, nf, hem, dark, L, sil, s, deep, far };
+  return { P, pos, shade, H, n, nf, hem, dark, L, sil, s, deep, far, facing: face };
 }
 
 // ---------- pictures made of points ----------
 const HEAD = `#version 300 es
 precision highp float;`;
 const VS = `${HEAD}
-in vec2 a_pos; in vec2 a_uv; in vec3 a_x; in vec2 a_d; in vec3 a_m; uniform vec2 u_res; out vec2 v_uv; out vec3 v_x; out vec2 v_d; out vec3 v_m;
+in vec2 a_pos; in vec2 a_uv; in vec3 a_x; in vec2 a_d; in vec3 a_m; uniform vec2 u_res; centroid out vec2 v_uv; centroid out vec3 v_x; centroid out vec2 v_d; centroid out vec3 v_m;
 void main(){ v_m = a_m; v_uv = a_uv; v_x = a_x; v_d = a_d; gl_Position = vec4(a_pos.x / u_res.x * 2. - 1., 1. - a_pos.y / u_res.y * 2., 0., 1.); }`;
 const FS = `${HEAD}
-in vec2 v_uv; in vec3 v_x; in vec2 v_d; in vec3 v_m; uniform sampler2D u_src; uniform sampler2D u_skin; uniform float u_flip; uniform float u_amt; out vec4 o;
+centroid in vec2 v_uv; centroid in vec3 v_x; centroid in vec2 v_d; centroid in vec3 v_m; uniform sampler2D u_src; uniform sampler2D u_skin; uniform float u_flip; uniform float u_amt; out vec4 o;
 void main(){
   vec3 c = texture(u_src, vec2(v_uv.x, u_flip > .5 ? 1. - v_uv.y : v_uv.y)).rgb; c = mix(c, texture(u_src, vec2(v_m.x, u_flip > .5 ? 1. - v_m.y : v_m.y)).rgb, v_m.z); vec3 d = mix(vec3(1.), texture(u_skin, v_d).rgb * 2., u_amt * v_x.y); float s = v_x.x;
   c *= mix(pow(vec3(s), vec3(.82, 1.06, 1.14)), vec3(s), step(1., s)) * d; // (a shadow on skin is reddish)
@@ -151,7 +159,7 @@ void main(){ v_p = a_p; gl_Position = vec4(a_pos.x / u_res.x * 2. - 1., 1. - a_p
 const FS_DARK = `${HEAD}
 in vec2 v_p; out vec4 o; void main(){ float f = 1. - clamp(v_p.x, 0., 1.); o = vec4(.05, .018, .012, f * f * (3. - 2. * f) * v_p.y); }`;
 // the skin's own colour, read from the picture: eyes, teeth and ears take their light from it
-const SKINV = `uniform sampler2D u_src; uniform float u_flip; uniform vec2 u_sk[8]; uniform vec2 u_wh[4]; flat out vec3 v_skin; flat out float v_e;
+const SKINV = `uniform sampler2D u_src; uniform float u_flip; uniform vec2 u_sk[8]; uniform vec2 u_wh[4]; out vec3 v_skin; out float v_e;
 vec3 srcAt(vec2 t){ return textureLod(u_src, vec2(t.x, u_flip > .5 ? 1. - t.y : t.y), 0.).rgb; }
 float whiteAt(vec3 s){ float m = 0.; for (int i = 0; i < 4; i++) m = max(m, dot(srcAt(u_wh[i]), vec3(.3, .59, .11))); return clamp(max(.3 + dot(s, vec3(.3, .59, .11)) * .95, m * 1.12), .3, 1.04); }
 vec3 skinAt(int a, int b){ vec3 s = vec3(0.); float n = 0.; for (int i = a; i < b; i++) { vec3 c = srcAt(u_sk[i]); float w = 1. / (.12 + dot(c, c)); s += c * w; n += w; } return s / n; }`;
@@ -161,7 +169,7 @@ void main(){ v_p = a_p; v_l = a_l; v_skin = skinAt(0, 8); v_e = whiteAt(v_skin);
 const NOISE = `float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }`;
 const FS_EYE = `${HEAD}
-in vec2 v_p; in vec3 v_l; flat in vec3 v_skin; flat in float v_e; uniform vec3 u_gaze; uniform vec4 u_iris; uniform vec3 u_c1; uniform vec3 u_c2; uniform vec4 u_white; uniform vec2 u_px; out vec4 o;
+in vec2 v_p; in vec3 v_l; in vec3 v_skin; in float v_e; uniform vec3 u_gaze; uniform vec4 u_iris; uniform vec3 u_c1; uniform vec3 u_c2; uniform vec4 u_white; uniform vec2 u_px; out vec4 o;
 ${NOISE}
 void main(){ // v_p: from the middle of the eyeball in its radii; v_l: along the lids 0..1, below the upper one, above the lower one. u_iris: size, pupil, redness, shadow of the lid
   float rr = min(dot(v_p, v_p), .97), nz = sqrt(1. - rr); vec3 n = vec3(v_p * min(1., sqrt(.97 / max(dot(v_p, v_p), 1e-4))), nz); float lit = max(0., dot(n, normalize(vec3(-.18, .42, .89))));
@@ -175,7 +183,7 @@ void main(){ // v_p: from the middle of the eyeball in its radii; v_l: along the
   o = vec4(c, smoothstep(-.4, 1.1, min(v_l.y, v_l.z) / u_px.y) * u_white.a);
 }`;
 const FS_MOUTH = `${HEAD}
-in vec2 v_p; in vec3 v_l; flat in vec3 v_skin; flat in float v_e; uniform sampler2D u_teeth; uniform vec4 u_top; uniform vec4 u_bot; uniform vec4 u_ton; uniform vec2 u_px; uniform float u_a; uniform float u_only; out vec4 o;
+in vec2 v_p; in vec3 v_l; in vec3 v_skin; in float v_e; uniform sampler2D u_teeth; uniform vec4 u_top; uniform vec4 u_bot; uniform vec4 u_ton; uniform vec2 u_px; uniform float u_a; uniform float u_only; out vec4 o;
 ${NOISE}
 vec4 row(vec4 k, float s){ float x = v_p.x / k.x, y = s * (k.z + k.w * v_p.x * v_p.x - v_p.y) / max(k.y, .01); vec4 t = texture(u_teeth, vec2(x * .5 + .5, (clamp(y, -.24, 1.) + .25) / 1.25 * .5 + (s < 0. ? .5 : 0.))); return t * vec4(vec3(sqrt(max(.05, 1. - x * x * .86))), 1.) * step(.001, k.y) * step(abs(x), 1.) * step(y, 1.) * step(-.7, y); }
 void main(){ // v_p: centimetres of the mesh from the middle of the mouth. u_top, u_bot: the rows of teeth (half width, height, where the gum is, bend); u_ton: the tongue (y, half width, half height, how much)
@@ -189,22 +197,26 @@ const VS_EAR = `${HEAD}
 in vec2 a_pos; in vec2 a_p; uniform vec2 u_res; out vec2 v_p; ${SKINV}
 void main(){ v_p = a_p; v_skin = skinAt(0, 8); gl_Position = vec4(a_pos.x / u_res.x * 2. - 1., 1. - a_pos.y / u_res.y * 2., 0., 1.); }`;
 const FS_EAR = `${HEAD}
-in vec2 v_p; flat in vec3 v_skin; uniform sampler2D u_ear; uniform float u_a; out vec4 o;
+in vec2 v_p; in vec3 v_skin; uniform sampler2D u_ear; uniform float u_a; out vec4 o;
 void main(){ vec4 t = texture(u_ear, v_p); float l = t.r / max(t.a, .01) * 1.62; vec3 c = v_skin * pow(vec3(l), vec3(.72, 1.12, 1.18)); c = mix(c, c * vec3(1.05, .92, .9), smoothstep(.35, .95, v_p.x)); o = vec4(c, t.a * u_a * smoothstep(0., .2, v_p.x)); }`;
 
 const VS_TUBE = `${HEAD}
 in vec2 a_pos; in vec4 a_t; uniform vec2 u_res; out vec4 v_t; ${SKINV}
 void main(){ v_t = a_t; v_skin = skinAt(0, 8); v_e = whiteAt(v_skin); gl_Position = vec4(a_pos.x / u_res.x * 2. - 1., 1. - a_pos.y / u_res.y * 2., 0., 1.); }`;
 const FS_TUBE = `${HEAD}
-in vec4 v_t; flat in vec3 v_skin; flat in float v_e; uniform vec4 u_col; uniform vec4 u_in; uniform float u_px; out vec4 o;
+in vec4 v_t; in vec3 v_skin; in float v_e; uniform vec4 u_col; uniform vec4 u_in; uniform float u_px; out vec4 o;
 void main(){ // v_t: across -1..1 (inside to outside), the direction outwards on the screen, along
   float c = v_t.x, z = sqrt(max(0., 1. - c * c)); vec3 n = vec3(normalize(v_t.yz) * c, z), l = normalize(vec3(-.35, .6, .72)); float d = max(0., dot(n, l)), sp = pow(max(0., dot(n, normalize(l + vec3(0., 0., 1.)))), 60.), up = smoothstep(.55, .75, n.y) * (1. - smoothstep(.8, .95, n.y));
   float k = u_in.a > 0. ? 1. - smoothstep(u_in.a - .05, u_in.a + .05, c) : 0.; vec3 col = mix(u_col.rgb, u_in.rgb, k) * (.34 + .8 * d); col += (sp * .85 + up * .16) * (1. - .6 * k); o = vec4(col * v_e, u_col.a * smoothstep(0., u_px * 1.5, 1. - abs(c)));
 }`;
 
-function program(gl, vs, fs, attrs) {
-  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
-  attrs.forEach(([a], i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+// all are started first and asked for afterwards: the browser can then make them side by side
+function begin(gl, [vs, fs, attrs]) {
+  const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); return o; });
+  attrs.forEach(([a], i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); return { p, sh, attrs };
+}
+function program(gl, { p, sh, attrs }) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(sh.map((o) => gl.getShaderInfoLog(o)).join(' ') + gl.getProgramInfoLog(p));
   const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
   const vao = gl.createVertexArray(), vb = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); let off = 0; const st = attrs.reduce((s, [, n, o]) => s + (o ? 0 : n), 0) * 4;
   attrs.forEach(([, n, own], i) => { gl.enableVertexAttribArray(i); if (own) { gl.bindBuffer(gl.ARRAY_BUFFER, own); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, vb); } else { gl.vertexAttribPointer(i, n, gl.FLOAT, false, st, off); off += n * 4; } }); gl.bindVertexArray(null);
@@ -234,10 +246,10 @@ export const folds = (paint) => { // the skin's own map, neutral grey; what is d
   paint({ x, S, pt, line, spot, poly }); return c;
 };
 
-export function createMold(R) { // R: the context of gl.js
+export function createMold(R, quality = {}) { // R: the context of gl.js
   const gl = R.gl, M = mesh(), { L, loop } = M, dbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, dbuf); gl.bufferData(gl.ARRAY_BUFFER, M.uv, gl.STATIC_DRAW);
-  const SK = [['a_pos', 2], ['a_uv', 2], ['a_x', 3], ['a_m', 3]], HOLE = [['a_pos', 2], ['a_p', 2], ['a_l', 3]], skin = program(gl, VS, FS, [...SK, ['a_d', 2, dbuf]]), flat = program(gl, VS, FS, SK), dark = program(gl, VS_DARK, FS_DARK, [['a_pos', 2], ['a_p', 2]]), eye = program(gl, VS_HOLE, FS_EYE, HOLE), mouth = program(gl, VS_HOLE, FS_MOUTH, HOLE), ear = program(gl, VS_EAR, FS_EAR, [['a_pos', 2], ['a_p', 2]]), tube = program(gl, VS_TUBE, FS_TUBE, [['a_pos', 2], ['a_t', 4]]);
-  const seen = new Uint16Array(M.face.length), pile = new Uint16Array(512), place = new Uint16Array(M.face.length / 3), ib = gl.createBuffer(), nR = M.ring.length, nF = M.face.length; { const ix = new Uint16Array(nR + nF); ix.set(M.ring); ix.set(M.face, nR); gl.bindVertexArray(skin.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.DYNAMIC_DRAW); gl.bindVertexArray(null); }
+  const SK = [['a_pos', 2], ['a_uv', 2], ['a_x', 3], ['a_m', 3]], HOLE = [['a_pos', 2], ['a_p', 2], ['a_l', 3]], P2 = [['a_pos', 2], ['a_p', 2]], [skin, flat, dark, eye, mouth, ear, tube] = [[VS, FS, [...SK, ['a_d', 2, dbuf]]], [VS, FS, SK], [VS_DARK, FS_DARK, P2], [VS_HOLE, FS_EYE, HOLE], [VS_HOLE, FS_MOUTH, HOLE], [VS_EAR, FS_EAR, P2], [VS_TUBE, FS_TUBE, [['a_pos', 2], ['a_t', 4]]]].map((q) => begin(gl, q)).map((q) => program(gl, q));
+  const seen = new Uint16Array(M.face.length), nose = new Uint16Array(M.face.length), pile = new Uint16Array(512), place = new Uint16Array(M.face.length / 3), ib = gl.createBuffer(), nR = M.ring.length, nF = M.face.length, many = gl.createBuffer(); gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, M.ring, gl.STATIC_DRAW); // (what changes every frame has a buffer of its own)
   const pics = new Map(), pic = (key, make, premul) => { let t = pics.get(key); if (t) return t; const src = make(); if (!src) return null; t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!premul); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); pics.set(key, t); return t; };
   const tex = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); }, fill = (p, a) => { gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STREAM_DRAW); };
   let W = 0, H = 0, src = null, flip = false; const use = (p) => { gl.useProgram(p.p); gl.bindVertexArray(p.vao); gl.uniform2f(p.u.u_res, W, H); if (p.u.u_src) { tex(0, src, p.u.u_src); gl.uniform1f(p.u.u_flip, flip ? 1 : 0); } };
@@ -245,20 +257,42 @@ export function createMold(R) { // R: the context of gl.js
   const plain = () => { use(flat); gl.uniform1f(flat.u.u_amt, 0); tex(1, pic('none', () => folds()), flat.u.u_skin); }, over = (on) => (on ? (gl.enable(gl.BLEND), gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)) : gl.disable(gl.BLEND));
   const whole = () => { over(false); plain(); fill(flat, new Float32Array([[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([x, y]) => [x * W, y * H, x, y, 1, 0, 1, 0, 0, 0]))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
   // everything is painted with smooth edges (4 samples a pixel) and then put into a picture: the next face is taken from there
-  let ms = null, mrb = null, mw = 0, mh = 0; const smooth = () => { if (!ms) { ms = gl.createFramebuffer(); mrb = gl.createRenderbuffer(); } if (mw !== W || mh !== H) { mw = W; mh = H; gl.bindRenderbuffer(gl.RENDERBUFFER, mrb); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), gl.RGBA8, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, mrb); } gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.viewport(0, 0, W, H); };
+  let ms = null, mrb = null, mw = 0, mh = 0, mn = 0; const smooth = () => { if (!ms) { ms = gl.createFramebuffer(); mrb = gl.createRenderbuffer(); } if (mw !== W || mh !== H || mn !== quality.samples) { mw = W; mh = H; mn = quality.samples; gl.bindRenderbuffer(gl.RENDERBUFFER, mrb); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, Math.min(mn || 4, gl.getParameter(gl.MAX_SAMPLES)), gl.RGBA8, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, mrb); } gl.bindFramebuffer(gl.FRAMEBUFFER, ms); gl.viewport(0, 0, W, H); };
 
   // an opening between two edges, drawn as a strip: rounded through the points of the mesh, wherever the effect has put them
   const curve = (pts) => { const m = pts.length - 1, out = []; for (let i = 0; i <= COLS; i++) { const u = (i / COLS) * m, k = Math.min(m - 1, Math.floor(u)), t = u - k, a = pts[Math.max(0, k - 1)], b = pts[k], c = pts[k + 1], d = pts[Math.min(m, k + 2)]; out.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } return out; };
   const strip = (up, lo, pos, cx, cy, roll, unit, s) => { const pt = (i) => [pos[i * 2], pos[i * 2 + 1]], a = curve(up.map(pt)), b = curve(lo.map(pt)), out = new Float32Array((COLS + 1) * 14), cs = Math.cos(roll), sn = Math.sin(roll); for (let i = 0; i <= COLS; i++) { const h = Math.max(0, ((b[i][1] - a[i][1]) * cs + (b[i][0] - a[i][0]) * sn) / s); for (const [k, p] of [[0, a[i]], [1, b[i]]]) { const dx = (p[0] - cx) / unit, dy = (cy - p[1]) / unit, o = (i * 2 + k) * 7; out[o] = p[0]; out[o + 1] = p[1]; out[o + 2] = dx * cs + dy * sn; out[o + 3] = dy * cs - dx * sn; out[o + 4] = i / COLS; out[o + 5] = k ? h : 0; out[o + 6] = k ? 0 : h; } } return out; };
 
+  function verts(a, S, n, nf, iw, ih) { // every point of the mesh as the shader wants it
+    const { pos, P, shade, far } = S, tw = M.twin; for (let i = 0, o = 0; i < n; i++, o += STRIDE) {
+      a[o] = pos[i * 2]; a[o + 1] = pos[i * 2 + 1]; a[o + 2] = P[i * 3] * iw; a[o + 3] = P[i * 3 + 1] * ih; a[o + 4] = shade[i]; a[o + 6] = 1;
+      if (i < nf) { const t = tw[i] * 3; a[o + 5] = 1; a[o + 7] = P[t] * iw; a[o + 8] = P[t + 1] * ih; a[o + 9] = far[i]; } else a[o + 5] = a[o + 9] = 0;
+    }
+  }
+  function order(S, nF, s2) { // the far pieces first, so that a nose hangs over the cheek behind it; those turned away in the camera's picture have nothing right to show
+    const { P, far, deep } = S, fc = M.face, ar = M.area; let m = 0; pile.fill(0);
+    for (let k = 0, t = 0; k < nF; k += 3, t++) {
+      const a = fc[k], b = fc[k + 1], c = fc[k + 2], ax = P[a * 3], ay = P[a * 3 + 1], ok = (P[b * 3] - ax) * (P[c * 3 + 1] - ay) - (P[b * 3 + 1] - ay) * (P[c * 3] - ax) > ar[t] * s2 || far[a] + far[b] + far[c] > 1.2;
+      if (ok) { const z = (deep[a] + deep[b] + deep[c]) * 6 + 256, q = z < 0 ? 0 : z > 510 ? 510 : z | 0; place[t] = q; pile[q + 1]++; m += 3; } else place[t] = 511;
+    }
+    for (let i = 1; i < 512; i++) pile[i] += pile[i - 1]; for (let k = 0, t = 0; k < nF; k += 3, t++) if (place[t] < 511) { const o = pile[place[t]]++ * 3; seen[o] = fc[k]; seen[o + 1] = fc[k + 1]; seen[o + 2] = fc[k + 2]; } return m;
+  }
+
   // one face; the first of two is taken from the camera's picture, the second from what the first has left
   function draw(spec, F, S, w, h, amt, first, last) {
-    const { P, pos, shade, n, nf, hem } = S, s = S.H.s, yaw = S.H.yaw, a = room('skin', n * STRIDE), roll = S.H.roll, full = clamp(amt, 0, 1); W = w; H = h; flip = !first; R.mid(); src = first ? R.src : R.midTex; smooth(); whole();
-    for (let i = 0; i < n; i++) { const o = i * STRIDE; a[o] = pos[i * 2]; a[o + 1] = pos[i * 2 + 1]; a[o + 2] = P[i * 3] / w; a[o + 3] = -P[i * 3 + 1] / h; a[o + 4] = shade[i]; a[o + 5] = i < nf ? 1 : 0; a[o + 6] = 1; if (i < nf) { const t = M.twin[i] * 3; a[o + 7] = P[t] / w; a[o + 8] = -P[t + 1] / h; a[o + 9] = S.far[i]; } else a[o + 9] = 0; }
+    const { P, pos, shade, n, nf, hem } = S, s = S.H.s, yaw = S.H.yaw, a = room('skin', n * STRIDE), roll = S.H.roll, full = clamp(amt, 0, 1); W = w; H = h; flip = !first; R.mid(); src = first ? R.src : R.midTex; smooth(); if (first) { gl.clear(gl.COLOR_BUFFER_BIT); whole(); } // (the picture with the first face is still there for the second)
+    verts(a, S, n, nf, 1 / w, -1 / h);
+    if (Math.abs(yaw) > 0.3) { // skin seen at a grazing angle is taken from a little further inside: the points of the profile lie a few pixels off, in the window behind
+      const m = P[5 * 3] * 0.5 + (P[234 * 3] + P[454 * 3]) * 0.25, my = P[16], ex = S.H.R[0], ey = S.H.R[3], q = step(0.3, 0.6, Math.abs(yaw)) * 0.8 * s;
+      for (let i = 0; i < nf; i++) { const g = q * (1 - step(0.35, 0.85, S.facing[i])) * Math.sign((P[i * 3] - m) * ex + (P[i * 3 + 1] - my) * ey), o = i * STRIDE; if (g) { a[o + 2] -= (ex * g) / w; a[o + 3] += (ey * g) / h; } }
+    }
     for (const i of loop) a[i * STRIDE + 5] = 0;
-    for (let j = 0; j < L; j++) for (let k = 0; k < CN; k++) { const i = M.col[j * CN + k], o = i * STRIDE; a[o + 2] = hem[j * 9 + 2] / w; a[o + 3] = hem[j * 9 + 3] / h; if (i === S.sil[j]) break; } // (what lies behind the edge has the colour of the edge)
-    const sk = new Float32Array(SKIN.flatMap((i) => [P[i * 3] / w, -P[i * 3 + 1] / h])), wh = new Float32Array(EYES.flatMap((e, i) => [e.out, e.in].flatMap((k) => [mix(F.eye[i][0], P[k * 3], 0.6) / w, mix(F.eye[i][1], -P[k * 3 + 1], 0.6) / h]))), on = (p) => { over(true); use(p); if (p.u.u_sk) gl.uniform2fv(p.u.u_sk, sk); if (p.u.u_wh) gl.uniform2fv(p.u.u_wh, wh); }, tris = (from, count) => { over(false); use(skin); gl.uniform1f(skin.u.u_amt, full); tex(1, pic(spec.id, () => folds(spec.skin)), skin.u.u_skin); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, from * 2); };
-    use(skin); fill(skin, a.subarray(0, n * STRIDE)); tris(0, nR);
+    for (let j = 0; j < L; j++) { // what lies behind the edge has the colour of the edge, and nothing inside it is taken from further out: there is the room
+      const q = j * 9, hx = hem[q + 2], hy = hem[q + 3], ox = hx - hem[q + 6], oy = hy - hem[q + 7], l2 = ox * ox + oy * oy || 1; let past = false;
+      for (let k = 0; k < CN; k++) { const i = M.col[j * CN + k], o = i * STRIDE; if (!past) { a[o + 2] = hx / w; a[o + 3] = hy / h; past = i === S.sil[j]; continue; } const d = ((a[o + 2] * w - hx) * ox + (a[o + 3] * h - hy) * oy) / l2 + 0.2 * k * hem[q + 8]; if (d <= 0) break; a[o + 2] -= (ox * d) / w; a[o + 3] -= (oy * d) / h; }
+    }
+    const sk = new Float32Array(SKIN.map((i) => (S.facing[i] > 0.4 ? i : S.facing[M.twin[i]] > 0.4 ? M.twin[i] : 151)).flatMap((i) => [P[i * 3] / w, -P[i * 3 + 1] / h])), wh = new Float32Array(EYES.flatMap((e, i) => [e.out, e.in].flatMap((k) => [mix(F.eye[i][0], P[k * 3], 0.6) / w, mix(F.eye[i][1], -P[k * 3 + 1], 0.6) / h]))), on = (p) => { over(true); use(p); if (p.u.u_sk) gl.uniform2fv(p.u.u_sk, sk); if (p.u.u_wh) gl.uniform2fv(p.u.u_wh, wh); }, sorted = (list, count) => { over(false); use(skin); gl.uniform1f(skin.u.u_amt, full); tex(1, pic(spec.id, () => folds(spec.skin)), skin.u.u_skin); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, list ? many : ib); if (list) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, list, gl.STREAM_DRAW, 0, count); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); };
+    use(skin); fill(skin, a.subarray(0, n * STRIDE)); sorted(null, nR);
     // the shadow of what has grown over the neck and the room
     if (spec.dark !== 0) { const v = new Float32Array((L + 1) * 8), far = (spec.dark?.[1] ?? 3) * s, k = (spec.dark?.[0] ?? 0.62) * full; for (let j = 0; j <= L; j++) { const q = (j % L) * 3, o = S.sil[j % L] * 2, d = S.dark[q + 2]; v.set([pos[o], pos[o + 1], 0, d * k, pos[o] + S.dark[q] * far * d, pos[o + 1] + (S.dark[q + 1] * far + 0.4 * s) * d, 1, d * k], j * 8); } on(dark); fill(dark, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, (L + 1) * 2); }
     // ears: behind the cheeks, in front of the hair
@@ -267,14 +301,9 @@ export function createMold(R) { // R: the context of gl.js
       for (const [u, z] of [[0, 1], [1, 1], [0, 0], [1, 0]]) { const lx = u * ew, ly = (z - 0.5) * eh, x = lx * Math.cos(tilt) + ly * Math.sin(tilt), y = ly * Math.cos(tilt) - lx * Math.sin(tilt); v.push(...F.at(p0[0] + sd * x * Math.cos(out), p0[1] + y, p0[2] - x * Math.sin(out)), u, 1 - z); }
       on(ear); gl.uniform1f(ear.u.u_a, step(0.05, 0.3, amt)); tex(1, et, ear.u.u_ear); fill(ear, new Float32Array(v)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-    { const v = new Float32Array((L + 1) * 20); for (let j = 0; j <= L; j++) { const q = (j % L) * 9, i = S.sil[j % L], b = shade[i], t = M.twin[i] * 3, m = [P[t] / w, -P[t + 1] / h, S.far[i]]; v.set([hem[q], hem[q + 1], hem[q + 2] / w, hem[q + 3] / h, b, 0, hem[q + 8], ...m, hem[q + 4], hem[q + 5], hem[q + 6] / w, hem[q + 7] / h, b, 0, 0, ...m], j * 20); } over(true); plain(); fill(flat, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, (L + 1) * 2); }
-    // the far pieces first, so that a nose hangs over the cheek behind it
-    let m = 0; pile.fill(0); for (let k = 0, t = 0; k < nF; k += 3, t++) {
-      const a = M.face[k], b = M.face[k + 1], c = M.face[k + 2], ax = P[a * 3], ay = P[a * 3 + 1], ok = S.far[a] + S.far[b] + S.far[c] > 1.2 || (P[b * 3] - ax) * (P[c * 3 + 1] - ay) - (P[b * 3 + 1] - ay) * (P[c * 3] - ax) > M.area[t] * s * s * 0.04; // (turned away in the camera's picture: nothing right to show)
-      place[t] = ok ? clamp(Math.floor((S.deep[a] + S.deep[b] + S.deep[c]) * 6 + 256), 0, 510) : 511; if (ok) { pile[place[t] + 1]++; m += 3; }
-    }
-    for (let i = 1; i < 512; i++) pile[i] += pile[i - 1]; for (let k = 0, t = 0; k < nF; k += 3, t++) if (place[t] < 511) { const o = pile[place[t]]++ * 3; seen[o] = M.face[k]; seen[o + 1] = M.face[k + 1]; seen[o + 2] = M.face[k + 2]; }
-    gl.bindVertexArray(skin.vao); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, nR * 2, seen, 0, m); tris(nR, m);
+    { const v = new Float32Array((L + 1) * 20); for (let j = 0; j <= L; j++) { const q = (j % L) * 9, i = S.sil[j % L], b = shade[i], t = M.twin[i] * 3, m = [P[t] / w, -P[t + 1] / h, S.far[i]], dx = hem[q + 4] - hem[q], dy = hem[q + 5] - hem[q + 1], l = (0.3 * s) / (Math.hypot(dx, dy) || 1); v.set([hem[q] - dx * l, hem[q + 1] - dy * l, /* (it begins a little under the skin: else the room glimmers through the joint) */ hem[q + 2] / w, hem[q + 3] / h, b, 0, hem[q + 8], ...m, hem[q + 4], hem[q + 5], hem[q + 6] / w, hem[q + 7] / h, b, 0, 0, ...m], j * 20); } over(true); plain(); fill(flat, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, (L + 1) * 2); }
+    const m = order(S, nF, s * s * 0.04);
+    sorted(seen, m);
     // eyeballs
     if (spec.eyes) EYES.forEach((e, i) => {
       const o = spec.eyes(F, i), lid = F.lid[i], on1 = o ? step(0.25, 0.75, amt) * step(0.02, 0.2, lid) : 0; if (on1 < 0.01) return; const c = [0, 1].map((k) => (pos[e.out * 2 + k] + pos[e.in * 2 + k]) / 2), wide = Math.hypot(pos[e.out * 2] - pos[e.in * 2], pos[e.out * 2 + 1] - pos[e.in * 2 + 1]) / s / Math.max(0.45, Math.cos(yaw)), rad = (o.ball ?? 0.6) * wide, cx = c[0] - Math.sin(roll) * (o.up || 0) * -s, cy = c[1] - Math.cos(roll) * (o.up || 0) * s;
@@ -289,14 +318,18 @@ export function createMold(R) { // R: the context of gl.js
       fill(mouth, strip(LIPS.up, LIPS.lo, pos, c[0], c[1], roll, s, s)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, (COLS + 1) * 2);
       if (mo.buck) { const [bw, bh] = mo.buck, v = []; for (const [x, y] of [[-bw, yT + 0.12], [bw, yT + 0.12], [-bw, yT - bh], [bw, yT - bh]]) v.push(c[0] + (x * cs + y * sn * -1 * -1) * s, c[1] + (x * sn - y * cs) * s, x, y, 0.5, 9, 9); gl.uniform4f(mouth.u.u_top, bw / 0.198, bh, yT + 0.02, 0); gl.uniform4f(mouth.u.u_bot, 1, 0, 0, 0); gl.uniform4f(mouth.u.u_ton, 0, 1, 1, 0); gl.uniform1f(mouth.u.u_only, 1); fill(mouth, new Float32Array(v)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.uniform1f(mouth.u.u_only, 0); }
     }
+    const own = mo && spec.br.filter((b) => b.w && !b.slit); if (own?.length) { // a nose that hangs over the mouth is painted once more
+      let q = 0; for (let k = 0; k < m; k += 3) { const t = seen[k], u = seen[k + 1], v = seen[k + 2]; if (own.some((b) => b.w[t] > 0.02) && own.some((b) => b.w[u] > 0.02) && own.some((b) => b.w[v] > 0.02)) { nose[q++] = t; nose[q++] = u; nose[q++] = v; } }
+      sorted(nose, q);
+    }
     const tubes = (list) => { for (const q of list || []) { const p = q.path.map((v) => F.at(...v)), n = p.length, v = new Float32Array(n * 12), hw = (q.w / 2) * s * mix(0.4, 1, full); for (let i = 0; i < n; i++) { const a = p[q.loop ? (i + n - 2) % (n - 1) : Math.max(0, i - 1)], b = p[q.loop ? (i + 1) % (n - 1) : Math.min(n - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1, nx = y / l, ny = -x / l; for (const k of [0, 1]) { const c = k ? 1 : -1; v.set([p[i][0] + nx * hw * c, p[i][1] + ny * hw * c, c, nx, -ny, i / n], (i * 2 + k) * 6); } } on(tube); gl.uniform4f(tube.u.u_col, q.c[0], q.c[1], q.c[2], (q.c[3] ?? 1) * step(0.1, 0.5, amt)); gl.uniform4f(tube.u.u_in, ...(q.inner || [0, 0, 0, 0])); gl.uniform1f(tube.u.u_px, 1 / hw); fill(tube, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * 2); } };
     tubes(spec.behind?.(F));
     // lenses: a round piece of the camera's picture, enlarged
     const ls = spec.lens?.(F); if (ls) for (const q of ls) { const v = [], N = 44, k = 1 + (q.k - 1) * full; for (let i = 0; i <= N; i++) { const t = (i / N) * Math.PI * 2; for (const r of [0, 1]) { const x = Math.cos(t) * q.r * r, y = Math.sin(t) * q.r * r, m = F.at(q.ox + x / k, q.oy + y / k, q.oz); v.push(...F.at(q.x + x, q.y + y, q.z), m[0] / w, m[1] / h, (1 - 0.1 * r) * (q.shade ?? 1), 0, 1, 0, 0, 0); } } over(false); plain(); fill(flat, new Float32Array(v)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, (N + 1) * 2); }
     tubes(spec.front?.(F));
     over(false); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, R.mid()); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    if (last) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); src = R.midTex; flip = true; whole(); }
+    if (last) { gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, R.mid()); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-  return { draw, warm: (spec) => { if (spec.ears) earPic(); } };
+  return { draw, warm: (spec) => { if (spec.ears) earPic(); if (spec.br) pic(spec.id, () => folds(spec.skin)); } };
 }

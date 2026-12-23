@@ -3,7 +3,7 @@
 import { createGL } from './gl.js';
 import { makeExpr, headPose, Spring } from './track.js';
 import { EFFECTS } from './effects.js';
-import { createMold, shape, compile } from './mold.js';
+import { createMold, shape, compile, mesh } from './mold.js';
 import { FUNNY, CYCLE, TURN } from './funny.js';
 Object.assign(EFFECTS, FUNNY);
 
@@ -13,9 +13,9 @@ export function create(K) {
   const { cv, faceGeom, featherPoly } = K;
   let R = null, glFailed = false, mold = null, lastT = 0, cyc = null, lastFace = ''; const people = new Map(), quality = { n: 112 }; // people: everybody in the picture has an expression, springs and a head of their own
   const person = (id, now) => { let p = people.get(id); if (!p) { p = { expr: makeExpr(), states: new Map(), lastId: '', prevC: null, vel: [0, 0], velS: new Spring(0, 0), head: {}, amt: new Spring(210, 17), face: '', wl: Array.from({ length: NP }, () => ({ x: 0, y: 0, z: 0 })) }; people.set(id, p); } p.at = now; return p; };
-  let glMade = 0;
+  let glMade = 0, glAt = 0, bad = 0; const gone = (r) => r.lost || r.gl.isContextLost(); // (the event comes later than the loss)
   const getGL = () => { // a lost context (phone memory pressure, tab switch) is re-created at most a few times, then the effects fall back to pass-through
-    if (R && !R.lost) return R; if (glFailed) return null; if (R) { R.dispose(); R = mold = null; } if (++glMade > 4) { glFailed = true; return null; }
+    if (R && !gone(R)) return R; if (glFailed) return null; if (R) { R.dispose(); R = mold = null; } if (performance.now() - glAt > 60000) glMade = 0; glAt = performance.now(); if (++glMade > 4) { glFailed = true; return null; }
     try { R = createGL(); } catch (e) { console.warn('fx gl', e); R = null; } if (!R) glFailed = true; return R;
   };
 
@@ -52,7 +52,7 @@ export function create(K) {
       const p = person(f.id, now), key = fid + '|' + mid; if (key !== p.lastId) { p.lastId = key; p.states.clear(); p.expr.reset(); p.prevC = null; p.velS = new Spring(0, 0); } if (bsOver) Object.assign(p.expr.s, bsOver);
       const c = f.g.P(168); if (p.prevC) { const vx = (c[0] - p.prevC[0]) / dt / f.g.fw, vy = (c[1] - p.prevC[1]) / dt / f.g.fw; p.velS.x += (vx - p.velS.x) * 0.5; p.velS.y += (vy - p.velS.y) * 0.5; p.vel[0] = p.velS.x; p.vel[1] = p.velS.y; } p.prevC = c; return { ...f, p };
     });
-    if (fe?.b || fe?.cycle) { moulded(ctx, all, fe, now, w, h, dt); for (const f of all) if (me && f.wl) classic(f.p, ctx, faceGeom(f.wl, w, h), f.wl, null, me, '', mid, now, w, h, dt); return; }
+    if (fe?.b || fe?.cycle) { moulded(ctx, all, fe, now, w, h, dt); for (const f of all) if (me) classic(f.p, ctx, f.wl ? faceGeom(f.wl, w, h) : f.g, f.wl || f.lm, null, me, '', mid, now, w, h, dt); return; }
     for (const f of all) classic(f.p, ctx, f.g, f.lm, fe, me, fid, mid, now, w, h, dt);
   }
   const state = (p, id) => p.states.get(id) || p.states.set(id, {}).get(id);
@@ -60,20 +60,31 @@ export function create(K) {
   // the moulded faces: every person of the picture in one go, the second one on top of the finished first
   function moulded(ctx, all, fe, now, w, h, dt) {
     if (fe.cycle) { // «Сюрприз»: another face by itself every few seconds, the same one for everybody in the picture
-      if (!cyc || now < cyc.at) cyc = { list: shuffle(), i: 0, at: now }; if (now - cyc.at > TURN) { cyc.at = now; if (++cyc.i >= cyc.list.length) { const last = cyc.list[cyc.i - 1]; cyc.list = shuffle(); if (cyc.list[0] === last) cyc.list.push(cyc.list.shift()); cyc.i = 0; } } fe = EFFECTS[cyc.list[cyc.i]];
+      if (!cyc || now < cyc.at) cyc = { list: shuffle(), i: 0, at: now }; if (now - cyc.at > TURN) { cyc.at = now; if (++cyc.i >= cyc.list.length) { const last = cyc.list[cyc.i - 1]; cyc.list = shuffle(); if (cyc.list[0] === last) cyc.list.push(cyc.list.shift()); cyc.i = 0; } } if (now - cyc.at > 1500) ready(cyc.list[cyc.i + 1]); fe = EFFECTS[cyc.list[cyc.i]];
     }
     const r = all.length && getGL(); if (!r) return; fe.br ||= compile(fe.b); const out = cyc && now - cyc.at > TURN - 190;
     const Fs = []; try {
-      mold ||= createMold(r); r.size(w, h); r.upload(ctx.canvas);
+      mold ||= createMold(r, quality); r.size(w, h); r.upload(ctx.canvas);
       all.forEach((f, i) => {
-        const p = f.p; if (p.face !== fe.id) { p.face = fe.id; p.amt = new Spring(210, 17); } if (out) p.amt.x *= Math.exp(-dt * 16), (p.amt.vx = 0); else p.amt.step(1, 0, dt); if (quality.still) p.amt.x = 1; const amt = clamp(p.amt.x, 0, 1.14);
+        const p = f.p; if (p.face !== fe.id) { p.face = fe.id; p.amt = new Spring(210, 17); } if (out || f.lost) p.amt.x *= Math.exp(-dt * 16), (p.amt.vx = 0); else p.amt.step(1, 0, dt); if (quality.still) p.amt.x = 1; const amt = clamp(p.amt.x, 0, 1.14);
         const F = envFor(p, ctx, f.g, f.lm, now, w, h, fe.id, state(p, fe.id), dt); F.amt = amt; const S = shape(fe, F, f.lm, p.head, w, h, amt); mold.draw(fe, F, S, w, h, amt, !i, i === all.length - 1);
         const wl = p.wl; for (let k = 0; k < 468; k++) { wl[k].x = S.pos[k * 2] / w; wl[k].y = S.pos[k * 2 + 1] / h; wl[k].z = f.lm[k].z; } for (let k = 468; k < NP; k++) { const [a, b] = k < 473 ? [33, 133] : [263, 362]; for (const x of ['x', 'y']) wl[k][x] = f.lm[k][x] + (wl[a][x] - f.lm[a][x] + wl[b][x] - f.lm[b][x]) / 2; wl[k].z = f.lm[k].z; }
         f.wl = wl; F.wl = wl; F.gw = faceGeom(wl, w, h); F.q = F.gw.P; F.usedGL = true; Fs.push(F);
       });
       ctx.drawImage(r.canvas, 0, 0, w, h);
-    } catch (e) { console.warn('fx gl render', e); if (!r.lost) glFailed = true; return; }
+    } catch (e) { console.warn('fx gl render', e); mold = null; for (const f of all) f.wl = null; if (!gone(r) && ++bad > 2) glFailed = true; return; } bad = 0;
     if (fe.draw) for (const F of Fs) { ctx.save(); try { fe.draw(F, ctx); } finally { ctx.restore(); } }
+  }
+  // before the first funny face: the mesh, the shaders and one face nobody sees, in the pauses between the frames, while the model that finds faces is still on its way
+  let warmed = false; const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60)), next = new Set();
+  const ready = (id) => { const e = EFFECTS[id]; if (!e?.b || next.has(id)) return; next.add(id); idle(() => { try { e.br ||= compile(e.b); if (R && !gone(R)) mold?.warm(e); } catch {} }); };
+  function warm(id) {
+    if (!FUNNY[id]) return; if (warmed) return ready(id); warmed = true;
+    idle(() => { const M = mesh(); new Image().src = '/art/v2/ear.webp'; idle(() => { try { const r = getGL(); if (!r) return; mold ||= createMold(r, quality); ready(id); idle(() => {
+      if (people.size) return; // (a real face is there already)
+      const c = cv('funWarm', 64, 64), lm = Array.from({ length: NP }, (_, i) => { const j = (i < 468 ? i : i < 473 ? 159 : 386) * 3; return { x: 0.5 + M.c[j] * 0.03, y: 0.5 - M.c[j + 1] * 0.03, z: -M.c[j + 2] * 0.03 }; });
+      try { moulded(c.x, [{ id: -1, lm, g: faceGeom(lm, 64, 64), p: person(-1, 0) }], FUNNY.saucers, 0, 64, 64, 0.03); } finally { people.delete(-1); }
+    }); } catch (e) { console.warn('fx warm', e); } }); });
   }
   const shuffle = () => { const a = [...CYCLE]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -109,11 +120,11 @@ export function create(K) {
           gl.warp(mesh, true); const hd = skin.head || [F.gw.eyeC[0], F.gw.eyeC[1] + F.gw.fw * 0.2, F.gw.fw * 1.1, F.gw.fw * 1.4]; gl.skin({ ...skin, head: hd, time: now / 1000 });
         } else gl.warp(mesh, false);
         ctx.drawImage(gl.canvas, 0, 0, w, h); usedGL = true;
-      } catch (e) { console.warn('fx gl render', e); glFailed = true; }
+      } catch (e) { console.warn('fx gl render', e); if (!gone(gl)) glFailed = true; }
     }
     F.usedGL = usedGL;
     if (fx?.draw) { ctx.save(); try { fx.draw(F, ctx); } finally { ctx.restore(); } }
     if (me?.draw) { F.S = S2; ctx.save(); try { me.draw(F, ctx); } finally { ctx.restore(); } }
   }
-  return { run, update: (id, cats, now) => person(id, now).expr.update(cats), supported: () => !!getGL(), quality, resetState: () => people.clear(), effects: EFFECTS, dispose: () => { R?.dispose(); R = mold = null; }, now: () => (cyc ? cyc.list[cyc.i] : '') };
+  return { run, warm, update: (id, cats, now) => person(id, now).expr.update(cats), supported: () => !!getGL(), quality, resetState: () => people.clear(), effects: EFFECTS, dispose: () => { R?.dispose(); R = mold = null; }, now: () => (cyc ? cyc.list[cyc.i] : '') };
 }
