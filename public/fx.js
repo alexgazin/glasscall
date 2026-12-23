@@ -236,7 +236,7 @@ let LIB = { bg: { defs: {}, list: [], groups: {} }, filter: { defs: {}, list: []
 export function ensureLib() {
   return (libP ||= Promise.all([import('./fxlib/bg.js?v=1'), import('./fxlib/filter.js?v=1')]).then(([b, fl]) => {
     LIB = { bg: b.build(KIT), filter: fl.build(KIT) }; mergeLib(); try { onLib.cb?.(); } catch {} return LIB;
-  }).catch((e) => { console.warn('fx libraries', e); libP = null; try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/bg.js?v=1' })); } catch {} return null; }));
+  }).catch((e) => { console.warn('fx libraries', e); setTimeout(() => { libP = null; }, 4000); /* (not asked for again and again meanwhile) */ try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/bg.js?v=1' })); } catch {} return null; }));
 }
 async function loadFun() { // heavy face-effect engine (WebGL warp, props, particles): fetched only when such an effect is first chosen
   if (FUN.eng) return FUN.eng; if (FUN.failAt && performance.now() - FUN.failAt < 15000) return null; if (!FUN.loading) FUN.loading = import('./fxlib/fun.js?v=1').then((m) => { FUN.failAt = 0; if (status === 'error') setStatus('ready'); return (FUN.eng = m.create(KIT)); }).catch((e) => { console.warn('fx engine', e); FUN.loading = null; FUN.failAt = performance.now(); setStatus('error'); /* (asked from every frame: not again for a while) */ try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/fun.js?v=1' })); } catch {} return null; }); return FUN.loading;

@@ -248,6 +248,12 @@ const server = http.createServer(async (req, res) => {
       const out = (code, obj) => { res.writeHead(code, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); }; if (!rateOk(ipOf(req), 'move', 20, 60000)) return out(429, { error: 'slow down' });
       let body = ''; for await (const c of req) { body += c; if (body.length > 64) break; } const e = moveSeat(body.trim()); return e ? out(200, { room: e.rid, id: e.pid, name: rooms.get(e.rid).peers.get(e.pid).name }) : out(404, { error: 'gone' });
     }
+    if (url.pathname === '/api/keep') { // Safari empties what a page has stored after a week without a visit, a cookie set by the server stays: the page's own keys (its rooms, its list of people) lie in one that only this address sees. Nothing is kept or looked at here, the same text goes back
+      const h = { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, out = (c, x = '', more) => { res.writeHead(c, { ...h, ...more }); res.end(x); }; if (!rateOk(ipOf(req), 'keep', 40, 60000)) return out(429);
+      if (req.method === 'GET') return out(200, (/(?:^|;\s*)gc-keep=([\w-]{1,3900})(?:;|$)/.exec(req.headers.cookie || '') || [])[1]);
+      if (req.method !== 'POST' || req.headers['x-keep'] !== '1') return out(405); let body = ''; for await (const c of req) { body += c; if (body.length > 3900) return out(413); } if (!/^[\w-]*$/.test(body)) return out(400); // (the header of its own: another site cannot send it)
+      return out(200, '', { 'set-cookie': `gc-keep=${body}; Path=/api/keep; Max-Age=${body ? 34560000 : 0}; HttpOnly; SameSite=Strict${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}` });
+    }
     if (url.pathname === '/api/calls' && calls.on) return await calls.api(req, res, headers, ipOf(req)); // people one can call (server-calls.js); without its keys and its file this path does not exist
     if (url.pathname === '/sw.js' && !SW_ON) { res.writeHead(200, { ...headers, 'content-type': MIME['.js'], 'cache-control': 'no-store' }); return res.end(SW_BYE); }
     // /r/<room>, /add#<invitation> -> app shell
@@ -795,13 +801,13 @@ function workTake(rid, room) {
   if (w.hist && age < WORK_CHAT_MS) { room.hist = [...w.hist, ...(room.hist || [])].slice(-HIST_MAX); room.cid = Math.max(room.cid || 0, w.cid); }
 }
 setInterval(() => { const now = Date.now(); for (const [k, w] of left) if (now - w.at > WORK_MS) left.delete(k); else if (now - w.at > WORK_CHAT_MS) w.hist = null; }, 15000).unref();
-function removePeer(roomId, pid, keepRoom, back) { // (back: the same page comes again at once, see 'join') // final removal (explicit 'bye', a reload, or the grace period is over)
+function removePeer(roomId, pid, keepRoom, back, end) { // (back: the same page comes again at once, see 'join'; end: they pressed the red key or were removed, nobody waits for them) // final removal (explicit 'bye', a reload, or the grace period is over)
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid, true);
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger.
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + RECENT_MS }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
-  broadcast(room, { type: 'peer-left', id: pid });
+  broadcast(room, end ? { type: 'peer-left', id: pid, end: 1 } : { type: 'peer-left', id: pid });
   if (room.peers.size && !back && p.token === room.creatorTok) crBack(room);
   if (room.peers.size) { anSync(room); sfuShrink(room); fixHost(room); watch.gone(room, pid); return play.gone(room, pid); }
   srcEnd(room); play.drop(room); watch.drop(room); clearTimeout(room.anT); anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; workKeep(roomId, room); calls.left(roomId); tombSave(roomId, room);
@@ -1055,7 +1061,7 @@ wss.on('connection', (ws, req) => {
       if (hasCreator(room) && !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'admit' });
       const pend = room.pending.get(String(m.id || '')); if (!pend) return; room.pending.delete(String(m.id)); pend.ws.pend?.delete(String(m.id));
       if (m.ok === true && pend.ws.readyState === 1) pend.ws.joinNow(pend.m); else send(pend.ws, { type: 'denied', reason: 'rejected' });
-    } else if (m.type === 'bye') { removePeer(roomId, peerId); roomId = peerId = null; }
+    } else if (m.type === 'bye') { removePeer(roomId, peerId, false, false, !!m.end); roomId = peerId = null; }
     else if (m.type === 'protect' && room.host === peerId) { // host-only: password, name allow-list, lock, waiting room. Once a room has a creator (its secret token), ONLY the creator changes them: a stand-in host (a student while the teacher is away) cannot.
       if (room.creatorTok ? me.token !== room.creatorTok : !!room.ctHash) return send(ws, { type: 'mod-denied', what: 'protect' });
       const pw = 'pass' in m ? (typeof m.pass === 'string' && m.pass ? m.pass.slice(0, 128) : null) : undefined;
@@ -1087,7 +1093,7 @@ wss.on('connection', (ws, req) => {
         const all = [[tid, target], ...(target.bt && target.bt !== me.bt ? [...room.peers].filter(([, p]) => p !== target && p.bt === target.bt && p.token !== room.creatorTok) : [])]; // (the same browser in a second tab goes too)
         for (const [id, p] of all) {
           if (room.bans.size < 100) { room.bans.add('t:' + tokHash(p.token)); if (p.bt && p.bt !== me.bt) room.bans.add('b:' + tokHash(roomId + '|' + p.bt)); }
-          send(p.ws, { type: 'removed' }); sfuCut(p); removePeer(roomId, id); room.recent.delete(tokHash(p.token)); try { p.ws?.close(4003, 'removed'); } catch {}
+          send(p.ws, { type: 'removed' }); sfuCut(p); removePeer(roomId, id, false, false, true); room.recent.delete(tokHash(p.token)); try { p.ws?.close(4003, 'removed'); } catch {}
           send(ws, { type: 'mod', a: 'removed', id });
         }
         fixHost(room);

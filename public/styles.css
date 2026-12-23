@@ -1680,7 +1680,7 @@ video.media{display:block;background:transparent}
   #grid[data-desk="side"] .in-desk .an-ask{order:4}
   #grid[data-desk="side"] .in-desk .an-note{order:5}
 }
-@media (max-width:1454.98px){#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) .dk-chip{gap:5px;padding:0 6px 0 10px}#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) .dk-dot{display:none}} /* (a panel of 160 px: the words and the arrow fit inside the key) */
+@media (max-width:1454.98px){#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) .dk-chip{gap:5px;padding:0 6px 0 10px}#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) :is(.dk-dot,.is-long:not(.is-pz) .dk-lbl,.is-long.is-pz .ic-s){display:none}} /* (a panel of 160 px: the words and the arrow fit inside the key; from the first hour on the clock alone) */
 .dk-faces{overflow:hidden}
 @container tile (max-width:150px){ .tile-foot{left:4px;right:4px;bottom:4px} }   /* a short window: while the keys are open the view keys step aside (the chip menu has the same rows) */
 
@@ -2726,3 +2726,10 @@ html.short .ringing{background:var(--onyx-0)}
 .own-full{position:fixed!important;inset:0!important;z-index:70!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;background:#0c0906!important}
 .own-x{position:absolute;z-index:12;top:max(10px,var(--safe-t));left:max(10px,var(--safe-l));background:rgba(24,20,16,.86);border-radius:50%}
 .is-full :is(#dock,#topbar,.simple-off){visibility:hidden}
+
+/* ---------- the script of the page never came (a new version is going live, a dead network): said after a while, taken away as soon as the page runs (the end of app.js) ---------- */
+#noapp{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;visibility:hidden;animation:noapp 1ms linear 9s forwards}
+#noapp p{margin:0;max-width:34ch}
+#noapp p[lang]{color:var(--text-2);font-size:14px}
+#noapp .btn{margin-top:12px;text-decoration:none}
+@keyframes noapp{to{visibility:visible}}

@@ -204,7 +204,7 @@ const I18N = {
     netPause: 'Очень слабая связь: видео на~паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не~принял наш порядок кодеков: работает его собственный выбор.',
     protect: 'Защита комнаты', protPassPh: 'Без~пароля', protPassHelp: 'Не короче 6 символов. Оставьте пустым, чтобы входить без~пароля.',
     protNames: 'Кого впускать', protNamesPh: 'Маша, Дима, Алекс', protNamesHelp: 'Имена через запятую. Пусто~— впускать всех.',
-    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', presBackHost: 'Учитель переподключается…', presBack: '{name} переподключается…', reshareAsk: 'Вы показывали экран, пока страница не обновилась.', reshare: 'Показать снова', modGive: 'Передать ведущего…', giveAsk: 'Передать управление комнатой?', giveAskP: 'Ведущим станет {name}. Вы~останетесь в~звонке обычным участником.', giveYes: 'Передать', giveGot: 'Вам передали управление комнатой.', giveDone: 'Управление комнатой передано.', crThere: 'Вы~открыли эту комнату ещё в~одном окне или на~другом устройстве: управление сейчас там.', crHere: 'Управление комнатой снова здесь.', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
+    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', presBack: '{name} переподключается…', reshareAsk: 'Вы показывали экран, пока страница не обновилась.', reshare: 'Показать снова', modGive: 'Передать ведущего…', giveAsk: 'Передать управление комнатой?', giveAskP: 'Ведущим станет {name}. Вы~останетесь в~звонке обычным участником.', giveYes: 'Передать', giveGot: 'Вам передали управление комнатой.', giveDone: 'Управление комнатой передано.', crThere: 'Вы~открыли эту комнату ещё в~одном окне или на~другом устройстве: управление сейчас там.', crHere: 'Управление комнатой снова здесь.', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
     lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не~войдёт, пока вы её не~откроете.',
     protSave: 'Сохранить защиту', protSaved: 'Защита сохранена',
     notifications: 'Уведомления', panelsAria: 'Меню и панели', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
@@ -376,7 +376,7 @@ const I18N = {
     netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.',
     protect: 'Room protection', protPassPh: 'No password', protPassHelp: 'At least 6 characters. Leave empty to let people in without a password.',
     protNames: 'Who may come in', protNamesPh: 'Masha, Dima, Alex', protNamesHelp: 'Names separated by commas. Empty: everyone.',
-    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', presBackHost: 'The teacher is reconnecting…', presBack: '{name} is reconnecting…', reshareAsk: 'You were sharing your screen when the page reloaded.', reshare: 'Share again', modGive: 'Make host…', giveAsk: 'Hand the room over?', giveAskP: '{name} becomes the host. You stay in the call as an ordinary member.', giveYes: 'Hand over', giveGot: 'You now manage this room.', giveDone: 'The room has been handed over.', crThere: 'You opened this room in one more window or on another device: the controls are there now.', crHere: 'The room controls are back here.', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
+    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', presBack: '{name} is reconnecting…', reshareAsk: 'You were sharing your screen when the page reloaded.', reshare: 'Share again', modGive: 'Make host…', giveAsk: 'Hand the room over?', giveAskP: '{name} becomes the host. You stay in the call as an ordinary member.', giveYes: 'Hand over', giveGot: 'You now manage this room.', giveDone: 'The room has been handed over.', crThere: 'You opened this room in one more window or on another device: the controls are there now.', crHere: 'The room controls are back here.', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
     lockRoom: 'Close the room', lockHint: 'Nobody new comes in until you open it.',
     protSave: 'Save protection', protSaved: 'Protection saved',
     notifications: 'Notifications', panelsAria: 'Menus and panels', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
@@ -606,7 +606,7 @@ function routeVideo() { // the camera line and the screen line of every connecti
 }
 const sendShare = (tr) => (S.sfuMode ? S.sfu?.replace('share', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.sSender, tr))));
 async function swapAudio() {
-  await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls();
+  await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls(); if (S.live) broadcastState();
   const me = tiles.get('self'); if (me) { me.stopLevel?.(); me.stopLevel = S.audioTrack ? makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn)) : null; } // your own ring follows the new microphone
 }
 // video: raw camera -> (effects) -> outgoing track
@@ -902,7 +902,7 @@ function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} home
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
   const f = CALLS ? myPeople() : 0, more = !!CALLS && !f; // one quiet line leads to both as long as there is nobody to call
   document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any);
-  if (ambName === 'home') setAmbient('home', true);
+  if (ambName === 'home') setAmbient('home', true); keepSync();
 }
 function homeLoad() {
   return homeP ||= part('/home.js?v=1').then((m) => {
@@ -1028,6 +1028,22 @@ $('#ncRow').onclick = () => { const b = $('#ncBody'); b.hidden = !b.hidden; b._h
 function deniedHow() { // the words, and a small drawing of the place to press: the sign to the left of the address
   const k = howKey(); $('#deniedHow').textContent = t({ howApp: 'deniedHowApp', howIos: 'deniedHowIos', howIosOld: 'deniedHowIosOld', howIosIn: 'deniedHowIosIn', howMac: 'deniedHowSafariMac' }[k] || 'deniedHowChrome');
   $('#deniedBar').innerHTML = k === 'howMac' || k === 'howApp' ? '' : `<svg viewBox="0 0 232 48" width="232" height="48" fill="none" stroke-linecap="round"><rect x="1" y="7" width="230" height="34" rx="17" fill="#0c0906" stroke="#8b6f45"/><circle cx="22" cy="24" r="21" fill="#3a2814" stroke="#e4c78a" stroke-width="1.5"/>${k === 'howIos' ? '<rect x="13.500" y="15" width="17" height="11" rx="3" stroke="#f1ebde" stroke-width="1.8"/><path d="M14 30.500h16M14 34.500h10" stroke="#f1ebde" stroke-width="1.8"/>' : k === 'howIosOld' ? '<text x="22" y="30" text-anchor="middle" font-size="17" fill="#f1ebde" font-family="system-ui,sans-serif"><tspan font-size="13">а</tspan>А</text>' : '<path d="M13 19.500h8M27 19.500h4M13 28.500h4M23 28.500h8" stroke="#f1ebde" stroke-width="1.8"/><circle cx="24" cy="19.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/><circle cx="20" cy="28.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/>'}<path d="M56 24h64M130 24h22" stroke="#8d7550" stroke-width="3"/></svg>`;
+}
+// Every browser of an iPhone, and Safari on a Mac, empties what a page has stored after seven days without a visit: after the holidays a teacher was a stranger in her own room. The keys (rooms, list of people, name) therefore also lie in a cookie of the server's (/api/keep), which is not under that rule.
+const KEEP = IS_SAFARI && !INSTALLED, kGet = (k) => { try { return localStorage.getItem(k); } catch { return ''; } }, b64u = (x) => btoa(String.fromCharCode(...new TextEncoder().encode(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); let keepT = 0, keepP = null;
+function keepText() { const o = { n: kGet('gc-name') || '', k: kGet('gc-callkey') || '', r: myRooms().map((r) => [r.c, r.k, r.n, r.e, r.at]) }; if (!o.k && !o.r.length) return ''; let v = b64u(JSON.stringify(o)); while (v.length > 3800 && o.r.length) { o.r.shift(); v = b64u(JSON.stringify(o)); } return v; }
+const kSum = (v) => { let h = 5381; for (let i = 0; i < v.length; i++) h = ((h * 33) ^ v.charCodeAt(i)) >>> 0; return v ? h.toString(36) : '0'; };
+function keepSync() { // (called whenever the lists of the home page are drawn: only what has changed is sent, and once a month)
+  if (!KEEP || kGet('gc-kept') === null) return; clearTimeout(keepT); keepT = setTimeout(async () => { const v = keepText(), [was, at] = (kGet('gc-kept') || '0').split(' '), now = kSum(v); if (was === now && (now === '0' || Date.now() - at < 30 * 864e5)) return; const r = await fetch('/api/keep', { method: 'POST', headers: { 'x-keep': '1' }, body: v }).catch(() => null); if (r?.ok) put('gc-kept', now + ' ' + Date.now()); }, 1500);
+}
+function keepBack() { // at the start: nothing is stored here at all, perhaps it was emptied
+  if (!KEEP || kGet('gc-kept') !== null) return keepSync();
+  keepP = (async () => {
+    const r = await fetch('/api/keep', { cache: 'no-store' }).then((x) => (x.ok ? x.text() : null)).catch(() => null); if (r === null) return; put('gc-kept', kSum(r) + ' ' + Date.now()); let o; try { o = r ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))) : null; } catch {} if (!o) return keepSync();
+    if (!myRooms().length && Array.isArray(o.r)) put('gc-rooms', JSON.stringify(o.r.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[2] === 'string').map(([c, k, n, e, at]) => ({ c, k, n, e, at })))); if (/^[0-9a-f]{64}$/.test(o.k || '') && !callKey()) put('gc-callkey', o.k);
+    const n = String(o.n || '').replace(/\s+/g, ' ').trim().slice(0, 30); if (n && !kGet('gc-name')) { put('gc-name', n); if (!S.live && (S.noName || !S.name)) { S.name = n; S.noName = false; for (const i of ['#homeName', '#lobbyName']) if (!$(i).value) $(i).value = n; $('#lobbyName').oninput(); } }
+    for (const key of ['gc-rooms', 'gc-callkey']) dispatchEvent(new StorageEvent('storage', { key })); if (!$('#home').hidden && !S.live) startHome(); else if (!$('#lobby').hidden && S.room) { paintRoom($('#lobbyRoom'), 52); document.title = `${roomLabel(S.room)} — Glass`; } if (CALLS && callKey()) { swOn().catch(() => {}); callsLoad(); } keepSync();
+  })().finally(() => { keepP = null; });
 }
 const weekNote = () => (IS_SAFARI && !INSTALLED ? t(IS_IOS ? 'weekIos' : 'weekMac') : ''); // WebKit empties what a page has stored after seven days of use without a visit; an app on the Home Screen or in the Dock keeps it
 const howKey = () => (IS_IOS ? (INSTALLED ? 'howApp' : /(Cri|Fxi|Edgi)OS\/|YaBrowser\//.test(UA) ? 'howIosIn' : +(/Version\/(\d+)/.exec(UA)?.[1] || 18) < 18 ? 'howIosOld' : 'howIos') : IS_SAFARI ? 'howMac' : 'howIcon'); // (since iOS 18 a small page stands at the left of the address, before it "аА")
@@ -1183,8 +1199,8 @@ function tileAria(tile) {
 }
 function removeTile(id) {
   const tl = tiles.get(id); if (!tl) return; unrouteSpatial(tl); tl.stopLevel?.(); clearTimeout(tl.linkT); try { tl.video.srcObject = null; } catch {}
-  tiles.delete(id); removeScreen(id); if (S.pin === id) S.pin = null; if (S.activeId === id) S.activeId = null;
-  const el = tl.el, g = grid();
+  tiles.delete(id); removeScreen(id); if (S.pin === id) S.pin = null; if (S.activeId === id) S.activeId = null; if (tileFor === tl && open?.name === 'tile') closeOverlay(true); // (the menu of somebody who has left)
+  const el = tl.el, g = grid(); for (const r of zoomRoots) if (el.contains(r)) zoomRoots.delete(r);
   const bye = S.byeId === id; S.byeId = null; // only someone who really leaves fades out where they stood; a connection being rebuilt swaps its tile at once
   if (bye && S.entered && !S.leaving && !RM.matches && g.dataset.layout === 'grid' && el.isConnected && !el.classList.contains('pip')) {
     // the tile steps out of the flow at once and fades where it stood; the rest close the gap
@@ -1298,7 +1314,7 @@ function deskSync() { // words and states of the panel (cheap: called by every l
   r.classList.toggle('is-viewer', !presenter && !own);
   tickDesk(); deskFlags(); pauseMarks();
 }
-function tickDesk() { const el = $('#deskTime'); if (!el) return; const v = S.sharing && S.shareAt ? fmtTime(Math.floor((Date.now() - S.shareAt) / 1000)) : $('#timer').textContent; if (el.textContent !== v) el.textContent = v; }
+function tickDesk() { const el = $('#deskTime'); if (!el) return; const v = S.sharing && S.shareAt ? fmtTime(Math.floor((Date.now() - S.shareAt) / 1000)) : $('#timer').textContent; if (el.textContent !== v) { el.textContent = v; el.parentElement.classList.toggle('is-long', v.length > 5 || lang === 'en'); } }
 const faceOrder = (x) => (x.isSelf ? 2 : shReal(peers.get(x.id)) ? 0 : 1);
 function deskPlace(main) { // the faces move into the panel (the same elements: the video keeps playing); everything else of the call stays where it is
   const r = deskRail(), holder = $('#deskFaces', r); if (!holder) return;
@@ -1312,7 +1328,7 @@ function deskPlace(main) { // the faces move into the panel (the same elements: 
   for (const x of tiles.values()) if (x === main && x.el.parentElement !== grid()) grid().appendChild(x.el);
 }
 function deskOff() { // a plain call again: the faces go back to the grid, the panel goes
-  const r = $('#deskRail'), g = grid(); if (!r) { return; }
+  if (open?.name === 'desk') closeOverlay(true); const r = $('#deskRail'), g = grid(); if (!r) return;
   for (const x of tiles.values()) { x.el.classList.remove('inset'); if (x.el.parentElement !== g) { g.appendChild(x.el); requestAnimationFrame(() => { if (x.video.paused && x.video.srcObject) playTile(x); }); } }
   for (const sc of screens.values()) { const tm = $('.tile-media', sc.el); if (tm) tm.removeAttribute('style'); }
   for (const x of tiles.values()) { const tm = $('.tile-media', x.el); if (tm?.style.width) tm.removeAttribute('style'); }
@@ -1661,7 +1677,7 @@ function wordsLoad() {
     for (const q of wdQ.splice(0)) WD.onMsg(q); wordsMenu(); return WD;
   }).catch((e) => { console.warn('words', e); wdP = null; staleProbe('/words.js?v=1'); return null; });
 }
-async function wordsOpen(tr, k) { const m = await wordsLoad(); if (m) m.open(false, tr, k); else noLoad(); }
+async function wordsOpen(tr, k) { const was = S.live, m = await wordsLoad(); if (was && !S.live) return; /* (it came after the call was over) */ if (m) m.open(false, tr, k); else noLoad(); }
 // ---- the group photo (photo.js) and the games (games.js): each is loaded with its first message or by the row in More, never before; an ordinary call with neither carries only these lines
 const cssLoad = (href) => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = ok; document.head.appendChild(l); });
 let GP = null, gpP = null, GM = null, gmP = null; const gpQ = [], gmQ = [];
@@ -1690,7 +1706,7 @@ function filmLoad() {
       layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout); applyQuality(); wakeUI(); }, opened: () => { if (open?.name === 'more' || open?.name === 'games') closeOverlay(); }, close: () => { if (open?.name === 'film') closeOverlay(); }, isOpen: () => open?.name === 'film', panel: () => filmOpen(false), menu: playMenu, game: (run) => (!(gameOn() || GM?.G.s) ? run(false) : GM.G.s?.me ? ask('gmOverT', 'gmFilmP', 'gmOverY', 'gmOverN', () => run(true)) : toast({ icon: 'alert', text: t('gmNoBusy'), dwell: 4500 })) }); // (somebody else's game is theirs to end: no question that cannot be kept)
     for (const q of fmQ.splice(0)) FM.onMsg(q); return FM; }).catch((e) => { console.warn('film', e); fmP = null; fmQ.length = 0; staleProbe('/film.js?v=1'); return null; }));
 }
-async function filmOpen(byKey) { closeOverlay(true, true); const f = await filmLoad(); if (!f) return noLoad(); f.prepare(); openOverlay('film', $('#bMore'), byKey); if (byKey || !isTouch()) setTimeout(() => $('#fmpIn')?.focus({ preventScroll: true }), 80); }
+async function filmOpen(byKey) { closeOverlay(true, true); const f = await filmLoad(); if (!S.live) return; if (!f) return noLoad(); f.prepare(); openOverlay('film', $('#bMore'), byKey); if (byKey || !isTouch()) setTimeout(() => $('#fmpIn')?.focus({ preventScroll: true }), 80); }
 function playGone() { // back in a room that knows nothing of us (the server was started anew, or we were away for too long): a game, a film or a photo it no longer keeps would stand there for ever. What is still there comes again with the next message
   const was = GM?.on() ? 'gmLost' : filmOn() ? 'fmLost' : ''; gpQ.length = gmQ.length = fmQ.length = 0; for (const p of [GM, GP, FM]) p?.onMsg({ a: 'off', snap: 1 });
   if (was) setTimeout(() => { if (S.live && !GM?.on() && !filmOn()) toast({ icon: 'alert', text: t(was), dwell: 6000 }); }, 1500);
@@ -1704,7 +1720,7 @@ function wordsMenu() { // the row in the lesson menu: the leader always has it, 
   const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (S.hostId === S.id || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
 }
 function wordsLinks() { const h = hasWords(); $('#endedWords').hidden = !h; $('#homeWords').hidden = !h; }
-$('#mGames').onclick = async (e) => { const k = e.detail === 0; closeOverlay(true, true); const g = await gamesLoad(); if (!g) return noLoad(); g.prepare(); openOverlay('games', $('#bMore'), k); };
+$('#mGames').onclick = async (e) => { const k = e.detail === 0; closeOverlay(true, true); const g = await gamesLoad(); if (!S.live) return; if (!g) return noLoad(); g.prepare(); openOverlay('games', $('#bMore'), k); };
 $('#mFilm').onclick = (e) => filmOpen(e.detail === 0);
 $('#dmWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#deskChip'), k); }; $('#mWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#bMore'), k); };
 $('#endedWords').onclick = (e) => wordsOpen($('#endedWords'), e.detail === 0); $('#homeWords').onclick = (e) => wordsOpen($('#homeWords'), e.detail === 0);
@@ -2215,7 +2231,7 @@ function iceAfterJoin(token) {
   const got = fetchIce(); const gate = (S.iceGate = Promise.race([got, sleep(1500)]).then(() => { if (S.iceGate === gate) S.iceGate = null; if (!S.ice.length) S.ice = STUN_ONLY; })); got.then((ok) => ok && !S.leaving && upgradeIce());
 }
 function connectWS() {
-  clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); if (S.leaving || !S.room) return; // leaving while a retry was pending must not bring us back into the room
+  clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); if (S.leaving || !S.room || overslept(Date.now())) return; // leaving while a retry was pending must not bring us back into the room
   giveStop(); dropWS(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws; S.wsStart = Date.now(); S.wsPingAt = 0; S.wsIn = null; S.wsBusy = S.pingN = S.pongN = 0;
   ws.onopen = () => { if (S.ws !== ws) return; clearTimeout(S.wsOpenT); sendJoin(); wsPing(); };
@@ -2231,15 +2247,21 @@ function wsRetry(now) { // most drops are blips and the server keeps our seat fo
 const wsSend = (m) => S.ws?.readyState === 1 && (S.ws.send(JSON.stringify(m)), true);
 function wsPing() { if (!wsSend({ type: 'ping' })) return; S.pingN++; if (!S.wsPingAt) S.wsPingAt = Date.now(); } // wsPingAt = the oldest ping that nothing has come back for; wsBusy = until then a picture may still be on its way over a slow line, and the pings wait behind it
 const slept = () => { if (S.sfuMode && S.sfuUp) restartSfu(); }; // a laptop that was shut for half a minute: the group server still answers, but has forgotten our voice and picture
+const LONG_AWAY = 15 * 60000; // shut (or locked) for so long: the call went on or ended without this page, and in the same room there may be somebody else's lesson by now. It does not walk back in by itself with its camera on; one tap leads back
+function overslept(now) { // true: nothing is to be connected now
+  if (S.wakeT) return true; const gap = now - (S.beatAt || now); if (gap < LONG_AWAY || !S.entered || S.leaving) return false; S.beatAt = now; const n = S.pongN, up = S.ws?.readyState === 1;
+  const out = () => { S.wakeT = 0; if (S.leaving || !S.live || (up && S.pongN > n)) return; if (S.talkAt) { S.talkMs += Math.max(0, now - gap - S.talkAt); S.talkAt = 0; } S.startedAt += gap; leave(false); };
+  S.wakeT = setTimeout(out, up ? 1500 : 0); if (up) wsPing(); return true; // (an answer: the page was there all the time and only its clock was set)
+}
 function wsProbe(net) { // the network (net) or the page just came back: find out now whether signalling still works, not when a timer gets round to it
-  if (S.leaving || !S.live || !S.room) return; const ws = S.ws, now = Date.now(); if (!net && now - (S.probeAt || 0) < 1000) return; S.probeAt = now;
+  if (S.leaving || !S.live || !S.room) return; const ws = S.ws, now = Date.now(); if (overslept(now)) return; if (!net && now - (S.probeAt || 0) < 1000) return; S.probeAt = now;
   if (!ws || ws.readyState > 1 || (ws.readyState === 0 && (net || now - S.wsStart > 1500))) return connectWS(); // an attempt begun on the old network may hang: start over
   if (ws.readyState !== 1) return; { const gap = now - (S.beatAt || now); if (gap > 12000) { S.beatAt = now; if (gap > 25000) slept(); return wsRetry(true); } } // the page was frozen (phone locked, app in the background): that socket is almost certainly dead, do not spend time asking it
   S.probed = true; wsPing(); const at = S.wsPingAt;
   setTimeout(() => { if (S.ws === ws && S.wsPong && S.wsPingAt && S.wsPingAt === at && (net || Date.now() > S.wsBusy)) wsRetry(true); }, 1500);
 }
 setInterval(() => { // heartbeat: browsers hide protocol pings, and a socket whose network is gone looks open for a long time. A ping unanswered for two rounds (8 s), or a page that was frozen -> replace the socket at once (the seat is resumed, the call stays up)
-  if (S.leaving || !S.live || !S.room) return; const now = Date.now(), gap = now - (S.beatAt || now), froze = gap > 12000 && document.visibilityState === 'visible'; S.beatAt = now; if (froze && gap > 25000) slept();
+  if (S.leaving || !S.live || !S.room || overslept(Date.now())) return; const now = Date.now(), gap = now - (S.beatAt || now), froze = gap > 12000 && document.visibilityState === 'visible'; S.beatAt = now; if (froze && gap > 25000) slept();
   if (S.ws?.readyState === 1) { if (froze || ((S.wsPong || now - S.wsStart > 12000) && S.wsPingAt && now - S.wsPingAt > 7000 && now > S.wsBusy)) wsRetry(true); else { wsPing(); heal(); } }
   if (iceStale() && Date.now() > S.iceNext && !S.iceP) fetchIce().then((ok) => ok && !S.leaving && upgradeIce());
 }, 4000);
@@ -2252,9 +2274,9 @@ function verSeen(b) {
 }
 // need: something of the call cannot be opened by this old page (1: a part of it was refused, 2: a key was pressed for it). Then it is said in the simple view too
 function newVersionToast(need = 0) { if (S.simple && S.live && !need) return; if (!S.live) need = 0; if (ver.item && pile.includes(ver.item)) { if (need < 2 && ver.need >= need) return; dismiss(ver.item, true); } ver.need = need; ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}.</b> ${esc(t(need ? 'verNeed' : S.live ? 'verHint' : 'verHome'))}`, sticky: true, keep: true, actions: [{ label: t('verGo'), primary: true, run: () => { chatKeep(); location.reload(); } }] }); }
-const staleProbe = (url) => fetch(url, { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.status === 409) newVersionToast(1); else verCheck(); }, () => {}); // did that module fail because this page is an older build (409), or for some other reason (the network)?
+let probing = null; const staleProbe = (url) => (probing = fetch(url, { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.status === 409) { ver.old = true; newVersionToast(1); } else verCheck(); }, () => {})); // did that module fail because this page is an older build (409), or for some other reason (the network)?
 addEventListener('gc-stale', (e) => staleProbe(e.detail || '/api/version')); // a module of another build was refused (the server answers 409 to a stale page): see public/fx.js and anLoad
-const noLoad = (k = 'gmNoLoad', dwell = 4000) => (ver.seen && ver.seen !== ver.mine ? newVersionToast(2) : toast({ kind: 'err', icon: 'alert', text: t(k), dwell })); // a part of the page did not come: "check the connection" is no help when the page is simply too old for it
+const noLoad = async (k = 'gmNoLoad', dwell = 4000) => { await Promise.race([probing, sleep(1500)]); if (ver.old || (ver.seen && ver.seen !== ver.mine)) newVersionToast(2); else toast({ kind: 'err', icon: 'alert', text: t(k), dwell }); }; // a part of the page did not come: "check the connection" is no help when the page is simply too old for it
 async function verCheck() { ver.at = Date.now(); try { const r = await fetch('/api/version', { cache: 'no-store' }); if (r.ok) verSeen((await r.json()).build); } catch {} }
 setInterval(() => { if (!document.hidden) verCheck(); }, 5 * 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ver.at > 5 * 60e3) verCheck(); });
@@ -2292,7 +2314,7 @@ function onWS(m) {
     const pin = S.pin, old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
     const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; if (pin === m.id) pinBack(pin); refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); AN?.P.again(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
-  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); callNews(); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
+  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p && !m.end) presenterGone(p, 15000); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); callNews(); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; p.awayT = p.away ? Date.now() : 0; if (p.away) { presenterGone(p); setTimeout(() => { if (p.away && S.live) dispatchEvent(new Event('gc-call')); }, 4300); } else dispatchEvent(new Event('gc-call')); renderPeerState(p); if (!p.away && p.pc) heal(true, p); if (!p.away) AN?.P.again(m.id);
   }
@@ -2305,7 +2327,7 @@ function onWS(m) {
   else if (m.type === 'sfu-alone') { if (Date.now() - (S.aloneAt || 0) > 180000) { S.aloneAt = Date.now(); toast({ kind: 'err', icon: 'alert', text: t('sfuAlone'), dwell: 15000 }); } }
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); refreshTileNames(); }
-    if (m.state) { const prev = p.state; p.state = m.state; if (m.state.sharing) { presenterBack(p); if (!prev.sharing) p.shAt = performance.now(); } renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'cm', 'sharing', 'sv', 'nm', 'ns'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); const tl = tiles.get(m.from); if (document.fullscreenElement) toast({ icon: 'hand', text: t('liveHandOther', { name: p.name }), dwell: 6000 }); else if (deskMode && tl?.el.closest('.dk-faces')) tl.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } if (prev.hand && !m.state.hand) live(t('liveHandLow', { name: p.name })); if (prev.sharing && !m.state.sharing) live(t('liveShareEnd', { name: p.name })); if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
+    if (m.state) { const prev = p.state; p.state = m.state; presenterBack(p); if (m.state.sharing && !prev.sharing) p.shAt = performance.now(); renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'cm', 'sharing', 'sv', 'nm', 'ns'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); const tl = tiles.get(m.from); if (document.fullscreenElement) toast({ icon: 'hand', text: t('liveHandOther', { name: p.name }), dwell: 6000 }); else if (deskMode && tl?.el.closest('.dk-faces')) tl.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } if (prev.hand && !m.state.hand) live(t('liveHandLow', { name: p.name })); if (prev.sharing && !m.state.sharing) live(t('liveShareEnd', { name: p.name })); if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'chat-rx') onChatRx(m); else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'chat-ok') outOk(m.k); else if (m.type === 'chat-no') outNo(m);
@@ -3115,8 +3137,8 @@ async function adaptTick() {
 // ---------------- Call lifecycle ----------------
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
-  ncStop();
-  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.talkMs = S.talkAt = 0; S.fitHint = false;
+  ncStop(); if (keepP) await Promise.race([keepP, sleep(2000)]); // (the key of a room of one's own is just being fetched)
+  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; clearTimeout(S.wakeT); S.wakeT = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.talkMs = S.talkAt = 0; S.fitHint = false;
   chatReset(); S.startedAt = Date.now(); armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
@@ -3282,7 +3304,7 @@ function leave(toHome, note) {
   holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => !p.o.keep && !['check', 'download', 'save'].includes(p.o.icon)).forEach((p) => dismiss(p, true)); lobbyFace('form'); // (a notice of the call goes with it: "Повторить" opened the camera and "Показать снова" the screen when nobody was there any more, and the next room saw it)
-  const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(false, 1); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   if (S.asMoved) { S.asMoved = false; S.noName = false; try { S.name = localStorage.getItem('gc-name') || ''; } catch { S.name = ''; } } // (the call came from somebody else's device under their name: this device is its owner's again)
@@ -3314,7 +3336,7 @@ function onMoved(m) { // this seat goes on from another device: a quiet end here
 }
 $('#rejoin').onclick = () => { const mv = S.movedTo; if (mv?.c) { S.movedTo = null; history.pushState({}, '', roomPath(mv.room)); return moveLobby(mv.room, mv.c, true); } if (S.lastRoom) goRoom(S.lastRoom); else startHome(); };
 $('#endedHome').onclick = () => Mv.screens(() => { if (!S.room && !S.live) startHome(); });
-function sayBye(always) { try { const sent = wsSend({ type: 'bye' }); if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
+function sayBye(always, end) { try { const sent = wsSend({ type: 'bye', end }); /* (end: the red key; a page that goes away may be a reload) */ if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function setKey(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
 function updateControls() {
   const micOn = micShown(), camOn = camShown();
@@ -4101,7 +4123,7 @@ document.addEventListener('pointerdown', (e) => { if (!$('#attMenu').hidden && !
 $('#chatEmo').addEventListener('click', () => attMenuClose());
 // paste (desktop: a screenshot, a copied file) and drag and drop
 document.addEventListener('paste', (e) => { // a picture from the clipboard becomes a page of the board, by the same way (and limits) as a chosen file; not while typing, not with a panel or a question open
-  if (!S.live || AN?.sess?.kind !== 'board' || S.sharing || open || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (!S.live || AN?.sess?.kind !== 'board' || S.sharing || (open && open.name !== 'pages') || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   const f = [...(e.clipboardData?.files || [])].filter((x) => /^image\//.test(x.type)); if (!f.length) return; e.preventDefault(); if (pgBusy.on) return toast({ icon: 'file', text: t('imBusy'), dwell: 3000 }); openOnBoard(f.slice(0, 1));
 });
 document.addEventListener('paste', (e) => { if (open?.name !== 'chat' || !S.live) return; const cd = e.clipboardData, f = cd?.files?.[0]; if (!f || (/^image\//.test(f.type) && [...cd.types].includes('text/html') && cd.getData('text/plain').trim())) return; e.preventDefault(); attSet(f); if (cd.files.length > 1) toast({ icon: 'chat', text: t('attOne'), dwell: 5000 }); }); // (cells of a table and pieces of a document come as words AND as a picture of them: the words are meant)
@@ -4576,9 +4598,9 @@ function kickLock() { // from another browser a person who was taken out could c
   if (S.hostId !== S.id || !wsSend({ type: 'protect', locked: true })) return; S.prot = { pass: S.pass || '', approve: !!S.roomInfo.approve, allowed: [], ...S.prot, locked: true }; toast({ icon: 'lock', text: t('kickLocked'), dwell: 6000 });
 }
 function modMute(id) { const p = peers.get(id); if (!p || S.hostId !== S.id) return; wsSend({ type: 'mod', a: 'mute', id }); toast({ icon: 'mic-off', text: t('modMuteAsked', { name: p.name }), dwell: 3000 }); }
-function presenterGone(p) { // somebody who was presenting a screen to us lost their connection (a reload, a drop): say so, instead of letting the lesson picture vanish without a word. The lesson comes back by itself when their share returns.
+function presenterGone(p, ms = 45000) { // somebody who was presenting a screen to us lost their connection (a reload, a drop): say so, instead of letting the lesson picture vanish without a word. The lesson comes back by itself when their share returns.
   if (S.sharing || !p?.state?.sharing || (S.tgItem && pile.includes(S.tgItem))) return; S.tgFor = p.id;
-  S.tgItem = toast({ icon: 'spin', text: p.id === S.hostId ? t('presBackHost') : t('presBack', { name: dispName(p.id) || p.name }), dwell: 45000 });
+  S.tgItem = toast({ icon: 'spin', text: t('presBack', { name: dispName(p.id) || p.name }), dwell: ms });
 }
 function presenterBack(p) { if (S.tgFor === p?.id && S.tgItem) { dismiss(S.tgItem); S.tgItem = null; S.tgFor = null; } }
 function modGive(id) { // the creator hands the room over to the person who will lead it
@@ -4726,5 +4748,5 @@ addEventListener('focus', () => recover());
 try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
 window.__glass = { calls: () => callsM, callsLoad, gm: () => GM, fm: () => FM, mw: () => MW, pipMode, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 applyI18n(); renderSwitches(); zoomUI();
-simpleBoot(); boot();
+simpleBoot(); boot(); $('#noapp')?.remove(); keepBack();
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });
