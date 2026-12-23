@@ -2567,7 +2567,7 @@ function darkWatch() {
   S.darkT = setTimeout(step, window.__darkMs || 6000);
 }
 // Space held down: the microphone is on for as long as it is held (a computer, while muted). Never while typing or on a key that Space would press. Somebody who works with the mouse has no such key: the one clicked last, or the one the focus came back to when a window was closed, does not count, so muting by a click (or closing the chat) and then holding Space works.
-let byMouse = false, holding = false;
+let byMouse = false, holding = false, typedIn = null, typedAt = 0; const typedOn = () => !!typedIn && !typedIn.getClientRects().length && performance.now() - typedAt <= 1200; // (typedOn: a field that somebody types into has just gone away under their hands, see KEYS below)
 addEventListener('pointerdown', () => { byMouse = true; }, true); addEventListener('keydown', (e) => { if (e.key === 'Tab' || (/^(Arrow|Home$|End$|Enter$)/.test(e.key) && !e.target.closest?.('input, textarea, select, [contenteditable]'))) byMouse = false; }, true);
 function holdMay(e) {
   if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || IS_MOBILE || !S.entered || S.micOn || !S.audioTrack || micBusy || $('dialog[open]') || (open && open.kind !== 'panel' && !(open.kind === 'pop' && byMouse)) || AN?.edit) return false;
@@ -2575,7 +2575,7 @@ function holdMay(e) {
 }
 function holdSet(on) { if (holding === on) return; holding = on; $('#holdSign').hidden = !on; if (!on && !S.micOn) return; if (S.audioTrack) { S.micOn = on; micSet(); } // (switched off by the key itself while it was held: nothing left to do)
   if (S.live) { broadcastState(); updateControls(); live(t(on ? 'liveMicOn' : 'liveMicOff')); } }
-addEventListener('keydown', (e) => { if (holding && e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); return; } if (holdMay(e)) { e.preventDefault(); e.stopImmediatePropagation(); holdSet(true); } }, true);
+addEventListener('keydown', (e) => { if (holding && e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); return; } if (!typedOn() && holdMay(e)) { e.preventDefault(); e.stopImmediatePropagation(); holdSet(true); } }, true);
 addEventListener('keyup', (e) => { if (e.code === 'Space' && holding) { e.preventDefault(); e.stopImmediatePropagation(); holdSet(false); } }, true);
 addEventListener('blur', () => holdSet(false)); document.addEventListener('visibilitychange', () => { if (document.hidden) holdSet(false); });
 // ---- "you are muted" alert: watch the raw microphone while muted ----
@@ -3164,7 +3164,7 @@ async function joinCall() {
   // The TURN credentials request (started in the lobby) must never hold up the call. The socket opens in parallel; the first 'joined' waits for the credentials at most 1.5 s,
   // after that the call starts with STUN only and live connections get the relay when it arrives (upgradeIce).
   if (!S.ice.length) S.ice = STUN_ONLY; // (the relay credentials come with the seat token, see iceAfterJoin)
-  connectWS(); requestWakeLock(); for (const [k, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) if (tr?.readyState === 'ended') { Object.assign(LR[k], { want: true, ended: true }); reacquire(k); } // (a device that died before the call began is opened again: the key said "on" and nobody heard a word)
+  connectWS(); requestWakeLock(); enumerate().then((d) => { if (S.live) spkLook(d); }).catch(() => {}); for (const [k, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) if (tr?.readyState === 'ended') { Object.assign(LR[k], { want: true, ended: true }); reacquire(k); } // (a device that died before the call began is opened again: the key said "on" and nobody heard a word)
   S.timer = setInterval(() => { if (!S.entered) return; talkClock(); tickShare(); if (document.hidden) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickDesk(); }, 1000); // (the clock text and the desk are drawn only while the tab is seen)
   S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); }, 1000); // same tick: the browser answers both getStats() calls from one snapshot
 }
@@ -3301,12 +3301,15 @@ function disarmTap() { if (!S.tapArmed) return; S.tapArmed = false; for (const e
 function needTap() { armTap(); if (S.tapToast && pile.includes(S.tapToast)) return; S.tapToast = toast({ icon: 'speaker', text: t('tapRestore'), sticky: true, actions: [{ label: t('restore'), primary: true, run: () => recover(true) }] }); }
 function tapDone() { disarmTap(); if (S.tapToast) { dismiss(S.tapToast); S.tapToast = null; } }
 function resetLifecycle() { cancelReacquire('cam'); cancelReacquire('mic'); clearTimeout(S.muteChkT); clearTimeout(S.camSysT); tapDone(); S.fxHeld = S.fxRaw = S.camSys = S.spatHeld = false; }
+function spkLook(devs) { // the chosen headphones were unplugged: a browser goes on playing into nothing. The sound comes from the usual speaker, and goes back when they are there again (looked at when a call begins, too: they may have come back between two calls)
+  const outs = devs.filter((d) => d.kind === 'audiooutput').map((d) => d.deviceId).filter(Boolean), cur = S.devices.spk; let own = ''; try { own = localStorage.getItem('gc-spk'); } catch {}
+  if (cur && outs.length && !outs.includes(cur)) { S.devices.spk = ''; spkSet(); } else if (!cur && own && outs.includes(own)) { S.devices.spk = own; spkSet(); }
+}
 // A microphone or camera that disappears mid-call (AirPods out of battery, a USB camera unplugged): the default device takes over
 navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
   if (!S.live) { if ($('#lobby').hidden) return; const ds = await enumerate(); for (const [k, kd, tr, on, why] of [['mic', 'audioinput', S.audioTrack, S.micOn, noDev.audio], ['cam', 'videoinput', S.videoTrack, S.camOn, noDev.video]]) if (on && !tr && why === 'None' && !opening[k] && ds.some((d) => d.kind === kd)) await openDev(k); if (!S.live && !$('#lobby').hidden) { mediaHint(); rebuildLobbyDevices(); } return; } // (a headset or a camera plugged in in the lobby: in the lists at once, in use when there was none)
   const devs = await enumerate(); if (!devs.length || !S.live) return;
-  { const outs = devs.filter((d) => d.kind === 'audiooutput').map((d) => d.deviceId).filter(Boolean), cur = S.devices.spk; let own = ''; try { own = localStorage.getItem('gc-spk'); } catch {} // the chosen headphones were unplugged: a browser goes on playing into nothing. The sound comes from the usual speaker, and goes back when they are there again
-    if (cur && outs.length && !outs.includes(cur)) { S.devices.spk = ''; spkSet(); } else if (!cur && own && outs.includes(own)) { S.devices.spk = own; spkSet(); } }
+  spkLook(devs);
   for (const [kind, kd] of [['mic', 'audioinput'], ['cam', 'videoinput']]) {
     const ids = devs.filter((d) => d.kind === kd).map((d) => d.deviceId).filter(Boolean); if (!ids.length) continue; // labels and ids hidden: nothing to compare
     if (S.devices[kind] && !ids.includes(S.devices[kind])) S.devices[kind] = ''; // (the saved choice stays for next time)
@@ -3599,7 +3602,7 @@ function keyTaken(e) { // a menu, a list or a key that has the focus gets these 
   if (!KEY_OWN.includes(e.key)) return false; const a = document.activeElement; if (!a || a === document.body) return false; if (open && open.el.contains(a)) return true;
   return (e.key === 'Enter' || e.key === ' ') && !byMouse && a.matches('button, a[href], summary, [role="button"], [role="switch"]');
 }
-let typedIn = null, typedAt = 0; addEventListener('keydown', (e) => { // somebody types without looking and the field goes away under their hands (the teacher has turned the page, drawing was switched off): the rest of the word is no shortcut (it switched the microphone off and raised a hand). Its keys go nowhere until the keyboard has rested for a moment
+addEventListener('keydown', (e) => { // somebody types without looking and the field goes away under their hands (the teacher has turned the page, drawing was switched off): the rest of the word is no shortcut (it switched the microphone off and raised a hand). Its keys go nowhere until the keyboard has rested for a moment
   if (e.target.closest?.('input:not([type="range"]), textarea, [contenteditable]')) { typedIn = ['Escape', 'Enter', 'Tab'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey ? null : e.target; typedAt = performance.now(); return; } if (!typedIn) return;
   if (typedIn.isConnected && typedIn.getClientRects().length || performance.now() - typedAt > 1200 || e.ctrlKey || e.metaKey || e.key === 'Escape') { typedIn = null; return; } typedAt = performance.now(); e.preventDefault(); e.stopImmediatePropagation();
 }, true); addEventListener('pointerdown', () => { typedIn = null; }, true);
@@ -3635,7 +3638,7 @@ const hhmm = (ts) => { try { return new Intl.DateTimeFormat(lang, { hour: '2-dig
 const CHAT_REACTS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 const CHAT_EMOJI = [...CHAT_REACTS, '🙏', '🎉', '😍', '🤔', '👏', '😊', '😅', '🙌', '💯', '✅', '👀', '😎', '🥳', '🤝', '😭', '😡', '💪', '🤗']; // 24, the same set for reactions and for the composer
 const chatLog = $('#chatLog'), chatIn = $('#chatInput');
-{ let h = 0, top = 0; chatLog.addEventListener('scroll', () => { if (chatLog.clientHeight === h) top = chatLog.scrollTop; }, { passive: true }); new ResizeObserver(() => { const n = chatLog.clientHeight; if (h && n && n !== h) chatLog.scrollTop = top + h - n; top = chatLog.scrollTop; h = n; }).observe(chatLog); } /* (a list that grows at its end is moved by the browser itself: a "scroll" at another height is that, not a finger) */ // the keyboard opens, the field grows: the last messages stay in sight
+{ let h = 0, top = 0; chatLog.addEventListener('scroll', () => { if (chatLog.clientHeight === h) top = chatLog.scrollTop; }, { passive: true }); new ResizeObserver(() => { const n = chatLog.clientHeight; if (h && n && n !== h) chatLog.scrollTop = top + h - n; top = chatLog.scrollTop; h = n; }).observe(chatLog); chatLog.keep = () => { top = chatLog.scrollTop; h = chatLog.clientHeight; }; } /* (a list that grows at its end is moved by the browser itself: a "scroll" at another height is that, not a finger) */ // the keyboard opens, the field grows: the last messages stay in sight
 const chatMsgs = new Map(); // message number -> { id, from, name, text, ts, re, rq, ed, del }
 const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
 const chatTyping = new Map(); // peer id -> { name, until }
@@ -3855,7 +3858,7 @@ function chatEarlier() { // draw the messages that were collapsed, keeping the v
   const b = $('#chatEarlier'); if (!b) return false; const first = chatLog.querySelector(':scope > .msg[data-mid]'), fid = first ? +first.dataset.mid : Infinity, old = [...chatMsgs.values()].filter((m) => m.id < fid).sort((a, z) => a.id - z.id);
   const frag = document.createDocumentFragment(); let day = '', last = null;
   for (const m of old) { const key = new Date(m.ts).toDateString(); if (day && day !== key) { let lab = ''; try { lab = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(m.ts)); } catch {} frag.appendChild(sysEl(lab, 'dayline')); last = null; } day = key; const el = msgEl(m, m.from === S.id); if (last && m.from && last.from === m.from && m.ts - last.ts < 120000 && m.ts >= last.ts) el.classList.add('grp'); last = m; frag.appendChild(el); }
-  const h0 = chatLog.scrollHeight, t0 = chatLog.scrollTop; b.remove(); chatLog.prepend(frag); for (const m of old) if (chatRx.has(m.id)) renderRx(m.id); chatLog.scrollTop = t0 + chatLog.scrollHeight - h0; chat.expanded = true; return true;
+  const h0 = chatLog.scrollHeight, t0 = chatLog.scrollTop; b.remove(); chatLog.prepend(frag); for (const m of old) if (chatRx.has(m.id)) renderRx(m.id); chatLog.scrollTop = t0 + chatLog.scrollHeight - h0; chatLog.keep(); /* (the search opens in the same moment and makes the list lower: that is reckoned from here) */ chat.expanded = true; return true;
 }
 function showLog() { chatLog.hidden = false; $('#chatEmpty').hidden = true; }
 function addChat(m, quiet) {
@@ -4429,7 +4432,7 @@ function searchOpen() {
 }
 function searchClose(quiet) {
   if (!srch.on) return; srch.on = false; clearTimeout(srch.T); searchClear(); $('#chatSearchIn').value = ''; $('#chatSearchN').textContent = ''; $('#chatSearch').hidden = true;
-  const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', t('searchOpen')); if (!quiet) { chatLog.scrollTop = srch.scroll; b.focus({ preventScroll: true }); }
+  const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', t('searchOpen')); if (!quiet) { chatLog.scrollTop = srch.scroll; chatLog.keep(); b.focus({ preventScroll: true }); }
 }
 $('#chatSearchBtn').onclick = () => (srch.on ? searchClose() : searchOpen());
 $('#chatSearchIn').addEventListener('input', () => { clearTimeout(srch.T); srch.pending = true; srch.T = setTimeout(() => searchRun(false), 150); });
