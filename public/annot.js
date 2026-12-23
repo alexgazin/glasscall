@@ -460,7 +460,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (A.cur && !A.canDraw()) dropCur(true); // drawing was switched off for you in the middle of a line: it ends here and at the server, cleanly
       if (A.drawing && !A.canDraw()) A.drawing = false; env.session?.(A.sess, was); A.refresh(); return;
     }
-    if (m.a === 'off') { const was = A.sess; A.P.stop(); A.sess = null; wipeAll(); A.drawing = false; env.session?.(null, was); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
+    if (m.a === 'off') { const was = A.sess; A.P.stop(); A.sess = null; wipeAll(); A.drawing = A.penBack = false; env.session?.(null, was); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
     if (!A.sess || (m.s != null && m.s !== A.sess.s)) return;
     if (m.a === 'snapEnd') { finishSnap(); return; }
     if (A.onLessonMsg(m)) return; if (A.O.onMsg(m)) return;

@@ -1431,10 +1431,10 @@ $('#dmTimer').addEventListener('click', (e) => { const b = e.target.closest('but
 $('#dmTimerStop').onclick = () => { closeOverlay(true); AN?.stopTimer(); };
 $('#dmPoll').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (!b) return; closeOverlay(true); AN?.startPoll(+b.dataset.n); });
 $('#dmPollEnd').onclick = () => { closeOverlay(true); AN?.endPoll(); };
-$('#dmPeople').onclick = () => { const b = $('#dmPeople'), on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); $('#dmPeopleList').dataset.s = ''; lessonMenuSync(); };
+$('#dmPeople').onclick = () => { const b = $('#dmPeople'), on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(on)); $('#dmPeopleList').dataset.s = ''; lessonMenuSync(); if (open?.name !== 'desk') return; if (open.kind === 'pop') placePop(open.el, open.trigger?.isConnected ? open.trigger : $('#bMore')); else moreEdges($('.menu-scroll', open.el)); }; // (the menu has grown)
 $('#dmPeopleList').addEventListener('click', (e) => {
   const m = e.target.closest('button[data-mu]'), w = e.target.closest('button[data-wipe]'); if (!AN?.sess) return;
-  if (m) { AN.mute(m.dataset.mu, m.dataset.on === '1'); const f = m.dataset.mu; setTimeout(() => { peopleRender(); $(`#dmPeopleList [data-mu="${CSS.escape(f)}"]`)?.focus(); }, 120); }
+  if (m) AN.mute(m.dataset.mu, m.dataset.on === '1'); // (the row is painted again when the server has said so, see anSession)
   else if (w) { const id = w.dataset.wipe, name = dispName(id); AN.removeMarks(id); const u = AN.cu; toast({ icon: 'reset', text: t('anMarksOf', { name }), dwell: 9000, actions: [{ label: t('anRestore'), primary: true, run: () => { if (!AN?.restore(u)) toast({ kind: 'err', icon: 'alert', text: t('anRestoreFail'), dwell: 3500 }); } }] }); }
 });
 $('#dmStop').onclick = () => { closeOverlay(true); stopShareAsk(); };
@@ -1760,6 +1760,7 @@ function anSession(sess, was) {
   } else if (sess && was && was.allow !== sess.allow) { const txt = t(sess.allow ? 'anPermOn' : 'anPermOff'); live(txt); if (!AN.isMod()) toast({ icon: 'share', text: txt, dwell: 3500 }); } // everybody hears the state of the room; the one who holds the switch sees it on the switch
   else if (!sess && was?.kind === 'board' && !(performance.now() - (AN.shutAt ?? -1e9) < 4000)) { live(t('boardEnded')); toast({ icon: 'share', text: t('boardEnded'), dwell: 3000 }); } // (whoever closed it knows)
   layout(); bookSync(); // (layout puts the drawing layers where they belong, see anSurfaces)
+  if (sess && open?.name === 'desk') { const f = document.activeElement, mu = f?.dataset?.mu, m = f?.dataset?.m; lessonMenuSync(); if ((mu || m) && !f.isConnected) $(mu ? `#dmPeopleList [data-mu="${CSS.escape(mu)}"]` : `#dmBook [data-m="${m}"]`)?.focus({ preventScroll: true }); } // (the switches of the open menu say what is true now, however slow the line is)
 }
 function anHint(sess) { // once per browser: a share has started and drawing is allowed. Calm, one line, one key; never again.
   if (S.simple || !AN?.canDraw() || localStorage.getItem('gc-anhint')) return; try { localStorage.setItem('gc-anhint', '1'); } catch {}
@@ -1878,7 +1879,7 @@ function layout() {
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
   muteAllRow(); layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (BK) bookSync(); const onStage = !!(AN?.sess || S.sharing || sharer); if (onStage && !S.stageUsed) { S.stageUsed = true; renderSwitches(); } document.body.classList.toggle('on-stage', onStage); if (pile.length) toastFit(); if (deskMode) { deskSync(); fitStage(); } // (on-stage: a lesson page, a board or a share is on, so a phone's chat sheet stays short)
 }
-addEventListener('resize', () => { const mt = mainTile(); if (mt) onVideoSize(mt); layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { const f = document.activeElement; if (open && open.kind !== kindOf(open.el)) { if (!(isTouch() && f?.matches('input, textarea') && open.el.contains(f))) closeOverlay(true); } else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
+addEventListener('resize', () => { const mt = mainTile(); if (mt) onVideoSize(mt); layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { const f = document.activeElement; panelRoom(); for (const p of peers.values()) if (p.connShown === 'fail') renderPeerState(p); /* (its drawing needs room) */ if (open && open.kind !== kindOf(open.el)) { if (!(isTouch() && f?.matches('input, textarea') && open.el.contains(f))) closeOverlay(true); } else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 setInterval(() => { // active speaker (speaker view)
   if (document.hidden || S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
@@ -2049,6 +2050,8 @@ const focusables = (el) => $$('button, a[href], input, textarea, select, [tabind
 const panelFlipSet = () => flowEls().concat([$('#roomWrap'), $('.top-actions')]);
 function moreEdges(ms) { ms.classList.toggle('can-up', ms.scrollTop > 4); ms.classList.toggle('can-down', ms.scrollTop + ms.clientHeight < ms.scrollHeight - 4); }
 const overJoin = (el) => { const r = document.body.dataset.view === 'lobby' && $('#joinBtn').offsetParent ? $('#joinBtn').getBoundingClientRect() : null; el.style.bottom = r && r.top > 384 && r.bottom <= innerHeight ? Math.round(innerHeight - r.top + 12) + 'px' : ''; }; // in the lobby a side panel ends above "Войти": the way in is never covered
+const besidePanel = (name) => !(name === 'words' && matchMedia('(max-width:1099.98px) and (orientation:portrait)').matches); // (on an upright tablet the words lie over the lesson, every other panel stands beside the call)
+function panelRoom() { if (open?.kind !== 'panel' || kindOf(open.el) !== 'panel' || $('#call').hidden) return; const on = besidePanel(open.name); if ($('#call').classList.contains('has-panel') !== on) { $('#call').classList.toggle('has-panel', on); layout(); } } // (the tablet was turned while a panel is open)
 function openOverlay(name, trigger, byKey) {
   const el = $(OVER[name]); if (!el) return; fullOff(); // (a panel would open behind a page that fills the screen)
   if (open && open.el === el) { closeOverlay(); return; }
@@ -2058,13 +2061,13 @@ function openOverlay(name, trigger, byKey) {
   clearTimeout(el._t); clearTimeout(el._v); el.hidden = false; el.style.transform = el.style.transitionDuration = el.style.transitionTimingFunction = ''; el.style.left = el.style.top = '';
   el.classList.toggle('is-sheet', kind === 'sheet'); el.classList.toggle('no-anim', !!byKey && kind === 'pop'); // opened from the keyboard: no animation
   if (kind === 'pop') placePop(el, trigger || $('#bMore')); else if (kind === 'panel') overJoin(el);
-  if (kind === 'panel' && inCall && !(name === 'words' && matchMedia('(max-width:1099.98px) and (orientation:portrait)').matches)) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); });
+  if (kind === 'panel' && inCall && besidePanel(name)) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); });
   void el.offsetWidth; el.dataset.open = 'true';
   if (kind === 'sheet') { const sc = $('#scrim'); sc.hidden = false; sc.style.opacity = ''; void sc.offsetWidth; sc.dataset.open = 'true'; $('#app').inert = true; }
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
   open = { el, name, trigger, kind, byKey: !!byKey, at: location.pathname + location.search + location.hash };
   wakeUI(); hideTip();
-  if (name === 'more') { const ms = $('.menu-scroll', el); ms.scrollTop = kind === 'sheet' ? 0 : ms.scrollHeight; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // a sheet (phone, tablet) opens at the top: Settings, Connection and quality and Recording are the first rows; the soft edge at its foot shows that more waits below. The popover (mouse) keeps the rows next to the hand in reach
+  if (name === 'more' || name === 'desk') { const ms = $('.menu-scroll', el); ms.scrollTop = kind === 'sheet' || name === 'desk' ? 0 : ms.scrollHeight; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // a sheet (phone, tablet) opens at the top: Settings, Connection and quality and Recording are the first rows; the soft edge at its foot shows that more waits below. The popover (mouse) keeps the rows next to the hand in reach
   if (name === 'chat') { if (!$('#chatEmpty').hidden) paintArt($('#chatArt'), 'dove', scene2('dove')); chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
   else if (byKey || kind === 'sheet') { const f = focusables(el)[0]; if (f && (byKey || !isTouch())) f.focus({ preventScroll: true }); } // focus moves into what opened
   if (name === 'fx') { placeInk(true); refreshFxLive(); }
@@ -2594,7 +2597,7 @@ function askPass(bad) { // the room asks for its password: the lobby's second fa
   lobbyFace('pass'); paintArt($('#keyArt'), 'key', scene2('key')); const f = $('#passField'), er = $('#passErr'), inp = $('#passInput');
   f.classList.toggle('invalid', !!bad); er.classList.toggle('err', !!bad); er.dataset.k = bad ? 'badPass' : ''; er.textContent = bad ? t('badPass') : ''; er.hidden = !bad;
   if (bad) { inp.setAttribute('aria-invalid', 'true'); inp.select(); } else { inp.removeAttribute('aria-invalid'); if (!was) inp.value = ''; } // (asked again after a break of the line: what is typed already stays)
-  setTimeout(() => inp.focus(), 50);
+  setTimeout(() => { inp.focus(); if (bad) er.scrollIntoView({ block: 'nearest' }); }, 50);
 }
 $('#passWrap').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value.trim(); /* (a phone's keyboard adds a space after a word) */ if (!S.pass) { const f = $('#passField'), er = $('#passErr'); f.classList.add('invalid'); er.classList.add('err'); er.dataset.k = 'passEmpty'; er.textContent = t('passEmpty'); er.hidden = false; $('#passInput').setAttribute('aria-invalid', 'true'); $('#passInput').focus(); return; } sendJoin(); };
 $('#passCancel').onclick = () => leave(true);
@@ -2629,7 +2632,7 @@ function renderPeerState(p) {
   tl.el.classList.toggle('vpaused', paused); if (paused) tl.el.querySelector('.vp-t').textContent = t(rh?.decStuck ? 'vNoDecode0' : p.vp ? 'paused' : 'vStalled');
   if (p.pc && pcUp(p.pc)) p.everUp = true; if (p.state.pz || $('.pz-lab')) pauseMarks();
   anRelease(); overTaken();
-  const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { const no = cs === 'fail', big = no && tl.el.clientWidth >= 300 && tl.el.clientHeight >= 330; vc.textContent = no ? t('connFail') : cs === 'first' ? '' : t('connWait'); tl.el.querySelector('.vc-h').innerHTML = no ? `<span class="l">${esc(t('connFailT'))}</span><span class="s" aria-hidden="true">${esc(t('connFailS'))}</span>` : ''; tl.el.querySelector('.vc-retry').hidden = !no; tl.el.querySelector('.v-conn').classList.toggle('has-art', big); if (big) paintArt(tl.el.querySelector('.vc-art'), 'cut', scene2('snapped', '', true)); }
+  const cs = away ? '' : connStage(p); p.connShown = cs; const vc = tl.el.querySelector('.vc-t'); if (cs && vc) { const no = cs === 'fail', w = tl.el.clientWidth, h = tl.el.clientHeight, big = no && w >= 300 && h >= (!tl.el.classList.contains('main') ? 330 : w > h ? 540 : 400); /* (under a big picture lie one's own small one and the dock) */ vc.textContent = no ? t('connFail') : cs === 'first' ? '' : t('connWait'); tl.el.querySelector('.vc-h').innerHTML = no ? `<span class="l">${esc(t('connFailT'))}</span><span class="s" aria-hidden="true">${esc(t('connFailS'))}</span>` : ''; tl.el.querySelector('.vc-retry').hidden = !no; tl.el.querySelector('.v-conn').classList.toggle('has-art', big); if (big) paintArt(tl.el.querySelector('.vc-art'), 'cut', scene2('snapped', '', true)); }
   if (away) tl.el.querySelector('.vr-t').textContent = S.ws?.readyState === 1 ? t('backSoon', { name: dispName(p.id) || p.name }) : t('reconnecting');
   setLink(tl, away ? 'reconnecting' : cs ? (cs === 'fail' ? 'noconn' : cs === 'first' ? 'first' : 'connecting') : paused ? 'paused' : ''); tileAria(tl); updateControls();
 }
