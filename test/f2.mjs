@@ -1,7 +1,7 @@
 // The board as a notebook, in the browser: page keys, ink that stays on its page, everybody follows the leader, a student's look at another page, swipe against drawing and zoom, delete with "Вернуть"; PDF and pictures as backgrounds
 // (a real file with Cyrillic, a large scan, a broken file, one with a password, a hostile one), how they reach the others (peer to peer, relayed, late, from another student, damaged bytes), a tab of the previous version, saving everything as one PDF, a reload of the leader.
 // OUT=dir keeps screenshots of the page keys at every size.  ONLY=ink,pdf,... runs some parts.
-import { createRequire } from 'node:module'; import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import { oldMarkup } from './annot-lib.mjs';
+import { createRequire } from 'node:module'; import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import crypto from 'node:crypto'; import { oldMarkup } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'); const PORT = +process.env.PORT || 3410, OUT = process.env.OUT || '', FX = new URL('./fixtures/', import.meta.url).pathname, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, MINIFY: '0' }, stdio: 'ignore' }); await wait(900); if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] }); let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }, errs = [], reqs = [];

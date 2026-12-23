@@ -5,11 +5,11 @@
 .grid[data-layout="play"] > .tile:not(.contain) .media{object-position:50% 28%} /* (a low tile cuts an upright picture: the head stays) */
 @media (max-width:699.98px){.grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}}
 .simple .grid[data-layout="play"]{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 104px)}
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t)) + 44px) calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px) max(8px,var(--safe-b)) max(8px,var(--safe-l));--gap:6px}
   .simple .grid[data-layout="play"]{padding-right:calc(max(10px,var(--safe-r)) + 122px);padding-bottom:max(8px,var(--safe-b))}
 }
-@media (max-height:480px) and (orientation:landscape) and (hover:hover) and (pointer:fine){ .grid[data-layout="play"]{padding:56px 12px 76px} } /* (a low window of a computer keeps its dock at the foot, unlike a phone on its side) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape) and (hover:hover) and (pointer:fine){ .grid[data-layout="play"]{padding:56px 12px 76px} } /* (a low window of a computer keeps its dock at the foot, unlike a phone on its side) */
 .gm{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;border-radius:var(--r-20);background:var(--onyx-1);box-shadow:var(--edge),var(--toplight);overflow:hidden;container:gm/size}
 .gm-h{--hx:16px;position:relative;flex:none;display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 6px 16px}
 .gm-h h2{flex:1;min-width:0;font:400 1.25rem/1.2 var(--serif-s);outline:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -175,7 +175,7 @@
 .gmp-now b{font:500 var(--t-17)/1.3 var(--sans)}
 .gmp-now div{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:699.98px){#games{height:auto;max-height:min(88dvh,640px)}.gmp.has-back .panel-head{padding-left:16px}}
-@media (max-height:480px) and (orientation:landscape){.gmp .panel-body{padding:0 20px 12px;gap:10px}.gmp-g{min-height:60px;padding:8px 12px}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.gmp .panel-body{padding:0 20px 12px;gap:10px}.gmp-g{min-height:60px;padding:8px 12px}}
 /* the finish of the drawings */
 .gm{box-shadow:var(--hair),var(--toplight)}
 .gm-l:not([disabled]){background:linear-gradient(#2d241a,#1f1811);box-shadow:var(--hair),var(--toplight)}

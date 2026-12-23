@@ -84,7 +84,7 @@
   .cd-card{min-height:148px}
 }
 @media (max-width:699.98px) and (max-height:620px){.wd .panel-body{padding-bottom:12px;gap:12px}.cd-q{min-height:52px}.cd-o{min-height:44px;padding:6px 12px}.cd-card{min-height:120px}}
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   #words{width:min(420px,60vw)}
   #words .panel-body{gap:10px;padding:0 20px 12px}
   #words .panel-head{padding-bottom:2px}

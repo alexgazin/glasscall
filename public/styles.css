@@ -123,7 +123,7 @@
    Three media conditions, nothing else:
    · touch   = (hover:none) and (pointer:coarse)                 → which keys the dock holds, hit areas, no hover, no tooltips
    · narrow  = (max-width:699.98px)                              → one column; overlays are bottom sheets
-   · short   = (max-height:480px) and (orientation:landscape)    → a phone on its side: dock on the right edge, overlays are side sheets */
+   · short   = (max-height:480px) and (min-width:480px) and (orientation:landscape)    → a phone on its side: dock on the right edge, overlays are side sheets */
 
 /* ───────── Base ───────── */
 *,*::before,*::after{box-sizing:border-box}
@@ -154,7 +154,7 @@ html[data-ptr] :focus-visible:not(input,textarea,select){outline-color:transpare
 @media (hover:hover),(pointer:fine){ .only-touch{display:none!important} }
 @media (hover:none) and (pointer:coarse){ .only-fine{display:none!important} }
 @media (min-width:700px) and (min-height:480.02px),(min-width:700px) and (orientation:portrait){ .only-narrow,.only-sheet{display:none!important} }
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){ .only-wide{display:none!important} }
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .only-wide{display:none!important} }
 
 /* ───────── The light ───────── */
 .ambient{position:fixed;inset:0 0 calc(-1 * var(--vgap));z-index:0;pointer-events:none;background:var(--onyx-0);opacity:1;transition:opacity 600ms var(--ease-out)}
@@ -584,8 +584,8 @@ body.no-glow .glow{display:none!important}
 .zs-track:focus-visible{outline-offset:-2px}
 @media (hover:hover) and (pointer:fine){ .zs-b:not(:disabled):hover,.zs-val:not(:disabled):hover{background:rgba(222,170,92,.12)} }
 .pop-note{font:400 var(--t-13)/1.4 var(--sans);color:var(--stone);padding:4px 12px 0;max-width:34ch}
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){ .pop-note{padding:4px 4px 0;max-width:none} .zs-h{padding:0} }
-@media (max-height:480px) and (orientation:landscape){ .zs-v{min-height:0;height:calc(100% - 96px);width:44px} .zs-v .zs-b,.zs-v .zs-val{height:40px} .zs-v .zs-track{min-height:40px} }
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .pop-note{padding:4px 4px 0;max-width:none} .zs-h{padding:0} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .zs-v{min-height:0;height:calc(100% - 96px);width:44px} .zs-v .zs-b,.zs-v .zs-val{height:40px} .zs-v .zs-track{min-height:40px} }
 @media (prefers-reduced-motion:reduce){ .zs-thumb,.zs-b,.zs-val,.zoomctl{transition:none} }
 
 /* lens marks, the soft zone, the labelled state and the level that shows while you change it */
@@ -812,6 +812,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 #call:has(#waiting:not([hidden])) #copyLink{display:none}
 #roomUrl{display:none}
 .msg.failed .txt{opacity:.62}
+.msg.failed .out-th{display:block;max-width:180px;max-height:180px;border-radius:var(--r-10)}
 .msg .fail{font-size:var(--t-13);color:var(--rouge-text);display:flex;gap:8px;align-items:center}
 .msg .fail button{position:relative;text-decoration:underline;text-underline-offset:3px;color:var(--ivory)}
 .msg .fail button::before{content:"";position:absolute;inset:-12px -8px}
@@ -846,6 +847,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .img-btn{display:block;position:relative;width:100%;aspect-ratio:var(--ar,4/3);background:var(--onyx-1);cursor:zoom-in;-webkit-tap-highlight-color:transparent}
 .img-btn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .img-btn:focus-visible{outline-offset:-3px}
+.imgbox.wait .img-btn{display:grid;place-items:center;cursor:default;color:var(--stone)}.imgbox.wait .ic{animation:pic-wait 1.4s ease-in-out infinite alternate}@keyframes pic-wait{from{opacity:.25}to{opacity:.8}}
 .msg .txt.imgbox.gone{width:auto;max-width:100%;display:flex;align-items:center;gap:8px;padding:9px 13px;line-height:1.4;background:none;color:var(--stone);font-style:italic;box-shadow:none}
 .msg .txt.fcard{display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 12px;align-items:center;width:min(280px,calc(100vw - 120px));padding:11px 13px;white-space:normal}
 .fic{grid-row:span 2;width:40px;height:48px;display:block}
@@ -894,6 +896,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .chat-log mark.cur{background:var(--champagne);color:var(--champagne-ink);box-shadow:none}
 .viewer{position:fixed;inset:0;z-index:calc(var(--z-sheet) + 20);display:grid;place-items:center;background:rgba(14,12,10,.98);box-shadow:0 var(--vpaint) 0 0 rgba(14,12,10,.98);overscroll-behavior:contain;touch-action:none;animation:vfade 180ms var(--ease-out) both}
 .viewer img{max-width:100vw;max-height:calc(100dvh - 128px);object-fit:contain;border-radius:var(--r-10);translate:0 var(--dy,0px);cursor:zoom-out;user-select:none;-webkit-user-drag:none}
+.viewer img{-webkit-touch-callout:default}.viewer.long{display:block;overflow-y:auto;touch-action:pan-y pinch-zoom}.viewer.long img{display:block;width:min(100vw,900px);max-height:none;margin:0 auto;border-radius:0}.viewer.long .viewer-x{position:fixed}.viewer.long .viewer-cap{position:static;padding:16px 0 max(20px,var(--safe-b))}
 .viewer-x{position:absolute;top:max(12px,var(--safe-t));right:max(12px,var(--safe-r));z-index:1;--key:44px}
 .viewer-cap{position:absolute;left:16px;right:16px;bottom:max(20px,var(--safe-b));text-align:center;font-size:var(--t-13);color:var(--stone)}
 @keyframes vfade{from{opacity:0}to{opacity:1}}
@@ -1117,7 +1120,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 }
 /* ───────── sheets: every panel, More and a tile's actions, on narrow and on short screens ─────────
    Edge-attached, the dock's own material, a flat dim behind, four ways out (drag, tap the dim, Esc, the close key). */
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){
   .call.has-panel .call-main{right:0}
   .call.has-panel .dock{left:50vw}
   .panel,.pop.sheetable{position:fixed;z-index:var(--z-sheet);left:0;right:0;top:auto;bottom:var(--kb);width:auto;max-height:calc(86dvh - var(--kb));border-radius:var(--r-28) var(--r-28) 0 0;background:var(--onyx-1);box-shadow:var(--edge),var(--toplight),0 -20px 60px -20px rgba(6,4,2,.9);opacity:1;transform:translateY(100%);transform-origin:50% 100%;transition:transform var(--d-sheet) var(--ease-drawer);padding:0 0 max(12px,var(--safe-b));display:flex;flex-direction:column;overflow:hidden;will-change:transform}
@@ -1128,6 +1131,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .panel.dragging,.pop.sheetable.dragging{transition:none}
   #chat{height:calc(72dvh - var(--kb))}#fxWrap{height:82dvh}#sheet{height:86dvh}
   body.on-stage #chat{height:max(calc(46dvh - var(--kb)),300px);max-height:calc(100dvh - var(--kb) - 140px)} /* a lesson page or a board is on: the chat is a short sheet under it, never the whole page */
+  @media (max-height:480px) and (max-width:479.98px){ #chat,body.on-stage #chat{height:calc(100dvh - var(--kb) - 8px);max-height:none} #chat .panel-head{padding-block:0 4px} } /* the keyboard of a small Android phone is open: all that is left belongs to the chat */
   #morePop,#tilePop,#zoomPop{width:auto;padding:0 12px max(12px,var(--safe-b))}
   #morePop{max-height:min(60dvh,520px)}
   .menu-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
@@ -1147,7 +1151,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 }
 
 /* ───────── short: a phone on its side ───────── */
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   :root{--gutter:max(24px,var(--safe-l))}
   /* overlays come from the right edge instead of the bottom */
   .panel,.pop.sheetable{left:auto;right:0;top:0;bottom:0;width:min(380px,56vw);height:auto!important;max-height:none!important;border-radius:var(--r-20) 0 0 var(--r-20);transform:translateX(100%);padding:max(8px,var(--safe-t)) var(--safe-r) max(8px,var(--safe-b)) 0;box-shadow:var(--edge),var(--toplight),-20px 0 60px -20px rgba(6,4,2,.9)}
@@ -1196,11 +1200,11 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .present-actions{margin-top:var(--s-8);width:auto}.present-actions .btn{flex:0 0 auto}.present-actions .btn.lg{height:44px;padding:0 20px;font-size:var(--t-15)}
   .present-time{margin:0 0 0 4px}
 }
-@media (max-height:350px) and (orientation:landscape){ .home-body .lede{display:none} .display{font-size:2rem} }
+@media (max-height:350px) and (min-width:480px) and (orientation:landscape){ .home-body .lede{display:none} .display{font-size:2rem} }
 /* a narrow desktop window (400% zoom is 320 px wide): the keys of the dock shrink so every one stays on the screen */
 @media (hover:hover) and (pointer:fine) and (max-width:419.98px){ .dock:not(.dock-mini){--key:32px;max-width:calc(100vw - 8px)} .dock:not(.dock-mini) .dock-group{gap:2px} .dock:not(.dock-mini) .dock-sep{margin:0 1px} .dock:not(.dock-mini) .key-leave{width:44px;margin-left:6px} }
 /* a phone on its side: the dock stands on the right edge, under the thumb; the tiles keep a band for it */
-@media (hover:none) and (pointer:coarse) and (max-height:480px) and (orientation:landscape){
+@media (hover:none) and (pointer:coarse) and (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .dock:not(.dock-mini){left:auto;right:max(10px,var(--safe-r));bottom:50%;transform:translateY(50%);flex-direction:column;width:var(--dock-h);height:auto}
   .call.has-panel .dock{left:auto}
   .dock:not(.dock-mini) .dock-group{flex-direction:column}
@@ -1290,7 +1294,7 @@ video.media{display:block;background:transparent}
 .an-compact [aria-disabled="true"]{opacity:.4}
 .desk-plate > .an-fab,.tile.lead > .an-fab{position:absolute;right:10px;bottom:10px;z-index:8}
 .an-bar.an-compact ~ .an-fab{display:none}
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .tile:has(> .an-bar.an-compact){--bs:clamp(36px,calc((100dvh - 34px) / 8),44px)}
   .tile:has(> .an-bar.an-compact) .media{position:absolute;inset:0 0 0 calc(var(--bs) + 22px);width:calc(100% - var(--bs) - 22px)} /* the picture starts where the palette ends: the palette no longer covers its left edge */
   .an-bar.an-compact,.tile.share .an-bar.an-compact{--bs:clamp(36px,calc((100dvh - 34px) / 8),44px);left:6px;top:50%;bottom:auto;translate:0 -50%;flex-direction:row;align-items:center;max-width:none;max-height:calc(100% - 12px)}
@@ -1352,7 +1356,7 @@ video.media{display:block;background:transparent}
   .an-tools{flex:1 0 100%;justify-content:space-between;border-left:0!important;padding-left:0!important}
   .an-ink{border-left:0!important;padding-left:0!important}
 }
-@media (max-height:480px) and (orientation:landscape){ /* a phone on its side: the keys stand in a rail of four columns beside the picture, which keeps its width */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ /* a phone on its side: the keys stand in a rail of four columns beside the picture, which keeps its width */
   .an-note{display:none}
   .an-bar{--side:1;display:grid;grid-template-columns:repeat(4,38px);gap:2px;padding:6px;justify-content:start;align-content:start;border-radius:var(--r-14)}
   .an-g{display:contents}.an-g > :first-child{grid-column-start:1}
@@ -1392,7 +1396,7 @@ video.media{display:block;background:transparent}
 .bd-head .an-fab{height:40px}
 .bd-sheet{position:relative;min-height:0;border-radius:var(--r-14);background:var(--onyx-0);overflow:hidden;outline:1px solid rgba(255,255,255,.1);outline-offset:-1px}
 .boardcard .an-bar{justify-self:center}
-@media (max-height:480px) and (orientation:landscape){.present.has-pv,.present.boardcard{padding:8px;gap:6px}.present.has-pv .statement,.bd-head h2{font-size:1.125rem}.present.has-pv-s .pv{width:min(100%,220px)}.present .pv-hint{display:none}.present .an-bar{padding:4px 6px}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.present.has-pv,.present.boardcard{padding:8px;gap:6px}.present.has-pv .statement,.bd-head h2{font-size:1.125rem}.present.has-pv-s .pv{width:min(100%,220px)}.present .pv-hint{display:none}.present .an-bar{padding:4px 6px}}
 @media (prefers-reduced-motion:reduce){.an-k,.an-fab,.an-sw::before{transition:none}}
 
 .an-perm{height:40px;padding:0 12px 0 16px;gap:10px;flex:0 0 auto}
@@ -1542,7 +1546,7 @@ video.media{display:block;background:transparent}
 .an-bar:not(.in-desk) .an-k.armed{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1px rgba(240,144,106,.55)}
 .an-ask{flex:1 0 100%;margin:2px 4px 0;text-align:center;font:500 var(--t-13)/1.35 var(--sans);color:var(--rouge-text)}
 .in-desk .an-ask{grid-column:1/-1;margin:2px 0 0;text-align:left;font-size:var(--t-12);padding:0 4px}
-@media (max-height:480px) and (orientation:landscape){.an-ask{display:none}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.an-ask{display:none}}
 /* a viewer who may not draw (the presenter switched it off): a quiet chip on the share, for as long as it is so */
 .an-off{position:absolute;right:8px;bottom:0;z-index:5;display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:var(--r-pill);background:var(--chip);color:var(--ivory-2);font:500 var(--t-12)/1 var(--sans);pointer-events:none}
 @media (hover:hover) and (pointer:fine){.an-off{right:42px}}
@@ -1646,7 +1650,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="strip"] .dk-chip{width:100%;justify-content:center;gap:4px;padding:0 4px}
 #grid[data-desk="strip"] .dk-dot,#grid[data-desk="strip"] #deskInvite{display:none}
 #grid[data-desk="strip"] .dk-stop,#grid[data-desk="strip"] .dk-row{align-self:center}
-@media (max-height:480px) and (orientation:landscape){#grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px)}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){#grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px)}}
 @media (max-height:699.98px){#grid[data-desk="side"] .dk-rail.an-open .dk-vk{display:none}}
 /* a short window with the drawing keys open: the keys come in four small columns so the faces above them keep their room (they never paint over the keys) */
 @media (max-height:799.98px) and (hover:hover) and (pointer:fine){
@@ -1716,7 +1720,7 @@ video.media{display:block;background:transparent}
 .an-osel{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:9;display:flex;align-items:center;gap:2px;padding:4px;border-radius:var(--r-20);background:var(--onyx-2);box-shadow:var(--edge),var(--toplight),var(--float);max-width:calc(100% - 12px)}
 .an-osel .an-k{width:40px;height:40px;flex:none}
 @media (hover:none) and (pointer:coarse){.an-osel .an-k{width:44px;height:44px}}
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){.an-osel{left:6px;translate:none;max-width:calc(100% - 68px)}}
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){.an-osel{left:6px;translate:none;max-width:calc(100% - 68px)}}
 @media (max-width:430px){.an-osel .an-k{width:min(44px,calc((100vw - 90px)/7))}}
 .an-ta{position:absolute;left:0;top:0;z-index:8;margin:0;box-sizing:border-box;transform-origin:50% 50%;border:1px solid #a97c3c;border-radius:4px;background:rgba(241,235,222,.94);font-family:var(--sans);font-weight:600;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;
   -webkit-appearance:none;appearance:none;touch-action:manipulation}
@@ -1728,7 +1732,7 @@ video.media{display:block;background:transparent}
 .an-ta.docked::placeholder{color:var(--stone)}
 @media (hover:none) and (pointer:coarse){.an-compact .an-t.an-stk svg{opacity:1}}
 @media (max-width:380px){.an-compact .an-k,.an-compact .an-cdot{width:min(44px,calc((100vw - 24px)/8))}.an-compact .an-fly .an-sw,.an-compact .an-fly .an-wd{width:min(44px,calc((100vw - 40px)/8))}}
-@media (max-height:480px) and (orientation:landscape){.an-osel{top:6px;left:64px;max-width:calc(100% - 132px)}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.an-osel{top:6px;left:64px;max-width:calc(100% - 132px)}}
 /* the lesson helpers: small chips in a corner of the picture, only on a share or a board */
 .dk-lesson{position:absolute;left:10px;top:calc(var(--lt,10px) + var(--lg,0px));z-index:9;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;max-width:calc(100% - 76px);pointer-events:none}
 .dk-lc{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:3px 4px 3px 12px;border-radius:var(--r-pill);background:var(--onyx-3);color:var(--ivory);box-shadow:var(--edge),var(--toplight),var(--float);font:600 var(--t-15)/1 var(--sans)}
@@ -1781,8 +1785,8 @@ video.media{display:block;background:transparent}
 
 /* the object's bar sits under the lesson chips when there are any (both live in the top left corner of the picture) */
 .desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:52px}
-@media (max-height:480px) and (orientation:landscape){.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:48px}}
-@media (max-height:480px) and (orientation:landscape){.desk-plate:has(.an-bar.an-compact) .dk-lesson,.tile:has(.an-bar.an-compact) .dk-lesson{left:64px;max-width:calc(100% - 132px)}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:48px}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.desk-plate:has(.an-bar.an-compact) .dk-lesson,.tile:has(.an-bar.an-compact) .dk-lesson{left:64px;max-width:calc(100% - 132px)}}
 
 /* the stickers in the lesson panel: one key in the free cell of the tools; the three come in place of the last row of the tools (the panel has no height to spare and a card outside it would be clipped) */
 .an-bar.in-desk{position:relative}
@@ -1798,12 +1802,12 @@ video.media{display:block;background:transparent}
   .lobby.scrolled .masthead{background:var(--onyx-0);box-shadow:0 10px 14px var(--onyx-0)} /* once the page has scrolled, the masthead backs itself: nothing runs through the wordmark */
   .lobby-grid{padding-bottom:8px}
 }
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .lobby-side{scroll-padding-block:4px 84px}
   .lobby-grid{scroll-padding-block:4px 84px;grid-template-columns:minmax(0,1fr) clamp(240px,42vw,320px)} /* the form column gives way a little on a short, narrow window instead of squeezing the picture under it */
   .ptile.preview{min-width:0;max-width:100%}
 }
-@media (max-width:559.98px) and (orientation:landscape){
+@media (min-width:480px) and (max-width:559.98px) and (orientation:landscape){
   .lobby-grid{display:flex;flex-direction:column;gap:var(--s-12);align-items:stretch;padding:calc(max(10px,var(--safe-t)) + 52px) 16px 8px;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:56px 84px}
   .lobby-stage{order:2;flex:none;padding-bottom:0}
   .lobby-side{display:contents}
@@ -1830,7 +1834,7 @@ video.media{display:block;background:transparent}
 /* small chips that act (self view back, zoom, attachment mode) are 28 px tall: the touch target is 44 px without growing the chip */
 @media (hover:none) and (pointer:coarse){ .chip-sm.chip-btn,.chip-sm[role="button"]{position:relative} .chip-sm.chip-btn::after{content:"";position:absolute;inset:-8px -4px} }
 /* More sheet in a landscape phone: the two keys under the emoji share a narrow sheet; the labels shrink instead of clipping */
-@media (max-height:480px) and (orientation:landscape){ .sheet-quick .pair .btn{padding-inline:8px;gap:6px;font-size:var(--t-13)} .sheet-quick .pair .btn .ic{display:none} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .sheet-quick .pair .btn{padding-inline:8px;gap:6px;font-size:var(--t-13)} .sheet-quick .pair .btn .ic{display:none} }
 /* the draw keys of a phone share the width of the picture: 8 keys never run past the bar (the confirm key used to hang over its edge at 375 and 360) */
 @media (min-width:341px) and (max-width:389.98px) and (orientation:portrait){ .an-compact .an-row .an-k,.an-compact .an-row .an-cdot{width:min(44px,calc((100vw - 36px)/8))} }
 /* a question with answers (second share, undo erase...) never squeezes its words into a column beside the buttons: the buttons drop under them */
@@ -1899,7 +1903,7 @@ video.media{display:block;background:transparent}
   .rooms-h{margin-bottom:4px}
   .home-links .textbtn{padding:12px 0;font-size:var(--t-13)}
 }
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .rooms{width:min(100%,460px);margin:var(--s-8) 0 0}
   .rooms-h{display:none}
   .rooms-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:56px}
@@ -1917,14 +1921,14 @@ video.media{display:block;background:transparent}
 .room-n small{display:block;font:400 var(--t-12)/1.3 var(--sans);color:var(--champagne);overflow:hidden;text-overflow:ellipsis}
 .has-both .rooms-row{flex-wrap:nowrap;overflow-x:auto}
 @media (hover:none){ .has-both .rooms-row{scrollbar-width:none} }
-@media (max-width:699.98px) and (max-height:759.98px),(max-height:480px) and (orientation:landscape){
+@media (max-width:699.98px) and (max-height:759.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){
   .has-both .mine{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:var(--s-12) calc(-1 * var(--gutter)) 0;width:calc(100% + 2 * var(--gutter));padding:4px var(--gutter)}
   .has-both .mine::-webkit-scrollbar{display:none}
   .has-both .mine .rooms{flex:none;width:auto;margin:0}
   .has-both .mine .rooms-h{display:none}
   .has-both .mine .rooms-row{overflow:visible;margin:0;padding:0;min-height:0}
 }
-@media (max-height:480px) and (orientation:landscape){ .has-both .mine{margin:var(--s-8) 0 0;width:100%;padding:4px 0} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .has-both .mine{margin:var(--s-8) 0 0;width:100%;padding:4px 0} }
 
 /* ───────── the connection check in the lobby ───────── */
 #ncV[data-k="warn"]{color:var(--champagne)}
@@ -1962,7 +1966,7 @@ body.simple{--dock-h:96px}
   .simple .ptile.preview{height:clamp(200px,46dvh,420px)}
   .simple .topbar{display:none}
 }
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .simple #dock{left:auto;right:max(10px,var(--safe-r));bottom:50%;transform:translateY(50%);flex-direction:column;width:auto}
   .simple #dock .key{width:96px;height:min(84px,calc((100dvh - 56px) / 3))}
   body.simple{--dock-h:112px}
@@ -1978,7 +1982,7 @@ body.simple{--dock-h:96px}
 .ask-b{display:grid;gap:12px;margin-top:24px}
 .ask-b .btn.lg{height:64px;font-size:1.125rem}
 @media (min-width:700px) and (min-height:480.02px){ .ask{margin:auto} }
-@media (max-height:480px) and (orientation:landscape){ .ask{margin:auto} .ask-b{grid-template-columns:1fr 1fr;margin-top:16px} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .ask{margin:auto} .ask-b{grid-template-columns:1fr 1fr;margin-top:16px} }
 @media (min-width:700px) and (min-height:480.02px) and (max-height:800px){ .display{font-size:clamp(2.75rem,min(6.7vw,10.5vh),6rem)} .home-form{margin-top:var(--s-32)} .home-body .lede{margin-top:var(--s-16)} }
 .simple #dock .key[aria-pressed="false"] .kw{color:var(--onyx-0)}
 @media (max-width:699.98px){ .join-bar{box-shadow:0 24px 0 var(--onyx-0)} } /* nothing of the scrolled page shows under the Join key */
@@ -2032,7 +2036,7 @@ body.simple{--dock-h:96px}
 .big-text #deskRail{--t-12:12.5px;--t-13:13.5px;--t-15:16px;--t-16:17px;--t-17:18px}   /* (the panel of a lesson is as wide as it is: a little larger, not more) */
 .big-text .tile.share .an-fab{font-size:calc(var(--t-15) * var(--tsi,1))}
 @media (max-width:340px){ .big-text .alone .lede{font-size:var(--t-13)} }
-@media (max-height:480px) and (orientation:landscape){ .big-text #lobbyRows .row{font-size:var(--t-13);gap:8px} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .big-text #lobbyRows .row{font-size:var(--t-13);gap:8px} }
 
 /* the place the leader shows, the pause of a share */
 .an-see{right:60px;display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;font-weight:500;white-space:nowrap}
@@ -2118,7 +2122,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
   .home-body{bottom:calc(max(16px,var(--safe-b)) + 8px)}
   .has-links .home-body{bottom:calc(max(12px,var(--safe-b)) + 40px)}
 }
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .home-body{top:calc(max(10px,var(--safe-t)) + 44px);bottom:max(18px,var(--safe-b));right:max(0px,var(--safe-r));grid-template-columns:min(50vw,520px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;column-gap:var(--s-16)}
   .hero{grid-area:1/2/4/3;width:auto;margin:-28px 0 0;justify-self:stretch}.hero .hero-win img{object-position:50% 50%}
   .home-say .display{font-size:clamp(1.75rem,min(10.5vh,5.1vw),2.75rem)}.home-say .lede{margin-top:var(--s-4)}
@@ -2160,7 +2164,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
   .alone-say,.ended-say{justify-items:center;text-align:center;width:100%}.alone-say .lede,.ended-say .lede{max-width:34ch}.ended-more{justify-content:center}.figure{margin-left:0}
 }
 @media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .ended-body{bottom:calc(max(16px,var(--safe-b)) + 8px)} }
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .alone{top:max(52px,calc(var(--safe-t) + 48px));bottom:max(12px,var(--safe-b));right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 24px);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:var(--s-16)}
   .alone,.ended-body{grid-template-rows:minmax(0,1fr);align-items:center}
   .stage-art{order:2;width:100%;margin:0;height:100%}.alone .stage-art{height:calc(100% - 78px);align-self:start}   /* (your own small picture stands under it) */
@@ -2205,7 +2209,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .cd-end .sheet-art{width:auto;height:clamp(0px,100dvh - 530px,198px);margin:0 auto}   /* (the result and its keys come first: the picture takes what is left) */
 @media (max-height:610px) and (orientation:portrait){ .cd-end .sheet-art{display:none} }
 @media (min-width:700px) and (max-width:1099.98px) and (orientation:portrait){ body[data-view="call"] .cd-end .sheet-art{display:none} }
-@media (max-height:480px) and (orientation:landscape){ .cd-end .sheet-art{height:clamp(0px,100dvh - 292px,112px)} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .cd-end .sheet-art{height:clamp(0px,100dvh - 292px,112px)} }
 .gmp-g{padding:8px 16px 8px 8px!important;gap:16px!important}
 .gmp-i{width:112px!important;height:84px!important;border-radius:var(--r-10)!important;background:var(--onyx-0)!important;overflow:hidden}
 .gmp-i .cover{width:112px;height:84px}
@@ -2224,7 +2228,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .lobby-art .scene{width:min(100%,280px,40dvh);aspect-ratio:1}
 @media (min-width:700px) and (max-height:800px){ .lobby-art .scene{width:clamp(96px,calc(100dvh - 508px),280px)} } /* on a low window the door gives way: the name of the room, the words and the key are always in sight */
 @media (max-width:699.98px){ .lobby-art .scene{width:min(62vw,30dvh)} }
-@media (max-height:480px) and (orientation:landscape){ .lobby-art{display:none} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .lobby-art{display:none} }
 
 /* ---- the finish: one engraved line. A hairline of gold with a small star starts the head of every sheet; the same star marks a section; a large ivory key carries a fine line inside its edge */
 :root{--gold:#a97c3c;--star:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)}
@@ -2257,7 +2261,7 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 @media (max-width:340px){ .big-text #home .face-new{flex-direction:column}.big-text #home .face-new .btn.lg{flex:none;height:44px}.big-text .home-links .textbtn{font-size:var(--t-12)} }
 .room-go .med{--m:40px!important}
 @supports not (width:1cqw){ .hero .hero-win{inset:0;width:auto;height:auto;translate:none}.wait-ring{--w:min(78vw,38vh)!important} }   /* (a Safari older than 16 has no container units) */
-@media (max-height:480px) and (orientation:landscape){ .panel .panel-body{padding-top:12px} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel .panel-body{padding-top:12px} }
 
 /* ====================================================================================================================================
    The chrome in the hand of the drawings: lacquer lit by a lamp from below, a line of gold engraved along the edge, keys like small enamel discs in a gold ring.
@@ -2341,7 +2345,7 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 .pop .row.danger > .ic:first-child{color:#ffb9b4;background:radial-gradient(circle at 50% 10%,#6d2027,#3b1216 66%);box-shadow:inset 0 0 0 1px rgba(240,144,106,.4);--ix:#5a1a20}
 .pop .row:active{background:rgba(222,170,92,.2)}
 @media (hover:hover) and (pointer:fine){ .pop .row:hover,.pop .row:focus-visible{background:linear-gradient(90deg,rgba(222,170,92,.17),rgba(222,170,92,.05))} }
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){
   .panel,.pop.sheetable{background:radial-gradient(90% 180px at 50% 0,rgba(206,150,74,.13),rgba(206,150,74,0)),var(--onyx-1)}
   .pop.sheetable .row > .ic:first-child,.pop.sheetable .row > .duo > .ic{width:32px;height:32px;padding:5px;margin:0 0 0 -4px}
 }
@@ -2432,14 +2436,14 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 @media (max-width:340px){ #grid[data-desk="stack"] .dk-faces > .tile{flex-basis:48px;width:48px;min-width:48px;height:48px} }
 /* a lesson on a phone: no frame round the empty ground beside the page */
 #grid:is([data-desk="stack"],[data-desk="strip"]) > :is(.desk-plate,.tile.lead){background:none;box-shadow:none}#grid:is([data-desk="stack"],[data-desk="strip"]) > .tile.lead::after{outline:none}
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){ #grid > .tile.share{box-shadow:none;outline:none}#grid > .tile.share::after{outline:none} }
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ #grid > .tile.share{box-shadow:none;outline:none}#grid > .tile.share::after{outline:none} }
 /* the clock and the answers in the panel of the leader */
 .dk-lesson.in-rail{position:static;max-width:none;width:100%;flex:none;flex-direction:column;gap:6px;pointer-events:auto}
 .dk-rail .dk-chip:focus-visible{outline-offset:-2px}
 .in-rail .dk-lc{width:100%;box-sizing:border-box;box-shadow:var(--edge)}.in-rail .dk-tmr{justify-content:flex-start}.in-rail .dk-tmr .dk-lcx{margin-left:auto}
 .in-rail .dk-poll.is-lead{min-width:0;padding:6px 6px 10px 12px;gap:6px}.in-rail .dk-ph{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.in-rail .dk-pn{grid-row:2;grid-column:1/-1;padding:0}.in-rail .dk-pr{gap:10px;padding-right:6px;box-sizing:border-box}.in-rail .dk-hint{display:none}.in-rail .dk-pn{white-space:normal}
 /* a phone held on its side with people on the page: they matter more than the headline */
-@media (max-height:480px) and (orientation:landscape){ .has-rooms:not(.is-shut) .home-say .display{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .has-rooms:not(.is-shut) .home-say .display{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} }
 /* the system's own colours (Windows contrast themes): no lacquer, no gold, plain grounds and edges */
 @media (forced-colors:active){
   .ic{--i2:currentColor!important;--ix:Canvas!important}._t{fill-opacity:.12}
@@ -2502,8 +2506,8 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
 }
 @media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .note-art,.key-art{display:none} .ptile.preview[data-media="denied"] .tile-note{padding:12px 16px 14px}.note-say{gap:8px}.note-say .title-serif{font-size:1.25rem}.tile-note p{font-size:var(--t-13);line-height:1.4}.note-bar svg{height:38px;width:auto} }
 @media (max-width:699.98px) and (max-height:700px) and (orientation:portrait){ .tile.main > .tile-off,.tile.main:not([data-link="noconn"]) > .v-conn{padding-bottom:112px} }
-@media (max-height:480px) and (orientation:landscape){ .key-art{display:none} .title-room{padding-bottom:12px} .tile-note{padding:12px 16px;gap:8px 12px;overflow-y:auto} .note-say{gap:8px} .note-say .title-serif{font-size:1.25rem} .tile-note p{font-size:var(--t-13)} .note-bar{display:none} }
-@media (max-width:700px) and (max-height:480px) and (orientation:landscape){ .tile-note{grid-template-columns:minmax(0,1fr)} .note-art{display:none} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .key-art{display:none} .title-room{padding-bottom:12px} .tile-note{padding:12px 16px;gap:8px 12px;overflow-y:auto} .note-say{gap:8px} .note-say .title-serif{font-size:1.25rem} .tile-note p{font-size:var(--t-13)} .note-bar{display:none} }
+@media (max-width:700px) and (max-height:480px) and (min-width:480px) and (orientation:landscape){ .tile-note{grid-template-columns:minmax(0,1fr)} .note-art{display:none} }
 /* a tablet held upright: the picture first and large, the form under it, both in the middle */
 @media (min-width:700px) and (max-width:1100px) and (min-height:860px) and (orientation:portrait){
   .lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:safe center;justify-items:center;gap:20px;padding:80px max(var(--gutter),40px) 16px;overflow-y:auto}
@@ -2585,7 +2589,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .toast{transition:transform var(--ds-sheet) var(--sp-sheet),opacity 240ms var(--ease-out)}
 .pop{transition:opacity 140ms var(--ease-out),transform var(--ds-snap) var(--sp-snap)}
 .panel{transition:opacity 180ms var(--ease-out),transform var(--ds-sheet) var(--sp-sheet)}
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){
   .panel,.pop.sheetable{transition:transform var(--ds-sheet) var(--sp-sheet)}
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition:transform var(--d-sheet-out) var(--ease-out)}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
@@ -2638,7 +2642,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .hero[data-hour="evening"]{--sky:linear-gradient(#170d1c,#54201c 52%,#9a4416 80%,#2a1006);--win:brightness(1.04) saturate(1.08)}
 .hero[data-hour="night"]{--sky:linear-gradient(#0a1230,#0e1a38 60%,#0a0f1e);--win:brightness(.62) saturate(.8)}
 .hero[data-hour] .hero-win img{filter:var(--win)}
-@media (max-width:699.98px),(max-height:480px) and (orientation:landscape),(orientation:portrait){ .hero[data-hour] .hero-win::after{--h:min(100cqh,100cqw * .7782);inset:calc((100cqh - var(--h)) * var(--py,.5)) 0 auto;height:var(--h);opacity:.92;--sky-m:radial-gradient(ellipse 23% 34% at 50% 37%,#000 25%,transparent)} }
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape),(orientation:portrait){ .hero[data-hour] .hero-win::after{--h:min(100cqh,100cqw * .7782);inset:calc((100cqh - var(--h)) * var(--py,.5)) 0 auto;height:var(--h);opacity:.92;--sky-m:radial-gradient(ellipse 23% 34% at 50% 37%,#000 25%,transparent)} }
 @media (max-width:699.98px){ .hero[data-hour] .hero-win::after{--py:.7} }
 /* the ribbon between the windows: unlit at first, lit by a point of light that runs along it, once; then all of this is gone */
 .ribbon{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}

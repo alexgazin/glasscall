@@ -24,7 +24,7 @@
 @media (min-width:700px) and (min-height:480.02px){.gp{padding:max(24px,var(--safe-t)) 24px max(28px,var(--safe-b))}.gp[open]{gap:20px}}
 @media (max-width:359.98px){.gp-b .btn,.gp-wait{min-width:124px}}
 /* a phone on its side: the words and the keys stand beside the picture */
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .gp[open]{flex-direction:row;align-items:center;gap:16px}
   .gp-stage{align-self:stretch}
   .gp-bar{width:clamp(180px,30vw,240px);margin:0}

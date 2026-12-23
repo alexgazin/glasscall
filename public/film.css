@@ -5,7 +5,7 @@
 .grid[data-layout="play"] > .tile:not(.contain) .media{object-position:50% 28%}
 @media (max-width:699.98px){.grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}}
 .simple .grid[data-layout="play"]{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 104px)}
-@media (max-height:480px) and (orientation:landscape){
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t)) + 44px) calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px) max(8px,var(--safe-b)) max(8px,var(--safe-l));--gap:6px}
   .simple .grid[data-layout="play"]{padding-right:calc(max(10px,var(--safe-r)) + 122px);padding-bottom:max(8px,var(--safe-b))}
 }
@@ -57,7 +57,7 @@
 /* no room for two sliders: the speaker key puts the volume in the place of the film's own */
 @container fm (min-width:600px){#fmVK{pointer-events:none;width:24px}}
 @container fm (max-width:599.98px){.fm-v{display:none}.fm.vol-open .fm-v,.vol-open .fm-v{display:block;flex:1 1 0}.vol-open #fmSeek,.vol-open .fm-time{display:none}#fmVK[aria-expanded="true"]{background:var(--champagne-tint);color:var(--champagne)}}
-@media (max-height:480px) and (orientation:landscape){.fm-h{height:44px;padding-left:12px}.fm-bar{height:48px}.fm-tt{display:flex;align-items:baseline;gap:10px}.fm-h h2{flex:0 1 auto;min-width:30%}.fm-st{flex:1 1 auto;min-width:0}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.fm-h{height:44px;padding-left:12px}.fm-bar{height:48px}.fm-tt{display:flex;align-items:baseline;gap:10px}.fm-h h2{flex:0 1 auto;min-width:30%}.fm-st{flex:1 1 auto;min-width:0}}
 @container fm (max-height:300px){.fm-ico{display:none}.fm-msg,.fm-ask{gap:6px;padding:0 14px 10px}.fm-msg h3,.fm-ask h3{font-size:1.25rem}.fm-msg p{font-size:var(--t-13)}.fm-acts .btn.lg{height:44px;padding:0 18px;font-size:var(--t-15)}.fm-ask .fm-col{display:flex;flex-wrap:wrap}}
 @container fm (max-height:385px) and (max-width:520px){.fm[data-st="ask"] .fm-msg{padding:14px 16px}.fm-msg h3{font-size:1.375rem}}
 @container fm (max-width:340px){.fm-msg h3{font-size:1.375rem}.fm-bar{gap:6px;padding:0 6px 0 4px}}
@@ -81,7 +81,7 @@
 .fmp-now p{margin:0;font:400 var(--t-13)/1.4 var(--sans);color:var(--ivory-2)}
 .fmp-now div{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:699.98px){#film{height:auto;max-height:calc(min(88dvh,680px) - var(--kb))}}
-@media (max-height:480px) and (orientation:landscape){.fmp .panel-body{padding:0 20px 12px;gap:12px}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.fmp .panel-body{padding:0 20px 12px;gap:12px}}
 /* the finish of the drawings */
 .fm{box-shadow:var(--hair),var(--toplight)}
 .fm-bar{background:var(--rule) 0 0/100% 1px no-repeat}

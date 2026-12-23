@@ -194,7 +194,7 @@ const SW_BYE = "self.addEventListener('install',()=>self.skipWaiting());self.add
 const SITE = (/^https?:\/\/[\w.:-]+/.exec(process.env.SITE_URL || '') || [])[0] || (/^[\w.-]+$/.test(process.env.RAILWAY_PUBLIC_DOMAIN || '') ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : 'https://glasscall.up.railway.app');
 const CARD_CALL = 'Вас зовут в Glass', CARD_HOME = 'Glass, видеозвонки для своих';
 // the home page's picture is asked for together with the code (only at "/": somebody who opens a call never downloads it). The same choice as heroArt() in public/app.js.
-const HERO = [['(max-width:699.98px),(max-height:480px) and (orientation:landscape)', 'home-tall'], ['(min-width:700px) and (orientation:portrait)', 'home-tall-2'], ['(min-width:700px) and (min-height:480.02px) and (orientation:landscape)', 'home-wide.avif 1120w, /art/v1/home-wide-2.avif 1600w']].map(([m, f]) => `<link rel="preload" as="image" type="image/avif" media="${m}" ${f.includes(' ') ? `imagesrcset="/art/v1/${f}" imagesizes="min(100vw,calc((100vh - 330px) * 2.65))"` : `href="/art/v1/${f}.avif"`}>`).join('\n');
+const HERO = [['(max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape)', 'home-tall'], ['(min-width:700px) and (orientation:portrait)', 'home-tall-2'], ['(min-width:700px) and (min-height:480.02px) and (orientation:landscape)', 'home-wide.avif 1120w, /art/v1/home-wide-2.avif 1600w']].map(([m, f]) => `<link rel="preload" as="image" type="image/avif" media="${m}" ${f.includes(' ') ? `imagesrcset="/art/v1/${f}" imagesizes="min(100vw,calc((100vh - 330px) * 2.65))"` : `href="/art/v1/${f}.avif"`}>`).join('\n');
 const NOT_FOUND_HTML = Buffer.from('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0906"><link rel="icon" href="/icon.svg" type="image/svg+xml"><title>Страница не найдена — Glass</title>' +
   '<style>@font-face{font-family:N;src:url(/fonts/noto-serif-display-cyrillic-300.woff2) format("woff2")}@font-face{font-family:O;src:url(/fonts/onest-cyrillic-wght.woff2) format("woff2");font-weight:100 900;unicode-range:U+400-4FF}@font-face{font-family:O;src:url(/fonts/onest-latin-wght.woff2) format("woff2");font-weight:100 900;unicode-range:U+0-3FF,U+2000-206F}*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#0c0906;color:#f1ebde;font:17px/1.5 O,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:max(20px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom))}img{display:block;width:min(88vw,48vh,420px);height:auto;aspect-ratio:1;margin:0 auto 12px}h1{font:300 clamp(28px,7vw,40px)/1.12 N,Georgia,serif;margin:0 0 10px}p{margin:0 auto 24px;color:#cac3b9;max-width:34ch}a{position:relative;display:inline-block;padding:16px 32px;border-radius:999px;background:linear-gradient(#f6f1e6,#e9e2d3);color:#0c0906;text-decoration:none;font-weight:500}a::after{content:"";position:absolute;inset:4px;border-radius:inherit;border:1px solid rgba(150,104,40,.4)}@media(max-height:480px) and (orientation:landscape){main{display:grid;grid-template-columns:auto auto;gap:0 40px;align-items:center;text-align:left}img{width:min(70vh,300px);margin:0}p{margin-left:0}}</style>' +
   '<main><picture><source type="image/avif" srcset="/art/v1/s/closed.avif"><img src="/art/v1/s/closed.webp" width="720" height="720" alt=""></picture><div><h1>Такой страницы нет</h1><p>Ссылка устарела или набрана с ошибкой. <span lang="en">Page not found.</span></p><a href="/">На главную</a></div></main></html>');
@@ -212,6 +212,11 @@ const server = http.createServer(async (req, res) => {
       if (!who || !peerIndex.has(who) || !rooms.get(peerIndex.get(who))) { res.writeHead(403, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ error: 'join a room first' })); }
       res.writeHead(200, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' });
       const ice = await iceServers(); return res.end(JSON.stringify({ iceServers: ice.list, maxPeers: MAX_PEERS, sfu: SFU_ON, ttl: ice.ttl }));
+    }
+    if (url.pathname.startsWith('/api/pic/')) { // a picture of the chat, for someone who sits in that room right now (the secret seat token says who and where). Kept in memory only, like the message it belongs to
+      const who = String(req.headers['x-peer'] || '').slice(0, 64), room = who ? rooms.get(peerIndex.get(who)) : null, seat = room && [...room.peers.values()].find((p) => p.token === who), num = url.pathname.slice(9), nope = (c) => { res.writeHead(c, { ...headers, 'cache-control': 'no-store' }); res.end(); };
+      if (!seat) return nope(403); if (!take(seat, 'pic', 120, 60000)) return nope(429); const h = /^\d{1,9}$/.test(num) ? room.hist?.find((x) => x.id === +num) : null; if (!h?.img?.buf) return nope(404);
+      res.writeHead(200, { ...headers, 'content-type': h.img.mime, 'content-length': h.img.buf.length, 'cache-control': 'no-store' }); return res.end(req.method === 'HEAD' ? undefined : h.img.buf);
     }
     if (url.pathname === '/api/version') { // cheap and never cached: pages ask now and then whether they are still the newest one
       if (!rateOk(ipOf(req), 'ver', 60, 60000)) { res.writeHead(429, headers); return res.end('slow down'); }
@@ -389,8 +394,12 @@ function imgTrim(room) { // the images of a room's history may weigh IMG_ROOM_MA
   let total = 0; for (const h of room.hist) total += h.img?.buf?.length || 0;
   for (const h of room.hist) { if (total <= IMG_ROOM_MAX) break; if (h.img?.buf) { total -= h.img.buf.length; h.img = { gone: true, w: h.img.w, h: h.img.h }; } }
 }
-const histOut = (h, rx1) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}),
-  ...(h.img && (rx1 || !h.file) ? { img: h.img.buf ? { d: h.img.buf.toString('base64'), n: h.img.buf.length, m: h.img.mime, w: h.img.w, h: h.img.h } : { gone: 1, w: h.img.w, h: h.img.h } } : {}), ...(h.file ? { file: h.file } : {}) });
+const picRef = (i) => ({ u: 1, n: i.buf.length, m: i.mime, w: i.w, h: i.h }); // a picture by name: the page fetches it itself (GET /api/pic/<message number>)
+const histOut = (h, rx1, px) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}),
+  ...(h.img && (rx1 || !h.file) ? { img: h.img.buf && px ? picRef(h.img) : h.img.buf ? { d: h.img.buf.toString('base64'), n: h.img.buf.length, m: h.img.mime, w: h.img.w, h: h.img.h } : { gone: 1, w: h.img.w, h: h.img.h } } : {}), ...(h.file ? { file: h.file } : {}) });
+const sendHist = (ws, room, m) => { if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1, m.px === 1)) }); };
+const filesGone = (room, pid) => { for (const h of room.hist || []) if (h.from === pid && h.file && !h.file.gone) h.file = { ...h.file, gone: 1 }; }; // a new page of the same person (loaded again, or on another device) no longer has the files it offered
+const msgNo = (room) => { room.cid = Math.max((room.cid || 0) + 1, Math.floor(Date.now() / 100) % 999999999 || 1); if (room.cid > 999999999) room.cid = 1; return room.cid; }; // message numbers. Never smaller than the clock (tenths of a second, nine digits): a room made anew (a restart, everybody away) goes on ABOVE the numbers the pages still show, so a new message is never taken for an old one
 const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
@@ -697,7 +706,7 @@ function moveSeat(c) { const e = typeof c === 'string' && /^[\w-]{22}$/.test(c) 
 // Per-kind limits per socket: [burst, refill window in ms] (a token bucket: `burst` at once, `burst` per window afterwards). Honest use stays far below these.
 const TYPE_LIMITS = { move: [6, 60000], snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000], line: [6, 30000], 'line-st': [30, 10000], 'line-got': [20, 10000] };
 wss.on('connection', (ws, req) => {
-  ws.isAlive = true; ws.raw = 400; ws.tokens = 20; ws.sig = 300; ws.drops = 0; ws.lastRefill = Date.now(); const ip = ipOf(req); ws.ip = ip;
+  ws.isAlive = true; ws.raw = 400; ws.tokens = 20; ws.sig = 300; ws.drops = 0; ws.lastRefill = Date.now(); ws.gotBytes = ws._socket?.bytesRead || 0; const ip = ipOf(req); ws.ip = ip;
   { let n = 0; for (const o of wss.clients) if (o.ip === ip) n++; if (n > IP_SOCKETS_MAX) { ws.close(1013, 'too many connections'); return; } } // sockets one address may hold open (a classroom behind one address fits easily)
   ws.on('pong', () => (ws.isAlive = true));
   let roomId = null, peerId = null; ws.detach = () => { roomId = peerId = null; }; // (its seat has gone to another device: whatever this socket still says is about nobody)
@@ -744,10 +753,10 @@ wss.on('connection', (ws, req) => {
         moveDrop(id, sid); clearTimeout(old.graceT); const cr = !!old.token && old.token === room.creatorTok, newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
         peerIndex.delete(old.token); sfuBuckets.delete(old.token); room.recent.delete(old.token); (room.mvd ||= new Map()).set(tokHash(old.token), sid); if (room.mvd.size > 20) room.mvd.delete(room.mvd.keys().next().value);
         for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== sid);
-        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, ip, bt }); peerIndex.set(newToken, id); if (cr) room.creatorTok = newToken; tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
+        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) room.creatorTok = newToken; tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
         const back = moveNew(id, sid, MOVE_BACK_MS); if (old.ws) { old.ws.detach?.(); send(old.ws, { type: 'moved', back }); const w = old.ws; setTimeout(() => { try { w.close(4004, 'moved'); } catch {} }, 1500).unref?.(); }
         send(ws, { type: 'joined', moved: true, id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
-        if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1)) }); anSend(ws, room);
+        sendHist(ws, room, m); anSend(ws, room);
         broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1 }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
         play.sync(room, ws, sid, true); watch.sync(room, ws, sid, true); if (room.host === sid) knocks(room, ws); anSync(room); fixHost(room); return;
       }
@@ -757,10 +766,10 @@ wss.on('connection', (ws, req) => {
         trusted = true;
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
           clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.terminate(); } catch {}
-          const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
+          const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
           const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
           fixHost(room); // someone else who was gone for a while counts again
-          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
           for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
           if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
           if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -804,17 +813,18 @@ wss.on('connection', (ws, req) => {
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
       ws.pend?.delete(pid);
       const peers = roster(room), newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
-      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, ip, bt }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id);
+      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id);
       if (!room.peers.has(room.host)) room.host = pid; room.last = Date.now();
       let reclaim = false; tombDirty = true;
       if (isCreator) { room.creatorTok = newToken; room.ctHash = null; room.fromTomb = false; if (room.host !== pid) { room.host = pid; reclaim = true; } } // creator-bound host: the token rotates with the seat; the creator gets the host role back from whoever held it
       else if (!room.creatorTok && !room.ctHash) room.creatorTok = newToken;
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
+      if (m.resume !== true) filesGone(room, pid);
       send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
-      if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1)) }); // only to a seated member
+      sendHist(ws, room, m); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
-      broadcast(room, { type: 'peer-joined', id: pid, name, n, v }, pid); if (peers.length) calls.joined(id);
+      broadcast(room, { type: 'peer-joined', id: pid, name, n, v, ...(m.resume === true ? {} : { np: 1 }) }, pid); if (peers.length) calls.joined(id);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
       play.sync(room, ws, pid); watch.sync(room, ws, pid); // (a game that is going on, a photo that is being called)
       if (reclaim) { broadcast(room, { type: 'host', id: pid }, pid); knocks(room, ws); anSync(room); }
@@ -837,32 +847,34 @@ wss.on('connection', (ws, req) => {
     } else if (m.type === 'chat') { // kept in memory only (last HIST_MAX per room, gone with the room) so that someone who joins later sees the conversation; never written anywhere, never logged
       // text, or one image (bytes, compressed by the client), or one file card (metadata only). The `text` of an image / file message is a readable line made HERE, so that an older client shows something sensible.
       // A picture sent "as a file" is ONE message: img (the compressed preview, as bytes) + file (the card of the original, which travels peer to peer).
-      const isImg = m.img !== undefined, isFile = m.file !== undefined;
+      // `k`: the page's own mark of this message. It is answered in every case (the message itself, 'chat-ok' or 'chat-no'), and a page that has heard nothing (its socket died on the way) sends the same message again: the mark keeps it from being said twice.
+      const isImg = m.img !== undefined, isFile = m.file !== undefined, k = typeof m.k === 'string' && /^[\w-]{6,24}$/.test(m.k) ? m.k : '', no = (why) => { if (k) send(ws, { type: 'chat-no', k, why }); };
+      if (k) { const had = room.hist?.find((h) => h.k === k && h.from === peerId); if (had) return send(ws, { type: 'chat-ok', k, id: had.id }); }
       let img = null, file = null, text;
-      if (isImg) { // 6 a minute per socket, 12 a minute per room (a frame this big was charged to the socket before it was parsed)
-        if (!ws.imgPaid && !take(ws, 'img', 6, 60000)) return; if (!take(room, 'img', 12, 60000)) return;
-        img = cleanImg(m.img); if (!img) return; text = '📷 Изображение';
+      if (isImg) { // 6 a minute per socket, 24 a minute per room (a frame this big was charged to the socket before it was parsed)
+        if (!ws.imgPaid && !take(ws, 'img', 6, 60000)) return no('many'); if (!take(room, 'img', 24, 60000)) return no('many');
+        img = cleanImg(m.img); if (!img) return no('bad'); text = '📷 Изображение';
         let all = 0, mine = []; for (const r of rooms.values()) for (const h of r.hist || []) { const n = h.img?.buf?.length || 0; all += n; if (n && h.ip === me.ip) mine.push(h); }
         let held = mine.reduce((a, h) => a + h.img.buf.length, 0); mine.sort((a, b) => a.ts - b.ts); // one ADDRESS may hold IMG_IP_MAX bytes of pictures (over all rooms): its own oldest go first, so a couple of addresses can never fill the global ceiling for everybody
         for (const h of mine) { if (held + img.buf.length <= IMG_IP_MAX) break; held -= h.img.buf.length; all -= h.img.buf.length; h.img = { gone: true, w: h.img.w, h: h.img.h }; }
-        if (all + img.buf.length > IMG_GLOBAL_MAX) return send(ws, { type: 'denied-img' }); // everybody's pictures together stay under a ceiling
+        if (all + img.buf.length > IMG_GLOBAL_MAX) { send(ws, { type: 'denied-img' }); return no('full'); } // everybody's pictures together stay under a ceiling
       }
-      if (isFile) { if (!take(ws, 'file', 10, 60000)) return; file = cleanFile(m.file); if (!file) return; text = `📎 ${file.name} (${humanSize(file.size)})`; } // (with a preview too, the readable line is the one of the file: that is what an older page without pictures can show)
-      if (!isImg && !isFile) { text = cleanText(m.text); if (!text || !play.chat(room, peerId, text)) return; } // (play.chat: the word of a game is guessed here, and never told here by the one who draws it)
-      room.cid = ((room.cid || 0) % 999999999) + 1; // message numbers, so reactions can say which message they belong to
+      if (isFile) { if (!take(ws, 'file', 10, 60000)) return no('many'); file = cleanFile(m.file); if (!file) return no('bad'); text = `📎 ${file.name} (${humanSize(file.size)})`; } // (with a preview too, the readable line is the one of the file: that is what an older page without pictures can show)
+      if (!isImg && !isFile) { text = cleanText(m.text); if (!text || !play.chat(room, peerId, text)) { if (k) send(ws, { type: 'chat-ok', k }); return; } } // (play.chat: the word of a game is guessed here, and never told here by the one who draws it)
+      msgNo(room); // (so reactions can say which message they belong to)
       const hist = (room.hist ||= []), reId = /^\d{1,9}$/.test(String(m.re ?? '')) ? +m.re : 0, orig = reId ? hist.find((h) => h.id === reId && !h.del) : null; // a reply must point at a message that exists
-      const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
+      const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (k) out.k = k; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
       if (img) out.img = { d: m.img.d, n: img.buf.length, m: img.mime, w: img.w, h: img.h }; if (file) out.file = file;
-      hist.push({ ip: me.ip, id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
+      hist.push({ ip: me.ip, k, id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
       if (img) imgTrim(room);
-      if (img && file) { // a picture sent as a file: pages that know it get the preview and the card, an older page only the card (it would show the picture and lose the original)
-        const full = JSON.stringify(out), card = JSON.stringify({ ...out, img: undefined });
-        for (const [, p] of room.peers) if (!p.gone && p.ws?.readyState === 1 && !(p.rx1 && p.ws.bufferedAmount > 2 * IMG_MAX)) p.ws.send(p.rx1 ? full : card);
+      if (img) { // a page that can fetches the bytes itself, on a connection of their own: on a slow line a picture would hold up everything else that is said on this socket, the call's own messages first. An older page gets them here; one that knows no pictures gets the card of a picture sent as a file
+        const ref = JSON.stringify({ ...out, img: picRef(img) }), card = file && JSON.stringify({ ...out, img: undefined }); let full = '';
+        for (const [, p] of room.peers) if (!p.gone && p.ws?.readyState === 1) { if (p.px) p.ws.send(ref); else if (file && !p.rx1) p.ws.send(card); else if (p.ws.bufferedAmount <= 2 * IMG_MAX) p.ws.send(full ||= JSON.stringify(out)); }
       } else broadcast(room, out);
     } else if (m.type === 'chat-edit' || m.type === 'chat-del') { // only the author, and the author is the seat that sent it (never a field of the message)
-      const h = room.hist?.find((x) => x.id === +m.id); if (!/^\d{1,9}$/.test(String(m.id ?? '')) || !h || h.del || h.from !== peerId) return;
+      const h = room.hist?.find((x) => x.id === +m.id); if (!/^\d{1,9}$/.test(String(m.id ?? '')) || !h || h.del || h.from !== peerId) { if (m.k === 1) send(ws, { type: 'chat-no', op: m.type, id: +m.id || 0, why: h?.del ? 'done' : 'old' }); return; }
       if (m.type === 'chat-del') { h.del = true; h.text = ''; h.img = null; h.file = null; h.rx.clear(); for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = ''; return broadcast(room, { type: 'chat-del', id: h.id, from: peerId }); }
-      if (h.img || h.file) return; const text = cleanText(m.text); if (!text || text === h.text || !play.chat(room, peerId, text)) return; h.text = text; h.ed = true; for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = text.split('\n')[0].slice(0, 80); broadcast(room, { type: 'chat-edit', id: h.id, text, from: peerId });
+      if (h.img || h.file) return; const text = cleanText(m.text); if (!text || text === h.text || !play.chat(room, peerId, text)) { if (m.k === 1) send(ws, { type: 'chat-no', op: m.type, id: h.id, why: 'done' }); return; } h.text = text; h.ed = true; for (const x of room.hist) if (x.re === h.id && x.rq) x.rq.t = text.split('\n')[0].slice(0, 80); broadcast(room, { type: 'chat-edit', id: h.id, text, from: peerId });
     } else if (m.type === 'move') { send(ws, { type: 'move', c: moveNew(roomId, peerId, MOVE_MS), ttl: Math.round(MOVE_MS / 1000) }); // the page of this seat wants to go on from another device
     } else if (m.type === 'typing') { // "is typing…": relayed to the others only, from its own cheap bucket (see the message handler), nothing is kept
       broadcast(room, { type: 'typing', from: peerId, name: me.name }, peerId);
@@ -951,7 +963,7 @@ wss.on('connection', (ws, req) => {
     if (ws.raw < 1) return drop('everything'); ws.raw -= 1; // hard ceiling before anything is parsed: 150 messages a second
     if (raw.length > SMALL_MAX) { // only a chat image may be this big, and it is paid for before it is parsed (6 a minute per socket); anything else is what the old limit would have refused
       if (isBinary || raw.length > FRAME_MAX || raw.subarray(0, 15).toString('latin1') !== '{"type":"chat",') return ws.close(1009, 'too big');
-      if (!take(ws, 'img', 6, 60000)) return drop('an image'); ws.imgPaid = true;
+      if (!take(ws, 'img', 6, 60000)) { const k = /"k":"([\w-]{6,24})"\}$/.exec(raw.subarray(-40).toString('latin1'))?.[1]; if (k) send(ws, { type: 'chat-no', k, why: 'many' }); return drop('an image'); } ws.imgPaid = true; // (its mark stands at the very end of the frame: the page is told without the frame being parsed)
     }
     let m; try { m = JSON.parse(raw); } catch { ws.imgPaid = false; return; }
     if (!isObj(m) || typeof m.type !== 'string') { ws.imgPaid = false; return; }
@@ -986,7 +998,8 @@ setInterval(() => { // idle rooms and old tombstones go (every minute)
 }, Number(process.env.ROOM_SWEEP_MS) || 60000).unref();
 setInterval(() => { // 10 s: a vanished phone is noticed (and shown as "reconnecting" to the others) within 10-20 s
   for (const ws of wss.clients) {
-    if (!ws.isAlive) { ws.dead = true; ws.terminate(); continue; }
+    const got = ws._socket?.bytesRead || 0, moved = got !== ws.gotBytes; ws.gotBytes = got; // (a picture that takes half a minute to arrive over a slow line: the answer to the ping waits behind it, the bytes do not)
+    if (!ws.isAlive && !moved) { ws.dead = true; ws.terminate(); continue; }
     ws.isAlive = false; try { ws.ping(); } catch {}
   }
 }, 10000);
@@ -1004,6 +1017,7 @@ minifyAll().catch(() => {}).then(() => setTimeout(() => { // (after the scripts 
   const files = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'models' && e.name !== 'fonts' && e.name !== 'img') walk(f); } else if (/\.(html|js|css|svg|webmanifest)$/.test(e.name)) files.push('/' + path.relative(PUBLIC, f).split(path.sep).join('/')); } };
   try { walk(PUBLIC); } catch { return; } for (const u of files) http.get({ host: '127.0.0.1', port: PORT, path: u, headers: { 'accept-encoding': 'br' } }, (r) => r.resume()).on('error', () => {});
 }, 300).unref());
+server.on('error', (e) => { console.error('cannot listen:', e.message); process.exit(1); }); // (a server that hears nobody must not stay: the host starts a new one)
 server.listen(PORT, () => {
   console.log(`Glass listening on :${PORT} (build ${BUILD})`);
   // Things the owner would otherwise only find out in the middle of a lesson. Names only, never values.

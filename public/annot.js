@@ -51,7 +51,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   }
   const toPx = (sf, x, y) => [sf.rect.x + (x / MAXC) * sf.rect.w, sf.rect.y + (y / MAXC) * sf.rect.h];
   // Readability. A thin pen on a big page, drawn on a small screen, would be a hairline: every width has a floor in screen pixels (a touch screen a little more than a mouse), and every line has a thin halo of the opposite lightness so ink reads on a dark page and on a light one.
-const phoneQ = typeof matchMedia === 'function' ? matchMedia('(max-width:699.98px), (max-height:480px) and (orientation:landscape)') : { matches: false, addEventListener() {} };
+const phoneQ = typeof matchMedia === 'function' ? matchMedia('(max-width:699.98px), (max-height:480px) and (min-width:480px) and (orientation:landscape)') : { matches: false, addEventListener() {} };
 const coarse = typeof matchMedia === 'function' ? matchMedia('(pointer:coarse)') : { matches: false };
 const FLOOR_T = [2.5, 4, 7], FLOOR_M = [2, 3, 5], FLOOR_H = [9, 13, 18]; // thin / middle / thick: a pen, the touch set, the mouse set, and the marker
 const floorPx = (w) => { const i = w >= 85 ? (w >= 300 ? 2 : w >= 160 ? 1 : 0) : w >= 60 ? 2 : w >= 30 ? 1 : 0; return w >= 85 ? FLOOR_H[i] : (coarse.matches ? FLOOR_T : FLOOR_M)[i]; };

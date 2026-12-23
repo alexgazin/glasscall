@@ -13,7 +13,7 @@ export function badHost(h) { // an address that is not somewhere on the open int
 }
 // a pasted text -> { k: 'yt', v: id, s: start } | { k: 'url', v: address, s: start } | { err }
 export function parseFilm(text) {
-  const raw = String(text ?? '').trim(); if (!raw) return { err: 'empty' }; const m = /https?:\/\/[^\s<>"'`]+/i.exec(raw) || /(?:^|\s)((?:(?:www|m|music)\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s<>"'`]+)/i.exec(raw), one = m ? m[1] || m[0] : raw;
+  const raw = String(text ?? '').trim(); if (!raw) return { err: 'empty' }; const m = /https?:\/\/[^\s<>"'`]+/i.exec(raw) || /(?:^|\s)((?:(?:www|m|music)\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s<>"'`]+)/i.exec(raw), one = (m ? m[1] || m[0] : raw).replace(/\p{Extended_Pictographic}[\s\S]*$/u, '').replace(/[.,;:!?»”’…—–\]}]+$/, '').replace(/^([^(]*)\)+$/, '$1'); // (what stands behind the link in a sentence is not part of it)
   let u; try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(one) ? one : 'https://' + one); } catch { return { err: 'bad' }; } const h = u.hostname.toLowerCase().replace(/\.$/, '');
   if (YT_HOST.test(h)) {
     const p = u.pathname.split('/').filter(Boolean), id = /youtu\.be$/.test(h) ? p[0] : ['shorts', 'live', 'embed', 'v'].includes(p[0]) ? p[1] : u.searchParams.get('v'), s = ytStart(u.searchParams.get('t') || u.searchParams.get('start') || /(?:^#|&)t=([\dhms:]+)/.exec(u.hash)?.[1]);
