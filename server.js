@@ -841,7 +841,7 @@ wss.on('connection', (ws, req) => {
     if (m.type === 'line' || m.type === 'line-st' || m.type === 'line-got') return calls.line(ws, m); // an open page of somebody who can be called (a socket of its own)
     if (m.type === 'join') {
       if (roomId || ws.joining) return;
-      const id = cleanRoom(m.room); const pid = /^[\w-]{1,36}$/.test(String(m.id ?? '')) && m.id !== 'self' && !(m.id in {}) ? String(m.id) : ''; // ('self' is what every page calls its own tile) const name = cleanNick(m.name) || 'Guest';
+      const id = cleanRoom(m.room); const pid = /^[\w-]{1,36}$/.test(String(m.id ?? '')) && m.id !== 'self' && !(m.id in {}) ? String(m.id) : ''; /* ('self' is what every page calls its own tile) */ const name = cleanNick(m.name) || 'Guest';
       let token = String(m.token || '').slice(0, 64); const pass = typeof m.pass === 'string' ? m.pass.slice(0, 128) : ''; const v = Number.isInteger(m.v) && m.v > 0 && m.v < 100 ? m.v : 0;
       const bt = typeof m.bt === 'string' && /^[\w-]{16,64}$/.test(m.bt) ? m.bt : ''; // the browser's own random id: what a ban is tied to (together with the room), next to the seat token
       let room = rooms.get(id); const fresh = !room; const existing = room?.peers.get(pid);
