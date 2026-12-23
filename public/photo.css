@@ -35,3 +35,4 @@
   .gp-b .btn.primary{order:-1}
   .gp-b .textbtn{flex:none;text-align:left}
 }
+@media (max-height:360px) and (min-width:480px) and (orientation:landscape){ .gp[open]{gap:12px;padding-top:8px;padding-bottom:8px}.gp-b{gap:6px}.gp-b .btn,.gp-wait{height:44px} }

@@ -209,7 +209,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
 
   // ---- the line: while a page is open, a call shows at once and the caller hears what became of it
   let line = null, lineT = 0, lineN = 0, heard = 0;
-  const calling = () => !!outg && ['dial', 'ring', 'coming'].includes(outg.st), taken = () => S.live && (!S.entered || peers.size > 0 || calling()), lone = () => S.live && !taken() && !!x.callOf(S.room); // taken: in a call with somebody (or on the way into one, or calling). Alone in a call that is over one can be reached like on the home page
+  const calling = () => !!outg && ['dial', 'ring', 'coming'].includes(outg.st), here = () => [...peers.values()].some((p) => !p.away || Date.now() - p.awayT < 4000), taken = () => S.live && (!S.entered || here() || calling()), lone = () => S.live && !taken() && !!x.callOf(S.room); // taken: in a call with somebody (or on the way into one, or calling). Alone in a call that is over one can be reached like on the home page. here(): somebody whose line has been down for a while (their app was closed: the seat waits half a minute) is not counted: it is often they who ring again
   function connect() {
     clearTimeout(lineT); if (!key || !st) return; const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); line = ws; heard = Date.now();
     ws.onopen = () => ws.send(JSON.stringify({ type: 'line', key, vis: !document.hidden, busy: taken() }));
@@ -229,7 +229,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
     // somebody who is in a call (or getting ready for one) is only told, quietly
     screen({ ...m, mode: 'in' }); if (!document.hidden) closeNote(m.f);
   }
-  const canGo = () => !S.live || (S.entered && !peers.size); // (alone in a call, nobody is left behind: "Ответить" leads from there into theirs)
+  const canGo = () => !S.live || (S.entered && !here()); // (alone in a call, nobody is left behind: "Ответить" leads from there into theirs)
   function hint(m) { if (quiet) x.dismiss(quiet.item); const a = [{ label: t('rNot'), run: () => { over.add(m.i); quiet = null; api('no', { i: m.i }); } }]; if (canGo()) a.push({ label: t('rYes'), primary: true, run: () => { quiet = null; answer(m); } }); quiet = { i: m.i, m, two: canGo(), item: toast({ pic: face(m, 32), text: t('rQuiet', { who: who(m) }), sticky: true, actions: a }) }; }
   function screen(m) { // the whole screen: who it is, and two keys (one when the notification was tapped)
     now = m; const inn = m.mode === 'in' || m.mode === 'tap', sub = m.mode === 'back' ? t('rWas') + (m.at ? ', ' + hhmm(m.at) : '') : m.mode === 'over' ? t('rEnded') : t(m.wait ? 'rWaits' : 'rIn');
@@ -240,7 +240,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
   }
   function shut(go) { hush(); clearTimeout(now?.t); now = null; if (dlg.open) dlg.close(); seen(); if (!go && rest.length) { const m = rest.shift(); if (Date.now() - m.at < 60000) ringing(m); else ringEnd({ ...m, why: 'missed' }); } }
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (now && now.mode !== 'in') shut(); }); // (Esc never declines a call by accident)
-  dlg.addEventListener('close', () => { if (now) shut(); }); // (a browser may close it by itself: the call is then simply missed)
+  dlg.addEventListener('close', () => { if (now && !dlg.open) shut(); }); // (a browser may close it by itself: the call is then simply missed. The event comes a moment later: by then the next caller may be on the screen already)
   dlg.onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b || !now) return; const m = now, a = b.dataset.r; if (a === 'yes') { if (b.classList.contains('busy')) return; b.classList.add('busy'); hush(); answer(m, b); } else if (a === 'no') { over.add(m.i); api('no', { i: m.i }); closeNote(m.f); shut(); } else if (a === 'back') { shut(); const p = friend(m.f); if (p) dial(p); } else { clearMissed(m.f); shut(); } };
   async function answer(m, b) {
     over.add(m.i); hold($('.wreath', dlg), true); /* (it stands under this window and is seen when the window goes) */ const r = await api('answer', { i: m.i }); if (r.e || r.st !== 'go') drop(); if (r.e) { b?.classList.remove('busy'); over.delete(m.i); if (dlg.open && now?.i === m.i) { $('.ring-who .lede', dlg).textContent = say(r.e); return live(say(r.e)); } /* (a notice would come up under this window) */ return toast({ kind: 'err', icon: 'alert', text: say(r.e), dwell: 6000 }); } closeNote(m.f);
@@ -276,6 +276,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
   }
   const news = () => { // the page entered or left a call, somebody came in or left
     status(); if (!S.live) { if (outg) { clearTimeout(outg.t); outg = null; paint(); } if (quiet) { const m = quiet.m; x.dismiss(quiet.item); quiet = null; ringing({ ...m, q: 0 }); } /* (it still rings: now it may take the whole screen) */ seen(); return; }
+    if (quiet && lone()) { const m = quiet.m; x.dismiss(quiet.item); quiet = null; ringing({ ...m, q: 0 }); } /* (nobody is here any more: it may take the whole screen) */
     if (S.entered && rest.length && !now) rest.splice(0).forEach(hint);
     if (quiet && quiet.two !== canGo()) hint(quiet.m);
     if (!outg && S.entered && !peers.size) { const f = x.callOf(S.room), p = f && friend(f.i); if (p) outg = { p, room: S.room, st: f.dial ? 'dial' : 'back', lab: f }; } // back in a call with a friend (the page was loaded again, "Вернуться в звонок") and nobody is there: a call nobody has answered yet goes on ringing, after a talk there is a key for it

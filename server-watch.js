@@ -16,7 +16,7 @@ export function createWatch({ send, take, V, game }) { // V: the protocol level 
   const mayEnd = (room, pid) => { const w = room.wt, p = room.peers.get(w.by); return w.by === pid || room.host === pid || !p || !!p.soft || !inside(room, w.by); };
   function view(room, pid) {
     const w = room.wt, of = (v) => seats(room).filter(([id, p]) => !p.soft && (w.ans.get(id) || 'ask') === v).map(([id]) => id);
-    return { type: 'wt', a: 'st', q: w.q, k: w.k, v: w.v, by: w.by, n: w.n, on: w.on, pos: Math.round(posOf(w) * 1000) / 1000, at: Date.now(), ans: w.ans.get(pid) || 'ask', in: of('ok'), ask: of('ask'), bad: of('bad'), hold: [...w.hold], ...(w.fin ? { fin: 1 } : {}), ...(w.who ? { who: w.who, what: w.what } : {}), ...(mayEnd(room, pid) ? { me: 1 } : {}) };
+    return { type: 'wt', a: 'st', q: w.q, k: w.k, v: w.v, by: room.peers.has(w.by) ? w.by : null, n: w.n, on: w.on, pos: Math.round(posOf(w) * 1000) / 1000, at: Date.now(), ans: w.ans.get(pid) || 'ask', in: of('ok'), ask: of('ask'), bad: of('bad'), hold: [...w.hold], ...(w.fin ? { fin: 1 } : {}), ...(w.who ? { who: w.who, what: w.what } : {}), ...(mayEnd(room, pid) ? { me: 1 } : {}) };
   }
   const show = (room) => { room.wt.n++; for (const [id, p] of seats(room)) if (!p.gone) send(p.ws, view(room, id)); };
   function end(room, why, by) { const w = room.wt; if (!w) return; clearTimeout(w.t); room.wt = null; for (const [, p] of seats(room)) if (!p.gone) send(p.ws, { type: 'wt', a: 'off', why, ...(by ? { by } : {}) }); }
@@ -24,7 +24,7 @@ export function createWatch({ send, take, V, game }) { // V: the protocol level 
   function skipAll(room) { const w = room.wt; if (!w.hold.size) return; for (const id of w.hold) w.skip.set(id, Date.now() + SKIP_MS); w.hold.clear(); w.at = Date.now(); clearTimeout(w.t); } // nobody waits any longer: whoever is still loading catches up later, and is not waited for again for a minute
   function open(room, pid, m) {
     const no = (why) => tell(room, pid, { type: 'wt', a: 'no', why }), me = room.peers.get(pid), w = room.wt; if (!on) return no('off'); if (!knows(me)) return; if (!okFilm(m.k, m.v)) return no('link'); if (lesson(room)) return no('lesson');
-    if (w && !mayEnd(room, pid) && !(w.fin && inside(room, pid))) return no('busy'); if (!w && seats(room).filter(([, p]) => !p.soft).length < 2) return no(room.peers.size > 1 ? 'old' : 'few'); if (!take(room, 'wtopen', 6, 30000)) return no('fast');
+    if (w && !mayEnd(room, pid) && !(w.fin && inside(room, pid))) return no('busy'); if (!w && seats(room).filter(([, p]) => !p.soft).length < 2) return no([...room.peers.values()].some((p) => !p.gone && !knows(p)) ? 'old' : 'few'); if (!take(room, 'wtopen', 6, 30000)) return no('fast');
     if (game?.on(room)) { if (m.over !== true) return no('game'); if (!game.end(room, pid)) return no('busy'); } // a game is never replaced silently, and only by whoever may end it
     const same = w && w.k === m.k && (m.k === 'yt' || hostOf(w.v) === hostOf(m.v)), ans = new Map(same ? [...w.ans].map(([id, a]) => [id, a === 'bad' ? 'ok' : a]) : []); ans.set(pid, 'ok'); if (w) clearTimeout(w.t); // the next video of the same site: whoever has said yes to that site is not asked again
     const s = sec(m.s) ?? 0; room.wt = { q: (room.wtq = (room.wtq || 0) + 1), k: m.k, v: m.v, by: pid, n: 0, on: false, pos: s, at: Date.now(), fin: false, who: null, what: '', ans, hold: new Set(), skip: new Map(), t: null }; show(room);
@@ -55,7 +55,7 @@ export function createWatch({ send, take, V, game }) { // V: the protocol level 
     lessonStarts: (room) => end(room, 'lesson'),
     sync(room, ws, pid, resumed) { if (!knows(room.peers.get(pid))) return; if (!room.wt) { if (resumed) send(ws, { type: 'wt', a: 'off', snap: 1 }); return; } if (!resumed) { room.wt.ans.delete(pid); release(room, pid); } show(room); }, // somebody new (or a page that was reloaded) is asked; a reconnect goes on
     soft(room, pid) { if (room.wt) { release(room, pid); show(room); } },
-    gone(room, pid) { const w = room.wt; if (!w) return; const was = inside(room, pid); release(room, pid); w.ans.delete(pid); w.skip.delete(pid); if (was && !watchers(room).length) return end(room, 'few', pid); show(room); },
+    gone(room, pid) { const w = room.wt; if (!w) return; const was = inside(room, pid); release(room, pid); w.ans.delete(pid); w.skip.delete(pid); if (w.who === pid) w.who = null; if (was && !watchers(room).length) return end(room, 'few', pid); show(room); },
     drop(room) { clearTimeout(room.wt?.t); room.wt = null; },
   };
 }

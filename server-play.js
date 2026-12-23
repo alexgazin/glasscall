@@ -11,15 +11,16 @@ const ASK_MS = Number(process.env.PHOTO_MS) || 10000, COUNT_MS = 3400, TAKE_MS =
 const INK = 400, INK_PTS = 40000, LINE_PTS = 3000, COLORS = 6, W = 10000, H = 8000, LAMPS = 7;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const norm = (s) => String(s ?? '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const END = new Set(['', 'а', 'у', 'ы', 'и', 'е', 'о', 'я', 'ю', 'ь', 'й', 'ом', 'ем', 'ой', 'ей', 'ою', 'ею', 'ью', 'ам', 'ям', 'ах', 'ях', 'ов', 'ев', 'ий', 'ии', 'ия', 'ию', 'ие', 'ые', 'ая', 'ую', 'ое', 'ый', 'ых', 'их', 'ым', 'им', 's', 'es']); // what may follow the stem of a noun: "кота" is the cat, "котёл" is not
 export function saysWord(text, word) { // is the word in there? The word itself, or a form of it with another ending ("кота", "собаку", "cats")
   const w = norm(word), stem = w.replace(/[аяоеыийьуюь]$/, '').length >= 3 ? w.replace(/[аяоеыийьуюь]$/, '') : w, more = stem.length >= 5 ? 2 : 1;
-  return norm(text).split(' ').some((x) => x === w || (x.startsWith(stem) && x.length <= stem.length + more));
+  return norm(text).split(' ').some((x) => x === w || (x.startsWith(stem) && x.length <= stem.length + more && END.has(x.slice(stem.length))));
 }
 
 export function createPlay({ send, take, cleanLine, V, film }) { // V: the protocol level of a page that knows all this. An older page is never counted in, never asked, never waited for
   const on = !/^(0|off|false|no)$/i.test(String(process.env.GAMES ?? '1').trim());
   const knows = (p) => p && p.v >= V, seats = (room) => [...room.peers].filter(([, p]) => knows(p)).sort((a, b) => a[1].n - b[1].n);
-  const lesson = (room) => !!room.an || [...room.peers.values()].some((p) => p.state?.sharing);
+  const lesson = (room) => !!room.an || [...room.peers.values()].some((p) => p.state?.sharing), older = (room) => [...room.peers.values()].some((p) => !p.gone && !knows(p)); // (somebody whose line is down for a moment does not have an old page)
   const tell = (room, pid, m) => send(room.peers.get(pid)?.ws, m);
 
   // ---------------- games ----------------
@@ -29,7 +30,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
   const clock = (g, ms, fn) => { clearTimeout(g.t); g.end = ms ? Date.now() + ms : 0; g.ms = ms || 0; if (ms) { g.t = setTimeout(fn, ms); g.t.unref?.(); } };
   const rem = (g) => (g.end ? Math.max(0, g.end - Date.now()) : 0);
   function view(room, pid) { // the state as one person may see it
-    const g = room.gm, o = { type: 'gm', a: 'st', q: g.q, k: g.k, ph: g.ph, by: g.by, pl: inGame(room).filter((id) => here(room, id)), ...(g.out.has(pid) ? { out: 1 } : {}), ...(mayEnd(room, pid) ? { me: 1 } : {}), ...(rem(g) ? { rem: rem(g), ms: g.ms } : {}) };
+    const g = room.gm, o = { type: 'gm', a: 'st', q: g.q, k: g.k, ph: g.ph, by: room.peers.has(g.by) ? g.by : null, pl: inGame(room).filter((id) => here(room, id)), ...(g.out.has(pid) ? { out: 1 } : {}), ...(mayEnd(room, pid) ? { me: 1 } : {}), ...(rem(g) ? { rem: rem(g), ms: g.ms } : {}) };
     if (g.k !== 'ttt') Object.assign(o, { lg: g.lg, lv: g.lv });
     if (g.k === 'croc') { Object.assign(o, { dr: g.dr, sc: [...g.sc], rn: g.rn }); if (g.ph === 'over') Object.assign(o, { word: g.word, win: g.win }); else if (g.ph === 'draw' && pid === g.dr) Object.assign(o, { word: g.word, left: g.swaps }); }
     if (g.k === 'word') Object.assign(o, { th: g.th, mask: mask(g), tr: g.tried.join(''), lamps: g.lamps, turn: g.turn, rn: g.rn, last: g.last, ...(g.ph === 'over' ? { word: g.word, win: g.win } : {}) });
@@ -53,7 +54,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
   function open(room, pid, m) {
     const no = (why) => tell(room, pid, { type: 'gm', a: 'no', why });
     if (!on) return no('off'); if (!['croc', 'ttt', 'word'].includes(m.k)) return; if (lesson(room)) return no('lesson'); if (room.gm && !mayEnd(room, pid)) return no('busy'); if (room.wt && m.over !== true) return no('film');
-    const live = seats(room).filter(([, p]) => !p.soft); if (live.length < 2) return no([...room.peers].length > 1 ? 'old' : 'few'); if (!take(room, 'gmopen', 8, 30000)) return no('fast'); if (room.wt && !film?.endFor(room, pid)) return no('film'); // (a film is never replaced silently, and only by whoever may end it)
+    const live = seats(room).filter(([, p]) => !p.soft); if (live.length < 2) return no(older(room) ? 'old' : 'few'); if (!take(room, 'gmopen', 8, 30000)) return no('fast'); if (room.wt && !film?.endFor(room, pid)) return no('film'); // (a film is never replaced silently, and only by whoever may end it)
     if (room.gm) clearTimeout(room.gm.t);
     const g = room.gm = { k: m.k, q: (room.gmq = (room.gmq || 0) + 1), by: pid, out: new Set(), ns: new Map(live.map(([id, p]) => [id, p.n])), lg: m.lg === 'en' ? 'en' : 'ru', lv: 'emh'.includes(m.lv) && String(m.lv).length === 1 ? m.lv : 'e', used: (room.gmUsed ||= new Set()), ph: 'play', t: null, end: 0, ms: 0, idle: 0, rn: 0 };
     if (g.k === 'croc') { Object.assign(g, { sc: new Map(), ink: [], pts: 0, rn: 1 }); return crocReady(room, pid); }
@@ -80,7 +81,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     }
     if (g.ink.length) { g.ink = []; g.pts = 0; cast(room, { type: 'gm', a: 'dc' }, pid); }
   }
-  function inkAll(room, ws) { const g = room.gm; if (g?.k !== 'croc' || !g.ink.length) return; let l = [], n = 0; const out = (e) => { send(ws, { type: 'gm', a: 'ds', l, ...(e ? { e: 1 } : {}) }); l = []; n = 0; }; for (const s of g.ink) { l.push([s.c, s.p]); n += s.p.length; if (n > 4000) out(); } out(true); }
+  function inkAll(room, ws) { const g = room.gm; if (g?.k !== 'croc') return; let l = [], n = 0; const out = (e) => { send(ws, { type: 'gm', a: 'ds', l, ...(e ? { e: 1 } : {}) }); l = []; n = 0; }; for (const s of g.ink) { l.push([s.c, s.p]); n += s.p.length; if (n > 4000) out(); } out(true); }
   function game(room, pid, m) {
     if (m.a === 'open') return open(room, pid, m); const g = room.gm; if (!g || !knows(room.peers.get(pid)) || (m.q !== undefined && m.q !== g.q)) return; // (a press meant for the game before this one does nothing)
     if (m.a === 'end') { if (mayEnd(room, pid)) end(room, 'end', pid); return; }
@@ -91,8 +92,8 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     if (g.k === 'croc') {
       const mine = g.dr === pid;
       if (m.a === 'show' && mine && g.ph === 'ready') { newWord(g); g.ph = 'draw'; g.idle = 0; g.swaps = 3; g.ink = []; g.pts = 0; clock(g, DRAW_MS, () => { if (room.gm === g && g.ph === 'draw') crocOver(room, null); }); return show(room); }
-      if (m.a === 'pass' && g.ph === 'ready' && take(g, 'pass', 6, 6000)) { if (mine) g.idle = 0; return crocReady(room, nextOf(room, g.dr)); } // (anybody may pass the turn on: the one whose turn it is may have walked away)
-      if (m.a === 'word' && mine && g.ph === 'draw' && g.swaps > 0) { g.swaps--; newWord(g); g.ink = []; g.pts = 0; cast(room, { type: 'gm', a: 'dc' }, pid); return show(room); }
+      if (m.a === 'pass' && g.ph === 'ready' && (m.dr === undefined || m.dr === g.dr) && take(g, 'pass', 6, 6000)) { if (mine) g.idle = 0; return crocReady(room, nextOf(room, g.dr)); } // (anybody may pass the turn on: the one whose turn it is may have walked away)
+      if (m.a === 'word' && mine && g.ph === 'draw' && g.swaps > 0) { g.swaps--; newWord(g); g.ink = []; g.pts = 0; cast(room, { type: 'gm', a: 'dc' }); return show(room); }
       if (m.a === 'hit' && mine && g.ph === 'draw') { const others = inGame(room).filter((id) => id !== pid); if (m.who !== 'all' && !others.includes(m.who)) return; return crocOver(room, m.who); }
       if (m.a === 'give' && mine && g.ph === 'draw') return crocOver(room, null);
       if (m.a === 'next' && g.ph === 'over') { g.rn++; return crocReady(room, nextOf(room, g.dr)); }
@@ -125,12 +126,12 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
   const askOut = (room) => { const h = room.ph; for (const id of h.ids) tell(room, id, { type: 'gp', a: 'ask', q: h.q, by: h.by, ids: h.ids.filter((k) => room.peers.has(k)), no: [...h.no], ok: [...h.ok], old: h.old, rem: Math.max(0, h.end - Date.now()), ms: ASK_MS }); };
   const photoEnd = (room, why) => { const h = room.ph; if (!h) return; clearTimeout(h.t); room.ph = null; if (why) for (const id of h.ids) tell(room, id, { type: 'gp', a: 'off', q: h.q, why }); };
   function shotIn(room, ms) { const h = room.ph; clearTimeout(h.t); h.end = Date.now() + ms; h.t = setTimeout(() => { if (room.ph === h) shoot(room); }, ms); h.t.unref?.(); }
-  function shoot(room) { const h = room.ph, ids = h.ids.filter((id) => { const p = room.peers.get(id); return p && !p.away && !h.no.has(id); }); if (ids.length < 2) return photoEnd(room, 'none'); h.st = 'take'; h.in = ids; h.got = new Map(); for (const id of h.ids) tell(room, id, { type: 'gp', a: 'go', q: h.q, in: ids }); h.t = setTimeout(() => { if (room.ph === h) room.ph = null; }, TAKE_MS); h.t.unref?.(); }
+  function shoot(room) { const h = room.ph, ids = h.ids.filter((id) => { const p = room.peers.get(id); return p && !p.away && !h.no.has(id); }); if (ids.length < 2) return photoEnd(room, 'none'); h.st = 'take'; h.at = Date.now(); h.in = ids; h.got = new Map(); for (const id of h.ids) tell(room, id, { type: 'gp', a: 'go', q: h.q, in: ids }); h.t = setTimeout(() => { if (room.ph === h) room.ph = null; }, TAKE_MS); h.t.unref?.(); }
   function photo(room, pid, m) {
     const h = room.ph;
     if (m.a === 'start') {
-      const no = (why) => tell(room, pid, { type: 'gp', a: 'off', q: 0, why }); if (!on) return no('off'); if (h) { if (h.st === 'ask') askOut(room); else no('busy'); return; } if (lesson(room)) return no('lesson');
-      const l = seats(room).filter(([, p]) => !p.gone); if (l.length < 2 || !knows(room.peers.get(pid))) return no(room.peers.size > 1 ? 'old' : 'few'); if (!take(room, 'gp', 4, 60000)) return no('fast');
+      const no = (why) => tell(room, pid, { type: 'gp', a: 'off', q: 0, why }); if (!on) return no('off'); if (h?.st === 'ask') return askOut(room); if (h && Date.now() - h.at < 8800) return no('busy'); if (lesson(room)) return no('lesson'); // (the pages wait nine seconds for a still that does not come: after that a new photo may be called)
+      const l = seats(room).filter(([, p]) => !p.gone); if (l.length < 2 || !knows(room.peers.get(pid))) return no(older(room) ? 'old' : 'few'); if (!take(room, 'gp', 4, 60000)) return no('fast'); photoEnd(room);
       room.ph = { q: (room.gpq = (room.gpq || 0) + 1), by: pid, st: 'ask', ids: l.map(([id]) => id), old: [...room.peers].filter(([, p]) => !knows(p)).map(([id]) => id), no: new Set(), ok: new Set([pid]), t: null, end: 0 }; shotIn(room, ASK_MS); return askOut(room);
     }
     if (!h || m.q !== h.q || !h.ids.includes(pid)) return;
@@ -152,9 +153,9 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     on, chat, game, photo,
     endFor(room, pid) { if (!room.gm) return true; if (!mayEnd(room, pid)) return false; end(room, 'film', pid); return true; }, // a film takes the place of the game
     lessonStarts: (room) => { end(room, 'lesson'); if (room.ph?.st === 'ask') photoEnd(room, 'lesson'); },
-    sync(room, ws, pid, resumed) { if (!knows(room.peers.get(pid))) return; if (room.gm) { show(room); inkAll(room, ws); } else if (resumed) send(ws, { type: 'gm', a: 'off', snap: 1 }); if (room.ph?.st === 'ask' && room.ph.ids.includes(pid)) askOut(room); else if (resumed && !room.ph) send(ws, { type: 'gp', a: 'off', q: 0, snap: 1 }); }, // a late joiner, a reconnect: the state as it is now
+    sync(room, ws, pid, resumed) { if (!knows(room.peers.get(pid))) return; if (room.gm) { show(room); inkAll(room, ws); } else if (resumed) send(ws, { type: 'gm', a: 'off', snap: 1 }); const h = room.ph; if (h?.st === 'ask' && h.ids.includes(pid)) askOut(room); else if (h?.st === 'take' && h.in.includes(pid) && !h.got.has(pid)) send(ws, { type: 'gp', a: 'go', q: h.q, in: h.in }); else if (resumed) send(ws, { type: 'gp', a: 'off', q: 0, snap: 1 }); }, // a late joiner, a reconnect: the state as it is now
     soft: (room, pid) => lost(room, pid),
-    gone(room, pid) { const g = room.gm, h = room.ph; if (h?.st === 'ask' && h.ids.includes(pid)) { h.no.delete(pid); h.ok.delete(pid); h.ids = h.ids.filter((k) => k !== pid); if (h.by === pid || h.ids.filter((k) => !h.no.has(k)).length < 2) photoEnd(room, 'none'); else askOut(room); } if (!g) return; g.out.delete(pid); g.sc?.delete(pid); if (!inGame(room).length) return end(room, 'few'); lost(room, pid); },
+    gone(room, pid) { const g = room.gm, h = room.ph; if (h?.st === 'ask' && h.ids.includes(pid)) { h.no.delete(pid); h.ok.delete(pid); h.ids = h.ids.filter((k) => k !== pid); if (h.by === pid || h.ids.filter((k) => !h.no.has(k)).length < 2) photoEnd(room, 'none'); else askOut(room); } if (!g) return; g.out.delete(pid); if (!inGame(room).length) return end(room, 'few'); lost(room, pid); },
     drop(room) { clearTimeout(room.gm?.t); clearTimeout(room.ph?.t); room.gm = room.ph = null; },
   };
 }

@@ -2219,8 +2219,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .gmp-i{width:112px!important;height:84px!important;border-radius:var(--r-10)!important;background:var(--onyx-0)!important;overflow:hidden}
 .gmp-i .cover{width:112px;height:84px}
 .fm-ico{width:auto!important;height:clamp(0px,calc(100cqh - 318px),190px)!important;aspect-ratio:4/3;background:none!important;border-radius:0!important}.fm-ico .cover{height:100%}
-@container fm (max-height:420px){ .fm-ico{height:clamp(0px,calc(100cqh - 294px),124px)!important;margin-bottom:-6px} }
-@container fm (max-height:352px){ .fm-ico{display:none!important} }
+@container fm (max-height:452px){ .fm-ico{display:none!important} } /* (an ordinary phone: the two keys come before the drawing) */
 .gp-cam{display:grid;justify-items:center;margin-bottom:-14px}.gp-cam .cover{width:112px;height:84px}
 .gp-cam:has(+ .gp-n:not(:empty)){display:none}
 @media (max-height:700px){ .gp .gp-cam{display:none!important} }
