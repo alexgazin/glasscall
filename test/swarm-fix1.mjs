@@ -6,7 +6,7 @@ const start = (env = {}) => new Promise((res) => { const s = spawn('node', ['ser
 const stop = (s) => new Promise((r) => { s.on('exit', r); s.kill('SIGTERM'); });
 let srv = await start({ TOMB_FILE: TF });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const till = async (f, ms = 5000) => { for (const t = Date.now(); Date.now() - t < ms; await wait(25)) if (f()) return true; return false; };
 let ipn = 10; const nextIp = () => '10.77.' + (ipn >> 8) + '.' + (ipn++ & 255);
 const conn = (ip = nextIp()) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${PORT}/ws`, { headers: { 'x-forwarded-for': ip } }); w.msgs = []; w.ip = ip; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('open', () => res(w)); w.on('error', rej); });
 const J = (w, o) => w.send(JSON.stringify(o)); const last = (w, t) => [...w.msgs].reverse().find((m) => m.type === t); const all = (w, t) => w.msgs.filter((m) => m.type === t);
@@ -31,14 +31,14 @@ try {
     check(all(H, 'knock').length === 1, 'B9: one knock per socket (' + all(H, 'knock').length + ')'); X.close(); await wait(300);
     check(all(H, 'knock-cancel').length === 1, 'B9: the knock is withdrawn when the socket closes');
     const real = await join('b9', 'real', 'Real', {}, '10.88.0.2'); check(!!last(real, 'waiting') && all(H, 'knock').length === 2, 'B9: a real guest still knocks');
-    const many = []; for (let i = 0; i < 8; i++) many.push(await join('b9', 'n' + i, 'N' + i, {}, '10.88.0.3'));
-    check(many.filter((w) => last(w, 'waiting')).length === 6 && many.filter((w) => last(w, 'denied')?.reason === 'too-many').length === 2, 'B9: one address may have 6 knocks waiting in a room');
+    const many = []; for (let i = 0; i < 17; i++) many.push(await join('b9', 'n' + i, 'N' + i, {}, '10.88.0.3', 60)); await wait(150);
+    check(many.filter((w) => last(w, 'waiting')).length === 15 && many.filter((w) => last(w, 'denied')?.reason === 'too-many').length === 2, 'B9: one address (a class behind one router) may have 15 knocks waiting in a room');
     J(H, { type: 'admit', id: 'real', ok: true }); await wait(200); check(!!last(real, 'joined'), 'B9: and the host can admit');
     for (const w of [H, real, ...many]) w.close(); }
 
   // ---- B10: protection outlives an empty room, the creator comes back
   { const H = await join('b10', 'h1', 'Teacher'); const tok = last(H, 'joined').token; J(H, { type: 'protect', pass: 'secret12', locked: false, approve: true, allowed: ['teacher', 'anna'] }); await wait(250);
-    const S1 = await join('b10', 's1', 'Anna', { pass: 'secret12' }, '10.89.0.1'); J(H, { type: 'admit', id: 's1', ok: true }); await wait(200); check(!!last(S1, 'joined'), 'B10 setup: a student with the password is admitted');
+    const S1 = await join('b10', 's1', 'Anna', { pass: 'secret12' }, '10.89.0.1'); await till(() => last(S1, 'waiting')); /* (the password takes its time on a busy machine) */ J(H, { type: 'admit', id: 's1', ok: true }); await till(() => last(S1, 'joined')); check(!!last(S1, 'joined'), 'B10 setup: a student with the password is admitted');
     J(H, { type: 'bye' }); await wait(200); J(S1, { type: 'bye' }); await wait(300); H.close(); S1.close();
     const Z = await join('b10', 'z1', 'Anna', {}, '10.89.0.2'); check(last(Z, 'need-pass'), 'B10: an empty room comes back with its password');
     J(Z, { type: 'join', room: 'b10', id: 'z1', name: 'Anna', pass: 'secret12', v: 5 }); await wait(250); check(!!last(Z, 'waiting') || last(Z, 'denied')?.reason === 'locked', 'B10: and with its waiting room (nobody there to answer: refused, not let in)'); Z.close();
@@ -90,7 +90,7 @@ try {
     check(r0.status === 404 && r1.status === 404 && /text\/html/.test(r1.headers.get('content-type')) && /не найдена|нет/.test(t1) && t1.length < 2000, 'B12: NUL path and unknown file give a small Russian 404 page, not a 500');
     for (const w of [A, B, bad, ok1, H, ...ss]) try { w.terminate(); } catch {} }
   // ---- B25: a second tab takes the seat: the first is told why
-  { const A = await join('b25', 'same', 'Tab', {}, '10.93.0.1'); const tok = last(A, 'joined').token; const A2 = await join('b25', 'same', 'Tab', { token: tok }, '10.93.0.1'); check(!!last(A2, 'joined'), 'B25 setup: the second tab got the seat');
+  { const A = await join('b25', 'same', 'Tab', {}, '10.93.0.1'); const tok = last(A, 'joined').token; const A2 = await join('b25', 'same', 'Tab', { token: tok }, '10.93.0.1'); check(!!last(A2, 'joined'), 'B25 setup: the second tab got the seat'); J(A2, { type: 'meta', name: 'Tab', state: {} }); await wait(80); // (what every page says as soon as it is in: until then its own older key still counts, the answer may have been lost on the way)
     const A3 = await join('b25', 'same', 'Tab', { token: tok, resume: true }, '10.93.0.1'); check(last(A3, 'denied')?.reason === 'other-tab', 'B25: the first tab hears "other-tab", not a vague refusal');
     const E = await join('b25', 'same', 'Evil', {}, '10.93.0.2'); check(last(E, 'denied')?.reason === 'taken', 'B25: a stranger with that id still gets plain "taken"'); for (const w of [A, A2, A3, E]) w.close(); }
 } catch (e) { console.log('FAIL exception', e); ok = false; }

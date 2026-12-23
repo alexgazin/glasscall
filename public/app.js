@@ -449,7 +449,7 @@ addEventListener('keydown', (e) => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HUES = ['amber', 'rose', 'moss', 'slate', 'teal'];
 const hueOf = (id) => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return HUES[h % HUES.length]; };
-const fmtTime = (s) => { const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`; };
+const fmtTime = (s) => { s = Math.max(0, s); /* (the clock of the device was set back during the call) */ const mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${mm}:${ss}` : `${mm}:${ss}`; };
 const num = (x, d = 1) => Number(x).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 
 // the missing face: its drawing goes into the page's own sprite once; the lobby takes it from there
@@ -1739,7 +1739,7 @@ function boardFile() { // the picker opens inside the tap; everything heavy is l
 }
 function openOnBoard(files) { return part('/annot-pdf.js?v=1').then((m) => m.openFiles(files, { A: AN, t, esc, toast, live, dismiss, again: boardFile, apple: IS_IOS || /Mac/.test(navigator.platform || ''), fail: (w) => BK?.fail(w), set busy(v) { pgBusy.on = v; } })).catch((e) => { console.warn('pdf', e); noLoad('imNoEngine', 5000); staleProbe('/annot-pdf.js?v=1'); }); }
 async function saveBook() { // all pages in one PDF. On a phone the share sheet needs a tap of its own, so the finished file waits for it
-  if (!AN?.sess || S.bookSaving) return; S.bookSaving = true; let b = null; try { b = await (await part('/annot-pdf.js?v=1')).savePdf({ A: AN, t, toast, dismiss }); } catch (e) { console.warn('save', e); toast({ kind: 'err', icon: 'alert', text: t('svFail'), dwell: 5000 }); } S.bookSaving = false; if (!b) return;
+  if (!AN?.sess || S.bookSaving) return; S.bookSaving = true; let b = null; try { b = await (await part('/annot-pdf.js?v=1')).savePdf({ A: AN, t, toast, dismiss }); } catch (e) { console.warn('save', e); toast({ kind: 'err', icon: 'alert', text: t('saveFail'), dwell: 5000 }); } S.bookSaving = false; if (!b) return;
   const name = `glass-board-${stampName()}.pdf`; S.lastPdf = { name, size: b.size, blob: b }; if (IS_MOBILE || isTouch()) handOut('svReady', b, name); else saveOut(b, name);
 }
 const handOut = (k, b, name) => toast({ icon: 'save', text: t(k), sticky: true, keep: true, file: true, actions: [{ label: t('actSave'), primary: true, run: async () => { if ((await saveOut(b, name)) === 'kept') handOut(k, b, name); } }] }); // (a share sheet that was closed without a choice: the file is still here)
@@ -2336,7 +2336,7 @@ function onWS(m) {
   else if (m.type === 'cr') { S.cr = !!m.on; if (!S.cr) dropKnocks(); else if (S.token) tokSet(S.room, S.token); updateHost(); toast({ icon: m.tab && !m.on ? 'alert' : 'check', text: t(m.tab ? (m.on ? 'crHere' : 'crThere') : m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); if (m.id === S.id) protCheck(true); else if (!S.cr) dropKnocks(); }
   else if (m.type === 'room-info') { S.roomInfo = m; layout(); if (S.passNew) { S.passNew = false; if (S.cr && S.hostId === S.id) { S.protCheck = false; wsSend({ type: 'protect', pass: S.pass }); } else if (!m.hasPass) toast({ icon: 'alert', text: t('passNone'), dwell: 7000 }); } /* (the server takes the password of the first one who comes; into an own room with somebody in it already it was typed for nothing) */ protCheck(); }
-  else if (m.type === 'protect-state') { if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
+  else if (m.type === 'protect-state') { S.protGot = true; if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
   else if (m.type === 'need-pass') askPass(m.bad);
   else if (m.type === 'mod') onMod(m);
   else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
@@ -4624,7 +4624,7 @@ function openProtect() {
   if (!sheetMode()) paintArt($('#protArt'), 'key', scene2('key'));
   delete $('#protNames').dataset.dirty; protLocked = !!S.roomInfo.locked; protApprove = !!S.roomInfo.approve; protBoard = !!S.roomInfo.boardOpen; $('#protBoard').setAttribute('aria-checked', String(protBoard)); $('#protApprove').setAttribute('aria-checked', String(protApprove)); $('#protLock').setAttribute('aria-checked', String(protLocked));
   const pp = $('#protPass'); delete pp.dataset.dirty; pp.value = S.roomInfo.hasPass ? S.pass || '' : ''; pp.placeholder = S.roomInfo.hasPass && !S.pass ? '••••••' : t('protPassPh'); // empty = no password; a password we do not know is kept unless the field is edited
-  wsSend({ type: 'protect' });
+  S.protGot = false; wsSend({ type: 'protect' });
 }
 $('#protApprove').onclick = () => { protApprove = !protApprove; $('#protApprove').setAttribute('aria-checked', String(protApprove)); };
 $('#protNames').oninput = () => ($('#protNames').dataset.dirty = '1');
@@ -4633,10 +4633,11 @@ $('#protPass').oninput = () => ($('#protPass').dataset.dirty = '1');
 $('#protBoard').onclick = () => { protBoard = !protBoard; $('#protBoard').setAttribute('aria-checked', String(protBoard)); };
 $('#protLock').onclick = () => { protLocked = !protLocked; $('#protLock').setAttribute('aria-checked', String(protLocked)); };
 $('#protSave').onclick = () => {
-  const m = { type: 'protect', locked: protLocked, approve: protApprove, allowed: $('#protNames').value.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean) };
-  if ($('#protPass').dataset.dirty) { const p = $('#protPass').value.trim(); if (p && p.length < 6) { toast({ icon: 'alert', text: t('passShort'), dwell: 4000 }); $('#protPass').focus(); return; } if (p) { m.pass = p; S.pass = p; } else if (S.roomInfo.hasPass) { m.pass = null; S.pass = ''; } }
-  S.prot = { pass: 'pass' in m ? m.pass || '' : S.pass || '', locked: m.locked, approve: m.approve, allowed: m.allowed };
-  wsSend(m); if (protBoard !== !!S.roomInfo.boardOpen) wsSend({ type: 'an', a: 'oa', on: protBoard }); closeOverlay(); toast({ icon: 'lock', text: t('protSaved'), dwell: 3000 });
+  const names = $('#protNames'), m = { type: 'protect', locked: protLocked, approve: protApprove }; if (S.protGot || names.dataset.dirty) m.allowed = names.value.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean); // (the list that the server keeps has not come yet: it stays as it is)
+  if ($('#protPass').dataset.dirty) { const p = $('#protPass').value.trim(); if (p && p.length < 6) { toast({ icon: 'alert', text: t('passShort'), dwell: 4000 }); $('#protPass').focus(); return; } if (p) m.pass = p; else if (S.roomInfo.hasPass) m.pass = null; }
+  if (!wsSend(m)) return void toast({ kind: 'err', icon: 'alert', text: t('wsLost'), dwell: 4000 }); // no connection right now: nothing is kept, the sheet stays open
+  if ('pass' in m) S.pass = m.pass || ''; S.prot = { pass: S.pass || '', locked: m.locked, approve: m.approve, allowed: m.allowed || S.prot?.allowed || [] }; S.protCheck = true; // (the next news of the room must show it: a message lost with a dying connection is sent again)
+  if (protBoard !== !!S.roomInfo.boardOpen) wsSend({ type: 'an', a: 'oa', on: protBoard }); closeOverlay(); toast({ icon: 'lock', text: t('protSaved'), dwell: 3000 });
 };
 
 // ---------------- Live stats: a verdict in words, then facts ----------------
