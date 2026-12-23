@@ -240,8 +240,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/bye' && req.method === 'POST') { // a tab that leaves while its socket is down (or is being closed) gives its seat up here via navigator.sendBeacon; the secret token is the identity
       if (!rateOk(ipOf(req), 'bye', 30, 60000)) { res.writeHead(429, headers); return res.end(); }
       let body = ''; for await (const c of req) { body += c; if (body.length > 128) break; }
-      const token = body.trim(), rid = /^[0-9a-f]{36}$/.test(token) ? peerIndex.get(token) : null, room = rooms.get(rid);
-      for (const [pid, p] of room?.peers || []) if (p.token === token) { try { p.ws?.terminate(); } catch {} removePeer(rid, pid, false, false, false, true); break; }
+      const [token, how] = body.trim().split(' '), rid = /^[0-9a-f]{36}$/.test(token) ? peerIndex.get(token) : null, room = rooms.get(rid); // (how: 'end' = the red key)
+      for (const [pid, p] of room?.peers || []) if (p.token === token) { try { p.ws?.terminate(); } catch {} removePeer(rid, pid, false, false, how === 'end', true); break; }
       res.writeHead(204, headers); return res.end();
     }
     if (url.pathname === '/api/move' && req.method === 'POST') { // whose call does this code carry on? (the lobby of the other device shows the name; the code itself is used up only by joining)
@@ -640,8 +640,8 @@ function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, '
   if (m.a === 'wf') { const g = W?.g; if (!g || mod || m.q !== g.q || !take(me, 'anwf', 6, 10000)) return; if (g.done.size < 200) g.done.add(pid); for (const [id, p] of room.peers) if (anIsMod(room, an, id)) wdDone(room, p.ws); return; }
   if (!mod) return; if (!take(me, 'anwd', 30, 10000)) return no('busy');
   if (m.a === 'wa') {
-    if (!Array.isArray(m.l) || !m.l.length || m.l.length > WD_BATCH) return no('bad'); const w0 = (room.words ||= { list: [], q: clockNo(), g: null }), have = new Set(w0.list.map((o) => wdKey(o.w, o.t))), add = []; let full = false, dup = 0;
-    for (const x of m.l) { if (!Array.isArray(x)) continue; const w = wdClean(x[0], WD_W), t = wdClean(x[1], WD_T); if (!w || !t) continue; if (have.has(wdKey(w, t))) { dup++; continue; } if (w0.list.length >= WD_MAX) { full = true; break; } const o = { id: ++w0.q, w, t }; have.add(wdKey(w, t)); w0.list.push(o); add.push(o); }
+    if (!Array.isArray(m.l) || !m.l.length || m.l.length > WD_BATCH) return no('bad'); const w0 = (room.words ||= { list: [], q: clockNo(), g: null }), have = new Set(w0.list.map((o) => wdKey(o.w, o.t))), add = [], seen = guestsOf(room).length ? 0 : w0.sq ?? w0.kept ?? 0; let full = false, dup = 0;
+    for (const x of m.l) { if (!Array.isArray(x)) continue; const w = wdClean(x[0], WD_W), t = wdClean(x[1], WD_T); if (!w || !t) continue; if (have.has(wdKey(w, t))) { const i = w0.list.findIndex((o) => o.id <= seen && wdKey(o.w, o.t) === wdKey(w, t)); if (i < 0) { dup++; continue; } all({ a: 'wx', id: w0.list.splice(i, 1)[0].id }); } /* (a word of the lesson before, given again while nobody is here: it is meant for the next pupil) */ if (w0.list.length >= WD_MAX) { full = true; break; } const o = { id: ++w0.q, w, t }; have.add(wdKey(w, t)); w0.list.push(o); add.push(o); }
     if (add.length) { all({ a: 'wa', l: add.map(wdOut) }); seenBy(room); } if (full) no('full'); else if (!add.length) no(dup ? 'dup' : 'bad'); return;
   }
   if (!W) return m.a === 'wg' ? undefined : no('gone');
@@ -908,7 +908,7 @@ wss.on('connection', (ws, req) => {
         room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, c: old.c, v, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1, ip, bt, prev: tokHash(old.token), cr2: !!old.cr2 }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) { (room.crOld ||= new Set()).add(tokHash(old.token)); if (room.crOld.size > 5) room.crOld.delete(room.crOld.values().next().value); room.creatorTok = newToken; } seenBy(room); tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
         const back = moveNew(id, sid, MOVE_BACK_MS, true), lead = cr && room.host !== sid; if (lead) room.host = sid; // (the host role had gone to somebody else while the first device was away: the creator has it again)
         if (old.ws) { const w = old.ws, stay = !!old.sr && !!room.an?.pages?.some((g) => g.bg); w.detach?.(); send(w, { type: 'moved', back, ...(stay ? { src: 1 } : {}) }); if (stay) { srcEnd(room); room.src = w; room.srcFor = sid; w.srcOf = id; } setTimeout(() => srcEnd(room, w), stay ? SRC_MS : 1500).unref?.(); }
-        send(ws, { type: 'joined', moved: true, ...(room.src ? { src: 1 } : {}), id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
+        send(ws, { type: 'joined', moved: true, ...(room.src ? { src: 1 } : {}), id: sid, name: old.name, peers: roster(room, sid), host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
         sendHist(ws, room, m, sid); anSend(ws, room);
         broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1, ...(room.src ? { src: 1 } : {}) }, sid); if (lead) broadcast(room, { type: 'host', id: sid }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
         play.sync(room, ws, sid, true); watch.sync(room, ws, sid, true); if (room.host === sid) knocks(room, ws); anSync(room); fixHost(room); return;

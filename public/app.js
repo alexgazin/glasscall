@@ -3356,7 +3356,7 @@ function onMoved(m) { // this seat goes on from another device: a quiet end here
 }
 $('#rejoin').onclick = () => { const mv = S.movedTo; if (mv?.c) { S.movedTo = null; history.pushState({}, '', roomPath(mv.room)); return moveLobby(mv.room, mv.c, true); } if (S.lastRoom) goRoom(S.lastRoom); else startHome(); };
 $('#endedHome').onclick = () => Mv.screens(() => { if (!S.room && !S.live) startHome(); });
-function sayBye(always, end) { try { const sent = wsSend({ type: 'bye', end }); /* (end: the red key; a page that goes away may be a reload) */ if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
+function sayBye(always, end) { try { const sent = wsSend({ type: 'bye', end }); /* (end: the red key; a page that goes away may be a reload) */ if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token + (end ? ' end' : '')); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function setKey(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
 function updateControls() {
   const micOn = micShown(), camOn = camShown();
