@@ -377,8 +377,8 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   A.outbox = () => ({ strokes: A.pend.size, erased: A.pendDel.size, objects: A.pendO.size + A.pendDelO.size, clear: A.pendCl ? 1 : 0, n: A.pend.size + A.pendDel.size + A.pendO.size + A.pendDelO.size + (A.pendCl ? 1 : 0) });
   // the page as a picture: the video frame (or the paper of a board) with everybody's ink on it, at the size of the frame
   A.exportImage = async (o) => (await A.exportSheet(o))?.blob || null;
-  A.exportSheet = async ({ video, ar, paper, maxW = 2560, type = 'image/png', q } = {}) => {
-    await A.O.ready();
+  A.exportSheet = async (o) => { await A.O.ready(); return A.sheetNow(o); };
+  A.sheetNow = ({ video, ar, paper, maxW = 2560, type = 'image/png', q } = {}) => { // (draws at once, before anything is awaited: inside A.inPage() the page is only this one for the length of the call)
     const bg = paper ? A.P.img() : null; if (bg) video = { videoWidth: bg.naturalWidth, videoHeight: bg.naturalHeight }; const vw = video?.videoWidth || 0, vh = video?.videoHeight || 0, a = vw && vh ? vw / vh : ar || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
     let W = vw && vh ? vw : 1600, H = vw && vh ? vh : Math.round(1600 / a); const k = Math.min(1, maxW / W); W = Math.round(W * k); H = Math.round(H * k);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
@@ -442,7 +442,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     else if (m.a === 'e') { const st = A.strokes.get(key(from, m.id)); if (!st) return; if (m.p) { st.p[2] = m.p[0]; st.p[3] = m.p[1]; } st.done = true; env.markDone?.(from, st); const F = A.flags.get(from); if (F) F.t = Math.min(F.t, now - FLAG_MS + 500); } // the flag goes soon after the pen is lifted
     else if (m.a === 'u') {
       const st = A.strokes.get(key(from, m.id)); A.strokes.delete(key(from, m.id));
-      if (mine) { A.mine = A.mine.filter((i) => i !== m.id); A.pend.delete(m.id); const c = A.cur; if (c?.st && c.st.id === m.id) { if (!c.revived && !m.by) { c.revived = true; A.strokes.set(key(from, m.id), c.st); resend(c.st, true); } else dropCur(false); } else if (m.ev && st) env.evicted?.(); } // an eviction or an erase of YOUR stroke: it goes here too (a line still in your hand is put on the server again, once)
+      if (mine) { A.mine = A.mine.filter((i) => i !== m.id); A.pend.delete(m.id); const c = A.cur; if (c?.st && c.st.id === m.id) { if (!c.revived && !m.by) { c.revived = true; A.strokes.set(key(from, m.id), c.st); resend(c.st, true); } else dropCur(false); } else if (m.ev && !m.by && st) env.evicted?.(); } // an eviction or an erase (by) of YOUR stroke: it goes here too (a line still in your hand is put on the server again, once)
     }
     else if (m.a === 'cl') {
       A.O.onClear(!!m.all, from); const live = A.cur?.st; for (const [k, st] of [...A.strokes]) if ((m.all || st.from === from) && st !== live) A.strokes.delete(k);

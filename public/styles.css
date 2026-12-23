@@ -1474,8 +1474,12 @@ video.media{display:block;background:transparent}
 .dk-faces > .tile{position:relative;flex:0 1 auto;width:100%;aspect-ratio:1;min-height:72px;max-height:none;border-radius:var(--r-14);grid-column:auto;order:0;outline:var(--picture-edge);outline-offset:-1px;cursor:default}
 @media (max-height:699.98px){.dk-faces,.dk-faces > .tile{min-height:56px}}
 .dk-faces[data-n="3"],.dk-faces[data-n="4"],.dk-faces[data-n="5"]{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,auto)}
-.dk-faces[data-n="3"] > .tile,.dk-faces[data-n="4"] > .tile,.dk-faces[data-n="5"] > .tile{aspect-ratio:16/10;min-height:0}
+.dk-faces[data-n="3"] > .tile,.dk-faces[data-n="4"] > .tile,.dk-faces[data-n="5"] > .tile{aspect-ratio:16/10;min-height:0;max-height:100%}   /* (never taller than its row: on a low screen the first face covered the ones below) */
 .dk-faces[data-n="3"] > .tile:first-child,.dk-faces[data-n="4"] > .tile:first-child,.dk-faces[data-n="5"] > .tile:first-child{grid-column:1/-1}
+#grid[data-desk="side"][data-tall="1"] .dk-faces[data-n="4"] > .tile:first-child,#grid[data-desk="side"][data-tall="1"] .dk-faces[data-n="5"] > .tile:first-child{grid-column:auto}   /* (a page in portrait makes the panel wide and low: the faces stand side by side instead of one long strip above the others) */
+#grid[data-desk="side"][data-tall="1"] .dk-faces[data-n="5"]{grid-template-columns:repeat(3,1fr)}
+#grid[data-desk="side"][data-tall="1"] .dk-faces[data-n="5"] > .tile{aspect-ratio:1}
+@media (max-height:739.98px){#grid[data-desk="side"][data-tall="1"] .dk-faces[data-n="3"]{grid-template-columns:repeat(3,1fr)}#grid[data-desk="side"][data-tall="1"] .dk-faces[data-n="3"] > .tile{aspect-ratio:3/4}#grid[data-desk="side"][data-tall="1"] .dk-faces[data-n="3"] > .tile:first-child{grid-column:auto}}
 #grid[data-rail="large"] .dk-faces > .tile,#grid[data-rail="whole"] .dk-faces[data-n="1"] > .tile,#grid[data-rail="whole"] .dk-faces[data-n="2"] > .tile{aspect-ratio:4/3}
 .dk-faces > .tile .media{object-position:50% 32%}
 .dk-faces > .tile.inset{position:absolute;right:6px;bottom:6px;width:40px;height:52px;min-height:0;aspect-ratio:auto;z-index:3;border-radius:var(--r-10);flex:none}
