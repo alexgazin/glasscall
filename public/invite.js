@@ -4,12 +4,12 @@ import { scene } from './art.js?v=1';
 export const STR = {
   ru: {
     ivT: 'Пригласить', ivScan: 'Наведите камеру телефона, и~звонок откроется.', ivQr: 'QR‑код со~ссылкой на~звонок', ivGo: 'Продолжить на~телефоне', ivGoP: 'Звонок перейдёт туда, остальные не~заметят',
-    ivMvT: 'Продолжить на~телефоне', ivMvP: 'Наведите камеру телефона на~код и~нажмите «Продолжить здесь». Код действует один раз и~только для вас: не~показывайте его другим.', ivMvQr: 'QR‑код, который переносит ваш звонок на~телефон', ivShare: 'Показ экрана при этом закончится.', ivRec: 'Запись при этом закончится и~сохранится.', ivPages: 'Страницы из~файла есть только здесь: на~телефоне его нужно будет открыть ещё раз.',
+    ivMvT: 'Продолжить на~телефоне', ivMvP: 'Наведите камеру телефона на~код и~нажмите «Продолжить здесь». Код действует один раз и~только для вас: не~показывайте его другим.', ivMvQr: 'QR‑код, который переносит ваш звонок на~телефон', ivShare: 'Показ экрана при этом закончится.', ivRec: 'Запись при этом закончится и~сохранится.', ivPages: 'Страницы из~файла переедут вместе с~уроком: не~закрывайте эту вкладку, пока они передаются.',
     ivLeft: 'Действует ещё {t}', ivOld: 'Код больше не~действует', ivNew: 'Показать новый', ivWait: 'Готовим код…', ivFail: 'Не~получилось. Проверьте интернет и~попробуйте ещё раз.', ivBack: 'Назад',
   },
   en: {
     ivT: 'Invite', ivScan: 'Point a phone camera at it and the call opens.', ivQr: 'QR code with the link to this call', ivGo: 'Continue on your phone', ivGoP: 'The call moves there, the others will not notice',
-    ivMvT: 'Continue on your phone', ivMvP: 'Point the phone camera at the code and tap “Continue here”. The code works once and only for you: do not show it to anybody.', ivMvQr: 'QR code that moves your call to the phone', ivShare: 'Your screen sharing will end.', ivRec: 'The recording will end and be saved.', ivPages: 'The pages of your file are only here: on the phone you will need to open it again.',
+    ivMvT: 'Continue on your phone', ivMvP: 'Point the phone camera at the code and tap “Continue here”. The code works once and only for you: do not show it to anybody.', ivMvQr: 'QR code that moves your call to the phone', ivShare: 'Your screen sharing will end.', ivRec: 'The recording will end and be saved.', ivPages: 'The pages of your file move along with the call: keep this tab open while they are being sent.',
     ivLeft: 'Valid for {t}', ivOld: 'This code no longer works', ivNew: 'Show a new one', ivWait: 'Preparing the code…', ivFail: 'That did not work. Check the internet and try again.', ivBack: 'Back',
   },
 };
