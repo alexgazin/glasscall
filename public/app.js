@@ -470,7 +470,7 @@ function toast(o, ms) {
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
   toastFit(); box.prepend(el); pile.unshift(item);
-  while (pile.length > 3) { const old = pile.slice().reverse().find((p) => p !== item && !kept(p)); if (!old) break; dismiss(old, true); }
+  while (pile.length > 3) { const old = pile.slice().reverse().find((p) => p !== item && !kept(p) && !p.o.stay); if (!old) break; dismiss(old, true); }
   layoutPile(); void el.offsetWidth; el.classList.remove('pre');
   if (!o.sticky && !document.hidden && !box.classList.contains('fan')) arm(item);
   bindSwipe(item); return item;
@@ -564,7 +564,7 @@ function askPair(again) { // (again: it was refused before, so only the first re
 }
 const noDev = { audio: '', video: '' }; // why there is no microphone / camera: 'No' (refused) | 'Busy' (another program has it) | 'None' (there is none)
 async function getTrack(kind) {
-  if (pair) { const h = await pair, tr = h?.[kind]; if (tr) { h[kind] = null; if (tr.readyState === 'live') { if (kind === 'video') tr.contentHint = sharpNow() ? 'detail' : 'motion'; noDev[kind] = ''; return tr; } } }
+  if (pair) { const h = await Promise.race([pair, sleep(20000)]), tr = h?.[kind]; if (tr) { h[kind] = null; if (tr.readyState === 'live') { if (kind === 'video') tr.contentHint = sharpNow() ? 'detail' : 'motion'; noDev[kind] = ''; return tr; } } }
   const vc = kind === 'video' ? videoConstraints() : null;
   const exact = vc && S.quality !== 'ultra' ? { ...vc, width: { exact: 1920 }, height: { exact: 1080 } } : null; // Safari/Android/webcams silently give 720p for 'ideal': insist on 1080p first, then fall back
   const best = kind === 'video' ? [...(exact ? [exact] : []), vc] : [audioConstraints()], usual = best.filter((c) => c.deviceId).map(({ deviceId, ...c }) => (kind === 'video' && IS_MOBILE ? { ...c, facingMode: S.facing } : c)); // (usual: the chosen device is unplugged; the other one, just as good, not 640x480 or without the echo filter)
@@ -606,9 +606,9 @@ function routeVideo() { // the camera line and the screen line of every connecti
 }
 const sendShare = (tr) => (S.sfuMode ? S.sfu?.replace('share', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.sSender, tr))));
 async function swapAudio() {
-  await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls(); if (S.live) broadcastState();
-  const me = tiles.get('self'); if (me) { me.stopLevel?.(); me.stopLevel = S.audioTrack ? makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn)) : null; } // your own ring follows the new microphone
+  await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls(); if (S.live) broadcastState(); selfLevel();
 }
+const selfLevel = () => { const me = tiles.get('self'); if (me) { me.stopLevel?.(); me.stopLevel = S.audioTrack ? makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn)) : null; } }; // your own ring follows the new microphone
 // video: raw camera -> (effects) -> outgoing track
 const maxProcW = () => (IS_MOBILE && !(S.zoom > 1.001) ? 1280 : 1920);
 const sharpNow = () => S.sharp || S.zoom > 2; // a zoomed far scene is detailed and mostly still: detail first (resolution held, frame rate gives way), as with "sharpness first"
@@ -953,7 +953,8 @@ function needName() { const n = $('#homeName').value.trim() || ($('#home').hidde
 $('#newCall').onclick = () => { if (needName()) goRoom(newRoomId()); };
 $('#haveCode').onclick = () => homeFace('code');
 $('#codeBack').onclick = () => { nameError(false); homeFace('new'); $('#haveCode').focus(); };
-$('#joinForm').onsubmit = async (e) => { e.preventDefault(); const raw = $('#joinCode').value; if (CALLS && !inviteIn(raw) && codeLike(raw) && await (await callsLoad())?.typed(raw)) { $('#joinCode').value = ''; homeFace('new'); return; } /* (an invitation typed in small letters, on a Russian keyboard or pasted with its whole message looks like a room: asked first) */ if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
+let codeBusy = false;
+$('#joinForm').onsubmit = async (e) => { e.preventDefault(); const raw = $('#joinCode').value; if (codeBusy) return; const isInv = async () => { const b = $('#joinForm .btn.primary'), tm = setTimeout(() => b?.classList.add('busy'), 300); codeBusy = true; try { return await (await callsLoad())?.typed(raw); } finally { codeBusy = false; clearTimeout(tm); b?.classList.remove('busy'); } }; if (CALLS && !inviteIn(raw) && codeLike(raw) && await isInv()) { $('#joinCode').value = ''; homeFace('new'); return; } /* (an invitation typed in small letters, on a Russian keyboard or pasted with its whole message looks like a room: asked first) */ if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#joinCode').addEventListener('input', () => { if (homeErrKey === 'errCode') nameError(false); });
 $('#homeName').addEventListener('change', () => { const n = $('#homeName').value.trim(); if (!n) return; S.name = n; S.noName = false; try { localStorage.setItem('gc-name', n); } catch {} callsM?.syncName(); }); // (the friends in "Позвонить" see the same name)
@@ -998,7 +999,10 @@ function meterShow(target) { // levels ease, never jump
   meterTicks.forEach((x, i) => x.classList.toggle('on', i < n)); $('#pvMeter').setAttribute('aria-valuenow', Math.round(meterLvl * 100));
 }
 const opening = { mic: 0, cam: 0 }; // being opened right now
-async function openDev(kind) { opening[kind]++; lobbySync(); try { await (kind === 'mic' ? startAudio() : startVideo()); } finally { opening[kind]--; if (!$('#lobby').hidden) attachPreview(); } } // (each shows as soon as it is there: a background effect may take seconds)
+async function openDev(kind) { opening[kind]++; lobbySync(); try { await (kind === 'mic' ? startAudio() : startVideo()); } finally { opening[kind]--; if (!$('#lobby').hidden) attachPreview(); if (S.live) devLate(kind); } } // (each shows as soon as it is there: a background effect may take seconds)
+function devLate(kind) { // "Войти" was pressed before it was open (the question of the browser had been overlooked): on the wire with it
+  if (kind === 'cam') { if (S.videoTrack) setOutgoingVideo(S.videoTrack).catch(() => {}); } else if (S.audioTrack) { sendAudio(S.audioTrack); applyQuality(); updateControls(); broadcastState(); selfLevel(); }
+}
 function mediaHint() { // what is missing and what to do about it
   const a = S.micOn && !S.audioTrack ? noDev.audio : '', v = S.camOn && !S.videoTrack ? noDev.video : ''; if (!navigator.mediaDevices?.getUserMedia) return lobbyHint(isSecureContext ? 'noRtc' : 'httpsOnly');
   lobbyHint($('#preview').dataset.media === 'denied' ? null : a && v ? 'noMedia' : a ? 'mic' + a : v === 'None' ? 'noCamNote' : v ? 'cam' + v : null);
@@ -1055,7 +1059,7 @@ const rebuildLobbyDevices = async () => {
 };
 async function acquire() {
   S.mediaDenied = false; { const again = !!(noDev.audio || noDev.video); if (IS_IOS && S.camOn && navigator.mediaDevices?.getUserMedia && (!again || navigator.userActivation?.isActive)) askPair(again); }
-  await Promise.all([openDev('mic'), S.camOn ? openDev('cam') : null]); if (S.live) { sendAudio(S.audioTrack); await setOutgoingVideo(S.videoTrack); } // ("Войти" was pressed before they were open)
+  await Promise.all([openDev('mic'), S.camOn ? openDev('cam') : null]);
   const denied = !S.audioTrack && !S.videoTrack && S.mediaDenied, pv = $('#preview');
   if (denied) { pv.dataset.media = 'denied'; deniedHow(); paintArt($('#deniedArt'), 'blocked', scene2('blocked')); } else pv.removeAttribute('data-media');
   mediaHint();
@@ -1072,6 +1076,7 @@ async function moveLobby(room, c, back) {
 const mvWords = () => (!S.move.back ? 'mvHint' : IS_MOBILE ? 'mvHintBackM' : 'mvHintBack'); // (a phone that takes the call back must not say that it ends "on the phone")
 function dropMove() { if (!S.move) return; S.move = null; S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} } // (the number in it is the seat of the other device: the next call of this page has its own)
 async function startLobby(room) {
+  if (!S.quick) S.passed = false; // (left from a one-tap call: the name typed here belongs to this room)
   if (S.move && S.move.room !== room) dropMove(); $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(mvWords());
   S.room = room; S.lastRoom = room; S.heard = false; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   $('#lobbyPass').value = ''; $('#advV').textContent = t('fxNone'); // (a password belongs to the room it was typed for: the next one said "Задан", or a friend was asked for it)
@@ -1089,7 +1094,7 @@ for (const id of ['#lobbyName', '#lobbyPass']) $(id).addEventListener('keydown',
 $('#pvMic').onclick = async (e) => { kbdFlag(e, $('#pvMic')); S.micOn = !(S.micOn && (S.audioTrack || opening.mic)); micSet(); lobbySync(); if (S.micOn && !S.audioTrack && !opening.mic) await openDev('mic'); mediaHint(); live(t(S.micOn && S.audioTrack ? 'liveMicOn' : 'liveMicOff')); refreshTip(); }; // (a microphone that was refused or busy is asked for once more)
 let pvCamBusy = false;
 $('#pvCam').onclick = async (e) => { if (pvCamBusy) return; pvCamBusy = true; try { kbdFlag(e, $('#pvCam')); S.camOn = !(S.camOn && (S.videoTrack || opening.cam)); if (S.camOn) await openDev('cam'); else { stopVideo(); attachPreview(); } mediaHint(); live(t(S.camOn && S.videoTrack ? 'liveCamOn' : 'liveCamOff')); refreshTip(); } finally { pvCamBusy = false; } };
-$('#pvFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#pvFlip')); if (S.camOn) { await startVideo(); attachPreview(); } syncFlip(); };
+$('#pvFlip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#pvFlip')); if (S.camOn) { await startVideo(); if (!$('#lobby').hidden) attachPreview(); if (S.live) devLate('cam'); } syncFlip(); };
 $('#pvFx').onclick = (e) => openOverlay('fx', $('#pvFx'), e.detail === 0);
 $('#openDevices').onclick = (e) => openOverlay('devices', $('#openDevices'), e.detail === 0);
 $('#retryMedia').onclick = () => acquire();
@@ -1744,7 +1749,7 @@ async function saveBook() { // all pages in one PDF. On a phone the share sheet 
   if (!AN?.sess || S.bookSaving) return; S.bookSaving = true; let b = null; try { b = await (await part('/annot-pdf.js?v=1')).savePdf({ A: AN, t, toast, dismiss }); } catch (e) { console.warn('save', e); toast({ kind: 'err', icon: 'alert', text: t('saveFail'), dwell: 5000 }); } S.bookSaving = false; if (!b) return;
   const name = `glass-board-${stampName()}.pdf`; S.lastPdf = { name, size: b.size, blob: b }; if (IS_MOBILE || isTouch()) handOut('svReady', b, name); else saveOut(b, name);
 }
-const handOut = (k, b, name) => toast({ icon: 'save', text: t(k), sticky: true, keep: true, file: true, actions: [{ label: t('actSave'), primary: true, run: async () => { if ((await saveOut(b, name)) === 'kept') handOut(k, b, name); } }] }); // (a share sheet that was closed without a choice: the file is still here)
+const handOut = (k, b, name) => toast({ icon: 'save', text: t(k), sticky: true, keep: true, file: true, actions: [{ label: t('actSave'), primary: true, run: async () => { if ((await saveOut(b, name)) === 'kept') handOut(k, b, name); } }, { label: t('close') }] }); // (a share sheet that was closed without a choice: the file is still here)
 function anSession(sess, was) {
   if (!sess) WD?.onMsg({ a: 'off' });
   if (!sess) { anHintDrop(); if (S.clearToast) { dismiss(S.clearToast); S.clearToast = null; } } // (with the board gone there is nothing left to bring back)
@@ -2255,7 +2260,7 @@ const slept = () => { if (S.sfuMode && S.sfuUp) restartSfu(); }; // a laptop tha
 const LONG_AWAY = 15 * 60000; // shut (or locked) for so long: the call went on or ended without this page, and in the same room there may be somebody else's lesson by now. It does not walk back in by itself with its camera on; one tap leads back
 function overslept(now) { // true: nothing is to be connected now
   if (S.wakeT) return true; const gap = now - (S.beatAt || now); if (gap < LONG_AWAY || !S.entered || S.leaving) return false; S.beatAt = now; const n = S.pongN, up = S.ws?.readyState === 1;
-  const out = () => { S.wakeT = 0; if (S.leaving || !S.live || (up && S.pongN > n)) return; if (S.talkAt) { S.talkMs += Math.max(0, now - gap - S.talkAt); S.talkAt = 0; } S.startedAt += gap; leave(false); };
+  const out = () => { S.wakeT = 0; if (S.leaving || !S.live) return; if (up && S.pongN > n) { if (!S.ws || S.ws.readyState > 1) connectWS(); return; } if (S.talkAt) { S.talkMs += Math.max(0, now - gap - S.talkAt); S.talkAt = 0; } S.startedAt += gap; leave(false); };
   S.wakeT = setTimeout(out, up ? 1500 : 0); if (up) wsPing(); return true; // (an answer: the page was there all the time and only its clock was set)
 }
 function wsProbe(net) { // the network (net) or the page just came back: find out now whether signalling still works, not when a timer gets round to it
@@ -2493,7 +2498,7 @@ function takeSnapshot(id) {
   c.toBlob((b) => { if (!b) return; shot = b; if (phone) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }, 'image/png');
   if (!RM.matches) tl.el.querySelector('.tile-media').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
   const told = tl.isSelf ? '' : ' ' + t('snapTold', { name: tl.name }), save = async () => { if (!shot) await new Promise((r) => c.toBlob((b) => { shot = b; r(); }, 'image/png')); if (shot && (await saveOut(shot, file + '.png')) === 'kept') ready(''); };
-  const ready = (more) => toast({ icon: 'snap', text: t(phone ? 'snapReady' : 'snapSaved') + more, ...(phone ? { sticky: true, file: true } : { dwell: 7000 }), keep: true, actions: [...(phone ? [{ label: t('actSave'), primary: true, run: save }] : []), { label: t('snapFrame'), run: async () => { const m = await part('/photo.js?v=1').catch(() => null); if (!m) return; const day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); m.mounted(c, day).toBlob((b) => { const n = `glass-${stampName()}.jpg`; if (b) phone ? handOut('snapReady', b, n) : saveOut(b, n); }, 'image/jpeg', 0.94); } }] }); ready(told); if (!tl.isSelf) wsSend({ type: 'snap', target: id }); // ("В рамке": the same picture in the mount of the group photo, for whoever wants it)
+  const ready = (more) => toast({ icon: 'snap', text: t(phone ? 'snapReady' : 'snapSaved') + more, ...(phone ? { sticky: true, stay: true } : { dwell: 7000 }), keep: true, actions: [...(phone ? [{ label: t('actSave'), primary: true, run: save }] : []), { label: t('snapFrame'), run: async () => { const m = await part('/photo.js?v=1').catch(() => null); if (!m) return; const day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); m.mounted(c, day).toBlob((b) => { const n = `glass-${stampName()}.jpg`; if (b) phone ? handOut('snapReady', b, n) : saveOut(b, n); }, 'image/jpeg', 0.94); } }, ...(phone ? [{ label: t('close') }] : [])] }); ready(told); if (!tl.isSelf) wsSend({ type: 'snap', target: id }); // ("В рамке": the same picture in the mount of the group photo, for whoever wants it)
 }
 // ---- picture in picture ----
 // Chrome and Edge on a computer: a small window above every program with everybody's face and the keys of the call (miniwin.js). Everywhere else one picture floats, as before: 'std' = the standard call, 'webkit' = the older Safari way (some iPhones know only that one). '' = nothing works here (Firefox has a button of its own on every video): the row is not shown.
@@ -3143,7 +3148,7 @@ async function adaptTick() {
 // ---------------- Call lifecycle ----------------
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
-  ncStop(); if (keepP) await Promise.race([keepP, sleep(2000)]); // (the key of a room of one's own is just being fetched)
+  ncStop(); if (keepP) { /* (the key of a room of one's own is just being fetched) */ const at = S.room; await Promise.race([keepP, sleep(2000)]); if (S.live) return; /* (a second tap) */ if (S.room !== at) { clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); return; } }
   ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; clearTimeout(S.wakeT); S.wakeT = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.talkMs = S.talkAt = 0; S.fitHint = false;
   chatReset(); S.startedAt = Date.now(); armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
@@ -3320,6 +3325,7 @@ function leave(toHome, note) {
   $('#call').classList.remove('idle', 'calm', 'has-panel');  clearTimeout(idleTimer);
   history[history.state?.gc === 'call' ? 'replaceState' : 'pushState']({}, '', '/'); S.room = null;
   if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); for (const h of kept) toast({ icon: 'download', text: t('fileLeft', { name: h.name }), sticky: true, file: true, actions: [{ label: t('fileSave'), primary: true, run: () => xfHand(h.blob, h.name) }] }); const a = $('#endedArt').getBoundingClientRect(), d = Math.min(a.width, a.height); if (d > 100 && !S.movedTo) Mv.drawIn(pic, a.left + a.width / 2, a.top + a.height / 2 - d * 0.1, d * 0.09); } callNews();
+  if (ver.item && pile.includes(ver.item)) { const v = ver.item; ver.item = null; dismiss(v, true); newVersionToast(); } // (it spoke of coming back into this call)
 }
 function showEnded(ms, names) {
   wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); { const a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), S.movedTo ? 'moved' : 'ended', S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`); } // (the lamp of the picture goes out: a dark copy of its shade comes up)
