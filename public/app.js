@@ -558,8 +558,8 @@ function audioConstraints() {
 }
 let pair = null; // an iPhone asks at every start, once for each request: both devices in one request is one question. What is not taken within a few seconds is let go again
 function askPair(again) { // (again: it was refused before, so only the first request of a tap brings the question back; the sharper picture is asked for afterwards)
-  const a = audioConstraints(), v = videoConstraints(), full = { ...v, width: { exact: 1920 }, height: { exact: 1080 } }, get = (x) => navigator.mediaDevices.getUserMedia({ audio: a, video: x });
-  const p = pair = (again ? get(v) : get(full).catch((e) => { if (e.name === 'NotAllowedError') throw e; return get(v); })).then(async (s) => { const video = s.getVideoTracks()[0] || null; if (again) await video?.applyConstraints(full).catch(() => {}); return { audio: s.getAudioTracks()[0] || null, video }; }, (e) => (e.name === 'NotAllowedError' ? { no: true } : null));
+  const at = performance.now(), a = audioConstraints(), v = videoConstraints(), full = { ...v, width: { exact: 1920 }, height: { exact: 1080 } }, get = (x) => navigator.mediaDevices.getUserMedia({ audio: a, video: x });
+  const p = pair = (again ? get(v) : get(full).catch((e) => { if (e.name === 'NotAllowedError') throw e; return get(v); })).then(async (s) => { const video = s.getVideoTracks()[0] || null; if (again) await video?.applyConstraints(full).catch(() => {}); return { audio: s.getAudioTracks()[0] || null, video }; }, (e) => ({ no: e.name === 'NotAllowedError' && performance.now() - at > 500 })); // (no: a person has answered. A refusal at once is an old one from the settings, perhaps of one device only: each is tried by itself)
   p.then((h) => setTimeout(() => { if (pair === p) pair = null; if (h) { h.audio?.stop(); h.video?.stop(); h.audio = h.video = null; } }, 4000));
 }
 const noDev = { audio: '', video: '' }; // why there is no microphone / camera: 'No' (refused) | 'Busy' (another program has it) | 'None' (there is none)
