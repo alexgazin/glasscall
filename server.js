@@ -827,7 +827,7 @@ function removePeer(roomId, pid, keepRoom, back, end, bye) { // (back: the same 
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid, true);
   if (isGuest(room, p)) seenOut(room, p); clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger. Whoever went by themselves has a minute or two, for a wrong tap: the next lesson behind the same link is not theirs.
-  if (end && p.token === room.creatorTok) room.recent.clear(); // (the one whose room it is has hung up: the lesson is over, a phone that wakes up later knocks like anybody else)
+  if (end && p.token === room.creatorTok && ![...room.peers.values()].some((o) => o.cr2)) room.recent.clear(); // (the one whose room it is has hung up, and not only in one of two tabs: the lesson is over, a phone that wakes up later knocks like anybody else)
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + (end ? END_MS : bye ? BYE_MS : RECENT_MS), end }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, end ? { type: 'peer-left', id: pid, end: 1 } : { type: 'peer-left', id: pid });

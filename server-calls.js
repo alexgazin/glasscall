@@ -98,7 +98,7 @@ export function createCalls(o) { // o: { rateOk, cleanNick (a name, at most so l
   const stop = (r) => { for (const t of r.t || []) clearTimeout(t); };
   function miss(r, st) { if (r.st !== 'ring') return; stop(r); r.st = st; cast(r.to, { type: 'ring-end', i: r.i, why: 'missed', f: r.from, n: people.get(r.from)?.n, e: people.get(r.from)?.e, at: r.at }); cast(r.from, { type: 'ring-out', c: r.c, why: 'noanswer' }); pushTo(r, { k: 'missed' }, 24 * 3600, (d) => r.pushed.has(d) || !showing(r, d)); } // (the notification turns into "missed call"; the push service keeps it for a phone that is switched off, this server forgets it)
   function end(r, why, dev) { // answered | declined | over (nobody waits in the room any more)
-    if (r.st === 'done') return; const was = r.st; if (why === 'over') { if (was === 'ring') miss(r, 'done'); r.st = 'done'; return cast(r.to, { type: 'ring-end', i: r.i, why: 'over' }); }
+    if (r.st === 'done') { if (why === 'over' && r.by) cast(r.to, { type: 'ring-end', i: r.i, why }); return; } /* (they answered, but the reply was lost on the way: the window or the notice still stands there) */ const was = r.st; if (why === 'over') { if (was === 'ring') miss(r, 'done'); r.st = 'done'; return cast(r.to, { type: 'ring-end', i: r.i, why: 'over' }); }
     stop(r); r.st = 'done'; if (why === 'answered') Object.assign(r, { by: dev, byAt: Date.now() }); cast(r.to, { type: 'ring-end', i: r.i, why, f: r.from }); cast(r.from, { type: 'ring-out', c: r.c, why }); if (was === 'ring') pushTo(r, { k: why }, 60, (d) => d !== dev && r.pushed.has(d) && !showing(r, d));
   }
   const kill = (r) => { if (r.st === 'ring') miss(r, 'done'); stop(r); r.st = 'done'; rings.delete(r.i); };
