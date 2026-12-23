@@ -413,7 +413,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (!paper && vw && vh) { try { ctx.drawImage(video, 0, 0, W, H); } catch { return Promise.resolve(null); } }
     const sf = { rect: { x: 0, y: 0, w: W, h: H } };
     for (const st of A.strokes.values()) drawStroke(ctx, sf, { ...st, vis: null }); A.O.draw(ctx, sf);
-    return new Promise((res) => { try { cv.toBlob((b) => res(b && { blob: b, w: W, h: H }), type, q); } catch { res(null); } });
+    return new Promise((res) => { try { cv.toBlob((b) => { cv.width = 0; /* (an iPad has room for a few pictures of this size at a time) */ res(b && { blob: b, w: W, h: H }); }, type, q); } catch { res(null); } });
   };
   A.renderInk = (ctx, rect, noBg) => { const sf = { rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } }; ctx.save(); ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip(); if (!noBg && A.sess?.kind === 'board' && A.page()?.bg) { ctx.fillStyle = '#fff'; ctx.fillRect(rect.x, rect.y, rect.w, rect.h); const im = A.P.img(); if (im) drawBg(ctx, rect, im); } for (const st of A.strokes.values()) if (st.t !== 'l') drawStroke(ctx, sf, { ...st, vis: null }); A.O.draw(ctx, sf); ctx.restore(); return A.strokes.size + A.objs.size; }; // (the recording: the ink of a share or a board, drawn into the rectangle where the picture sits)
   A.flash = (b, c) => { A.flashes.push({ b, c: c || '#d8403a', t: performance.now() }); dirty(); }; // (b: a box in 0..10000)
@@ -460,7 +460,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
       if (A.cur && !A.canDraw()) dropCur(true); // drawing was switched off for you in the middle of a line: it ends here and at the server, cleanly
       if (A.drawing && !A.canDraw()) A.drawing = false; env.session?.(A.sess, was); A.refresh(); return;
     }
-    if (m.a === 'off') { A.P.stop(); A.sess = null; wipeAll(); A.drawing = false; env.session?.(null); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
+    if (m.a === 'off') { const was = A.sess; A.P.stop(); A.sess = null; wipeAll(); A.drawing = false; env.session?.(null, was); for (const sf of A.surfaces) applyMode(sf); dirty(); return; }
     if (!A.sess || (m.s != null && m.s !== A.sess.s)) return;
     if (m.a === 'snapEnd') { finishSnap(); return; }
     if (A.onLessonMsg(m)) return; if (A.O.onMsg(m)) return;
@@ -583,11 +583,11 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (A.drawing) { const tl = TOOLS.find(([, , , k]) => 'Key' + k === e.code); if (tl) { A.setTool(tl[0]); return true; } const sk = STK_ROW.find(([, , , k]) => 'Digit' + k === e.code); if (sk) { A.stk = sk[0]; A.setTool('k'); return true; } }
     return false;
   };
-  A.destroy = () => { A.P.stop(true); A.P.forget(); A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; clearTimeout(A.armT); wipeAll(); A.sess = null; A.drawing = false; A.down = false; };
+  A.destroy = (keep) => { A.P.stop(true); if (!keep) A.P.forget(); /* (keep: the call goes on from another device, and may come back here) */ A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; clearTimeout(A.armT); wipeAll(); A.sess = null; A.drawing = false; A.down = false; };
   installObjects(A, { env, tr, ico, toPx, V, measure, dirty, emit, me, clampI, rid, haloOf, phoneQ, coarse, key, keysOf, finishSnap, bars: () => bars() });
   installLesson(A, { env, dirty, emit, order });
   installPages(A, { env, me, emit, dirty, rid }); // (after the objects: it owns the lists they work on)
   A.openBoard = (ar) => env.send({ type: 'an', a: 'open', ar });
-  A.closeBoard = () => order({ a: 'close' });
+  A.closeBoard = () => { A.shutAt = performance.now(); return order({ a: 'close' }); };
   return A;
 }

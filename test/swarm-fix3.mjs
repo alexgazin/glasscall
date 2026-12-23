@@ -20,7 +20,7 @@ const SHOTS = '/tmp/claude-0/s/107279260170/scratchpad/design/fix3-shots/';
 const until = async (fn, ms = 8000, step = 120) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn().catch(() => false)) return true; await wait(step); } return false; };
 const mk = async (name, room, { viewport = { width: 1280, height: 720 }, phone = false, share = true, osc = false, locale = 'ru-RU', surface = 'browser' } = {}) => {
   const ctx = await b.newContext({ locale, viewport, permissions: ['camera', 'microphone'], ...(phone ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
-  await ctx.addInitScript((sf) => { window.__noIdle = true; window.__surface = sf; }, surface); if (share) await ctx.addInitScript(FAKE_SHARE);
+  await ctx.addInitScript((sf) => { window.__noIdle = window.__robot = true; window.__surface = sf; }, surface); if (share) await ctx.addInitScript(FAKE_SHARE);
   if (osc) await ctx.addInitScript(() => { window.__osc = 0; const AC = window.AudioContext || window.webkitAudioContext; if (AC) { const f = AC.prototype.createOscillator; AC.prototype.createOscillator = function () { window.__osc++; return f.call(this); }; } });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.ctx = ctx; p.nm = name; return p;

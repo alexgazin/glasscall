@@ -229,8 +229,8 @@ const server = http.createServer(async (req, res) => {
       const ice = await iceServers(); return res.end(JSON.stringify({ iceServers: ice.list, maxPeers: MAX_PEERS, sfu: SFU_ON, ttl: ice.ttl }));
     }
     if (url.pathname.startsWith('/api/pic/')) { // a picture of the chat, for someone who sits in that room right now (the secret seat token says who and where). Kept in memory only, like the message it belongs to
-      const who = String(req.headers['x-peer'] || '').slice(0, 64), room = who ? rooms.get(peerIndex.get(who)) : null, seat = room && [...room.peers.values()].find((p) => p.token === who), num = url.pathname.slice(9), nope = (c) => { res.writeHead(c, { ...headers, 'cache-control': 'no-store' }); res.end(); };
-      if (!seat) return nope(403); if (!take(seat, 'pic', 120, 60000)) return nope(429); const h = /^\d{1,9}$/.test(num) ? room.hist?.find((x) => x.id === +num) : null; if (!h?.img?.buf) return nope(404);
+      const who = String(req.headers['x-peer'] || '').slice(0, 64), room = who ? rooms.get(peerIndex.get(who)) : null, [pid, seat] = (room && [...room.peers].find(([, p]) => p.token === who)) || [], num = url.pathname.slice(9), nope = (c) => { res.writeHead(c, { ...headers, 'cache-control': 'no-store' }); res.end(); };
+      if (!seat) return nope(403); if (!take(seat, 'pic', 120, 60000)) return nope(429); const h = /^\d{1,9}$/.test(num) ? room.hist?.find((x) => x.id === +num) : null; if (!h?.img?.buf || !mayRead(room, h, pid, seat)) return nope(404);
       res.writeHead(200, { ...headers, 'content-type': h.img.mime, 'content-length': h.img.buf.length, 'cache-control': 'no-store' }); return res.end(req.method === 'HEAD' ? undefined : h.img.buf);
     }
     if (url.pathname === '/api/version') { // cheap and never cached: pages ask now and then whether they are still the newest one
@@ -425,7 +425,16 @@ function imgTrim(room) { // the images of a room's history may weigh IMG_ROOM_MA
 const picRef = (i) => ({ u: 1, n: i.buf.length, m: i.mime, w: i.w, h: i.h }); // a picture by name: the page fetches it itself (GET /api/pic/<message number>)
 const histOut = (h, rx1, px) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}),
   ...(h.img && (rx1 || !h.file) ? { img: h.img.buf && px ? picRef(h.img) : h.img.buf ? { d: h.img.buf.toString('base64'), n: h.img.buf.length, m: h.img.mime, w: h.img.w, h: h.img.h } : { gone: 1, w: h.img.w, h: h.img.h } } : {}), ...(h.file ? { file: h.file } : {}) });
-const sendHist = (ws, room, m) => { if (room.hist?.length) send(ws, { type: 'chat-history', msgs: room.hist.map((h) => histOut(h, m.rx === 1, m.px === 1)) }); };
+// One link serves several people one after another (the teacher stays, the pupils change): the next one does not read what the one before has written. A message is given to whoever was there when it was written, to everybody as long as
+// somebody of those people is still in the room (a lesson with several, somebody comes late), and to everybody when nobody but the creator was there yet (a link prepared for whoever comes). h.w = the seats and browsers of the people who were there, without the creator.
+const isCr = (room, p) => !!room.creatorTok && p?.token === room.creatorTok;
+const hereNow = (room) => { const w = []; for (const [id, p] of room.peers) if (!isCr(room, p)) { w.push(id); if (p.bt) w.push('b:' + p.bt); } return w.length ? w : null; };
+const knew = (h, id, p) => h.w.includes(id) || !!p?.bt && h.w.includes('b:' + p.bt);
+const mayRead = (room, h, pid, me) => !h.w || isCr(room, me) || knew(h, pid, me) || [...room.peers].some(([id, p]) => id !== pid && !isCr(room, p) && knew(h, id, p));
+const sendHist = (ws, room, m, pid) => {
+  const me = room.peers.get(pid), shut = new Set((room.hist || []).filter((h) => !mayRead(room, h, pid, me)).map((h) => h.id)), l = (room.hist || []).filter((h) => !shut.has(h.id)); if (!l.length) return;
+  send(ws, { type: 'chat-history', msgs: l.map((h) => { const o = histOut(h, m.rx === 1, m.px === 1); if (shut.has(h.re)) { delete o.re; delete o.rq; } return o; }) });
+};
 const filesGone = (room, pid) => { for (const h of room.hist || []) if (h.from === pid && h.file && !h.file.gone) h.file = { ...h.file, gone: 1 }; }; // a new page of the same person (loaded again, or on another device) no longer has the files it offered
 const msgNo = (room) => { room.cid = Math.max((room.cid || 0) + 1, Math.floor(Date.now() / 100) % 999999999 || 1); if (room.cid > 999999999) room.cid = 1; return room.cid; }; // message numbers. Never smaller than the clock (tenths of a second, nine digits): a room made anew (a restart, everybody away) goes on ABOVE the numbers the pages still show, so a new message is never taken for an old one
 const EMOJI_RE = /^[\p{Extended_Pictographic}‍️⃣]{1,12}$/u;
@@ -440,7 +449,7 @@ function cleanState(s) { // peers relay each other's state: only booleans and sm
 }
 
 // ---- Shared drawing (annotations over a shared screen, or on a blank board). IN MEMORY ONLY, per room, bounded, never logged or written anywhere. ----
-// room.an = { kind: 'share' | 'board', s: session number, owner: peer id (the presenter / who opened the board), allow: may everybody draw, pages: [{ id, bg, strokes: Map('peer:id' -> stroke), objs, pts, by: Map(peer -> {n, pts}), warned }], cur: the page everybody is on, undo, undel }
+// room.an = { kind: 'share' | 'board', s: session number, owner: peer id (the presenter / who opened the board), allow: may everybody draw, pages: [{ id, bg, strokes: Map('peer:id' -> stroke), objs, pts, by: Map(peer -> {n, pts}), warned }], cur: the page everybody is on, undo, undels }
 // (a share has exactly one page and its messages carry no page number; on a board every message has pg = the page it belongs to)
 // Coordinates are integers 0..10000 relative to the SHARED FRAME (not to anybody's tile). A stroke = { from, id, t: tool, c: '#rrggbb', w: width in 1/10000 of the frame width, p: [x0, y0, x1, y1, ...] absolute, done }.
 // 'p' messages carry integer DELTAS from the previous point; shapes (o ellipse, r rectangle, a arrow, n line) have exactly two points. Who sent a message is the seat that sent it, never a field of the message.
@@ -468,7 +477,7 @@ function anStart(room, kind, owner, ar) {
   // What the leader has decided for the lesson goes on from the board to the screen and back: who may draw (as long as the room lives), a timer that is still running, a poll that is open.
   const bk = kind === 'board' ? bookTake(room, owner) : null, ls = (room.ls ||= { allow: true, mu: new Set(), timer: null }), poll = room.an?.poll || null;
   // aq: per person the number of the last message of theirs that was taken (they number them), so that after a gap a page knows exactly what was lost with its socket; gap: whose messages are not taken any more until their page has asked for the picture (see anDrop); undos: what the last clears took away; given: which of them were taken back; gone: texts and stickers that somebody else has deleted a moment ago
-  const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: ls.allow, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undel: null, mu: ls.mu, timer: anLeft(ls) > 0 ? ls.timer : null, poll, ar: bk ? bk.ar : ar || 0, cr: isCreatorSeat(room, room.peers.get(owner)), undos: [], given: new Set(), aq: new Map(), gap: new Set(), gone: new Map() }; ANSTAT.sessions++;
+  const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: ls.allow, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undels: [], mu: ls.mu, timer: anLeft(ls) > 0 ? ls.timer : null, poll, ar: bk ? bk.ar : ar || 0, cr: isCreatorSeat(room, room.peers.get(owner)), undos: [], given: new Set(), aq: new Map(), gap: new Set(), gone: new Map() }; ANSTAT.sessions++;
   if (bk) for (const [, p] of room.peers) anSend(p.ws, room); else { broadcast(room, anInfo(an)); for (const [id, p] of room.peers) { anExtras(room, p.ws, id); wdSend(room, p.ws, id); } }
 }
 // A notebook is work: when a share takes its place, or its leader's page reloads or drops out, the pages wait in the room's memory (only the ink and the descriptions) and the board opens with them again. Closing the board throws them away.
@@ -578,9 +587,9 @@ function anPageOp(room, an, pid, m) { // 'pt' turn, 'pa' add, 'pd' delete, 'pu' 
   }
   if (m.a === 'pd') {
     const i = an.pages.findIndex((g) => g.id === m.id); if (i < 0 || an.pages.length < 2) return no('gone'); const [g] = an.pages.splice(i, 1), turned = an.cur === g.id;
-    if (turned) an.cur = an.pages[Math.min(i, an.pages.length - 1)].id; const u = (an.undel = { g, i, by: pid, at: Date.now() }); setTimeout(() => { if (an.undel === u) an.undel = null; }, AN_UNDO_MS + 500).unref?.(); return anPagesOut(room, an, r, turned);
+    if (turned) an.cur = an.pages[Math.min(i, an.pages.length - 1)].id; const u = { g, i, at: Date.now() }; an.undels = [...an.undels, u].slice(-8); setTimeout(() => { an.undels = an.undels.filter((x) => x !== u); }, AN_UNDO_MS + 500).unref?.(); return anPagesOut(room, an, r, turned); // (each deleted page has a notice of its own with "Вернуть")
   }
-  if (m.a === 'pu') { const u = an.undel; if (!u || Date.now() - u.at > AN_UNDO_MS || an.pages.length >= AN_PAGES) return no('late'); an.undel = null; an.pages.splice(Math.min(u.i, an.pages.length), 0, u.g); an.cur = u.g.id; anPagesOut(room, an, r, false);
+  if (m.a === 'pu') { const u = m.id === undefined ? an.undels.at(-1) : an.undels.find((x) => x.g.id === m.id); if (!u || Date.now() - u.at > AN_UNDO_MS) return no('late'); if (an.pages.length >= AN_PAGES) return no('full'); an.undels = an.undels.filter((x) => x !== u); an.pages.splice(Math.min(u.i, an.pages.length), 0, u.g); an.cur = u.g.id; anPagesOut(room, an, r, false);
     for (const x of [...anChunks(an, u.g.strokes.values(), u.g), ...anObjChunks(an, u.g.objs.values(), u.g)]) for (const [, p] of room.peers) if (p.v >= PG_V && !p.gone) send(p.ws, x); anPagesOut(room, an, '', true); }
 }
 function pgRelay(room, me, pid, ws, m) { // the way round when two pages cannot connect directly: one asks for pieces of a background (rq), the other answers (rc) or has none (rn). Only what a page of the open notebook is made of, nothing is kept
@@ -592,9 +601,10 @@ function pgRelay(room, me, pid, ws, m) { // the way round when two pages cannot 
 }
 // The words of a lesson: room.words = { list: [{ id, w: word, t: translation }], q: last id, g: a round of cards for everybody { q, m: 'c' choose | 'f' turn over, done: Set(peer) } or null }. In memory with the room, never logged; only the host adds,
 // changes and removes words and starts a round. The list belongs to the ROOM (it outlives a change from a board to a share); a round belongs to the open share or board. The server learns THAT somebody has finished, never how well.
-const WD_MAX = 200, WD_W = 60, WD_T = 100, WD_BATCH = 40;
+const WD_MAX = 200, WD_W = 120, WD_T = 160, WD_BATCH = 40;
 const clockNo = () => Math.floor(Date.now() / 100) % 900000000 + 1; // (where the numbers of the words and of the rounds begin: above those of a room that was lost in a restart or stood empty, which the open pages still hold)
-const wdClean = (v, max) => [...cleanLine(v)].slice(0, max).join('').trim(), wdKey = (w, t) => w.toLowerCase() + '\n' + t.toLowerCase(), wdOut = (o) => [o.id, o.w, o.t];
+const wdClean = (v, max) => [...cleanLine(String(v ?? '').replace(/[\ue000\ue001]/g, '').replace(/\u200d/g, '\ue000').replace(/\u200c/g, '\ue001')).replace(/\ue000/g, '\u200d').replace(/\ue001/g, '\u200c')].slice(0, max).join('').trim(), wdKey = (w, t) => (w + '\n' + t).toLowerCase().replace(/[\u200c\u200d]/g, ''), wdKinds = (l) => new Set(l.map((o) => o.t.toLowerCase())).size, // (the joiners stay: a family of emoji is one picture. wdKinds: how many different translations there are to choose from)
+  wdOut = (o) => [o.id, o.w, o.t];
 const wdDone = (room, ws) => { const g = room.words?.g; if (g) send(ws, { type: 'an', a: 'wc', s: room.an.s, q: g.q, d: [...g.done] }); }; // (ids of who has finished: for the host only)
 function wdSend(room, ws, pid, snap) { // the whole list for one page: a late joiner, a reconnect, a lesson that starts again. (snap with an empty list tells the host's page that a restarted server has lost it, also when a lesson starts again)
   const W = room.words, g = W?.g; if (!room.an) return; if (!snap && !W?.list.length) { if (room.host !== pid) return; snap = true; }
@@ -613,7 +623,7 @@ function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, '
   if (!W) return m.a === 'wg' ? undefined : no('gone');
   if (m.a === 'we') { const o = W.list.find((x) => x.id === m.id), w = wdClean(m.w, WD_W), t = wdClean(m.t, WD_T); if (!o) return no('gone'); if (!w || !t) return no('bad'); if (W.list.some((x) => x !== o && wdKey(x.w, x.t) === wdKey(w, t))) return no('dup'); o.w = w; o.t = t; return all({ a: 'we', l: [wdOut(o)] }); }
   if (m.a === 'wx') { if (m.all === true) { W.list = []; W.g = null; return all({ a: 'wx', all: 1 }); } const i = W.list.findIndex((x) => x.id === m.id); if (i < 0) return no('gone'); const [o] = W.list.splice(i, 1); return all({ a: 'wx', id: o.id }); }
-  if (m.a === 'wg') { if (m.m === 0) { if (!W.g) return; W.g = null; return all({ a: 'wg', q: 0 }); } if ((m.m !== 'c' && m.m !== 'f') || W.list.length < (m.m === 'c' ? 2 : 1)) return no('few'); W.g = { q: (room.wq = (room.wq || clockNo()) + 1), m: m.m, done: new Set() }; ANSTAT.rounds = (ANSTAT.rounds || 0) + 1; return all({ a: 'wg', q: W.g.q, m: m.m }); }
+  if (m.a === 'wg') { if (m.m === 0) { if (!W.g) return; W.g = null; return all({ a: 'wg', q: 0 }); } if ((m.m !== 'c' && m.m !== 'f') || !W.list.length || m.m === 'c' && wdKinds(W.list) < 2) return no('few'); W.g = { q: (room.wq = (room.wq || clockNo()) + 1), m: m.m, done: new Set() }; ANSTAT.rounds = (ANSTAT.rounds || 0) + 1; return all({ a: 'wg', q: W.g.q, m: m.m }); }
 }
 const AN_OBJ_COLOR = /^#[0-9a-f]{6}$/;
 function anCleanText(v) { // what a text may hold: printable characters, line breaks, at most 200 characters and 8 lines (the invisible direction marks that can disguise a line are dropped)
@@ -750,7 +760,7 @@ function anOp(room, pid, m) {
     if (!pl.votes.has(pid)) ANSTAT.votes++; pl.votes.set(pid, m.v); own(); pollOut(room, an, true);
   }
   else if (a === 'perm') { if (!mod) return; const was = an.allow; an.allow = room.ls.allow = m.allow !== false && !!m.allow; if (was && !an.allow) an.late = { at: Date.now(), used: new Set() }; broadcast(room, anInfo(an)); }
-  else if (a === 'close') { if ((mod || an.owner === pid) && an.kind === 'board') { if (mod) room.boardClosedAt = Date.now(); anEnd(room); } }
+  else if (a === 'close') { if ((mod || an.owner === pid) && an.kind === 'board') { if (mod) room.boardClosedAt = Date.now(); anEnd(room); anSync(room); } } // (somebody who was sharing under the board has the drawing now)
 }
 
 // The creator may have the room open twice (a second tab, to have a look): the page that came later leads. When that one is closed, the rights go back to the page that is still here.
@@ -831,7 +841,7 @@ wss.on('connection', (ws, req) => {
     if (m.type === 'line' || m.type === 'line-st' || m.type === 'line-got') return calls.line(ws, m); // an open page of somebody who can be called (a socket of its own)
     if (m.type === 'join') {
       if (roomId || ws.joining) return;
-      const id = cleanRoom(m.room); const pid = /^[\w-]{1,36}$/.test(String(m.id ?? '')) ? String(m.id) : ''; const name = cleanNick(m.name) || 'Guest';
+      const id = cleanRoom(m.room); const pid = /^[\w-]{1,36}$/.test(String(m.id ?? '')) && m.id !== 'self' && !(m.id in {}) ? String(m.id) : ''; // ('self' is what every page calls its own tile) const name = cleanNick(m.name) || 'Guest';
       let token = String(m.token || '').slice(0, 64); const pass = typeof m.pass === 'string' ? m.pass.slice(0, 128) : ''; const v = Number.isInteger(m.v) && m.v > 0 && m.v < 100 ? m.v : 0;
       const bt = typeof m.bt === 'string' && /^[\w-]{16,64}$/.test(m.bt) ? m.bt : ''; // the browser's own random id: what a ban is tied to (together with the room), next to the seat token
       let room = rooms.get(id); const fresh = !room; const existing = room?.peers.get(pid);
@@ -865,7 +875,7 @@ wss.on('connection', (ws, req) => {
         const back = moveNew(id, sid, MOVE_BACK_MS, true), lead = cr && room.host !== sid; if (lead) room.host = sid; // (the host role had gone to somebody else while the first device was away: the creator has it again)
         if (old.ws) { old.ws.detach?.(); send(old.ws, { type: 'moved', back }); const w = old.ws; setTimeout(() => { try { w.close(4004, 'moved'); } catch {} }, 1500).unref?.(); }
         send(ws, { type: 'joined', moved: true, id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
-        sendHist(ws, room, m); anSend(ws, room);
+        sendHist(ws, room, m, sid); anSend(ws, room);
         broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1 }, sid); if (lead) broadcast(room, { type: 'host', id: sid }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
         play.sync(room, ws, sid, true); watch.sync(room, ws, sid, true); if (room.host === sid) knocks(room, ws); anSync(room); fixHost(room); return;
       }
@@ -878,7 +888,7 @@ wss.on('connection', (ws, req) => {
           crBack(room, pid); const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
           const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
           fixHost(room); // someone else who was gone for a while counts again
-          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m, pid); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
           for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
           if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
           if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -937,7 +947,7 @@ wss.on('connection', (ws, req) => {
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       if (m.resume !== true) filesGone(room, pid);
       send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
-      sendHist(ws, room, m); // only to a seated member
+      sendHist(ws, room, m, pid); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v, ...(m.resume === true ? {} : { np: 1 }) }, pid); if (peers.length) calls.joined(id);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -974,13 +984,13 @@ wss.on('connection', (ws, req) => {
         for (const h of mine) { if (held + img.buf.length <= IMG_IP_MAX) break; held -= h.img.buf.length; all -= h.img.buf.length; h.img = { gone: true, w: h.img.w, h: h.img.h }; }
         if (all + img.buf.length > IMG_GLOBAL_MAX) { send(ws, { type: 'denied-img' }); return no('full'); } // everybody's pictures together stay under a ceiling
       }
-      if (isFile) { if (!take(ws, 'file', 10, 60000)) return no('many'); file = cleanFile(m.file); if (!file) return no('bad'); text = `📎 ${file.name} (${humanSize(file.size)})`; } // (with a preview too, the readable line is the one of the file: that is what an older page without pictures can show)
+      if (isFile) { if (!take(ws, 'file', 10, 60000)) return no('many'); file = cleanFile(m.file); if (!file || room.hist?.some((h) => h.file?.id === file.id && h.from !== peerId)) return no('bad'); /* (the number of somebody else's file: whoever deletes the card would stop that file) */ text = `📎 ${file.name} (${humanSize(file.size)})`; } // (with a preview too, the readable line is the one of the file: that is what an older page without pictures can show)
       if (!isImg && !isFile) { text = cleanText(m.text); if (!text || !play.chat(room, peerId, text)) { if (k) send(ws, { type: 'chat-ok', k }); return; } } // (play.chat: the word of a game is guessed here, and never told here by the one who draws it)
       msgNo(room); // (so reactions can say which message they belong to)
       const hist = (room.hist ||= []), reId = /^\d{1,9}$/.test(String(m.re ?? '')) ? +m.re : 0, orig = reId ? hist.find((h) => h.id === reId && !h.del) : null; // a reply must point at a message that exists
       const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (k) out.k = k; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
       if (img) out.img = { d: m.img.d, n: img.buf.length, m: img.mime, w: img.w, h: img.h }; if (file) out.file = file;
-      hist.push({ ip: me.ip, k, id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
+      hist.push({ ip: me.ip, w: hereNow(room), k, id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
       if (img) imgTrim(room);
       if (img) { // a page that can fetches the bytes itself, on a connection of their own: on a slow line a picture would hold up everything else that is said on this socket, the call's own messages first. An older page gets them here; one that knows no pictures gets the card of a picture sent as a file
         const ref = JSON.stringify({ ...out, img: picRef(img) }), card = file && JSON.stringify({ ...out, img: undefined }); let full = '';

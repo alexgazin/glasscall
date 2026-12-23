@@ -10,7 +10,7 @@ let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(fs.existsSync(FACE) ? [`--use-file-for-fake-video-capture=${FACE}`] : []), '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const mk = async (name, room, before) => {
   const c = await b.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1100, height: 760 } });
-  await c.addInitScript(() => { window.__noIdle = true; window.__plays = 0; const op = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function (...a) { window.__plays++; return op.apply(this, a); }; });
+  await c.addInitScript(() => { window.__noIdle = window.__robot = true; window.__plays = 0; const op = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function (...a) { window.__plays++; return op.apply(this, a); }; });
   const p = await c.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.waitForTimeout(1200);
   if (before) await before(p);

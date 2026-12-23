@@ -21,7 +21,7 @@ const until = async (fn, ms = 8000, step = 150) => { const t0 = Date.now(); whil
 let oldFiles = null; const oldPage = () => (oldFiles ||= { app: sh('git show da7338a:public/app.js'), html: sh('git show da7338a:public/index.html'), css: sh('git show da7338a:public/styles.css') });
 const mk = async (name, room, { viewport = { width: 1280, height: 800 }, stub = true, old = false, shareW = 1920, shareH = 1080, touch = false, noise = false } = {}) => {
   const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'], ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
-  await ctx.addInitScript(([w, h, n]) => { window.__noIdle = true; window.__shareW = w; window.__shareH = h; window.__shareNoise = n; }, [shareW, shareH, noise]); if (stub) await ctx.addInitScript(FAKE_SHARE);
+  await ctx.addInitScript(([w, h, n]) => { window.__noIdle = window.__robot = true; window.__shareW = w; window.__shareH = h; window.__shareNoise = n; }, [shareW, shareH, noise]); if (stub) await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
   if (old) { const o = oldPage(); await p.route('**/app.js*', (r) => r.fulfill({ body: o.app, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: o.css, contentType: 'text/css; charset=utf-8' })); await p.route(`**/r/${room}`, (r) => r.fulfill({ body: o.html, contentType: 'text/html; charset=utf-8' })); }
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.nm = name; p.ctx = ctx; return p;

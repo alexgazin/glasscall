@@ -40,7 +40,7 @@ export function installPages(A, X) {
     try { return fn(); } finally { save(); load(back); A.cur = c; A.off = off; }
   };
   A.eachPage = (fn) => { for (const p of [...A.pgs.values()]) A.inPage(p.id, () => fn(p)); };
-  P.reset = () => { A.pgs.clear(); const p = mk(0); A.pgs.set(0, p); A.order = [p]; A.lead = 0; A.look = 0; A.turning = null; load(p); for (const w of waits.values()) w.done({ ok: false, why: 'net' }); waits.clear(); };
+  P.reset = () => { A.pgs.clear(); const p = mk(0); A.pgs.set(0, p); A.order = [p]; A.lead = 0; A.look = 0; A.turning = null; load(p); for (const w of waits.values()) w.done({ ok: false, why: 'off' }); waits.clear(); }; // (why 'off': the board has gone in the middle of it)
   A.show = (id, quick) => { // put a page on the screen: what is in the hand is finished on the page it belongs to
     const p = A.pgs.get(id); if (!p || id === A.pg) return false; const from = A.pageNo();
     if (A.cur) A.finishStroke(); if (A.edit) A.O.closeEdit(false); if (A.og) A.O.cancelDrag(); A.sel = ''; A.fly = '';
@@ -61,7 +61,7 @@ export function installPages(A, X) {
     if (!ids.has(A.pg)) { if (A.cur) A.dropStroke(); if (A.edit) A.O.closeEdit(true, true); A.sel = ''; const first = A.pg === 0; load(A.pgs.get(want)); if (!first) env.pageShown?.(); } else if (want !== A.pg) A.show(want);
     for (const id of [...A.pgs.keys()]) if (!ids.has(id)) A.pgs.delete(id);
     setAr(); if (m.r && waits.has(m.r)) { const w = waits.get(m.r); waits.delete(m.r); w.done(m.no ? { ok: false, why: m.no } : { ok: true, id: order.map((p) => p.id).find((id) => !had.has(id)) || A.lead }); }
-    if (!had.has(1) || had.has(0)) cachePurge(); pump(); env.book?.();
+    if (!had.has(1) || had.has(0)) cachePurge(); if (m.snap) P.again(); else pump(); env.book?.();
   };
 
   // ---------- what the leader does ----------
@@ -73,10 +73,11 @@ export function installPages(A, X) {
   A.step = (d) => { const p = A.order[A.pageNo() - 1 + d]; return !!p && A.turn(p.id); };
   A.follow = () => { A.look = 0; A.show(A.lead); env.book?.(); };
   A.newPage = async () => { if (!A.canTurn()) return { ok: false }; const r = await op({ a: 'pa', at: A.pg }); if (!r.ok) env.pageFail?.(r.why); return r; };
-  A.delPage = async (id) => { if (!A.canTurn()) return { ok: false }; const r = await op({ a: 'pd', id }); if (r.ok) env.pageDeleted?.(); else env.pageFail?.(r.why); return r; };
-  A.undelPage = async () => { const r = await op({ a: 'pu' }); if (!r.ok) env.pageFail?.(r.why); return r; };
-  A.addBg = async (pic, o = {}) => { // pic = { blob, w, h, m }: a page with this picture. o = { at, fill, go }
+  A.delPage = async (id) => { if (!A.canTurn()) return { ok: false }; const r = await op({ a: 'pd', id }); if (r.ok) env.pageDeleted?.(id); else env.pageFail?.(r.why); return r; };
+  A.undelPage = async (id) => { const r = await op({ a: 'pu', ...(id ? { id } : {}) }); if (!r.ok) env.pageFail?.(r.why); return r; };
+  A.addBg = async (pic, o = {}) => { // pic = { blob, w, h, m }: a page with this picture. o = { at, fill, go, again: the answer to the first try was lost }
     const buf = await pic.blob.arrayBuffer(), h = await sha(buf), bg = validBg({ h, n: buf.byteLength, w: pic.w, ht: pic.h, m: pic.m }); if (!bg) return { ok: false, why: 'bad' };
+    if (o.again) { const i = A.order.findIndex((p) => p.id === o.at), had = [A.order[i], A.order[i + 1]].find((p) => p?.bg?.h === h && !(o.not || []).includes(p.id)); if (had) return { ok: true, id: had.id }; } // (the server had taken it)
     const e = ent(bg); e.blob = pic.blob; e.st = 'ok'; e.own = true; cachePut(h, pic.blob); const r = await op({ a: 'pa', at: o.at ?? A.pg, bg, ...(o.fill ? { fill: true } : {}), ...(o.go === false ? { go: false } : {}) }); if (!r.ok) trim(); return r;
   };
 
@@ -98,7 +99,10 @@ export function installPages(A, X) {
   P.thumb = async (p) => { const e = P.entry(p); if (!e) return null; if (!e.thumb && e.blob) { const near = keep(p); await decode(e); if (!near && !keep(p)) drop(e); } return e.thumb; }; // (a small picture for the list of pages; the full one is let go again)
   const keep = (p) => { const i = A.pageNo(p.id), v = A.pageNo(), l = A.pageNo(A.lead); return Math.abs(i - v) <= 1 || i === l; };
   P.img = (p = A.page()) => { const e = P.entry(p); if (!e || !e.blob) return null; if (!e.img) decode(e); return e.img; };
-  P.ready = async (p) => { const e = P.entry(p); if (!e) return true; for (let t = 0; !e.blob && t < 240 && A.pgs.has(p.id); t++) { if (e.st === 'err' && e.tries > 2) return false; await sleep(250); } return !!(await decode(e)); }; // (saving all pages: wait for the picture)
+  P.ready = async (p, W = {}) => { // (saving all pages: wait for the picture as long as something arrives. W.dead: nobody has it, the next ones are hardly waited for)
+    const e = P.entry(p); if (!e) return true; const sum = () => { let n = 0; for (const x of store.values()) n += x.blob ? x.n : x.got; return n; }, t0 = performance.now(); let last = sum(), at = t0;
+    while (!e.blob && A.pgs.has(p.id)) { const n = sum(), now = performance.now(); if (n > last) { at = now; W.dead = false; } last = n; if (now - at > (W.dead ? 1200 : 12000) || now - t0 > 60000) { W.dead = true; return false; } await sleep(250); } return !!e.blob && !!(await decode(e));
+  };
   P.letGo = () => { for (const p of A.order) if (p.bg && !keep(p)) { const e = store.get(p.bg.h); if (e?.img) drop(e); } };
 
   // ---------- fetching: one at a time, the page on the screen first ----------
@@ -110,6 +114,7 @@ export function installPages(A, X) {
     if (!w) { let soon = Infinity; for (const p of A.order) { const e = p.bg && ent(p.bg); if (e && !e.blob) soon = Math.min(soon, e.next); } if (soon < Infinity) timer = setTimeout(pump, Math.max(200, soon - performance.now())); return; }
     run(w);
   }
+  P.again = (id) => { if (id) bad.delete(id); for (const e of store.values()) if (!e.blob) { e.tries = 0; e.next = 0; if (e.st === 'err') e.st = 'wait'; } pump(); }; // somebody has come (back): whoever could not give a picture before may have it now
   P.pump = pump; P.retry = () => { const e = P.entry(A.page()); if (!e) return; e.tries = 0; e.next = 0; e.st = 'wait'; bad.clear(); pump(); env.book?.(); };
   async function run({ e, urgent }) {
     const J = (job = { e, dead: false, stop: null }), t0 = performance.now(); e.st = 'load'; e.got = 0; env.book?.();
@@ -173,7 +178,7 @@ export function installPages(A, X) {
   };
 
   // ---------- way 2: pieces through the server ----------
-  let rly = null; // { peer, e, parts, need: Set, wake, no }
+  const asks = Object.create(null); let rly = null; // { peer, e, parts, need: Set, wake, no }
   async function viaRelay(peer, e, J) {
     const N = Math.ceil(e.n / RC), u = new Uint8Array(e.n), need = new Set(Array.from({ length: N }, (_, i) => i)), R = (rly = { peer, e, u, need, wake: null, no: false }); let miss = 0; P.relayN = (P.relayN || 0) + 1; J.stop = () => R.wake?.();
     while (need.size && !J.dead && !R.no) {
@@ -185,7 +190,7 @@ export function installPages(A, X) {
   }
   P.onRelay = async (from, x) => {
     if (!x || !isBook() || !HEX.test(x.h)) return;
-    if (x.t === 'rq') { const b = used().has(x.h) ? P.blob(x.h) : null; if (!b) return void env.relay(from, { t: 'rn', h: x.h }); for (let i = x.i; i < x.i + Math.min(8, x.c) && i * RC < b.size; i++) { const u = new Uint8Array(await b.slice(i * RC, (i + 1) * RC).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192)); env.relay(from, { t: 'rc', h: x.h, i, d: btoa(s) }); } return; }
+    if (x.t === 'rq') { const now = Date.now(), k = (asks[from] ||= { n: 60, t: now }); k.n = Math.min(60, k.n + (now - k.t) / 150); k.t = now; if (k.n < 1) return; k.n--; /* (one person cannot keep this page busy with questions) */ const b = used().has(x.h) ? P.blob(x.h) : null; if (!b) return void env.relay(from, { t: 'rn', h: x.h }); for (let i = x.i; i < x.i + Math.min(8, x.c) && i * RC < b.size; i++) { const u = new Uint8Array(await b.slice(i * RC, (i + 1) * RC).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192)); env.relay(from, { t: 'rc', h: x.h, i, d: btoa(s) }); } return; }
     const R = rly; if (!R || R.peer !== from || R.e.h !== x.h) return; if (x.t === 'rn') { R.no = true; return R.wake?.(); }
     if (x.t !== 'rc' || !R.need.has(x.i)) return; let s; try { s = atob(x.d); } catch { return; } if (s.length !== Math.min(RC, R.e.n - x.i * RC)) return; for (let k = 0; k < s.length; k++) R.u[x.i * RC + k] = s.charCodeAt(k); R.need.delete(x.i); got(R.e, R.e.n - R.need.size * RC); R.wake?.();
   };
@@ -197,7 +202,7 @@ export function installPages(A, X) {
   let purged = false; async function cachePurge() { if (purged) return; purged = true; try { if (!(await caches.has(CACHE))) return; const c = await cs(); for (const q of await c.keys()) { const r = await c.match(q); if (!(Date.now() - Number(r?.headers.get('x-at')) < CACHE_MS)) await c.delete(q); } } catch {} }
   P.forget = () => { try { caches.delete(CACHE).catch(() => {}); } catch {} };
 
-  P.stop = (all) => { clearTimeout(timer); if (job) { job.dead = true; job.stop?.(); } for (const L of [...outL.values()]) closeL(outL, L); for (const L of [...inL.values()]) closeL(inL, L); if (all) { for (const e of store.values()) drop(e); store.clear(); bad.clear(); } };
+  P.stop = (all) => { for (const k of Object.keys(asks)) delete asks[k]; clearTimeout(timer); if (job) { job.dead = true; job.stop?.(); } for (const L of [...outL.values()]) closeL(outL, L); for (const L of [...inL.values()]) closeL(inL, L); if (all) { for (const e of store.values()) drop(e); store.clear(); bad.clear(); } };
   P.peerGone = (id) => { for (const m of [outL, inL]) { const L = m.get(id); if (L) closeL(m, L); } bad.delete(id); };
   A.pageKey = (e) => { if (!isBook() || A.order.length < 2 || (e.key !== 'PageDown' && e.key !== 'PageUp')) return false; A.step(e.key === 'PageDown' ? 1 : -1); return true; };
   P.reset();

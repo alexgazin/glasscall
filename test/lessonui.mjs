@@ -29,7 +29,7 @@ let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if
 const until = async (fn, ms = 8000, step = 120) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn().catch(() => false)) return true; await wait(step); } return false; };
 const mk = async (name, room, { viewport = { width: 1440, height: 900 }, w = 1600, h = 900, surface = 'browser', locale = 'ru-RU', idle = false, touch = false, flag = '' } = {}) => {
   const ctx = await b.newContext({ locale, viewport, permissions: ['camera', 'microphone'], acceptDownloads: true, ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
-  await ctx.addInitScript(([sw, sh, sf, id]) => { if (!id) window.__noIdle = true; window.__shareW = sw; window.__shareH = sh; window.__surface = sf; }, [w, h, surface, idle]); await ctx.addInitScript(FAKE_SHARE);
+  await ctx.addInitScript(([sw, sh, sf, id]) => { if (!id) window.__noIdle = window.__robot = true; window.__shareW = sw; window.__shareH = sh; window.__surface = sf; }, [w, h, surface, idle]); await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
   await p.goto(`http://localhost:${PORT}/r/${room}${flag}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.ctx = ctx; p.nm = name; return p;
 };

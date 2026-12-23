@@ -19,7 +19,7 @@ const PAGE_JS = `(() => {
   window.__line = async (a0, n, nx0, ny0, dx, dy, gap = 8) => { for (let i = 0; i < n; i++) { ev('pointermove', nx0 + dx * i, ny0 + dy * i); await z(gap); } };
 })()`;
 const mk = async (name, room, { viewport = { width: 1280, height: 800 } } = {}) => {
-  const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; });
+  const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); await p.evaluate(PAGE_JS); p.nm = name; return p;
 };
 const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);

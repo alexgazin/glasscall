@@ -1068,7 +1068,7 @@ $('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.ent
 // So a second tap at the same place counts only when the control that was tapped is still the one under the finger.
 let tapT = -1e9, tapX = 0, tapY = 0, tapOn = null; const tapThing = (el) => { const c = el.closest?.('button,a,summary,label,input,select,textarea,[role="button"],[role="switch"],#scrim'); return (c?.matches('label') && c.control) || c || null; };
 addEventListener('click', (e) => {
-  if (!e.isTrusted || !(e.detail > 0)) return; const c = tapThing(e.target), sig = c ? pressSig(c) || (c.getAttribute('aria-label') || c.textContent).trim().slice(0, 60) : '';
+  if (!e.isTrusted || !(e.detail > 0) || window.__robot) return; /* (__robot: a test presses faster than any person) */ const c = tapThing(e.target), sig = c ? pressSig(c) || (c.getAttribute('aria-label') || c.textContent).trim().slice(0, 60) : '';
   if (tapOn && c !== tapOn.el && !(sig && sig === tapOn.sig) && e.timeStamp - tapT < 500 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 24) { e.stopImmediatePropagation(); e.preventDefault(); tapT = e.timeStamp; return; }
   tapT = e.timeStamp; tapX = e.clientX; tapY = e.clientY; tapOn = c && { el: c, sig };
 }, true);
@@ -1412,6 +1412,7 @@ async function savePage() { // the shared page with everybody's ink as one PNG. 
   closeOverlay(true); if (!AN) await anLoad(); if (!AN?.sess) return;
   const board = AN.sess.kind === 'board', lead = grid().querySelector(':scope > .tile.lead'), vt = lead ? [...screens.values(), ...tiles.values()].find((x) => x.el === lead) : null;
   const video = board ? null : S.sharing ? S.shareEl : vt?.video; if (!board && !(video?.videoWidth > 0)) { toast({ icon: 'alert', text: t('imgNoFrame'), dwell: 3500 }); return; }
+  if (board && AN.page()?.bg && !AN.P.img() && !(await AN.P.ready(AN.page(), { dead: false })) && AN.sess) toast({ icon: 'alert', text: t('svMiss1'), dwell: 6000 }); if (!AN.sess) return;
   const blob = await AN.exportImage({ video, paper: board ? '#f1ebde' : null, ar: board ? (AN.sess.ar || 160) / 100 : 0 });
   if (!blob) { toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); return; }
   saveOut(blob, `glass-${board ? 'board' : 'page'}-${stampName()}.png`);
@@ -1612,7 +1613,7 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
   return anP ||= part('/annot.js?v=12').then((m) => {
-    AN = m.createAnnot({ others: () => peers.size, placeShown: (who) => { if (!pile.some((p) => p.o.place)) toast({ icon: 'eye', text: t('anSeeGot', { name: dispName(who) || '…' }), dwell: 3500, place: true }); }, send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0, c: S.seatC }), noNet: anNoNet, nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, words: wordsMsg, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id), relayOnly: () => !!window.__pgRelay, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: () => BK?.deleted(), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+    AN = m.createAnnot({ others: () => peers.size, placeShown: (who) => { if (!pile.some((p) => p.o.place)) toast({ icon: 'eye', text: t('anSeeGot', { name: dispName(who) || '…' }), dwell: 3500, place: true }); }, send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0, c: S.seatC }), noNet: anNoNet, nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, words: wordsMsg, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id), relayOnly: () => !!window.__pgRelay, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: (id) => BK?.deleted(id), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; staleProbe('/annot.js?v=12'); return null; }); // (the usual reason: this page is an older build and the server will not give it the new module)
 }
@@ -1687,24 +1688,25 @@ $('#endedWords').onclick = (e) => wordsOpen($('#endedWords'), e.detail === 0); $
 let BK = null, bkP = null; const pgBusy = { on: false };
 function bookLoad() {
   if (BK || bkP) return; const css = new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/annot-book.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); });
-  bkP = Promise.all([part('/annot-book.js?v=1'), css]).then(([m]) => { addStrings(m.STR); OVER.pages = '#pagesPop'; BK = m.createBook({ A: AN, $, t, esc, svg, toast, live, openOverlay: (n, tr, k) => { BK.prepare(); openOverlay(n, tr, k); }, closeOverlay, isOpen: (n) => open?.name === n, file: boardFile, saveAll: saveBook, ask, desk: () => deskMode, presenter: () => S.sharing }); bookSync(); layout(); })
+  bkP = Promise.all([part('/annot-book.js?v=1'), css]).then(([m]) => { addStrings(m.STR); OVER.pages = '#pagesPop'; BK = m.createBook({ A: AN, $, t, esc, svg, toast, live, openOverlay: (n, tr, k) => { BK.prepare(); openOverlay(n, tr, k); }, closeOverlay, isOpen: (n) => open?.name === n, file: boardFile, saveAll: saveBook, ask, desk: () => deskMode, presenter: () => S.sharing, saving: () => !!S.bookSaving }); bookSync(); layout(); })
     .catch((e) => { console.warn('book', e); bkP = null; staleProbe('/annot-book.js?v=1'); });
 }
 let bookRaf = 0; function bookSync() { if (AN?.sess?.kind === 'board') bookLoad(); if (BK && !bookRaf) bookRaf = setTimeout(() => { bookRaf = 0; BK.sync(); }, 30); }
 const boardClose = () => (BK ? BK.askClose() : AN?.closeBoard()); // (a notebook asks first: all its pages go)
 function boardFile() { // the picker opens inside the tap; everything heavy is loaded when a file has been chosen
-  if (pgBusy.on) return toast({ icon: 'file', text: t('imT') + '…', dwell: 2500 }); const i = document.createElement('input'); i.type = 'file'; i.id = 'fBoard'; i.accept = 'application/pdf,.pdf,image/*'; i.multiple = true; i.hidden = true; document.body.appendChild(i); $$('#fBoard').forEach((x) => x !== i && x.remove());
+  if (pgBusy.on) return toast({ icon: 'file', text: t('imBusy'), dwell: 3000 }); const i = document.createElement('input'); i.type = 'file'; i.id = 'fBoard'; i.accept = 'application/pdf,.pdf,image/*'; i.multiple = true; i.hidden = true; document.body.appendChild(i); $$('#fBoard').forEach((x) => x !== i && x.remove());
   i.onchange = () => { const f = [...i.files]; i.remove(); if (f.length) openOnBoard(f); }; i.click();
 }
-function openOnBoard(files) { return part('/annot-pdf.js?v=1').then((m) => m.openFiles(files, { A: AN, t, esc, toast, live, dismiss, again: boardFile, fail: (w) => BK?.fail(w), set busy(v) { pgBusy.on = v; } })).catch((e) => { console.warn('pdf', e); noLoad('imNoEngine', 5000); staleProbe('/annot-pdf.js?v=1'); }); }
+function openOnBoard(files) { return part('/annot-pdf.js?v=1').then((m) => m.openFiles(files, { A: AN, t, esc, toast, live, dismiss, again: boardFile, apple: IS_IOS || /Mac/.test(navigator.platform || ''), fail: (w) => BK?.fail(w), set busy(v) { pgBusy.on = v; } })).catch((e) => { console.warn('pdf', e); noLoad('imNoEngine', 5000); staleProbe('/annot-pdf.js?v=1'); }); }
 async function saveBook() { // all pages in one PDF. On a phone the share sheet needs a tap of its own, so the finished file waits for it
   if (!AN?.sess || S.bookSaving) return; S.bookSaving = true; let b = null; try { b = await (await part('/annot-pdf.js?v=1')).savePdf({ A: AN, t, toast, dismiss }); } catch (e) { console.warn('save', e); toast({ kind: 'err', icon: 'alert', text: t('svFail'), dwell: 5000 }); } S.bookSaving = false; if (!b) return;
-  const name = `glass-board-${stampName()}.pdf`; S.lastPdf = { name, size: b.size, blob: b }; if (IS_MOBILE || isTouch()) toast({ icon: 'save', text: t('svReady'), sticky: true, keep: true, actions: [{ label: t('svSave'), primary: true, run: () => saveOut(b, name) }] }); else saveOut(b, name);
+  const name = `glass-board-${stampName()}.pdf`; S.lastPdf = { name, size: b.size, blob: b }; if (IS_MOBILE || isTouch()) handOut('svReady', b, name); else saveOut(b, name);
 }
+const handOut = (k, b, name) => toast({ icon: 'save', text: t(k), sticky: true, keep: true, actions: [{ label: t('svSave'), primary: true, run: async () => { if ((await saveOut(b, name)) === 'kept') handOut(k, b, name); } }] }); // (a share sheet that was closed without a choice: the file is still here)
 function anSession(sess, was) {
   if (!sess) WD?.onMsg({ a: 'off' });
   if (!sess) { anHintDrop(); if (S.clearToast) { dismiss(S.clearToast); S.clearToast = null; } } // (with the board gone there is nothing left to bring back)
-  const po = Date.now() - (S.prevOwnerAt || 0) < 20000 ? S.prevOwner : ''; if (sess || was) { S.prevOwner = (sess || was).owner; S.prevOwnerAt = Date.now(); }
+  const po = Date.now() - (S.prevOwnerAt || 0) < 20000 ? S.prevOwner : ''; if (sess) { S.prevOwner = sess.owner; S.prevOwnerAt = Date.now(); }
   if (sess && was && sess.s === was.s) { const m1 = !!sess.mu?.includes(S.id), m0 = !!was.mu?.includes(S.id); if (m1 !== m0) { const txt = t(m1 ? 'anMutedOn' : 'anUnmutedOn'); live(txt); toast({ icon: 'share', text: txt, dwell: 4000 }); } }
   if (sess && (!was || was.s !== sess.s)) {
     const own = sess.owner === S.id, who = peers.get(sess.owner)?.name || '';
@@ -1714,7 +1716,7 @@ function anSession(sess, was) {
     if (sess.kind === 'share' && prev && prev !== sess.owner) { if (was && prev === S.id && !own) tellLost(sess.owner, who, was.kind === 'board'); else { const msg = own ? t('sessTakenMe') : t('sessTaken', { name: who }); live(msg); toast({ icon: 'share', text: msg, dwell: 5000 }); } }
     else if (sess.kind === 'share') anHint(sess);
   } else if (sess && was && was.allow !== sess.allow) { const txt = t(sess.allow ? 'anPermOn' : 'anPermOff'); live(txt); if (!AN.isMod()) toast({ icon: 'share', text: txt, dwell: 3500 }); } // everybody hears the state of the room; the one who holds the switch sees it on the switch
-  else if (!sess && was?.kind === 'board') toast({ icon: 'share', text: t('boardEnded'), dwell: 3000 });
+  else if (!sess && was?.kind === 'board' && !(performance.now() - (AN.shutAt ?? -1e9) < 4000)) { live(t('boardEnded')); toast({ icon: 'share', text: t('boardEnded'), dwell: 3000 }); } // (whoever closed it knows)
   layout(); bookSync(); // (layout puts the drawing layers where they belong, see anSurfaces)
 }
 function anHint(sess) { // once per browser: a share has started and drawing is allowed. Calm, one line, one key; never again.
@@ -2261,11 +2263,11 @@ function onWS(m) {
   else if (m.type === 'caps') annotCaps(m.annot !== false);
   else if (m.type === 'peer-joined') {
     const pin = S.pin, old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
-    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; if (pin === m.id) pinBack(pin); refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; if (pin === m.id) pinBack(pin); refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); AN?.P.again(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
   else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); callNews(); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
-    const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; if (p.away) presenterGone(p); renderPeerState(p); if (!p.away && p.pc) heal(true, p);
+    const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; if (p.away) presenterGone(p); renderPeerState(p); if (!p.away && p.pc) heal(true, p); if (!p.away) AN?.P.again(m.id);
   }
   else if (m.type === 'move') IV?.onCode(m); else if (m.type === 'moved') onMoved(m);
   else if (m.type === 'gm') gameMsg(m); else if (m.type === 'wt') filmMsg(m); else if (m.type === 'gp') photoMsg(m);
@@ -2744,11 +2746,13 @@ function sendSignal(to, data) { // every signal names the generation of the conn
 }
 function flushOutbox(p) { const q = p.outbox.splice(0); (function go() { if (peers.get(p.id) !== p) return; for (const c of q.splice(0, 20)) sendSignal(p.id, { candidate: c }); if (q.length) setTimeout(go, 200); })(); } // paced, the server meters signals
 const sdpId = (sdp) => (/^o=.*$/m.exec(sdp || '') || [''])[0] + (/^a=ice-ufrag:.*$/m.exec(sdp || '') || [''])[0]; // names one createOffer(): a re-sent offer has the same session version and ICE credentials (its full text differs: candidates get added)
+const startOver = new Map(); // person -> { n, t }: how often they may still say "I have started over". Every time costs this page a new connection, and a browser makes only a few hundred of them before the page has to be loaded again
+function mayStartOver(id) { const now = performance.now(), b = startOver.get(id) || { n: 8, t: now }; b.n = Math.min(8, b.n + (now - b.t) / 10000); b.t = now; if (startOver.size > 60) startOver.delete(startOver.keys().next().value); startOver.set(id, b); if (b.n < 1) return false; b.n--; return true; }
 async function onSignal(from, data) {
   let peer = peers.get(from); if (!peer || !peer.pc || !data) return;
   if (Number.isInteger(data.g) && data.g >= 0) {
     if (data.g < peer.gen) return; // from a connection that has been replaced
-    if (data.g > peer.gen) { peer = rebuildPeer(peer, data.g); peer.resets = (peer.resets || 0) + 1; peer.resetNext = performance.now() + 15000 * 2 ** Math.min(peer.resets, 2); } // the other side started over: follow, then use the signal
+    if (data.g > peer.gen) { if (!mayStartOver(from)) return; peer = rebuildPeer(peer, data.g); peer.resets = (peer.resets || 0) + 1; peer.resetNext = performance.now() + 15000 * 2 ** Math.min(peer.resets, 2); } // the other side started over: follow, then use the signal
   }
   const { description, candidate } = data, pc = peer.pc;
   if (data.restart) { if (!peer.polite && performance.now() - (peer.rsAt || -1e9) > 3000) iceRestart(peer); return; } // the polite side asks us to restart ICE (unless we just did, for the same incident)
@@ -3246,7 +3250,7 @@ function leave(toHome, note) {
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => !p.o.keep && !['check', 'download', 'save'].includes(p.o.icon)).forEach((p) => dismiss(p, true)); lobbyFace('form'); // (a notice of the call goes with it: "Повторить" opened the camera and "Показать снова" the screen when nobody was there any more, and the next room saw it)
   const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
+  stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.facing = 'user'; S.doneRoom = S.room; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'calm', 'has-panel');  clearTimeout(idleTimer);
@@ -3423,7 +3427,7 @@ async function copyLink(btn, share) {
 // "Пригласить": a computer copies the link at once and shows the QR code beside it; a phone gets one sheet with the same (public/invite.js). Without the module the key does what it always did.
 let IV = null, ivP = null;
 const ivLoad = () => (ivP ||= Promise.all([part('/invite.js?v=1'), cssLoad('/invite.css?v=1')]).then(([m]) => { addStrings(m.STR);
-  IV = m.createInvite({ $, t, esc, svg, send: wsSend, url: () => roomLink(S.room), copy: copyLink, share: isTouch() && !!navigator.share, canMove: () => !IS_MOBILE && !isTouch() && S.entered, sharing: () => S.sharing, rec: () => !!S.rec, refit: () => { if (open?.name === 'invite' && open.kind === 'pop') placePop(open.el, open.trigger); } }); OVER.invite = '#invitePop'; return IV; })
+  IV = m.createInvite({ $, t, esc, svg, send: wsSend, url: () => roomLink(S.room), copy: copyLink, share: isTouch() && !!navigator.share, canMove: () => !IS_MOBILE && !isTouch() && S.entered, sharing: () => S.sharing, rec: () => !!S.rec, pages: () => AN?.sess?.kind === 'board' && !peers.size && AN.order.some((p) => p.bg), refit: () => { if (open?.name === 'invite' && open.kind === 'pop') placePop(open.el, open.trigger); } }); OVER.invite = '#invitePop'; return IV; })
   .catch((e) => { console.warn('invite', e); ivP = null; staleProbe('/invite.js?v=1'); return null; }));
 async function invite(btn, byKey) {
   const touch = isTouch(); if (!touch && btn.id !== 'waitQr' && open?.name !== 'invite') copyLink(btn); const m = await ivLoad(); if (!m) return touch ? copyLink(btn, true) : undefined; if (!S.live || !btn.isConnected) return;
@@ -4056,7 +4060,7 @@ $('#chatEmo').addEventListener('click', () => attMenuClose());
 // paste (desktop: a screenshot, a copied file) and drag and drop
 document.addEventListener('paste', (e) => { // a picture from the clipboard becomes a page of the board, by the same way (and limits) as a chosen file; not while typing, not with a panel or a question open
   if (!S.live || AN?.sess?.kind !== 'board' || S.sharing || open || document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
-  const f = [...(e.clipboardData?.files || [])].filter((x) => /^image\//.test(x.type)); if (!f.length || pgBusy.on) return; e.preventDefault(); openOnBoard(f.slice(0, 1));
+  const f = [...(e.clipboardData?.files || [])].filter((x) => /^image\//.test(x.type)); if (!f.length) return; e.preventDefault(); if (pgBusy.on) return toast({ icon: 'file', text: t('imBusy'), dwell: 3000 }); openOnBoard(f.slice(0, 1));
 });
 document.addEventListener('paste', (e) => { if (open?.name !== 'chat' || !S.live) return; const cd = e.clipboardData, f = cd?.files?.[0]; if (!f || (/^image\//.test(f.type) && [...cd.types].includes('text/html') && cd.getData('text/plain').trim())) return; e.preventDefault(); attSet(f); if (cd.files.length > 1) toast({ icon: 'chat', text: t('attOne'), dwell: 5000 }); }); // (cells of a table and pieces of a document come as words AND as a picture of them: the words are meant)
 (() => {
@@ -4388,7 +4392,7 @@ function startRec() {
   const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192000 }); const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType }), file = name + stampName().slice(0, 13) + (rec.mimeType.includes('mp4') ? '.mp4' : '.webm'); if (IS_IOS || IS_MOBILE) return void toast({ icon: 'save', text: t('recReady'), sticky: true, keep: true, actions: [{ label: t('svSave'), primary: true, run: () => saveOut(blob, file) }] }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); toast({ icon: 'check', text: t('recSaved'), dwell: 4500 }); };
+  rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType }), file = name + stampName().slice(0, 13) + (rec.mimeType.includes('mp4') ? '.mp4' : '.webm'); if (IS_IOS || IS_MOBILE) return void handOut('recReady', blob, file); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); toast({ icon: 'check', text: t('recSaved'), dwell: 4500 }); };
   const timer = steady(draw, 1000 / 30); rec.start(1000);
   S.rec = { rec, timer, nodes, addAudio }; broadcastState(); updateControls();
 }

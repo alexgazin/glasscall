@@ -11,7 +11,7 @@ const until = async (fn, ms = 7000) => { const t0 = Date.now(); while (Date.now(
 const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
 const mk = async (name, room, { touch = false, viewport = { width: 1280, height: 800 }, share = false } = {}) => {
   const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'], ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
-  await ctx.addInitScript(() => { window.__noIdle = true; }); if (share) await ctx.addInitScript(FAKE_SHARE);
+  await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); if (share) await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.cdp = await ctx.newCDPSession(p); return p;
 };
 const touch = (p, type, pts) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) });

@@ -5,7 +5,7 @@ const PORT = +process.env.PORT || 3114; const srv = spawn('node', ['server.js'],
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const errs = [];
-const mk = async (name, room, pass = '') => { const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); if (pass) { await p.click('.adv summary'); await p.fill('#lobbyPass', pass); } return p; };
+const mk = async (name, room, pass = '') => { const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); if (pass) { await p.click('.adv summary'); await p.fill('#lobbyPass', pass); } return p; };
 const join = async (p) => { await p.click('#joinBtn'); await p.waitForTimeout(500); };
 try {
   const A = await mk('Alex', 'feat-1'), B = await mk('Masha', 'feat-1'), C = await mk('Dima', 'feat-1');

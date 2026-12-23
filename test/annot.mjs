@@ -12,7 +12,7 @@ let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if
 const sh = (c) => execSync(c, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).toString();
 const mk = async (name, room, { viewport = { width: 1280, height: 800 }, touch = false, stub = true, route, scale = 1 } = {}) => {
   const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'], ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { deviceScaleFactor: scale }) });
-  await ctx.addInitScript(() => { window.__noIdle = true; }); if (stub) await ctx.addInitScript(FAKE_SHARE);
+  await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); if (stub) await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); if (route) await route(p);
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.nm = name; return p;
 };

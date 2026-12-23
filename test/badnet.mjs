@@ -53,7 +53,7 @@ async function watch(a, b, label, secs) {
 try {
   const mk = async (name) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'], ...(process.env.MOBILE ? { userAgent: MOBILE_UA } : {}) });
-    await ctx.addInitScript((q) => { window.__noIdle = true; if (q) localStorage.setItem('gc-quality', q); }, QUALITY);
+    await ctx.addInitScript((q) => { window.__noIdle = window.__robot = true; if (q) localStorage.setItem('gc-quality', q); }, QUALITY);
     const page = await ctx.newPage(); page.on('pageerror', (e) => fail('pageerror ' + e.message));
     await page.goto(`http://localhost:${PORT}/r/badnet-room`); await page.fill('#lobbyName', name); return page;
   };

@@ -26,8 +26,8 @@ async function drawPdf(doc, no, long, job) { // one page of the file on a canvas
     const task = page.render({ canvas: cv, canvasContext: g, viewport: v, transform: x || y ? [1, 0, 0, 1, x, y] : undefined, background: PAPER }); if (job) job.task = task; await wait(task.promise, 60000).catch((e) => { task.cancel(); throw e; }); return cv; } finally { page.cleanup(); if (job) job.task = null; }
 }
 import { scene2 } from './art.js?v=1';
-export function parseRange(s, max) { // "3, 12-15" -> Set of numbers
-  const out = new Set(); for (const p of String(s).split(/[,;\s]+(?![-–—])/)) { const m = /^\s*(\d{1,5})\s*(?:[-–—]\s*(\d{1,5}))?\s*$/.exec(p); if (!m) continue; let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a]; for (let i = Math.max(1, a); i <= Math.min(max, b); i++) out.add(i); } return out;
+export function parseRange(s, max) { // "3, 12-15", "12 - 15", "с 12 по 15" -> Set of numbers
+  const out = new Set(); for (const m of String(s).matchAll(/(\d+)(?:\s*(?:[-\u2010-\u2015\u2212\u2026]|\.{2,3}|по|to)\s*(\d+))?/gi)) { if (m[1].length > 5 || m[2]?.length > 5) continue; let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a]; for (let i = Math.max(1, a); i <= Math.min(max, b); i++) out.add(i); } return out;
 }
 const showRange = (set) => { const a = [...set].sort((x, y) => x - y), out = []; for (let i = 0; i < a.length;) { let j = i; while (a[j + 1] === a[j] + 1) j++; out.push(j > i ? a[i] + '-' + a[j] : a[i]); i = j + 1; } return out.join(', '); };
 
@@ -40,7 +40,9 @@ export async function openFiles(files, E) { // E: { A, t, esc, toast, live, agai
   const B = (i, k, cls = 'ghost', n) => `<button type="button" class="btn lg ${cls}" data-i="${i}">${esc(t(k, n))}</button>`;
   const fail = (k, v) => { E.lastFail = k; paint(t('imT'), `<p class="im-err" role="alert">${esc(t(k, v))}</p>`, B('cancel', 'imCancel') + B('other', 'imOther', 'primary')); };
   if (!A.canTurn()) return E.toast({ icon: 'alert', text: t('imLeader'), dwell: 3500 }); if (!list.length) return undefined;
-  const pdf = list.find(isPdf), pics = list.filter((f) => !isPdf(f) && isPic(f)); if (!pdf && !pics.length) return fail('imKind'); if (!pdf) return make(pics.slice(0, Math.max(0, room())).map((f) => ({ run: () => fromPicture(f), name: f.name })), pics.length);
+  const KIND = E.apple ? 'imKindA' : 'imKind', pdf = list.find(isPdf), pics = list.filter((f) => !isPdf(f) && isPic(f)), odd = list.length - pics.length - (pdf ? 1 : 0); if (!pdf && !pics.length) return fail(KIND); if (!pdf && odd) E.toast({ icon: 'alert', text: t(KIND), dwell: 6000 });
+  if (pdf && list.length > 1) E.toast({ icon: 'file', text: t('imRest', { name: String(pdf.name || 'PDF').slice(0, 40) }), dwell: 8000 }); // (one PDF at a time: its pages are chosen in a window)
+  if (!pdf) return make(pics.slice(0, Math.max(0, room())).map((f) => ({ run: () => fromPicture(f), name: f.name })), pics.length);
   if (pdf.size > FILE_BIG) return fail('imBig'); paint(t('imT'), `<p class="im-wait" role="status"><svg class="ic turns" aria-hidden="true"><use href="#i-spin"/></svg>${esc(t('imOpen'))}</p>`, B('cancel', 'imCancel'));
   let L; try { L = await engine(); } catch { if (!closed) fail('imNoEngine'); return undefined; } if (closed) return undefined;
   try {
@@ -70,27 +72,31 @@ export async function openFiles(files, E) { // E: { A, t, esc, toast, live, agai
 
   // ---------- making the pages: one after another, the first is on everybody's screen at once ----------
   async function make(jobs, asked, isDoc) {
-    void asked; if (!jobs.length) return E.toast({ kind: 'err', icon: 'alert', text: t('pgFull'), dwell: 4500 }); const N = jobs.length, job = { stop: false, task: null }; let made = 0, at = A.pg, fill = blank(); E.busy = true;
+    if (!jobs.length) return E.toast({ kind: 'err', icon: 'alert', text: t('pgFull'), dwell: 4500 }); const N = jobs.length, job = { stop: false, task: null }, s0 = A.sess?.s, here = () => A.sess?.kind === 'board' && A.sess.s === s0, before = A.order.map((p) => p.id), done = []; let made = 0, at = A.pg, fill = blank(); E.busy = true;
     const it = N > 1 ? E.toast({ icon: 'file', text: t('imWork', { i: 1, n: N }), sticky: true, actions: [{ label: t('imStop'), run: () => { job.stop = true; job.task?.cancel(); } }] }) : null, say = (s) => { const b = it?.el.querySelector('.t-body'); if (b) b.textContent = s; };
-    for (let i = 0; i < N && !job.stop && A.sess?.kind === 'board'; i++) {
-      say(t('imWork', { i: i + 1, n: N })); const j = jobs[i]; let pic = null; try { pic = await j.run(job); } catch (e) { if (job.stop) break; console.warn('page', e?.message); E.toast({ kind: 'err', icon: 'alert', text: j.no ? t('imFail', { n: j.no }) : t('imPicBad', { name: String(j.name || '').slice(0, 40) }), dwell: 6000, ...(j.no ? {} : { actions: [{ label: t('imOther'), run: () => E.again() }] }) }); continue; }
-      let r = null; for (let k = 0; k < 5; k++) { r = await A.addBg(pic, { at, fill: fill && !made, go: !made }); if (r.ok || (r.why !== 'net' && r.why !== 'busy')) break; await new Promise((z) => setTimeout(z, 2500)); } // (a short break in the connection does not lose the page)
-      if (!r.ok) { E.fail(r.why); break; } at = r.id; made++;
+    for (let i = 0; i < N && !job.stop && here(); i++) { // (here: the board it was started on. Closed, or put aside by a share: the rest does not go to the next board)
+      say(t('imWork', { i: i + 1, n: N })); const j = jobs[i]; let pic = null; try { pic = await j.run(job); } catch (e) { if (job.stop || !here()) break; console.warn('page', e?.message); E.toast({ kind: 'err', icon: 'alert', text: j.no ? t('imFail', { n: j.no }) : t('imPicBad', { name: String(j.name || '').slice(0, 40) }), dwell: 6000, ...(j.no ? {} : { actions: [{ label: t('imOther'), run: () => E.again() }] }) }); continue; }
+      let r = null; for (let k = 0; k < 5 && here() && !job.stop; k++) { // (a short break in the connection does not lose the page)
+        while (!A.pgs.has(at)) { if (!done.length) { at = A.pg; break; } done.pop(); at = done.at(-1) ?? A.pg; } // (the page before it was deleted meanwhile)
+        r = await A.addBg(pic, { at, fill: fill && !made, go: !made, again: k > 0, not: fill && !made ? [] : [...before, ...done] }); if (r.ok || (r.why !== 'net' && r.why !== 'busy')) break; for (let z = 0; z < 10 && here() && !job.stop; z++) await new Promise((y) => setTimeout(y, 250));
+      }
+      if (!r?.ok) { if (r && here() && !job.stop) E.fail(r.why); break; } at = r.id; done.push(at); made++;
     }
-    E.busy = false; if (it) E.dismiss(it); if (isDoc) kill(); if (N > 1 || job.stop) E.toast({ icon: 'check', text: t(job.stop ? 'imStopped' : 'imDone', { n: made }), dwell: 3000 }); return made;
+    const gone = !here(), all = Math.max(N, asked || 0); E.busy = false; if (it) E.dismiss(it); if (isDoc) kill();
+    if (gone && made < all) E.toast({ icon: 'alert', text: t('imGone', { n: made, m: all }), dwell: 6000 }); else if (job.stop) E.toast({ icon: 'check', text: t('imStopped', { n: made }), dwell: 3000 }); else if (made === N && all > N) E.toast({ icon: 'alert', text: t('imPart', { n: made, m: all }), dwell: 7000 }); else if (made && N > 1) E.toast({ icon: 'check', text: t('imDone', { n: made }), dwell: 3000 }); return made;
   }
 }
 
 // ---------- all pages as one PDF: every page is a JPEG picture (the page, and everybody's ink on it) ----------
 export async function savePdf(E) {
-  const { A, t } = E, pages = [...A.order], N = pages.length, miss = [], it = E.toast({ icon: 'save', text: t('svWork', { i: 1, n: N }), sticky: true, actions: [] }), say = (s) => { const b = it.el.querySelector('.t-body'); if (b) b.textContent = s; }, parts = [], off = [], enc = new TextEncoder(); let len = 0;
+  const { A, t } = E, pages = [...A.order], N = pages.length, miss = [], s0 = A.sess?.s, W = {}, it = E.toast({ icon: 'save', text: t('svWork', { i: 1, n: N }), sticky: true, actions: [] }), say = (s) => { const b = it.el.querySelector('.t-body'); if (b) b.textContent = s; }, parts = [], off = [], enc = new TextEncoder(); let len = 0;
   const put = (x) => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; }, obj = (i, s) => { off[i] = len; put(`${i} 0 obj\n${s}\nendobj\n`); };
   try {
-    put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n'); let made = 0; const kids = [];
-    for (let i = 0; i < N; i++) { say(t('svWork', { i: i + 1, n: N })); const p = pages[i]; if (!A.pgs.has(p.id)) continue; if (!(await A.P.ready(p))) miss.push(i + 1);
-      await A.inPage(p.id, () => A.O.ready()); /* (the signs in the texts of this page) */ const r = await A.inPage(p.id, () => A.sheetNow({ paper: '#f1ebde', ar: p.bg ? p.bg.w / p.bg.ht : (A.sess?.bar || 160) / 100, type: 'image/jpeg', q: 0.88, maxW: 2200 })); A.P.letGo(); if (!r?.blob) throw new Error('page'); const u = new Uint8Array(await r.blob.arrayBuffer()), k = 3 + made * 3, long = 842 / Math.max(r.w, r.h), w = (r.w * long).toFixed(1), h = (r.h * long).toFixed(1), c = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+    put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n'); let made = 0, cut = false; const kids = []; A.P.again();
+    for (let i = 0; i < N; i++) { say(t('svWork', { i: i + 1, n: N })); const p = pages[i], shut = () => A.sess?.s !== s0; if (shut()) { cut = true; break; } if (!A.pgs.has(p.id)) continue; const pic = await A.P.ready(p, W); if (shut()) { cut = true; break; } if (!A.pgs.has(p.id)) continue; if (!pic) miss.push(i + 1);
+      await A.inPage(p.id, () => A.O.ready()); /* (the signs in the texts of this page) */ if (shut()) { cut = true; break; } const r = await A.inPage(p.id, () => A.sheetNow({ paper: '#f1ebde', ar: p.bg ? p.bg.w / p.bg.ht : (A.sess?.bar || 160) / 100, type: 'image/jpeg', q: 0.88, maxW: 2200 })); A.P.letGo(); if (!r?.blob) throw new Error('page'); const u = new Uint8Array(await r.blob.arrayBuffer()), k = 3 + made * 3, long = 842 / Math.max(r.w, r.h), w = (r.w * long).toFixed(1), h = (r.h * long).toFixed(1), c = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
       obj(k, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${k + 1} 0 R>>>>/Contents ${k + 2} 0 R>>`); off[k + 1] = len; put(`${k + 1} 0 obj\n<</Type/XObject/Subtype/Image/Width ${r.w}/Height ${r.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${u.length}>>\nstream\n`); put(u); put('\nendstream\nendobj\n'); obj(k + 2, `<</Length ${c.length}>>\nstream\n${c}\nendstream`); kids.push(`${k} 0 R`); made++; }
-    obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Count ${made}/Kids[${kids.join(' ')}]>>`); const x = len, n = 3 + made * 3; put(`xref\n0 ${n}\n0000000000 65535 f \n`); for (let i = 1; i < n; i++) put(String(off[i]).padStart(10, '0') + ' 00000 n \n'); put(`trailer\n<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
-    E.dismiss(it); if (miss.length) E.toast({ icon: 'alert', text: t('svMiss', { n: miss.join(', ') }), dwell: 6000 }); return new Blob(parts, { type: 'application/pdf' });
+    if (!made) throw new Error('closed'); obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Count ${made}/Kids[${kids.join(' ')}]>>`); const x = len, n = 3 + made * 3; put(`xref\n0 ${n}\n0000000000 65535 f \n`); for (let i = 1; i < n; i++) put(String(off[i]).padStart(10, '0') + ' 00000 n \n'); put(`trailer\n<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+    E.dismiss(it); if (cut) E.toast({ icon: 'alert', text: t('svCut', { n: made, m: N }), dwell: 9000 }); if (miss.length) E.toast({ icon: 'alert', text: t('svMiss', { n: miss.join(', ') }), dwell: 6000 }); return new Blob(parts, { type: 'application/pdf' });
   } catch (e) { console.warn('save pages', e?.message); E.dismiss(it); E.toast({ kind: 'err', icon: 'alert', text: t('svFail'), dwell: 5000 }); return null; }
 }

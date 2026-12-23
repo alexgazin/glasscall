@@ -11,7 +11,7 @@ const until = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now(
 const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);
 const mk = async (name, room, { touch = false, idle = false, share = false, viewport = { width: 1000, height: 760 } } = {}) => {
   const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'], ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
-  if (!idle) await ctx.addInitScript(() => { window.__noIdle = true; }); if (share) await ctx.addInitScript(FAKE_SHARE);
+  if (!idle) await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); if (share) await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.cdp = await ctx.newCDPSession(p); return p;
 };
 const pos = (p, nx, ny) => AN(p, (a, [nx, ny]) => { const sf = [...a.surfaces][0]; a.measure(sf); const bb = sf.box.getBoundingClientRect(); return { x: bb.left + sf.rect.x + nx * sf.rect.w, y: bb.top + sf.rect.y + ny * sf.rect.h }; }, [nx, ny]);

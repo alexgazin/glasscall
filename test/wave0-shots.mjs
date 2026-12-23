@@ -7,7 +7,7 @@ const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio:
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
 const mk = async (name, room, { phone = false, vp = { width: 1440, height: 900 }, idle = false } = {}) => {
   const ctx = await b.newContext({ locale: 'ru-RU', viewport: phone ? { width: 390, height: 844 } : vp, permissions: ['camera', 'microphone'], ...(phone ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
-  if (!idle) await ctx.addInitScript(() => { window.__noIdle = true; }); await ctx.addInitScript(FAKE_SHARE);
+  if (!idle) await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); return p;
 };
 const AN = (p, f, arg) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(arg ?? null)})`);

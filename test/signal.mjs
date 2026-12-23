@@ -103,7 +103,7 @@ let browser;
 const mk = async (name, room, { id, port = PORT, join = true, init, route, pause = 1200 } = {}) => {
   const ctx = await browser.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1100, height: 760 } });
   await ctx.addInitScript((id) => {
-    window.__noIdle = true; if (id && !sessionStorage.getItem('gc-id')) sessionStorage.setItem('gc-id', id);
+    window.__noIdle = window.__robot = true; if (id && !sessionStorage.getItem('gc-id')) sessionStorage.setItem('gc-id', id);
     // every socket of the page is recorded; __net.down = no new socket ever opens (dead network); ws.__stall = an open socket that passes nothing (stalled TCP)
     window.__sock = []; window.__net = { down: false }; const OW = window.WebSocket;
     class W extends OW {

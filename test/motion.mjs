@@ -9,7 +9,7 @@ await until(() => fetch(U + '/healthz').then((r) => r.ok), 15000);
 const b = await chromium.launch({ channel: 'chromium', args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 const mk = async (url, name, o = {}) => {
   const c = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, hasTouch: !o.desk, isMobile: !o.desk, locale: o.locale || 'ru-RU', reducedMotion: o.calmer ? 'reduce' : 'no-preference', permissions: ['camera', 'microphone'], serviceWorkers: 'block' });
-  await c.addInitScript(([n, old]) => { window.__noIdle = true; localStorage.setItem('gc-name', n); window.__vib = []; navigator.vibrate = (x) => { window.__vib.push(x); return true; };
+  await c.addInitScript(([n, old]) => { window.__noIdle = window.__robot = true; localStorage.setItem('gc-name', n); window.__vib = []; navigator.vibrate = (x) => { window.__vib.push(x); return true; };
     if (old) { delete Document.prototype.startViewTransition; const s = CSS.supports.bind(CSS); CSS.supports = (...a) => !/linear|timeline|corner|base-select/.test(a.join()) && s(...a); } }, [name, !!o.old]);
   const p = await c.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', (e) => errs.push(`${name}: ${e.message}`)); p.cdp = await c.newCDPSession(p); await p.goto(U + url); return p;
 };

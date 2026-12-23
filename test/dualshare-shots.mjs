@@ -7,7 +7,7 @@ const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio:
 const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/face720.y4m';
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', ...(fs.existsSync(FACE) ? [`--use-file-for-fake-video-capture=${FACE}`] : []), '--no-sandbox'] });
 const VP = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, land: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } };
-const mk = async (kind, name, room) => { const ctx = await b.newContext({ locale: process.env.LANG_EN ? 'en-US' : 'ru-RU', ...VP[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); await ctx.addInitScript(FAKE_SHARE);
+const mk = async (kind, name, room) => { const ctx = await b.newContext({ locale: process.env.LANG_EN ? 'en-US' : 'ru-RU', ...VP[kind], permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.ctx = ctx; p.on('pageerror', (e) => console.log('PAGEERR', name, e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); return p; };
 const shot = (p, n) => p.screenshot({ path: OUT + n + '.png' });
 try {

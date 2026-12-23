@@ -14,7 +14,7 @@ try {
     const ctx = await browser.newContext(mobile
       ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ['camera', 'microphone'] }
       : { viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'] });
-    await ctx.addInitScript(() => { window.__noIdle = true; });
+    await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; });
     const page = await ctx.newPage(); page.on('pageerror', (e) => fail('pageerror ' + e.message));
     await page.goto(`${base}/r/test-room-1`); await page.fill('#lobbyName', name);
     return page;

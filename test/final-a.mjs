@@ -13,7 +13,7 @@ let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if
 const SIZES = { '390x844': [390, 844, 1], '375x667': [375, 667, 1], '360x740': [360, 740, 1], '320x568': [320, 568, 1], '844x390': [844, 390, 1], '768x1024': [768, 1024, 1], '1280x720': [1280, 720, 0], '1440x900': [1440, 900, 0] };
 const mk = async (size, name, room, { stub = true, init, join = true } = {}) => {
   const [w, h, touch] = SIZES[size] || size; const ctx = await b.newContext({ locale: 'ru-RU', viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, isMobile: !!touch, hasTouch: !!touch, permissions: ['camera', 'microphone'] });
-  await ctx.addInitScript(() => { window.__noIdle = true; }); if (stub) await ctx.addInitScript(FAKE_SHARE); if (init) await ctx.addInitScript(init);
+  await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); if (stub) await ctx.addInitScript(FAKE_SHARE); if (init) await ctx.addInitScript(init);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name);
   if (join) { await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); } p.nm = name; p.size = size; return p;
 };

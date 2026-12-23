@@ -9,7 +9,7 @@ const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--us
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];
 const until = async (fn, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn().catch(() => false)) return true; await wait(150); } return false; };
 const VPS = { p390: { width: 390, height: 844 }, l844: { width: 844, height: 390 }, p360: { width: 360, height: 640 } };
-const mk = async (name, room, vp, share = false) => { const ctx = await b.newContext({ locale: 'ru-RU', viewport: vp, ...(share ? {} : { deviceScaleFactor: 2, isMobile: true, hasTouch: true }), permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; }); if (share) await ctx.addInitScript(FAKE_SHARE);
+const mk = async (name, room, vp, share = false) => { const ctx = await b.newContext({ locale: 'ru-RU', viewport: vp, ...(share ? {} : { deviceScaleFactor: 2, isMobile: true, hasTouch: true }), permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); if (share) await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.ctx = ctx; return p; };
 const audit = (p) => p.evaluate(() => {
   const bad = [], inside = (a, c) => a.top >= c.top - 1 && a.bottom <= c.bottom + 1 && a.left >= c.left - 1 && a.right <= c.right + 1, dock = document.querySelector('#dock')?.getBoundingClientRect(); let rails = 0;

@@ -7,7 +7,7 @@ const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--us
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];
 const mk = async (n, room = 'ft-1', join = true) => {
   const c = await b.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1200, height: 800 } });
-  await c.addInitScript(() => { window.__noIdle = true; window.SpeechRecognition = window.webkitSpeechRecognition = class { constructor() { this.n = 0; } start() { clearTimeout(this.t); this.t = setTimeout(() => { this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: 'hello from ' + (document.querySelector('#lobbyName')?.value || 'me') }], { isFinal: true })] }); }, 500); } stop() { clearTimeout(this.t); } }; });
+  await c.addInitScript(() => { window.__noIdle = window.__robot = true; window.SpeechRecognition = window.webkitSpeechRecognition = class { constructor() { this.n = 0; } start() { clearTimeout(this.t); this.t = setTimeout(() => { this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: 'hello from ' + (document.querySelector('#lobbyName')?.value || 'me') }], { isFinal: true })] }); }, 500); } stop() { clearTimeout(this.t); } }; });
   const p = await c.newPage(); p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', n); await p.waitForTimeout(1000);
   if (join) { await p.click('#joinBtn'); await p.waitForTimeout(500); } return p;
 };

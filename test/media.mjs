@@ -17,7 +17,7 @@ let browser;
 const mk = async (name, room, { id, join = true, init, arg, init2, route, ua, viewport = { width: 1100, height: 760 }, dpr = 1, ls = {} } = {}) => {
   const ctx = await browser.newContext({ permissions: ['camera', 'microphone'], viewport, deviceScaleFactor: dpr, ...(ua ? { userAgent: ua } : {}) });
   await ctx.addInitScript(({ id, ls }) => {
-    window.__noIdle = true; if (id && !sessionStorage.getItem('gc-id')) sessionStorage.setItem('gc-id', id); for (const [k, v] of Object.entries(ls)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
+    window.__noIdle = window.__robot = true; if (id && !sessionStorage.getItem('gc-id')) sessionStorage.setItem('gc-id', id); for (const [k, v] of Object.entries(ls)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v);
     // every signal the page sends or gets is recorded (hints are counted, descriptions inspected)
     window.__sig = { out: [], in: [] }; const OW = window.WebSocket;
     window.WebSocket = class extends OW {

@@ -13,7 +13,7 @@ const errs = [];
 const until = async (fn, ms = 6000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(100); } return false; };
 const mk = async (name, room, { viewport = { width: 1280, height: 800 }, touch = false, stub = true, init } = {}) => {
   const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'], ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
-  await ctx.addInitScript(() => { window.__noIdle = true; }); if (stub) await ctx.addInitScript(FAKE_SHARE); if (init) await ctx.addInitScript(init);
+  await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; }); if (stub) await ctx.addInitScript(FAKE_SHARE); if (init) await ctx.addInitScript(init);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.nm = name; return p;
 };

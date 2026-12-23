@@ -15,7 +15,7 @@ async function iphone(p, rep) {
 }
 const mk = async (path, o = {}) => {
   const [w, h] = o.vp || [390, 844], touch = o.touch ?? true, c = o.ctx || await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, locale: o.locale || 'ru-RU', userAgent: o.ua, permissions: ['camera', 'microphone', ...(touch ? [] : ['clipboard-read', 'clipboard-write'])] });
-  if (!o.ctx) await c.addInitScript((ls) => { try { if (!localStorage.getItem('_t')) { localStorage.setItem('_t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch {} if (!ls._idle) window.__noIdle = true; }, { 'gc-name': o.name ?? 'Кек', ...(o.idle ? { _idle: 1 } : {}) });
+  if (!o.ctx) await c.addInitScript((ls) => { try { if (!localStorage.getItem('_t')) { localStorage.setItem('_t', '1'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch {} if (!ls._idle) window.__noIdle = window.__robot = true; }, { 'gc-name': o.name ?? 'Кек', ...(o.idle ? { _idle: 1 } : {}) });
   const p = await c.newPage(); p.reqs = []; p.on('request', (r) => p.reqs.push(new URL(r.url()).pathname)); p.on('pageerror', (e) => errs.push(e.message)); if (o.rep) await iphone(p, o.rep); await p.goto(URL0 + path); p.ctx = c; return p;
 };
 const box = (p, s) => p.evaluate((q) => { const e = document.querySelector(q), r = e?.getBoundingClientRect(); return r && { t: r.top, b: r.bottom, l: r.left, r: r.right, w: r.width, h: r.height }; }, s);

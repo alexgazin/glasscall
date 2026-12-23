@@ -8,7 +8,7 @@ const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--us
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const errs = [];
 const sh = (c) => execSync(c, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }).toString();
 const mk = async (name, room, { route, viewport = { width: 1280, height: 800 }, port = PORT } = {}) => {
-  const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = true; });
+  const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); if (route) await route(p);
   await p.goto(`http://localhost:${port}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); return p;
 };
