@@ -1,19 +1,21 @@
 // Face-effect engine (lazy-loaded): smooth mesh warp on the GPU + skin restyle + vector overlays that follow the warped face.
-// An effect is { warp(F), skin(F)->params|null, draw(F, ctx), comic?, gl? }; see effects.js. F is the per-frame environment built here.
+// An effect is { warp(F), skin(F)->params|null, draw(F, ctx), comic?, gl? }; see effects.js. F is the per-frame environment built here. The moulded faces ({ b: brushes, eyes, mouth … }, funny.js) go through mold.js.
 import { createGL } from './gl.js';
 import { makeExpr, headPose, Spring } from './track.js';
 import { EFFECTS } from './effects.js';
+import { createMold, shape, compile } from './mold.js';
+import { FUNNY, CYCLE, TURN } from './funny.js';
+Object.assign(EFFECTS, FUNNY);
 
-const NP = 478;
+const NP = 478, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function create(K) {
-  const { cv, faceGeom, featherPoly, OVAL, EYE_R, EYE_L, LIPS } = K;
-  let R = null, glFailed = false; const expr = makeExpr(); const states = new Map(); let lastId = '', lastT = 0, prevC = null, vel = [0, 0], velS = new Spring(0, 0);
-  const q = { wl: new Array(NP) }; for (let i = 0; i < NP; i++) q.wl[i] = { x: 0, y: 0, z: 0 };
-  const quality = { n: 112 };
+  const { cv, faceGeom, featherPoly } = K;
+  let R = null, glFailed = false, mold = null, lastT = 0, cyc = null, lastFace = ''; const people = new Map(), quality = { n: 112 }; // people: everybody in the picture has an expression, springs and a head of their own
+  const person = (id, now) => { let p = people.get(id); if (!p) { p = { expr: makeExpr(), states: new Map(), lastId: '', prevC: null, vel: [0, 0], velS: new Spring(0, 0), head: {}, amt: new Spring(210, 17), face: '', wl: Array.from({ length: NP }, () => ({ x: 0, y: 0, z: 0 })) }; people.set(id, p); } p.at = now; return p; };
   let glMade = 0;
   const getGL = () => { // a lost context (phone memory pressure, tab switch) is re-created at most a few times, then the effects fall back to pass-through
-    if (R && !R.lost) return R; if (glFailed) return null; if (R) { R.dispose(); R = null; } if (++glMade > 4) { glFailed = true; return null; }
+    if (R && !R.lost) return R; if (glFailed) return null; if (R) { R.dispose(); R = mold = null; } if (++glMade > 4) { glFailed = true; return null; }
     try { R = createGL(); } catch (e) { console.warn('fx gl', e); R = null; } if (!R) glFailed = true; return R;
   };
 
@@ -31,33 +33,60 @@ export function create(K) {
     o[0] = x + ox; o[1] = y + oy;
   }
 
-  function envFor(ctx, g, lm, ex, now, w, h, id, S, dt) {
-    const F = { g, lm, ex, now, t: now / 1000, dt, w, h, fw: g.fw, roll: g.roll, S, defs: [], id, W: null, gw: null, post: null, flipX: false };
-    F.ctx = ctx; F.cv = cv; F.feather = featherPoly; F.p = g.P; F.pose = headPose(g.P); F.c = g.P(168); F.vel = vel; F.spring = (name, k, c, x = 0, y = 0) => (S[name] ||= new Spring(k, c, x, y));
+  function envFor(p, ctx, g, lm, now, w, h, id, S, dt) {
+    const F = { g, lm, ex: p.expr.s, now, t: now / 1000, dt, w, h, fw: g.fw, roll: g.roll, S, defs: [], id, W: null, gw: null, post: null, flipX: false };
+    F.ctx = ctx; F.cv = cv; F.feather = featherPoly; F.p = g.P; F.pose = headPose(g.P); F.c = g.P(168); F.vel = p.vel; F.spring = (name, k, c, x = 0, y = 0) => (S[name] ||= new Spring(k, c, x, y));
     F.def = (cx, cy, rx, ry, o = {}) => { const rot = o.rot || 0; F.defs.push({ x: cx, y: cy, rx, ry: ry || rx, c: Math.cos(rot), s: Math.sin(rot), kx: o.kx ?? o.k ?? 1, ky: o.ky ?? o.k ?? 1, dx: o.dx || 0, dy: o.dy || 0, ang: o.ang || 0, p: o.p || 2 }); };
     F.bulge = (pt, rFw, k, o) => F.def(pt[0], pt[1], rFw * g.fw, rFw * g.fw, { k, ...o });
     return F;
   }
 
-  function run(ctx, st, g, lm, bsOver, now, w, h, fid, mid, tr) {
+  // faces: [{ id, g, lm }], the one in front last
+  function run(ctx, faces, bsOver, now, w, h, fid, mid) {
     const fe = EFFECTS[fid], me = EFFECTS[mid]; if (!fe && !me) return;
     const dt = Math.min(0.1, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
-    const key = fid + '|' + mid; if (key !== lastId) { lastId = key; states.clear(); expr.reset(); prevC = null; velS = new Spring(0, 0); }
-    const ex = expr.s; if (bsOver) Object.assign(ex, bsOver);
-    const comicOnly = fe?.comic;
-    if (comicOnly) { const r = getGL(); if (r) { r.size(w, h); r.upload(ctx.canvas); r.comic(Math.max(1, w / 1000)); ctx.drawImage(r.canvas, 0, 0, w, h); } }
-    if (!g) return;
-    const S1 = states.get(fid) || states.set(fid, {}).get(fid), S2 = states.get(mid) || states.set(mid, {}).get(mid);
-    const F = envFor(ctx, g, lm, ex, now, w, h, fid, S1, dt); const c = g.P(168);
-    if (prevC) { const vx = (c[0] - prevC[0]) / dt / g.fw, vy = (c[1] - prevC[1]) / dt / g.fw; velS.x += (vx - velS.x) * 0.5; velS.y += (vy - velS.y) * 0.5; vel[0] = velS.x; vel[1] = velS.y; } prevC = c;
+    if (fe?.comic) { const r = getGL(); if (r) { r.size(w, h); r.upload(ctx.canvas); r.comic(Math.max(1, w / 1000)); ctx.drawImage(r.canvas, 0, 0, w, h); } }
+    if (fid !== lastFace) { lastFace = fid; cyc = null; }
+    for (const [id, p] of people) if (now - p.at > 3000 || now < p.at) people.delete(id);
+    const all = faces.map((f) => {
+      const p = person(f.id, now), key = fid + '|' + mid; if (key !== p.lastId) { p.lastId = key; p.states.clear(); p.expr.reset(); p.prevC = null; p.velS = new Spring(0, 0); } if (bsOver) Object.assign(p.expr.s, bsOver);
+      const c = f.g.P(168); if (p.prevC) { const vx = (c[0] - p.prevC[0]) / dt / f.g.fw, vy = (c[1] - p.prevC[1]) / dt / f.g.fw; p.velS.x += (vx - p.velS.x) * 0.5; p.velS.y += (vy - p.velS.y) * 0.5; p.vel[0] = p.velS.x; p.vel[1] = p.velS.y; } p.prevC = c; return { ...f, p };
+    });
+    if (fe?.b || fe?.cycle) { moulded(ctx, all, fe, now, w, h, dt); for (const f of all) if (me && f.wl) classic(f.p, ctx, faceGeom(f.wl, w, h), f.wl, null, me, '', mid, now, w, h, dt); return; }
+    for (const f of all) classic(f.p, ctx, f.g, f.lm, fe, me, fid, mid, now, w, h, dt);
+  }
+  const state = (p, id) => p.states.get(id) || p.states.set(id, {}).get(id);
+
+  // the moulded faces: every person of the picture in one go, the second one on top of the finished first
+  function moulded(ctx, all, fe, now, w, h, dt) {
+    if (fe.cycle) { // «Сюрприз»: another face by itself every few seconds, the same one for everybody in the picture
+      if (!cyc || now < cyc.at) cyc = { list: shuffle(), i: 0, at: now }; if (now - cyc.at > TURN) { cyc.at = now; if (++cyc.i >= cyc.list.length) { const last = cyc.list[cyc.i - 1]; cyc.list = shuffle(); if (cyc.list[0] === last) cyc.list.push(cyc.list.shift()); cyc.i = 0; } } fe = EFFECTS[cyc.list[cyc.i]];
+    }
+    const r = all.length && getGL(); if (!r) return; fe.br ||= compile(fe.b); const out = cyc && now - cyc.at > TURN - 190;
+    const Fs = []; try {
+      mold ||= createMold(r); r.size(w, h); r.upload(ctx.canvas);
+      all.forEach((f, i) => {
+        const p = f.p; if (p.face !== fe.id) { p.face = fe.id; p.amt = new Spring(210, 17); } if (out) p.amt.x *= Math.exp(-dt * 16), (p.amt.vx = 0); else p.amt.step(1, 0, dt); if (quality.still) p.amt.x = 1; const amt = clamp(p.amt.x, 0, 1.14);
+        const F = envFor(p, ctx, f.g, f.lm, now, w, h, fe.id, state(p, fe.id), dt); F.amt = amt; const S = shape(fe, F, f.lm, p.head, w, h, amt); mold.draw(fe, F, S, w, h, amt, !i, i === all.length - 1);
+        const wl = p.wl; for (let k = 0; k < 468; k++) { wl[k].x = S.pos[k * 2] / w; wl[k].y = S.pos[k * 2 + 1] / h; wl[k].z = f.lm[k].z; } for (let k = 468; k < NP; k++) { const [a, b] = k < 473 ? [33, 133] : [263, 362]; for (const x of ['x', 'y']) wl[k][x] = f.lm[k][x] + (wl[a][x] - f.lm[a][x] + wl[b][x] - f.lm[b][x]) / 2; wl[k].z = f.lm[k].z; }
+        f.wl = wl; F.wl = wl; F.gw = faceGeom(wl, w, h); F.q = F.gw.P; F.usedGL = true; Fs.push(F);
+      });
+      ctx.drawImage(r.canvas, 0, 0, w, h);
+    } catch (e) { console.warn('fx gl render', e); if (!r.lost) glFailed = true; return; }
+    if (fe.draw) for (const F of Fs) { ctx.save(); try { fe.draw(F, ctx); } finally { ctx.restore(); } }
+  }
+  const shuffle = () => { const a = [...CYCLE]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function classic(p, ctx, g, lm, fe, me, fid, mid, now, w, h, dt) {
+    const S1 = state(p, fid), S2 = state(p, mid), F = envFor(p, ctx, g, lm, now, w, h, fid, S1, dt);
     const fx = fe && !fe.comic ? fe : null;
     if (fx?.warp) fx.warp(F);
     if (me?.warp) { F.S = S2; me.warp(F); F.S = S1; }
     let usedGL = false; const D = F.defs;
     if ((D.length || fx?.skin) && !getGL()) D.length = 0; // no GL (lost / unsupported): no warp, the overlays then sit on the plain face
     // warped landmarks
-    const o2 = [0, 0]; const wl = q.wl; const pts = new Array(NP);
-    for (let i = 0; i < NP; i++) { const p = lm[i]; disp(D, p.x * w, p.y * h, o2); wl[i].x = o2[0] / w; wl[i].y = o2[1] / h; wl[i].z = p.z; }
+    const o2 = [0, 0], wl = lm === p.wl ? p.wl2 ||= Array.from({ length: NP }, () => ({ x: 0, y: 0, z: 0 })) : p.wl;
+    for (let i = 0; i < NP; i++) { const m = lm[i]; disp(D, m.x * w, m.y * h, o2); wl[i].x = o2[0] / w; wl[i].y = o2[1] / h; wl[i].z = m.z; }
     F.gw = faceGeom(wl, w, h); F.q = F.gw.P; F.wl = wl;
     const gl = (D.length || fx?.skin) ? getGL() : null; const skin = gl && fx?.skin ? fx.skin(F) : null;
     F.warpPt = (pt) => { const o = [0, 0]; disp(D, pt[0], pt[1], o); return o; };
@@ -86,5 +115,5 @@ export function create(K) {
     if (fx?.draw) { ctx.save(); try { fx.draw(F, ctx); } finally { ctx.restore(); } }
     if (me?.draw) { F.S = S2; ctx.save(); try { me.draw(F, ctx); } finally { ctx.restore(); } }
   }
-  return { run, update: (cats) => expr.update(cats), supported: () => !!getGL(), quality, resetState: () => { states.clear(); lastId = ''; }, effects: EFFECTS, dispose: () => { R?.dispose(); R = null; } };
+  return { run, update: (id, cats, now) => person(id, now).expr.update(cats), supported: () => !!getGL(), quality, resetState: () => people.clear(), effects: EFFECTS, dispose: () => { R?.dispose(); R = mold = null; }, now: () => (cyc ? cyc.list[cyc.i] : '') };
 }

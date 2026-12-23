@@ -36,7 +36,7 @@ export const CATALOG = {
 export const cfg = { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('gc-fx') || '{}')); } catch {}
 for (const k of ['face', 'mask']) if (!CATALOG[k].some((i) => i.id === cfg[k])) cfg[k] = 'none'; // saved ids of retired effects -> none
-export const debug = { bs: null, open: 0 }; // tests: force expression channels
+export const debug = { bs: null, open: 0, patient: false }; // tests: force expression channels; patient: two people even on a slow machine
 export const save = () => { try { localStorage.setItem('gc-fx', JSON.stringify(cfg)); } catch {} };
 export const needsFace = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || !!cfg.frame || !!cfg.light;
 // Digital camera zoom (crop + upscale of the finished picture, so it composes with every effect). z/cx/cy are the target; the pipeline eases the shown values towards it.
@@ -81,7 +81,7 @@ async function createTask(kind, cls, asset, extra) {
 }
 let lostN = 0;
 function lostTask(kind, m) { // the browser took the graphics context away (a phone short of memory, the app in the background for a while): with it the model sees nobody any more, the person would vanish from the own picture. A new one is made; until then nothing of the room is shown
-  if (ML[kind] !== m) return; ML[kind] = ML[kind + 'P'] = null; if (kind === 'seg') maskState.ready = false; else { tracker.reset(); if (st) st.lm = null; } try { m.close(); } catch {}
+  if (ML[kind] !== m) return; ML[kind] = ML[kind + 'P'] = null; if (kind === 'seg') maskState.ready = false; else { ML.faces = 0; nobody(); } try { m.close(); } catch {}
   const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); ensureModels(); }; document.addEventListener('visibilitychange', again); setTimeout(again, Math.min(20000, 300 * 2 ** lostN++));
 }
 export async function ensureModels() {
@@ -92,7 +92,7 @@ export async function ensureModels() {
   if ((needFace && !ML.face) || (needSeg && !ML.seg)) setStatus('loading');
   try {
     if (!ML.fileset) { ML.mod = await import('/vendor/mediapipe/vision_bundle.mjs'); ML.fileset = await ML.mod.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm'); }
-    if (needFace && !ML.faceP) ML.faceP = createTask('face', ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true }).then((m) => (ML.face = m));
+    if (needFace && !ML.faceP) ML.faceP = createTask('face', ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true }).then((m) => { ML.faces = 1; return (ML.face = m); });
     if (needSeg && !ML.segP) ML.segP = createTask('seg', ML.mod.ImageSegmenter, '/models/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }).then((m) => (ML.seg = m));
     await Promise.all([needFace && ML.faceP, needSeg && ML.segP]);
     if (needFace && !ML.face) ML.faceP = null; if (needSeg && !ML.seg) ML.segP = null; // (did not load: the next choice asks for it again)
@@ -129,7 +129,20 @@ const EYE_R = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160
 const EYE_L = [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466];
 const LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
 const BROW_R = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46]; const BROW_L = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276];
-const tracker = makeTracker(); const FUN = { mod: null, eng: null, loading: null, failAt: 0 };
+// everybody in the picture: two at most, each with an own smoothing and a number that stays theirs from frame to frame
+let folk = [], lastId = 0, main = 0; const nobody = () => { folk = []; if (st) st.lm = null; FUN.eng?.resetState(); };
+const spotOf = (lm) => ({ x: lm[1].x * st.w, y: lm[1].y * st.h, r: Math.hypot((lm[454].x - lm[234].x) * st.w, (lm[454].y - lm[234].y) * st.h) || 1, hi: Math.hypot((lm[152].x - lm[10].x) * st.w, (lm[152].y - lm[10].y) * st.h) || 1 });
+debug.folk = () => ({ ms: st?.ms || 0, faces: ML.faces || 0, folk: folk.map((f) => ({ id: f.id, x: f.x, y: f.y, size: f.size })), now: FUN.eng?.now() || '' });
+function meet(r, now) { // the faces found in this frame go to the people of the last one
+  const seen = []; (r.faceLandmarks || []).forEach((raw, i) => { const p = { raw, i, ...spotOf(raw) }; p.size = Math.max(p.r, p.hi * 0.75); if (!seen.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.4 * Math.max(p.size, q.size))) seen.push(p); }); // (one face found twice counts once)
+  const pairs = []; for (const f of folk) for (const p of seen) { const d = Math.hypot(p.x - f.x, p.y - f.y); if (d < 0.9 * Math.max(p.size, f.size)) pairs.push([d, f, p]); } pairs.sort((a, b) => a[0] - b[0]);
+  const put = (f, p) => { f.x = p.x; f.y = p.y; f.size = p.size; f.at = now; f.lm = f.tr.update(p.raw, now); p.used = f.now = true; FUN.eng?.update(f.id, r.faceBlendshapes?.[p.i]?.categories, now); };
+  for (const f of folk) f.now = false; for (const [, f, p] of pairs) if (!f.now && !p.used) put(f, p);
+  for (const p of seen) if (!p.used) { const f = { id: ++lastId, tr: makeTracker() }; put(f, p); folk.push(f); }
+  folk = folk.filter((f) => now - f.at < 250).sort((a, b) => b.at - a.at).slice(0, 2).sort((a, b) => a.size - b.size); // (a hiccup of the model: the last pose stays instead of flickering; the one in front comes last)
+  const big = folk.at(-1), m = folk.find((f) => f.id === main); if (big && (!m || big.size > m.size * 1.25)) main = big.id; // (the light and the framing keep to one person)
+}
+const FUN = { mod: null, eng: null, loading: null, failAt: 0 };
 function faceGeom(lm, w, h) {
   const P = (i) => [lm[i].x * w, lm[i].y * h];
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -275,7 +288,7 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
   const sc = Math.min(1, maxW / Math.max(video.videoWidth || 1280, video.videoHeight || 720)); const w = Math.round((video.videoWidth || 1280) * sc) & ~1, h = Math.round((video.videoHeight || 720) * sc) & ~1;
   const out = document.createElement('canvas'); out.width = w; out.height = h; const ctx = out.getContext('2d', { alpha: false });
   const stream = out.captureStream(30); const tr = stream.getVideoTracks()[0]; tr.contentHint = 'motion';
-  st = { video, out, ctx, track: tr, w, h, maxW, last: 0, alive: true, nofaceSince: 0, ms: 0, n: 0, lm: null }; tracker.reset(); maskState.prev = null; maskState.ready = false;
+  st = { video, out, ctx, track: tr, w, h, maxW, last: 0, alive: true, nofaceSince: 0, ms: 0, n: 0, heavy: 0, lm: null }; nobody(); maskState.prev = null; maskState.ready = false;
   const run = () => {
     if (!st || st.video !== video) return;
     try { render(performance.now()); } catch (e) { console.warn('fx render', e); }
@@ -286,7 +299,7 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
 }
 export function resume() { if (st?.video?.paused) st.video.play().catch(() => {}); } // iOS can pause the camera element of the pipeline while the app is in the background
 export function stop() {
-  gen++; if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; tracker.reset();
+  gen++; if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; nobody();
 }
 
 // ---- FaceTime-style enhancements ----
@@ -318,7 +331,7 @@ function zoomStep() { // ease the shown crop towards the target; returns the sou
 }
 function fitSource() { // the phone was turned: the camera's picture lies down or stands up, and the canvas with it (else everybody saw it squeezed)
   const vw = st.video.videoWidth, vh = st.video.videoHeight; if (!vw || !vh || Math.abs(vw / vh - st.w / st.h) < 0.02) return;
-  const sc = Math.min(1, st.maxW / Math.max(vw, vh)); st.w = st.out.width = Math.round(vw * sc) & ~1; st.h = st.out.height = Math.round(vh * sc) & ~1; st.crop = null; st.lm = null; tracker.reset(); maskState.prev?.fill(0);
+  const sc = Math.min(1, st.maxW / Math.max(vw, vh)); st.w = st.out.width = Math.round(vw * sc) & ~1; st.h = st.out.height = Math.round(vh * sc) & ~1; st.crop = null; nobody(); maskState.prev?.fill(0);
 }
 function render(now) {
   if (st.video.readyState < 2) return; fitSource(); const t0 = performance.now(); const { video, ctx, w, h } = st;
@@ -331,12 +344,10 @@ function render(now) {
     if (needFace) {
       const slow = st.ms > 24 && (st.n++ & 1) && st.lm; // slow device: look for the face every other frame, reuse the smoothed landmarks in between
       if (slow) lm = st.lm; else {
-        const r = ML.face.detectForVideo(small.c, ts); const raw = r.faceLandmarks?.[0];
-        if (raw) { st.faceAt = now; lm = st.lm = tracker.update(raw, now); FUN.eng?.update(r.faceBlendshapes?.[0]?.categories); }
-        else if (st.lm && now - (st.faceAt || 0) < 250) lm = st.lm; // brief detector hiccup: keep the last pose instead of flickering
-        else { tracker.reset(); st.lm = null; }
+        const want = wantsFun() && !st.weak ? 2 : 1; if (ML.faces !== want) { ML.faces = want; ML.face.setOptions({ numFaces: want })?.catch?.(() => {}); }
+        meet(ML.face.detectForVideo(small.c, ts), now); lm = st.lm = folk.find((f) => f.id === main)?.lm || null;
       }
-      if (lm && debug.open) { const lw = Math.hypot(lm[454].x - lm[234].x, lm[454].y - lm[234].y); for (const i of [14, 17, 84, 181, 91, 146, 375, 321, 405, 314, 87, 178, 88, 95, 317, 402, 318, 324, 152, 148, 176, 377, 400, 378]) lm[i] = { x: lm[i].x, y: lm[i].y + lw * debug.open * (i === 152 || i === 148 || i === 176 || i === 377 || i === 400 || i === 378 ? 1 : 0.9), z: lm[i].z }; }
+      if (debug.open) for (const { lm } of folk) { const lw = Math.hypot(lm[454].x - lm[234].x, lm[454].y - lm[234].y); for (const i of [14, 17, 84, 181, 91, 146, 375, 321, 405, 314, 87, 178, 88, 95, 317, 402, 318, 324, 152, 148, 176, 377, 400, 378]) lm[i] = { x: lm[i].x, y: lm[i].y + lw * debug.open * (i === 152 || i === 148 || i === 176 || i === 377 || i === 400 || i === 378 ? 1 : 0.9), z: lm[i].z }; }
       if (lm) g = faceGeom(lm, w, h);
     }
     if (needSeg && (cfg.bg === 'blur' || cfg.bg === 'blur2' || true)) { try { ML.seg.segmentForVideo(small.c, ts, updateMask); } catch (e) { console.warn('seg', e); } }
@@ -351,11 +362,12 @@ function render(now) {
   else ctx.drawImage(video, 0, 0, w, h);
   if (g && cfg.light) studioLight(ctx, g, w, h);
   // face effects (warp / re-skin / props / particles): heavy engine loaded on first use
-  if (wantsFun()) { if (FUN.eng) FUN.eng.run(ctx, st, g, lm, debug.bs, now, w, h, cfg.face, cfg.mask); else loadFun(); }
+  if (wantsFun()) { if (FUN.eng) FUN.eng.run(ctx, folk.map((f) => ({ id: f.id, lm: f.lm, g: f.lm === lm ? g : faceGeom(f.lm, w, h) })), debug.bs, now, w, h, cfg.face, cfg.mask); else loadFun(); }
   if (cfg.filter !== 'none') applyFilter(ctx, w, h, now);
   if (cfg.frame) autoFrame(ctx, g, w, h);
   if (zc && zoomOnly && zshow.z > 1.5) sharpen(ctx, w, h);
   if (zc && !zoomOnly) { const snap = cv('zsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, zc.sx * w, zc.sy * h, zc.sw * w, zc.sh * h, 0, 0, w, h); if (zshow.z > 1.5) sharpen(ctx, w, h); } // on top of everything, auto-frame included
   st.ms += (performance.now() - t0 - st.ms) * 0.1;
+  if (st.ms > 34 && ML.faces === 2 && !debug.patient) { if (++st.heavy > 60) st.weak = true; } else st.heavy = 0; // (too much for this device: one face from now on)
   if (FUN.eng) FUN.eng.quality.n = st.ms > 26 ? 64 : st.ms > 18 ? 88 : 112; // slow device: coarser warp mesh
 }

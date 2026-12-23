@@ -80,7 +80,7 @@ export function createGL() {
   const canvas = document.createElement('canvas'); canvas.width = 16; canvas.height = 16;
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const R = { canvas, lost: false, w: 0, h: 0 };
+  const R = { canvas, gl, lost: false, w: 0, h: 0 };
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); R.lost = true; });
   const mesh = compile(gl, VS_MESH, FS_MESH), skin = compile(gl, VS_FULL, FS_SKIN), comic = compile(gl, VS_FULL, FS_COMIC);
   const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
@@ -96,6 +96,7 @@ export function createGL() {
   R.upload = (src) => { gl.bindTexture(gl.TEXTURE_2D, tSrc); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
   R.uploadMask = (c) => { gl.bindTexture(gl.TEXTURE_2D, tMask); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
   const ensureMid = () => { if (midW === R.w && midH === R.h) return; midW = R.w; midH = R.h; gl.bindTexture(gl.TEXTURE_2D, tMid); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, midW, midH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tMid, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); };
+  R.src = tSrc; R.midTex = tMid; R.mid = () => { ensureMid(); return fbo; }; // (for the moulded faces, mold.js)
   // pass 1: base quad + warped patch  (mesh = {pos, uv, nx, ny}); target: fbo (toFbo) or canvas
   R.warp = (mesh_, toFbo, srcTex = tSrc) => {
     const w = R.w, h = R.h; if (toFbo) { ensureMid(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); } else gl.bindFramebuffer(gl.FRAMEBUFFER, null);

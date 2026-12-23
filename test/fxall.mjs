@@ -1,11 +1,11 @@
-// Renders EVERY effect: (1) on a real face (non-empty, changed, no render errors; expression channels are forced so the reactive ones show), (2) on a frame with NO face (must pass through unharmed).
+// Renders EVERY effect: (1) on the face of an invented person (non-empty, changed, no render errors; expression channels are forced so the reactive ones show), (2) on a frame with NO face (must pass through unharmed).
 // Thumbnails go to shots/all/<cat>/.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const SCR = '/tmp/claude-0/s/107279260170/scratchpad/face'; const FACE = process.argv[2] || `${SCR}/big.y4m`; const NOFACE = '/tmp/glass-noface.y4m'; const PORT = +process.env.PORT || 3118;
+const SCR = '/tmp/claude-0/s/107279260170/scratchpad/funny/cams'; const FACE = process.argv[2] || `${SCR}/man.y4m`; const NOFACE = '/tmp/glass-noface.y4m'; const PORT = +process.env.PORT || 3118;
 let fails = 0; const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL', msg); } return ok; };
 try { execSync(`ffmpeg -v error -y -f lavfi -i "color=c=0x3a5a7a:s=1280x720:r=30,drawbox=x=200:y=150:w=300:h=200:color=0xd0a040:t=fill,drawbox=x=700:y=300:w=250:h=250:color=0x40a060:t=fill" -t 2 -pix_fmt yuv420p ${NOFACE}`); } catch { console.log('ffmpeg not available: no-face phase skipped'); }
-const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); for (let i = 0; i < 60; i++) { try { await fetch(`http://localhost:${PORT}/healthz`); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
 async function session(video, fn) {
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${video}`, '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 1000, height: 700 }, permissions: ['camera', 'microphone'] })).newPage(); const warns = [];
