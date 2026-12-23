@@ -626,7 +626,7 @@ const wdClean = (v, max) => [...cleanLine(String(v ?? '').replace(/[\ue000\ue001
   wdOut = (o) => [o.id, o.w, o.t];
 const wdDone = (room, ws) => { const g = room.words?.g; if (g) send(ws, { type: 'an', a: 'wc', s: room.an.s, q: g.q, d: [...g.done] }); }; // (ids of who has finished: for the host only)
 function wdSend(room, ws, pid, snap) { // the whole list for one page: a late joiner, a reconnect, a lesson that starts again. (snap with an empty list tells the host's page that a restarted server has lost it, also when a lesson starts again)
-  const W = room.words, g = W?.g; if (!room.an) return; if (room.wdOld && leads(room) === pid) { room.wdOld = false; snap = true; send(ws, { type: 'an', a: 'wx', s: room.an.s, all: 1 }); } if (!snap && !W?.list.length) { if (leads(room) !== pid) return; snap = true; }
+  const W = room.words, g = W?.g; if (!room.an) return; if (room.wdOld && leads(room) === pid) { room.wdOld = false; snap = true; send(ws, { type: 'an', a: 'wx', s: room.an.s, all: 1 }); } if (!snap && !W?.list.length) { if (leads(room) !== pid || !room.peers.get(pid)?.px) return; snap = true; } /* (a page from before the last big release would send its whole list in one piece, which is refused, and lose it) */
   send(ws, { type: 'an', a: 'wl', s: room.an.s, l: (W?.list || []).map(wdOut), ...(snap ? { snap: 1 } : {}), ...(g ? { g: { q: g.q, m: g.m, ...(g.done.has(pid) ? { f: 1 } : {}) } } : {}) }); if (g && room.host === pid) wdDone(room, ws);
 }
 function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, 'wx' remove one or all, 'wg' start / end a round, 'wf' "I have finished"
@@ -762,6 +762,7 @@ function anOp(room, pid, m) {
     const o = g.objs.get(k); if (id && g.objs.delete(k)) { ANSTAT.objDeleted++; if (who !== pid) { anKeep(an, g, o, true); anGone(an, [o], pid); } anCast(room, an, g, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid);
       const mx = o.by !== pid ? o.mt : o.mx; if (mx) { (an.mxs ||= new Map()).set(k, mx); if (an.mxs.size > 200) an.mxs.delete(an.mxs.keys().next().value); } // (when somebody else changed it last: it may be brought back in the next moment)
       if (m.q && mx) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); } // (told back when somebody else has changed it: their change was on its way to this page in the same moment and would bring it back there, and only there)
+    else if (id && m.q) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); // (taken away a second time, because such a change had brought it back)
   }
   else if (a === 'mu') { // a moderator switches drawing off (or on) for ONE person; the owner and the host are never muted
     if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || !room.peers.has(who) || who === an.owner || who === room.host || who === pid) return;

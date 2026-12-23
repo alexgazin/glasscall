@@ -155,7 +155,7 @@ export function installObjects(A, X) {
   }
   const fitIn = (o, sf) => { // the object stays inside the picture: its whole width and (when the picture is known) its whole height
     o.w = Math.min(o.w, MAXC); const half = o.w / 2; o.x = Math.max(Math.min(half, MAXC / 2), Math.min(MAXC - Math.min(half, MAXC / 2), o.x)); o.y = Math.max(0, Math.min(MAXC, o.y));
-    if (sf?.rect) { const hh = Math.min(MAXC / 2, (o.k === 't' ? lay(sf, o).H / 2 / sf.rect.h : (o.w / 2 / MAXC) * (sf.rect.w / sf.rect.h)) * MAXC); o.y = Math.max(hh, Math.min(MAXC - hh, o.y)); }
+    if (sf?.rect) { const hh = Math.min(MAXC / 2, (o.k === 't' ? lay(sf, o).H / 2 / sf.rect.h : (o.w / 2 / MAXC) * (sf.rect.w / sf.rect.h)) * MAXC); o.y = Math.max(hh, Math.min(MAXC - hh, o.y)); } o.x = Math.round(o.x); o.y = Math.round(o.y); o.w = Math.round(o.w); // (whole numbers, as on the wire)
   };
   function placeSticker(sf, p) { const o = create(sf, 's', p, A.stk); if (!o) return; fitIn(o, sf); A.mine.push('o:' + o.id); A.redoSt = []; send(o, true); select(o); dirty(); bars(); env.changed?.(); }
   O.remove = (o) => { if (!o) return; const k = key(o.from, o.id), was = o._sent; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); gone(k); A.mine = A.mine.filter((i) => i !== 'o:' + o.id); if (was || o.from !== mineId()) emit({ a: 'od', id: o.id, ...(o.from !== mineId() ? { who: o.from } : {}) }); env.live?.(tr('anObjDeleted')); syncUI(); dirty(); bars(); env.changed?.(); };

@@ -57,8 +57,8 @@ let bgImage = null;
 export const setBgImage = (img) => { bgImage = img; cache.bgKey = ''; };
 // Your own photo behind you is kept in this browser (IndexedDB): forgotten by a reload it would leave the room in plain view.
 const bgDb = (mode, fn) => new Promise((res) => { try { const q = indexedDB.open('gc-fx', 1); q.onupgradeneeded = () => q.result.createObjectStore('bg'); q.onerror = q.onblocked = () => res(null); q.onsuccess = () => { try { const r = fn(q.result.transaction('bg', mode).objectStore('bg')); r.onsuccess = () => res(r.result ?? null); r.onerror = () => res(null); } catch { res(null); } }; } catch { res(null); } });
-export const keepBgImage = (blob) => bgDb('readwrite', (o) => o.put(blob, 'photo'));
-if (cfg.bg === 'image') bgDb('readonly', (o) => o.get('photo')).then(async (b) => { try { const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); if (!bgImage) setBgImage(im); } catch { if (cfg.bg === 'image' && !bgImage) { cfg.bg = 'blur'; save(); } } }); // (nothing kept, an old browser: blurred is the nearest thing that still hides the room)
+export const keepBgImage = (blob) => { cfg.kept = 1; save(); return bgDb('readwrite', (o) => o.put(blob, 'photo')); };
+if (cfg.bg === 'image') bgDb('readonly', (o) => o.get('photo')).then(async (b) => { try { const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); if (!bgImage) setBgImage(im); } catch { if (cfg.bg === 'image' && !bgImage) { cfg.bg = cfg.kept ? 'blur' : 'none'; save(); } } }); // (it could not be kept, an old browser: blurred is the nearest thing that still hides the room. Without the mark the choice comes from the time when a photo lasted for one visit only: nothing was in force)
 
 // ---------- feature detection ----------
 export const supportsFilter = 'filter' in CanvasRenderingContext2D.prototype; // (Safari has none; written to the object all the same, a value reads back as if it had)
