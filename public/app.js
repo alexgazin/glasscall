@@ -4584,6 +4584,7 @@ function fxHint() {
 }
 // The background was chosen to hide the room: until it is ready the whole picture is a blur, and that is said; when it did not load, too.
 function fxBgSay() {
+  clearTimeout(S.fxBgA); S.fxBgA = setTimeout(() => { if (S.fxBgT && pile.includes(S.fxBgT) && S.fxBgT.o.k === 'wait') fxBgSay(); }, 700); // (the first mask makes no event of its own)
   const st = Fx.status, on = S.rawVideo && Fx.cfg.bg !== 'none' && Fx.running(), was = S.fxBgT && pile.includes(S.fxBgT) ? S.fxBgT : null, kind = !on || Fx.bgReady() ? '' : st === 'error' ? 'fail' : 'wait';
   if (was && was.o.k === kind) return; if (was) dismiss(was, true); S.fxBgT = null; if (!kind) return;
   S.fxBgT = toast(kind === 'wait' ? { k: kind, icon: 'spin', text: t('fxBgWait'), sticky: true } : { k: kind, kind: 'err', icon: 'alert', text: t('fxBgFail'), sticky: true, actions: [{ label: t('camRetry'), primary: true, run: () => Fx.ensureModels() }, { label: t('fxBgOff'), run: () => { Fx.cfg.bg = 'none'; applyFx(); } }] });
@@ -4598,7 +4599,7 @@ async function pickFx(tab, id) {
   }
   Fx.cfg[tab] = id; await applyFx();
 }
-async function applyFx() { Fx.save(); renderFx(); await Fx.ensureModels(); await pipelineChanged(); setTimeout(fxBgSay, 400); updateControls(); renderFx(); refreshFxLive(); setTimeout(fxHint, 100); }
+async function applyFx() { Fx.save(); renderFx(); await pipelineChanged(); setTimeout(fxBgSay, 400); updateControls(); renderFx(); refreshFxLive(); await Fx.ensureModels(); setTimeout(() => { fxHint(); fxBgSay(); }, 400); } // (the picture goes through the effects at once, blurred as a whole until the model is here: nobody sees the room that was to be hidden)
 
 // ---------------- room protection (host) ----------------
 // ---- moderation by the host: ask somebody to mute, take somebody out. Muting is a polite request that the other page applies to its own microphone (the media never pass through the server, so nothing can force it); the person can switch it back on.
