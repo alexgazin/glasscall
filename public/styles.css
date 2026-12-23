@@ -377,7 +377,8 @@ details.adv[open] > summary{border-bottom-color:transparent}
 
 /* ───────── LOBBY ───────── */
 .lobby-grid{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,392px);gap:clamp(40px,6vw,88px);align-items:center;padding:88px max(var(--gutter),var(--safe-r)) 56px max(var(--gutter),var(--safe-l))}
-.lobby-stage{display:grid;gap:var(--s-32);min-width:0}
+@media (min-width:700px) and (max-width:899.98px) and (min-height:480.02px){ .lobby-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px} }   /* (half of a laptop's screen: two equal halves, the picture is not squeezed under the form) */
+.lobby-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-32);min-width:0}
 /* the preview is the call's own tile (same recipe), kept out of the call's .tile family */
 .ptile{position:relative;overflow:hidden;border-radius:var(--r-20);background:var(--onyx-1);min-width:0;min-height:0;isolation:isolate;margin:0}
 .ptile::after{content:"";position:absolute;inset:0;border-radius:inherit;outline:var(--picture-edge);outline-offset:-1px;pointer-events:none;z-index:6}
@@ -1924,7 +1925,7 @@ video.media{display:block;background:transparent}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .rooms{width:min(100%,460px);margin:var(--s-8) 0 0}
   .rooms-h{display:none}
-  .rooms-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:56px}
+  .rooms-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:56px;padding:4px 0;scroll-padding:0}
   .display .ln{display:inline-block;padding-right:.24em;margin-right:-.04em} /* the headline takes one line here: the rows under it need the height */
   .room-card,.room-go{height:48px}.room-plus .room-go{width:48px}
   .home-links{position:static;margin:0;padding:0;justify-content:flex-start}
@@ -2131,6 +2132,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
   .hero{width:calc(100% + 2 * var(--gutter));margin:0 calc(-1 * var(--gutter))}
   .hero .hero-win img{object-position:50% 70%}
   .home-say .display{font-size:min(9.7vw,3.25rem);line-height:1.1}.home-say .display .ln{display:inline-block}.home-say .display .ln:first-child{padding-right:.24em}
+  html:lang(en) .home-say .display{font-size:min(9.1vw,3.25rem)}   /* ("Calls for your people." in one line, like the Russian headline) */
   .home-say .lede{margin-top:var(--s-8);font-size:var(--t-15)}
   .home-form{margin-top:var(--s-16)}
   .home-body{bottom:calc(max(16px,var(--safe-b)) + 40px)}
@@ -2446,7 +2448,7 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 /* long menus: the drawing alone, without a coin under each */
 .pop .row > .ic:first-child,.pop .row > .duo > .ic,.pop .dm-sl > .ic{background:none!important;box-shadow:none!important}
 .pop-desk:not(.is-sheet) .row{min-height:38px}.pop-desk:not(.is-sheet)::after{content:"";position:sticky;bottom:-8px;display:block;height:30px;margin:-12px -4px -8px;background:linear-gradient(rgba(25,19,14,0),#19130e 80%);pointer-events:none}   /* (a low window: the list fades out where it goes on) */
-.pop-desk .menu-group{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}.pop-desk .row-l{line-height:1.25}
+.pop-desk .menu-group{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:2px}   /* (max-content: in a sheet that scrolls a row stays as tall as what is in it) */.pop-desk .row-l{line-height:1.25}
 .pop-desk:not(.is-sheet) > .pop-title{position:relative;margin:4px 12px 10px;padding:4px 0 14px;font:400 1.25rem/1.25 var(--serif-s);color:var(--ivory)}
 .pop-desk:not(.is-sheet) > .pop-title::before{content:"";position:absolute;left:0;bottom:0;width:9px;height:9px;background:var(--champagne);clip-path:var(--star)}
 .pop-desk:not(.is-sheet) > .pop-title::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(90deg,var(--gold),rgba(169,124,60,.3) 46%,rgba(169,124,60,0)) 14px 4px/calc(100% - 14px) 1px no-repeat}
@@ -2517,6 +2519,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
 .key-art .scene{width:min(100%,190px,24dvh)}
 #passInput{scroll-margin-bottom:64px}#passErr{scroll-margin-bottom:24px}   /* (the words of a wrong password come into sight together with the field, clear of the key at the foot) */
 @media (min-width:700px) and (min-height:480.02px){ .ptile.preview[data-media="denied"]{aspect-ratio:auto;height:auto;max-height:none}.ptile.preview[data-media="denied"] .tile-note{position:relative;inset:auto} }   /* (the help is for people who are stuck: none of it is cut off) */
+@media (min-width:700px) and (max-width:899.98px) and (min-height:480.02px) and (max-height:859.98px),(min-width:700px) and (max-width:899.98px) and (min-height:480.02px) and (orientation:landscape){ .tile-note{grid-template-columns:minmax(0,1fr)}.note-art{display:none} }
 .lf-pass{gap:var(--s-16)}.lf-pass > .face-lede{margin:0 auto;text-align:center}.lobby-face.lf-wait{justify-items:center;text-align:center}.lf-wait .join-bar{width:100%}
 .preview .tile-off{padding-bottom:44px}.preview .monogram{font-size:clamp(2.25rem,8dvh,4.25rem)}
 @media (max-width:699.98px){
@@ -2535,7 +2538,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--hair),var(--toplight),var(-
 @media (min-width:700px) and (max-width:1100px) and (min-height:860px) and (orientation:portrait){
   .lobby-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:safe center;justify-items:center;gap:20px;padding:80px max(var(--gutter),40px) 16px;overflow-y:auto}
   .lobby-stage{width:100%;justify-items:center;gap:28px}.ptile.preview{aspect-ratio:16/10;width:min(100%,calc(33dvh * 1.6));max-height:none}
-  .lobby-side{width:min(100%,520px);max-height:none;overflow:visible}   /* (the page scrolls, not the column in it) */
+  .lobby-side{width:min(100%,520px);max-height:none;overflow:visible}.lobby.scrolled .masthead{background:var(--onyx-0);box-shadow:0 10px 14px var(--onyx-0)}   /* (the page scrolls, not the column in it) */
   .ptile.preview[data-media="denied"]{aspect-ratio:auto;height:auto;width:min(100%,600px)}.ptile.preview[data-media="denied"] .tile-note{position:relative;inset:auto}
   .lobby-face{gap:var(--s-16)}
 }
@@ -2751,6 +2754,7 @@ html.short .ringing{background:var(--onyx-0)}
   #call,#call :is(.tile:has(> .an-bar.an-compact),.an-bar.an-compact){--bs:clamp(28px,calc((100dvh - 34px) / 8),44px)}
   .home-form,.has-rooms .home-form{margin-top:0;gap:4px}
 }
+@media (max-height:345px) and (min-width:480px) and (orientation:landscape){ .home-form,.has-rooms .home-form,.has-both .home-form{margin-top:4px;gap:4px}.home-body .rooms{margin-top:0} }   /* (the quiet links under the keys are seen as a whole) */
 /* ---- captions in a lesson stand on the lower part of the page: the faces, the keys and the tools under it stay free */
 #call[data-desk="stack"] .caps{bottom:calc(max(12px,var(--safe-b) + 4px) + var(--dock-h) + 148px)}
 #call[data-desk="bottom"] .caps{bottom:calc(max(12px,var(--safe-b) + 4px) + var(--dock-h) + 204px)}
