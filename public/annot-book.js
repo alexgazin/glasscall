@@ -63,7 +63,7 @@ export function createBook(E) { // E: { A, $, t, esc, svg, toast, live, openOver
   }
   function list() {
     const el = panel(), L = $('#pagesList', el), lead = A.canTurn(), foc = document.activeElement?.closest?.('#pagesList .bk-it')?.dataset.id; $('#pagesT', el).textContent = t('pgT'); $('#pagesNote', el).textContent = t(lead ? 'pgLeadNote' : 'pgLookNote'); $('#pagesFoot', el).hidden = !lead;
-    $('[data-f="new"]', el).innerHTML = ic('p') + `<span class="row-l">${esc(t('pgNew'))}</span>`; $('[data-f="file"]', el).innerHTML = ic('f') + `<span class="row-l">${esc(t('pgFile'))}</span>`;
+    for (const [f, i, k] of [['new', 'p', 'pgNew'], ['file', 'f', 'pgFile']]) { const b = $(`[data-f="${f}"]`, el), h = ic(i) + `<span class="row-l">${esc(t(k))}</span>`; if (b._h !== h) b.innerHTML = b._h = h; } // (the list is gone through again at every line somebody draws: what has not changed stays the same element, also under a finger)
     const ids = A.order.map((p) => String(p.id)); for (const x of [...L.children]) if (!ids.includes(x.dataset.id)) x.remove();
     A.order.forEach((p, i) => {
       let it = [...L.children].find((x) => x.dataset.id === String(p.id)); if (!it) { it = document.createElement('div'); it.className = 'bk-it'; it.dataset.id = p.id; it.setAttribute('role', 'listitem'); it.innerHTML = `<button type="button" class="bk-pg" data-pg="${p.id}"><canvas aria-hidden="true"></canvas><span class="bk-no tnum"></span></button><button type="button" class="bk-del" data-del="${p.id}">${ic('d', 'ic-s')}</button>`; }

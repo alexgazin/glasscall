@@ -1607,6 +1607,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"] .dk-card{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 /* the faces come first: a teacher always sees the student. One other person: one tile with your own small picture in its corner; two: one over the other; three and more: a large one and small ones. The drawing keys take a fixed width (every key fits in it), the faces take the rest. */
 #grid[data-desk="bottom"] .dk-zoom{position:absolute}
+#grid[data-desk="bottom"] #deskFold{display:none}
 #grid[data-desk="bottom"] .dk-faces > .tile.inset{flex:none;width:44px;height:58px}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail{grid-template-columns:196px minmax(0,1fr) minmax(148px,176px) auto}
 #grid[data-desk="bottom"] .dk-faces > .tile.self:not(.inset):not(:only-child){flex:.6}

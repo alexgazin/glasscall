@@ -501,7 +501,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (fly === 'm') h += `<div class="an-fly" role="group" aria-label="${T('anMore')}"><div class="an-g" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(sk).join('') + `</div><div class="an-g">` + ['h', 'l', 'r', 'a'].map(tk).join('') + btn('an-r', 'anRedo', 'Ctrl+Shift+Z', ico('redo'), T('anRedo')).replace('<button ', `<button data-act="redo"${A.redoSt.length ? '' : ' aria-disabled="true"'} `)
       + btn('an-cl' + (armed ? ' armed' : ''), owner ? 'anClearAll' : 'anClear', '', ico('trash'), T(armed ? (owner ? 'anClearAsk' : 'anClearAskMine') : owner ? 'anClearAll' : 'anClear')).replace('<button ', `<button data-act="clear"${cn ? '' : ' aria-disabled="true"'} `) + '</div>' + (armed ? `<p class="an-ask" role="status">${T(owner ? 'anClearLine' : 'anClearLineMine')}</p>` : '') + '</div>';
     if (sf.note) h += `<p class="an-note">${sf.note}</p>`;
-    sf.bar.innerHTML = h; sf.bar.style.setProperty('--c', col); sf.bar.onclick = barClick(sf, owner);
+    sf.bar.style.setProperty('--c', col); sf.bar.onclick = barClick(sf, owner); if (sf.bar._h === h) return; sf.bar.innerHTML = sf.bar._h = h; // (somebody else draws: the keys stay the same elements, or a press on one of them would come to nothing)
     if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
   }
   function paintBar(sf) {
@@ -528,8 +528,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     else h += btn('an-dn', 'anDone', 'Esc', ico('done'), T('anDone')).replace('<button ', '<button data-act="done" ') + '</div>';
     if (!desk) h += ask;
     if (sf.note) h += `<p class="an-note">${sf.note}</p>`;
-    bar.innerHTML = h; bar.style.setProperty('--c', col);
-    bar.onclick = barClick(sf, owner);
+    bar.style.setProperty('--c', col); bar.onclick = barClick(sf, owner); if (bar._h === h) return; bar.innerHTML = bar._h = h;
     if (focused) sf.bar.querySelector(`[data-act="${focused}"]`)?.focus();
   }
   A.repaintBars = () => { for (const sf of A.surfaces) if (sf.bar) paintBar(sf); for (const sf of A.surfaces) if (sf.fab) sf.fab.querySelector('span').textContent = env.t('anDraw'); for (const sf of A.surfaces) if (sf.off) sf.off.textContent = A.muted() ? tr('anMutedShort') : tr('deskNoDraw'); };

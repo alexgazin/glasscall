@@ -697,15 +697,28 @@ function anOp(room, pid, m) {
   else if (a === 'close') { if ((mod || an.owner === pid) && an.kind === 'board') { if (mod) room.boardClosedAt = Date.now(); anEnd(room); room.book = null; } }
 }
 
-function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a reload, or the grace period is over)
+// The creator may have the room open twice (a second tab, to have a look): the page that came later leads. When that one is closed, the rights go back to the page that is still here.
+function crBack(room, pid) {
+  if (!room.creatorTok || [...room.peers.values()].some((o) => o.token === room.creatorTok)) return;
+  const [id, p] = [...room.peers].find(([k, o]) => o.cr2 && (pid ? k === pid : !o.gone)) || []; if (!p) return;
+  p.cr2 = false; room.creatorTok = p.token; tombDirty = true; if (pid) return; // (it is just coming back: the answer to its join says it)
+  if (room.host !== id) { room.host = id; broadcast(room, { type: 'host', id }); } send(p.ws, { type: 'cr', on: true, tab: 1 }); knocks(room, p.ws);
+}
+// Whoever waits at the door while the creator's page is loaded again (she may be alone in the room) keeps waiting: the queue is kept for a moment and she finds it when she is back.
+const held = new Map(), KNOCK_HOLD_MS = Number(process.env.KNOCK_HOLD_MS) || 30000;
+function holdKnocks(rid, room) { const h = { pending: new Map(room.pending) }; held.set(rid, h); h.t = setTimeout(() => { held.delete(rid); for (const [kid, k] of h.pending) { k.ws.pend?.delete(kid); send(k.ws, { type: 'denied', reason: 'locked' }); } }, KNOCK_HOLD_MS); h.t.unref?.(); }
+function takeKnocks(rid, room) { const h = held.get(rid); if (!h) return; clearTimeout(h.t); held.delete(rid); for (const [kid, k] of h.pending) if (k.ws.readyState === 1 && !room.peers.has(kid)) room.pending.set(kid, k); }
+function removePeer(roomId, pid, keepRoom, back) { // (back: the same page comes again at once, see 'join') // final removal (explicit 'bye', a reload, or the grace period is over)
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid);
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger.
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + RECENT_MS }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, { type: 'peer-left', id: pid });
+  if (room.peers.size && !back && p.token === room.creatorTok) crBack(room);
   if (room.peers.size) { anSync(room); sfuShrink(room); fixHost(room); watch.gone(room, pid); return play.gone(room, pid); }
   play.drop(room); watch.drop(room); clearTimeout(room.anT); if (keepRoom) anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; calls.left(roomId); tombSave(roomId, room);
+  if (room.approve && room.pending.size) return holdKnocks(roomId, room);
   const guarded = room.approve || room.locked || room.hash || room.allowed; // a protected room never lets a waiting stranger in just because everyone stepped away
   for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); k.ws.pend?.delete(kid); if (k.ws.readyState !== 1) continue; if (guarded) send(k.ws, { type: 'denied', reason: 'locked' }); else k.ws.joinNow(k.m); } // nobody is left to answer the knock
 }
@@ -732,7 +745,7 @@ wss.on('connection', (ws, req) => {
   let roomId = null, peerId = null; ws.detach = () => { roomId = peerId = null; }; // (its seat has gone to another device: whatever this socket still says is about nobody)
 
   const leave = () => { calls.unline(ws); // socket gone: keep the seat for a while instead of tearing the call down
-    if (ws.pend) { for (const [kid, rid] of ws.pend) { const r = rooms.get(rid); if (r?.pending.get(kid)?.ws === ws) { r.pending.delete(kid); const h = knockSeat(r); if (h) send(h.ws, { type: 'knock-cancel', id: kid }); } } ws.pend.clear(); } // every knock this socket still had waiting
+    if (ws.pend) { for (const [kid, rid] of ws.pend) { const hd = held.get(rid); if (hd?.pending.get(kid)?.ws === ws) hd.pending.delete(kid); const r = rooms.get(rid); if (r?.pending.get(kid)?.ws === ws) { r.pending.delete(kid); const h = knockSeat(r); if (h) send(h.ws, { type: 'knock-cancel', id: kid }); } } ws.pend.clear(); } // every knock this socket still had waiting
     if (!roomId) return; const room = rooms.get(roomId); const me = room?.peers.get(peerId); const rid = roomId, pid = peerId;
     if (me && me.ws === ws && !me.gone) { me.gone = true; me.goneAt = Date.now(); me.graceT = setTimeout(grace, ws.dead ? 0 : AWAY_MS, rid, pid, 0); } // a socket the ping check gave up on has been silent for 10 s already
     roomId = peerId = null;
@@ -773,7 +786,7 @@ wss.on('connection', (ws, req) => {
         moveDrop(id, sid); clearTimeout(old.graceT); const cr = !!old.token && old.token === room.creatorTok, newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
         peerIndex.delete(old.token); sfuBuckets.delete(old.token); room.recent.delete(tokHash(old.token)); (room.mvd ||= new Map()).set(tokHash(old.token), sid); if (room.mvd.size > 20) room.mvd.delete(room.mvd.keys().next().value);
         for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== sid);
-        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) room.creatorTok = newToken; tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
+        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, cr2: !!old.cr2 }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) room.creatorTok = newToken; tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
         const back = moveNew(id, sid, MOVE_BACK_MS); if (old.ws) { old.ws.detach?.(); send(old.ws, { type: 'moved', back }); const w = old.ws; setTimeout(() => { try { w.close(4004, 'moved'); } catch {} }, 1500).unref?.(); }
         send(ws, { type: 'joined', moved: true, id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
         sendHist(ws, room, m); anSend(ws, room);
@@ -786,7 +799,7 @@ wss.on('connection', (ws, req) => {
         trusted = true;
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
           clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.terminate(); } catch {}
-          const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
+          crBack(room, pid); const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
           const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
           fixHost(room); // someone else who was gone for a while counts again
           send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
@@ -796,7 +809,7 @@ wss.on('connection', (ws, req) => {
           if (room.host === pid) knocks(room, ws);
           return;
         }
-        try { existing.ws?.terminate(); } catch {} removePeer(id, pid, true); // a reload: drop the old seat, then join normally
+        try { existing.ws?.terminate(); } catch {} removePeer(id, pid, true, true); // a reload: drop the old seat, then join normally
         if (!rooms.has(id)) { room = { ...room, peers: new Map(), host: pid, sfu: false, backT: null, an: null }; } else room = rooms.get(id);
       } else { const h = token ? tokHash(token) : '', r = room.recent.get(h); if (r && r.pid === pid && r.until > Date.now()) { trusted = true; room.recent.delete(h); } } // was here a moment ago (see removePeer)
       if (!trusted && isCreator) trusted = true; // a returning creator is not a stranger (locked room, guest list, waiting room)
@@ -833,10 +846,10 @@ wss.on('connection', (ws, req) => {
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
       ws.pend?.delete(pid);
       const peers = roster(room), newToken = approved && typeof m.tk === 'string' ? m.tk : crypto.randomBytes(18).toString('hex'), n = ++room.seq; // (tk is set only here, when somebody knocks)
-      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id);
+      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, cr2: !!existing?.cr2 }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id); takeKnocks(id, room);
       if (!room.peers.has(room.host)) room.host = pid; room.last = Date.now();
       let reclaim = false; tombDirty = true;
-      if (isCreator) { room.creatorTok = newToken; room.ctHash = null; room.fromTomb = false; if (room.host !== pid) { room.host = pid; reclaim = true; } } // creator-bound host: the token rotates with the seat; the creator gets the host role back from whoever held it
+      if (isCreator) { for (const x of room.peers.values()) if (room.creatorTok && x.token === room.creatorTok) { x.cr2 = true; send(x.ws, { type: 'cr', on: false, tab: 1 }); } room.creatorTok = newToken; room.ctHash = null; room.fromTomb = false; if (room.host !== pid) { room.host = pid; reclaim = true; } } // creator-bound host: the token rotates with the seat; the creator gets the host role back from whoever held it
       else if (!room.creatorTok && !room.ctHash) room.creatorTok = newToken;
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
@@ -847,7 +860,7 @@ wss.on('connection', (ws, req) => {
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v, ...(m.resume === true ? {} : { np: 1 }) }, pid); if (peers.length) calls.joined(id);
       if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
       play.sync(room, ws, pid); watch.sync(room, ws, pid); // (a game that is going on, a photo that is being called)
-      if (reclaim) { broadcast(room, { type: 'host', id: pid }, pid); knocks(room, ws); anSync(room); }
+      if (reclaim) { broadcast(room, { type: 'host', id: pid }, pid); anSync(room); } if (room.host === pid) knocks(room, ws);
       fixHost(room);
       return;
     }
@@ -961,7 +974,7 @@ wss.on('connection', (ws, req) => {
       else if (a === 'give') { // the creator hands the room over (to the person who will lead): they become the creator and the host; the old creator keeps an ordinary seat
         if (!isCreatorSeat(room, me) || !room.creatorTok) return send(ws, { type: 'mod-denied', what: 'protect' });
         const tid = String(m.id || ''); if (!target || target === me || target.gone || target.soft) return;
-        room.creatorTok = target.token; room.ctHash = null; room.host = tid; tombDirty = true;
+        room.creatorTok = target.token; room.ctHash = null; room.host = tid; tombDirty = true; for (const o of room.peers.values()) o.cr2 = false;
         send(target.ws, { type: 'cr', on: true }); send(ws, { type: 'cr', on: false }); broadcast(room, { type: 'host', id: tid }); knocks(room, target.ws); anSync(room);
       }
       else if (a === 'kick') { // out of the call, and not back in: the seat token and the browser's own id are banned for this room (kept with the room's protection, so they outlive an empty room). The creator cannot be removed.

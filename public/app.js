@@ -193,7 +193,7 @@ const I18N = {
     netPause: 'Очень слабая связь: видео на~паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не~принял наш порядок кодеков: работает его собственный выбор.',
     protect: 'Защита комнаты', protPassPh: 'Без~пароля', protPassHelp: 'Не короче 6 символов. Оставьте пустым, чтобы входить без~пароля.',
     protNames: 'Кого впускать', protNamesPh: 'Маша, Дима, Алекс', protNamesHelp: 'Имена через запятую. Пусто~— впускать всех.',
-    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', presBackHost: 'Учитель переподключается…', presBack: '{name} переподключается…', reshareAsk: 'Вы показывали экран, пока страница не обновилась.', reshare: 'Показать снова', modGive: 'Передать ведущего…', giveAsk: 'Передать управление комнатой?', giveAskP: 'Ведущим станет {name}. Вы~останетесь в~звонке обычным участником.', giveYes: 'Передать', giveGot: 'Вам передали управление комнатой.', giveDone: 'Управление комнатой передано.', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
+    approveRoom: 'Впускать вручную', approveHint: 'Новые гости ждут, пока вы их не~впустите.', hostBadge: 'Ведущий', presBackHost: 'Учитель переподключается…', presBack: '{name} переподключается…', reshareAsk: 'Вы показывали экран, пока страница не обновилась.', reshare: 'Показать снова', modGive: 'Передать ведущего…', giveAsk: 'Передать управление комнатой?', giveAskP: 'Ведущим станет {name}. Вы~останетесь в~звонке обычным участником.', giveYes: 'Передать', giveGot: 'Вам передали управление комнатой.', giveDone: 'Управление комнатой передано.', crThere: 'Вы~открыли эту комнату ещё в~одном окне или на~другом устройстве: управление сейчас там.', crHere: 'Управление комнатой снова здесь.', boardAll: 'Разрешить другим открывать доску', boardAllHint: 'Сейчас доску открываете только вы.', boardHostOnly: 'Доску открывает ведущий.', modNoAdmit: 'Впускать гостей может только тот, кто создал комнату.', modNoMuteAll: 'Заглушить всех может только тот, кто создал комнату.',
     lockRoom: 'Закрыть комнату', lockHint: 'Никто новый не~войдёт, пока вы её не~откроете.',
     protSave: 'Сохранить защиту', protSaved: 'Защита сохранена',
     notifications: 'Уведомления', panelsAria: 'Меню и панели', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
@@ -360,7 +360,7 @@ const I18N = {
     netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.',
     protect: 'Room protection', protPassPh: 'No password', protPassHelp: 'At least 6 characters. Leave empty to let people in without a password.',
     protNames: 'Who may come in', protNamesPh: 'Masha, Dima, Alex', protNamesHelp: 'Names separated by commas. Empty: everyone.',
-    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', presBackHost: 'The teacher is reconnecting…', presBack: '{name} is reconnecting…', reshareAsk: 'You were sharing your screen when the page reloaded.', reshare: 'Share again', modGive: 'Make host…', giveAsk: 'Hand the room over?', giveAskP: '{name} becomes the host. You stay in the call as an ordinary member.', giveYes: 'Hand over', giveGot: 'You now manage this room.', giveDone: 'The room has been handed over.', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
+    approveRoom: 'Admit by hand', approveHint: 'New guests wait until you let them in.', hostBadge: 'Host', presBackHost: 'The teacher is reconnecting…', presBack: '{name} is reconnecting…', reshareAsk: 'You were sharing your screen when the page reloaded.', reshare: 'Share again', modGive: 'Make host…', giveAsk: 'Hand the room over?', giveAskP: '{name} becomes the host. You stay in the call as an ordinary member.', giveYes: 'Hand over', giveGot: 'You now manage this room.', giveDone: 'The room has been handed over.', crThere: 'You opened this room in one more window or on another device: the controls are there now.', crHere: 'The room controls are back here.', boardAll: 'Let others open the whiteboard', boardAllHint: 'For now only you open the whiteboard.', boardHostOnly: 'Only the host opens the whiteboard.', modNoAdmit: 'Only the person who created the room can admit guests.', modNoMuteAll: 'Only the person who created the room can mute everybody.',
     lockRoom: 'Close the room', lockHint: 'Nobody new comes in until you open it.',
     protSave: 'Save protection', protSaved: 'Protection saved',
     notifications: 'Notifications', panelsAria: 'Menus and panels', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
@@ -1298,11 +1298,12 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
 function deskFrame(g) { // data on the grid that the CSS reads
   g.dataset.desk = deskMode; const mode = S.sharing ? pvMode() : 'big';
   const fixed = deskMode === 'stack' || deskMode === 'strip'; // (a phone, a narrow window: one small strip under the picture, no folding and no face sizes)
-  g.dataset.rail = fixed ? '' : S.fold ? 'fold' : S.sharing && mode !== 'big' ? 'whole' : S.faces === 'L' ? 'large' : '';
-  $('#call').dataset.desk = deskMode; g.dataset.faces = fixed ? 'N' : S.fold ? 'H' : S.faces; g.style.removeProperty('--plate-h');
+  const fold = S.fold && deskMode === 'side'; // (a tablet held upright has its keys and faces under the page: nothing to fold there, and it opens again when it is turned back)
+  g.dataset.rail = fixed ? '' : fold ? 'fold' : S.sharing && mode !== 'big' ? 'whole' : S.faces === 'L' ? 'large' : '';
+  $('#call').dataset.desk = deskMode; g.dataset.faces = fixed ? 'N' : fold ? 'H' : S.faces; g.style.removeProperty('--plate-h');
 }
 function setFaces(v) { S.fold = v === 'H'; if (v !== 'H') { S.faces = v; put('glass.faces', v); } put('glass.fold', S.fold ? '1' : '0'); layout(); deskMenuSync(); live(t(S.fold ? 'foldPanel' : 'unfoldPanel')); }
-function deskFold() { if (!deskMode || deskMode === 'stack' || deskMode === 'strip') return; setFaces(S.fold ? S.faces : 'H'); }
+function deskFold() { if (deskMode !== 'side') return; setFaces(S.fold ? S.faces : 'H'); }
 function deskFull() {
   const d = deskPlateInfo(); if (!d || !d.plate.requestFullscreen) return; closeOverlay(true);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else d.plate.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
@@ -2232,7 +2233,7 @@ function onWS(m) {
   else if (m.type === 'chat-ok') outOk(m.k); else if (m.type === 'chat-no') outNo(m);
   else if (m.type === 'chat-edit') { if (m.from === S.id) outbox.delete('chat-edit' + m.id); onChatEdit(m); } else if (m.type === 'chat-del') { if (m.from === S.id) { outbox.delete('chat-edit' + m.id); outbox.delete('chat-del' + m.id); } onChatDel(m); } else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
-  else if (m.type === 'cr') { S.cr = !!m.on; if (!S.cr) dropKnocks(); updateHost(); toast({ icon: 'check', text: t(m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
+  else if (m.type === 'cr') { S.cr = !!m.on; if (!S.cr) dropKnocks(); else if (S.token) tokSet(S.room, S.token); updateHost(); toast({ icon: m.tab && !m.on ? 'alert' : 'check', text: t(m.tab ? (m.on ? 'crHere' : 'crThere') : m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
   else if (m.type === 'host') { S.hostId = m.id; updateHost(); if (m.id === S.id) protCheck(true); else if (!S.cr) dropKnocks(); }
   else if (m.type === 'room-info') { S.roomInfo = m; layout(); if (S.passNew) { S.passNew = false; if (S.cr && S.hostId === S.id) { S.protCheck = false; wsSend({ type: 'protect', pass: S.pass }); } else if (!m.hasPass) toast({ icon: 'alert', text: t('passNone'), dwell: 7000 }); } /* (the server takes the password of the first one who comes; into an own room with somebody in it already it was typed for nothing) */ protCheck(); }
   else if (m.type === 'protect-state') { if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
@@ -3437,6 +3438,17 @@ document.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'mouse' && !$('#call').hidden && !open && !$('#call').classList.contains('idle') && e.target.closest?.('.tile.main:not(.selfview)') && !e.target.closest('button, .chip') && !popShut && S.autoHide && !uiPinned()) { S.focusMode = false; clearTimeout(idleTimer); setIdle(true); return; }
   wakeUI(e);
 }, { passive: true });
+// A list may be drawn anew between the press and the release (somebody comes in, writes, draws): the browser then gives the click to nobody. The same key at the same place gets it.
+let press = null; const pressSig = (b) => [b.id, ...[...b.attributes].filter((a) => a.name.startsWith('data-') && a.name !== 'data-tip' && a.name !== 'data-key').map((a) => a.name + '=' + a.value)].filter(Boolean).join();
+function released(e) {
+  const p = press; if (!p || p.up || (e.pointerId !== undefined && e.pointerId !== p.id)) return; if (p.b.isConnected) { press = null; return; } p.up = true; const x = e.clientX ?? p.x, y = e.clientY ?? p.y;
+  setTimeout(() => { if (press !== p) return; press = null; const home = p.up2.find((n) => n.isConnected), n = document.elementFromPoint(x, y)?.closest('button'); if (n && home && home !== document.body && home !== toastBox && home.contains(n) && !n.disabled && pressSig(n) === p.sig) n.click(); }, p.touch ? 380 : 0); // (after a touch the browser may still send a click of its own)
+}
+addEventListener('pointerdown', (e) => {
+  const b = e.isPrimary && e.button === 0 ? e.target.closest?.('button') : null, sig = b ? pressSig(b) : ''; press = null; if (!sig) return; const up2 = []; for (let n = b.parentElement; n; n = n.parentElement) up2.push(n);
+  press = { b, sig, up2, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' }; if (press.touch) b.addEventListener('touchend', () => released({}), { once: true, passive: true }); // (iOS goes on talking to the element that is gone)
+}, true);
+addEventListener('pointerup', released, true); for (const x of ['pointercancel', 'click']) addEventListener(x, () => { press = null; }, true);
 const KEY_OWN = ['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Delete', 'Backspace'];
 function keyTaken(e) { // a menu, a list or a key that has the focus gets these before the board does (Enter on "Отмена" is not a new text on the page, the arrows of a menu do not push a sticker)
   if (!KEY_OWN.includes(e.key)) return false; const a = document.activeElement; if (!a || a === document.body) return false; if (open && open.el.contains(a)) return true;
