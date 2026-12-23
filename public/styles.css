@@ -823,7 +823,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .chat-empty{flex:1;min-height:0;container-type:size;display:grid;align-content:center;justify-items:center;text-align:center;gap:8px;padding:0 28px 24px;color:var(--stone);font-size:var(--t-15);line-height:1.5}
 .chat-empty .title-serif{color:var(--ivory)}.chat-empty p{max-width:34ch;text-wrap:balance}
 .chat-art{width:min(210px,100cqw - 56px,100cqh - 130px);aspect-ratio:1;margin-bottom:-4px}.chat-art .scene{width:100%;height:100%}
-@container (max-height:262px){ .chat-art{display:none} }
+@container (min-height:1px) and (max-height:262px){ .chat-art{display:none} }
 .new-pill{position:absolute;left:50%;bottom:84px;translate:-50% 0;background:var(--onyx-3);z-index:2}
 .composer{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:12px 16px 16px;border-top:1px solid var(--line);flex:none}
 .composer .input{flex:1;width:auto;min-width:0;height:40px;font-size:var(--t-15)}
@@ -2199,7 +2199,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 @media (max-width:699.98px) and (orientation:portrait){ .simple .alone{bottom:calc(max(12px,var(--safe-b) + 4px) + 264px)} }
 @media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){ .simple .alone{bottom:304px} }   /* (above one's own picture) */
 @media (min-width:1000px) and (min-height:480.02px){ .alone .stage-art{width:auto;margin-right:clamp(60px,9vw,150px)} }
-@container (max-height:112px){ .scene{display:none} }
+@container (min-height:1px) and (max-height:112px){ .scene{display:none} }   /* (min-height: while a grid is measured, this place is 0 high for a moment. A drawing taken out then and put back began its fade anew: on a laptop the whole picture of the end page blinked) */
 .toast > .med{margin:0 -2px 0 -6px}
 .p-face{display:grid;justify-items:center;padding:var(--s-4) 0}
 .a2-lamp{display:grid;justify-items:center}.a2-lamp img{border-radius:18px;box-shadow:0 0 0 1px #6b4a20,var(--float)}
@@ -2693,7 +2693,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .twin-lamp img{filter:brightness(.4) saturate(.7)}
 .go > .twin-lamp{animation:lamp-off 1100ms cubic-bezier(.45,.05,.55,.95) 900ms both}
 @keyframes lamp-off{from{opacity:0}to{opacity:1}}
-#endedArt > .scene img{opacity:0;transition:opacity 500ms var(--ease-out)}#endedArt.go > .scene img{opacity:1}   /* (its dark ground is there at once: the light of the glass behind it does not flash up first) */
+#endedArt > .scene{animation:none}#endedArt > .scene img{opacity:0;transition:opacity 500ms var(--ease-out)}#endedArt.go > .scene img{opacity:1}   /* (its dark ground is there at once: the light of the glass behind it does not flash up first) */
 
 /* the interface steps back while somebody talks: it stays where it is, all of it, and comes back at the first touch, key or focus (calm() in app.js) */
 #call.calm :is(.topbar,.dock){opacity:.62;transition-duration:900ms}

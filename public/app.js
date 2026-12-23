@@ -3334,16 +3334,18 @@ function leave(toHome, note) {
   if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); for (const h of kept) toast({ icon: 'download', text: t('fileLeft', { name: h.name }), sticky: true, file: true, actions: [{ label: t('fileSave'), primary: true, run: () => xfHand(h.blob, h.name) }] }); const a = $('#endedArt').getBoundingClientRect(), d = Math.min(a.width, a.height); if (d > 100 && !S.movedTo) Mv.drawIn(pic, a.left + a.width / 2, a.top + a.height / 2 - d * 0.1, d * 0.09); } callNews();
   if (ver.item && pile.includes(ver.item)) { const v = ver.item; ver.item = null; dismiss(v, true); newVersionToast(); } // (it spoke of coming back into this call)
 }
+let endN = 0;
 function showEnded(ms, names) {
+  const art = $('#endedArt'), n = ++endN; art.classList.remove('go'); // (while the page is still hidden: the end of the next call begins dark as well)
   wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended');
-  { const el = $('#endedArt'), k = S.movedTo ? 'moved' : 'ended', a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); if (el.dataset.k !== k) { el.classList.remove('go'); paintArt(el, k, S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`);
-    Promise.race([Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))), sleep(4000)]).then(() => { if (el.dataset.k === k) el.classList.add('go'); }); } } // (the lamp of the picture is turned down: a dark copy of its shade comes up. Both are ready before anything moves: a picture that came late used to jump into the middle of it)
+  { const a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); paintArt(art, S.movedTo ? 'moved' : 'ended', S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`);
+    Promise.race([Promise.all([...art.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))), sleep(4000)]).then(() => { if (n === endN) art.classList.add('go'); }); } // (the lamp of the picture is turned down: a dark copy of its shade comes up. Both are ready before anything moves: a picture that came late used to jump into the middle of it)
   setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? (IS_MOBILE ? 'mvTitleM' : 'mvTitle') : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
   { const rm = t(myRooms().some((r) => r.c === S.doneRoom) ? 'endedRoomOwn' : 'endedRoom'); $('#endedLede').textContent = S.movedTo ? t('mvLede') + (giver ? ' ' + t('mvPages') : '') : names.length ? t('endedTalk', { dur, names: listNames(names) }) + ' ' + rm : rm; }
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing
-  if (!RM.matches) $('.ended-body').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: 0.22 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE_OUT });
+  if (!RM.matches) $('.ended-say').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: 0.22 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE_OUT }); // (the words come up; the picture stands still from the start, the last picture of the call closes into its lamp)
 }
 // The pages of a lesson prepared alone exist in this browser only. When the call goes on from another device, this page stays on the line and hands the pictures over until the other one has them all (or for ten minutes).
 let giver = null;
