@@ -13,3 +13,5 @@ export const FAKE_SHARE = `(() => {
     const stop = tr.stop.bind(tr); tr.stop = () => { clearInterval(timer); stop(); try { tr.dispatchEvent(new Event('ended')); } catch {} }; return st;
   };
 })();`;
+// a tab of an earlier version has its own page around its own code; the checks give the earlier code today's page, so what has left the page since then is put back: ctx = a browser context
+export const oldMarkup = (ctx) => ctx.route(/\/r\/[^/]*$/, async (r) => { const q = await r.fetch(); return r.fulfill({ response: q, body: (await q.text()).replace('</body>', '<button id="ambBtn" hidden></button><button id="ambToggle" role="switch" hidden></button></body>') }); });

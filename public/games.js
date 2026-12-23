@@ -1,6 +1,6 @@
 // Glass — three small games for an ordinary call, behind one row "Игры" in More: "Крокодил" (one draws, the others guess), "Крестики-нолики", "Угадай слово". The faces stay in sight: the game takes the larger part of the screen, everybody's picture stands beside it (or above it on a phone held upright).
 // The server keeps the rules, the turns and the secret word (server-play.js); this page only shows what it was told. The sheet for drawing is the game's own, nothing of the lesson board is used or opened. Loaded with the first game, never in a plain call.
-import { spring, move } from './motion.js?v=1';
+import { spring, move as fly } from './motion.js?v=1';
 import { cover, scene, scene2, stk } from '/art.js?v=1';
 const COVER = { croc: 'crocodile', ttt: 'ttt', word: 'word' }; // (drawn by hand, asked for when the panel is opened)
 export const STR = {
@@ -54,9 +54,9 @@ export function createGames(x) { // x: what the page lends, see gamesLoad in app
   let from = null; // the picture that was pressed in the list of games, and where it stood
   function grow() { // the card grows out of that picture (for the others in the call it simply comes forward)
     const f = from && performance.now() - from.at < 3000 ? from : null; from = null; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; requestAnimationFrame(() => {
-      const b = card.getBoundingClientRect(); if (!b.width) return; if (!f) return move(card, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], spring('sheet'));
+      const b = card.getBoundingClientRect(); if (!b.width) return; if (!f) return fly(card, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], spring('sheet'));
       const s = Math.max(f.r.width / b.width, f.r.height / b.height), q = document.createElement('span'); q.className = 'gm-from'; q.innerHTML = f.h; q.setAttribute('aria-hidden', 'true'); card.append(q); const end = () => q.remove(), o = spring('soft');
-      move(card, [{ transform: `translate(${f.r.left + f.r.width / 2 - b.left - b.width / 2}px,${f.r.top + f.r.height / 2 - b.top - b.height / 2}px) scale(${s})`, clipPath: `inset(${Math.max(0, (b.height - f.r.height / s) / 2)}px ${Math.max(0, (b.width - f.r.width / s) / 2)}px round ${10 / s}px)` }, { transform: 'none', clipPath: 'inset(0px 0px round 20px)' }], o);
+      fly(card, [{ transform: `translate(${f.r.left + f.r.width / 2 - b.left - b.width / 2}px,${f.r.top + f.r.height / 2 - b.top - b.height / 2}px) scale(${s})`, clipPath: `inset(${Math.max(0, (b.height - f.r.height / s) / 2)}px ${Math.max(0, (b.width - f.r.width / s) / 2)}px round ${10 / s}px)` }, { transform: 'none', clipPath: 'inset(0px 0px round 20px)' }], o);
       q.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], { duration: o.duration, fill: 'forwards' }).onfinish = end; setTimeout(end, o.duration + 400); });
   }
 

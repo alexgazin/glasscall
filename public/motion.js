@@ -2,10 +2,13 @@
 // Rules: only transform, opacity and clip-path; a live <video> is never copied, moved to another parent or photographed for a transition; whatever moves takes no taps away and can be replaced at any moment;
 // with "less motion" every function here leaves the finished state at once.
 const mq = (q) => globalThis.matchMedia?.(q) || { matches: false }, RM = mq('(prefers-reduced-motion: reduce)'), FINGER = mq('(hover: none) and (pointer: coarse)'), on = (...a) => globalThis.addEventListener?.(...a); // (the tests read this file outside a browser too)
-const LINEAR = !!globalThis.CSS?.supports?.('transition-timing-function', 'linear(0,1)');
+// An iPhone (every browser with Safari's engine) hands a movement to its graphics chip only when its curve is a plain cubic one. One made with linear() is counted by the page itself, frame by frame, and stutters as soon as the page
+// has anything else to do (KeyframeEffect::canBeAccelerated in WebKit). So there each spring moves by its cubic twin.
+const LINEAR = !!globalThis.CSS?.supports?.('transition-timing-function', 'linear(0,1)') && !CSS.supports('font', '-apple-system-body');
 
 // ---- the spring. r: response in seconds (how long one swing would take), z: damping (1 = no overshoot). The easings of styles.css (--sp-*) are these same numbers: scripts/springs.mjs writes them, test/motion.mjs compares them
-export const SPRINGS = { snap: { r: 0.26, z: 1 }, sheet: { r: 0.4, z: 1 }, pop: { r: 0.3, z: 0.7 }, soft: { r: 0.48, z: 0.88 } };
+// c: the cubic twin, fitted to the spring (never further than 4% from it; test/motion.mjs measures)
+export const SPRINGS = { snap: { r: 0.26, z: 1, c: [0.28, 0.42, 0.12, 1.02] }, sheet: { r: 0.3, z: 1, c: [0.28, 0.42, 0.12, 1.02] }, pop: { r: 0.3, z: 0.7, c: [0.35, 0.58, 0.11, 1.22] }, soft: { r: 0.48, z: 0.88, c: [0.24, 0.12, 0.27, 1.01] } };
 export function curve({ r, z }, v = 0, n = 28) { // the way from 0 to 1 as { ms, pts }; v: the speed at the start, in whole ways per second (what a finger gave it)
   const w = (2 * Math.PI) / r, d = w * Math.sqrt(Math.max(0, 1 - z * z)), x = (t) => (d ? Math.exp(-z * w * t) * (Math.cos(d * t) + ((z * w - v) / d) * Math.sin(d * t)) : (1 + (w - v) * t) * Math.exp(-w * t));
   let T = 0.08; for (let t = 1.4; t > 0.08; t -= 0.01) if (Math.abs(x(t)) > 0.003) { T = t + 0.01; break; }
@@ -13,7 +16,10 @@ export function curve({ r, z }, v = 0, n = 28) { // the way from 0 to 1 as { ms,
 }
 const memo = {};
 export function spring(name, v = 0) { // { duration, easing } for element.animate() or an inline transition
-  if (!v && memo[name]) return memo[name]; const c = curve(SPRINGS[name], v), o = { duration: c.ms, easing: LINEAR ? `linear(${c.pts.join()})` : 'cubic-bezier(.22,.9,.3,1)' }; if (!v) memo[name] = o; return o;
+  if (!v && memo[name]) return memo[name]; const c = curve(SPRINGS[name], v), o = { duration: c.ms, easing: LINEAR ? `linear(${c.pts.join()})` : `cubic-bezier(${twin(SPRINGS[name].c, v, c.ms)})` }; if (!v) memo[name] = o; return o;
+}
+export function twin([a, b, c, d], v, ms) { // the same with the speed of a finger: the curve leaves at that slope
+  const k = Math.min(1, Math.abs(v) / 10), n = (x) => +x.toFixed(3); return (v ? [0.26, n(Math.max(-0.6, Math.min(1, v * ms * 0.00026 + b * (1 - k)))), n(c + (0.32 - c) * k), 1] : [a, b, c, d]).join();
 }
 
 // ---- one movement of a kind per element: the next one takes over from where the last one is

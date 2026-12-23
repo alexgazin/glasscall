@@ -86,7 +86,7 @@
   --ease-in-out:cubic-bezier(.77,0,.175,1);   /* things that travel across the screen (FLIP) */
   --ease-drawer:cubic-bezier(.32,.72,0,1);    /* sheets; the join move */
   --d-press:120ms; --d-hover:150ms; --d-hover-out:120ms; --d-tip:125ms; --d-menu:180ms; --d-menu-out:120ms;
-  --d-panel:320ms; --d-sheet:500ms; --d-sheet-out:320ms; --d-toast:400ms; --d-toast-out:240ms; --d-ink:240ms; --d-swap:180ms; --d-chrome:220ms; --d-flip:300ms;
+  --d-panel:320ms; --d-sheet:390ms; --d-sheet-out:240ms; --d-toast:400ms; --d-toast-out:240ms; --d-ink:240ms; --d-swap:180ms; --d-chrome:220ms; --d-flip:300ms;
 
   /* Layout */
   --gutter:clamp(24px,6.6vw,96px);
@@ -971,7 +971,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 /* the dim behind a sheet: flat, opacity only. No backdrop-filter exists anywhere in the product. */
 .layer{position:fixed;inset:0;z-index:40;pointer-events:none}
 .layer > *{pointer-events:auto}
-.scrim{position:fixed;inset:0 0 calc(-1 * var(--vpaint));z-index:var(--z-scrim);background:var(--dim);opacity:0;transition:opacity 300ms var(--ease-out)}
+.scrim{position:fixed;inset:0 0 calc(-1 * var(--vpaint));z-index:var(--z-scrim);background:var(--dim);opacity:0;transition:opacity 240ms var(--ease-out)}
 .scrim[data-open="true"]{opacity:1}
 .grab{display:grid;place-items:center;height:20px;flex:none;touch-action:none;cursor:grab}
 .grab i{width:36px;height:4px;border-radius:2px;background:rgba(241,235,222,.28)}
@@ -2570,8 +2570,8 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
    MOVEMENT (public/motion.js). One spring in four strengths: snap (keys, small thumbs), sheet (panels, sheets, tiles), pop (what a finger let go), soft (long ways).
    Transitions stay transitions, so everything can turn round half-way; a sheet or a small window that was thrown gets the finger's own speed from the script.
    ──────────────────────────────────────────────────────────────────────────────────────────────── */
-/*springs*/:root{--sp-snap:cubic-bezier(.22,.9,.3,1);--ds-snap:340ms;--sp-sheet:cubic-bezier(.22,.9,.3,1);--ds-sheet:510ms;--sp-pop:cubic-bezier(.22,.9,.3,1);--ds-pop:350ms;--sp-soft:cubic-bezier(.22,.9,.3,1);--ds-soft:410ms}
-@supports (transition-timing-function:linear(0,1)){:root{--sp-snap:linear(0,0.047,0.151,0.274,0.398,0.51,0.608,0.691,0.758,0.813,0.856,0.89,0.916,0.936,0.952,0.964,0.973,0.98,0.985,0.989,0.992,0.994,0.995,0.997,1);--sp-sheet:linear(0,0.045,0.145,0.265,0.386,0.497,0.595,0.677,0.746,0.801,0.846,0.881,0.909,0.93,0.947,0.96,0.97,0.977,0.983,0.987,0.99,0.993,0.995,0.996,1);--sp-pop:linear(0,0.04,0.139,0.268,0.407,0.543,0.666,0.771,0.857,0.924,0.973,1.007,1.029,1.041,1.046,1.045,1.042,1.036,1.03,1.023,1.018,1.012,1.008,1.005,1);--sp-soft:linear(0,0.022,0.077,0.152,0.238,0.327,0.415,0.498,0.575,0.644,0.706,0.759,0.805,0.844,0.877,0.904,0.927,0.945,0.959,0.971,0.979,0.986,0.992,0.995,1)}}/*end*/
+/*springs*/:root{--sp-snap:cubic-bezier(0.28,0.42,0.12,1.02);--ds-snap:340ms;--sp-sheet:cubic-bezier(0.28,0.42,0.12,1.02);--ds-sheet:390ms;--sp-pop:cubic-bezier(0.35,0.58,0.11,1.22);--ds-pop:350ms;--sp-soft:cubic-bezier(0.24,0.12,0.27,1.01);--ds-soft:410ms}
+@supports (transition-timing-function:linear(0,1)) and (not (font:-apple-system-body)){:root{--sp-snap:linear(0,0.047,0.151,0.274,0.398,0.51,0.608,0.691,0.758,0.813,0.856,0.89,0.916,0.936,0.952,0.964,0.973,0.98,0.985,0.989,0.992,0.994,0.995,0.997,1);--sp-sheet:linear(0,0.046,0.149,0.272,0.395,0.507,0.605,0.688,0.755,0.81,0.854,0.888,0.914,0.935,0.951,0.963,0.972,0.979,0.984,0.988,0.991,0.994,0.995,0.996,1);--sp-pop:linear(0,0.04,0.139,0.268,0.407,0.543,0.666,0.771,0.857,0.924,0.973,1.007,1.029,1.041,1.046,1.045,1.042,1.036,1.03,1.023,1.018,1.012,1.008,1.005,1);--sp-soft:linear(0,0.022,0.077,0.152,0.238,0.327,0.415,0.498,0.575,0.644,0.706,0.759,0.805,0.844,0.877,0.904,0.927,0.945,0.959,0.971,0.979,0.986,0.992,0.995,1)}}/*end*/
 :is(.btn,.ib,.key,.room-go,.emo-pick button,.an-k,.dk-key,.fx-chip .th,.emoji-row > button){transition-timing-function:var(--sp-pop);transition-duration:var(--ds-pop),var(--d-hover-out),var(--d-hover-out),var(--d-hover)}
 :is(.btn,.ib,.key,.room-go,.emo-pick button,.an-k,.dk-key,.fx-chip .th,.emoji-row > button):active{transition-duration:70ms;transition-timing-function:var(--ease-out)}   /* down at once, up like a spring */
 .switch::after,.seg-thumb{transition-duration:var(--ds-snap);transition-timing-function:var(--sp-snap)}

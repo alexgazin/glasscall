@@ -119,7 +119,7 @@ const I18N = {
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
     film: 'Смотрим вместе', fmOverT: 'Закончить просмотр?', fmOverP: 'Это займёт место видео: оно закроется у~всех.', fmOverY: 'Закончить и~продолжить', fmOverN: 'Смотреть дальше', gmFilmP: 'Видео займёт место игры: она закончится у~всех.', pipNone: 'Сейчас показать некого: камеры выключены.',
     games: 'Игры', gpRow: 'Общее фото', gmOverT: 'Закончить игру?', gmOverP: 'Показ и~доска занимают место игры: она закончится у~всех.', gmOverY: 'Закончить и~продолжить', gmOverN: 'Играть дальше', gmNoLoad: 'Не~загрузилось. Проверьте связь и~попробуйте ещё раз.',
-    words: 'Слова', myWords: 'Мои слова', fileFail: 'Файл не~получилось сохранить', fileOpened: 'Файл открыт в~новой вкладке: сохраните его оттуда', fileDownloaded: 'Файл отправлен в~загрузки браузера',
+    words: 'Слова', myWords: 'Мои слова', saveFail: 'Файл не~получилось сохранить', fileOpened: 'Файл открыт в~новой вкладке: сохраните его оттуда', fileDownloaded: 'Файл отправлен в~загрузки браузера',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
     boardTitle: 'Доска', boardOpen: 'Доска', boardCloseRow: 'Закрыть доску', boardClose: 'Закрыть доску', boardBy: 'Открыта: {name}', boardOpened: 'Доска открыта: {name}', boardEnded: 'Доска закрыта', boardSub1: 'Рисуют все', boardSub0: 'Рисует только ведущий',
@@ -286,7 +286,7 @@ const I18N = {
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
     film: 'Watch together', fmOverT: 'End the video?', fmOverP: 'This takes the place of the video: it closes for everybody.', fmOverY: 'End it and go on', fmOverN: 'Go on watching', gmFilmP: 'The video takes the place of the game: it ends for everybody.', pipNone: 'There is nobody to show now: the cameras are off.',
     games: 'Games', gpRow: 'Group photo', gmOverT: 'End the game?', gmOverP: 'A share or a board takes the place of the game: it ends for everybody.', gmOverY: 'End it and go on', gmOverN: 'Go on playing', gmNoLoad: 'It did not load. Check the connection and try again.',
-    words: 'Words', myWords: 'My words', fileFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
+    words: 'Words', myWords: 'My words', saveFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
     boardTitle: 'Whiteboard', boardOpen: 'Whiteboard', boardCloseRow: 'Close the whiteboard', boardClose: 'Close the whiteboard', boardBy: 'Opened by {name}', boardOpened: 'Whiteboard opened by {name}', boardEnded: 'Whiteboard closed', boardSub1: 'Everyone draws', boardSub0: 'Only the host draws',
@@ -1353,7 +1353,7 @@ async function savePage() { // the shared page with everybody's ink as one PNG. 
 }
 const stampName = () => { const d = new Date(), pad = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; };
 async function saveOut(blob, name) { // a finished file to the person: the share sheet on a phone, a download elsewhere
-  S.lastImg = { name, size: blob.size, type: blob.type }; const img = blob.type.startsWith('image/'), W = { fail: img ? 'imgFail' : 'fileFail', open: img ? 'imgOpened' : 'fileOpened', done: img ? 'imgDownloaded' : 'fileDownloaded' }; // (lastImg: for tests)
+  S.lastImg = { name, size: blob.size, type: blob.type }; const img = blob.type.startsWith('image/'), W = { fail: img ? 'imgFail' : 'saveFail', open: img ? 'imgOpened' : 'fileOpened', done: img ? 'imgDownloaded' : 'fileDownloaded' }; // (lastImg: for tests)
   let file = null; try { file = new File([blob], name, { type: blob.type }); } catch {}
   if (file && (IS_MOBILE || isTouch()) && navigator.canShare?.({ files: [file] })) { // a phone: the share sheet is the way to the photo album
     try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { if (e?.name !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); return 'kept'; } // ('kept': nothing was taken, whoever shows the file keeps it on the screen)
@@ -1872,7 +1872,7 @@ function layoutPip(instant) {
 }
 function springPip(pip, to, vx, vy) {
   cancelAnimationFrame(pipState.raf);
-  const w = (2 * Math.PI) / Mv.SPRINGS.sheet.r, z = Math.hypot(vx, vy) > 700 ? 0.8 : 1; let x = pipState.x, y = pipState.y, last = performance.now(); // response 0.4 s; a little overshoot only after a real flick
+  const w = (2 * Math.PI) / 0.4, z = Math.hypot(vx, vy) > 700 ? 0.8 : 1; let x = pipState.x, y = pipState.y, last = performance.now(); // response 0.4 s; a little overshoot only after a real flick
   (function step(now) {
     const dt = Math.min(0.032, (now - last) / 1000); last = now;
     for (let i = 0; i < 2; i++) { const hh = dt / 2; vx += (-w * w * (x - to[0]) - 2 * z * w * vx) * hh; x += vx * hh; vy += (-w * w * (y - to[1]) - 2 * z * w * vy) * hh; y += vy * hh; }
@@ -1958,10 +1958,10 @@ function openOverlay(name, trigger, byKey) {
 function closeOverlay(instant, keepFocus) {
   if (!open) return; const o = open; open = null; document.documentElement.classList.remove('sheet-on');
   o.el.dataset.open = 'false'; // stops catching clicks at once
-  const ms = instant ? 0 : o.kind === 'sheet' ? 330 : o.kind === 'panel' ? 190 : 130;
+  const ms = instant ? 0 : o.kind === 'sheet' ? 250 : o.kind === 'panel' ? 190 : 130;
   clearTimeout(o.el._t); o.el._t = setTimeout(() => { o.el.hidden = true; o.el.removeAttribute('data-open'); o.el.style.transform = ''; }, ms);
   if (instant) { o.el.hidden = true; o.el.removeAttribute('data-open'); }
-  if (o.kind === 'sheet') { const sc = $('#scrim'); sc.dataset.open = 'false'; sc.style.opacity = ''; $('#app').inert = false; setTimeout(() => { if (!open || open.kind !== 'sheet') sc.hidden = true; }, instant ? 0 : 320); }
+  if (o.kind === 'sheet') { const sc = $('#scrim'); sc.dataset.open = 'false'; sc.style.opacity = ''; $('#app').inert = false; setTimeout(() => { if (!open || open.kind !== 'sheet') sc.hidden = true; }, instant ? 0 : 250); }
   if (o.kind === 'panel' && $('#call').classList.contains('has-panel')) flip(panelFlipSet(), () => { $('#call').classList.remove('has-panel'); layout(); });
   if (o.trigger?.hasAttribute('aria-expanded')) o.trigger.setAttribute('aria-expanded', 'false');
   if (!keepFocus && o.trigger && o.trigger.isConnected && (o.byKey || o.el.contains(document.activeElement))) o.trigger.focus({ preventScroll: true }); // focus returns to what opened it
@@ -1997,7 +1997,7 @@ document.addEventListener('keydown', (e) => { // menus are operable from the key
     if (!d || e.pointerId !== d.id) return; const v = Mv.speed(d.trail, e.timeStamp)[0] / 1000; // px per ms
     const el = d.el, dp = d.dp || 0, size = d.size; d = null; el.classList.remove('dragging');
     const out = e.type === 'pointerup' && (v > 0.11 || (dp > size * 0.4 && v > -0.11)), way = out ? size - dp : dp, sp = Mv.spring(out ? 'snap' : 'sheet', way > 4 ? Math.max(-12, Math.min(30, ((out ? v : -v) * 1000) / way)) : 0); // the spring starts with the speed of the finger
-    if (!RM.matches) { const ms = out ? Math.min(320, sp.duration) : sp.duration; Object.assign(el.style, { transitionDuration: ms + 'ms', transitionTimingFunction: sp.easing }); clearTimeout(el._v); el._v = setTimeout(() => { el.style.transitionDuration = el.style.transitionTimingFunction = ''; }, ms + 30); }
+    if (!RM.matches) { const ms = out ? Math.min(240, sp.duration) : sp.duration; Object.assign(el.style, { transitionDuration: ms + 'ms', transitionTimingFunction: sp.easing }); clearTimeout(el._v); el._v = setTimeout(() => { el.style.transitionDuration = el.style.transitionTimingFunction = ''; }, ms + 30); }
     if (out) closeOverlay(); else $('#scrim').style.opacity = ''; el.style.transform = ''; // (from the finger on, the sheet goes its own way: down and out, or back up)
   };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
@@ -2400,7 +2400,7 @@ function tileTime(p) { // in the menu of a person's tile: what time it is there,
   const el = $('#tileTime'), tz = p?.state?.tz; el.hidden = true; if (!Number.isInteger(tz) || tz === -new Date().getTimezoneOffset()) return; quiet().then((m) => { const s = m && tileFor?.id === p.id ? m.theirTime(dispName(p.id) || p.name, tz, t, lang) : ''; el.textContent = s; el.hidden = !s; });
 }
 function party(text) { if (RM.matches || document.hidden || S.simple || lessonNow() || filmOn() || gameOn() || !/рожд|birth|b-?day|днюх/i.test(text)) return; quiet().then((m) => { if (m?.isBirthday(text) && S.entered && !lessonNow()) m.confetti(['#e0b25a', '#f1dfb8', '#c86a3c', '#8f9a4e']); }); }
-$('#endedChat').onclick = async () => { const m = await quiet(), s = m?.chatText(chatMsgs.values(), t, lang); if (!s) return toast({ icon: 'alert', text: t(m ? 'chNo' : 'fileFail'), dwell: 4000 }); saveOut(new Blob(['\ufeff' + s], { type: 'text/plain' }), `glass-chat-${stampName().slice(0, 13)}.txt`); };
+$('#endedChat').onclick = async () => { const m = await quiet(), s = m?.chatText(chatMsgs.values(), t, lang); if (!s) return toast({ icon: 'alert', text: t(m ? 'chNo' : 'saveFail'), dwell: 4000 }); saveOut(new Blob(['\ufeff' + s], { type: 'text/plain' }), `glass-chat-${stampName().slice(0, 13)}.txt`); };
 // A dark room: a few looks at your own small picture in the first minutes, once per device an offer of the studio light. A covered lens (all black, no detail) is not a dark room; a camera that is off, an effect, a lesson or a call of others are left alone.
 const darkEye = document.createElement('canvas'); darkEye.width = 24; darkEye.height = 16;
 function darkLook() { // -> 1 dark, 0 light enough, null cannot tell
