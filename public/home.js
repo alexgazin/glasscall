@@ -1,7 +1,7 @@
 // The home page's extras, loaded only there and only when used: "Мои комнаты" (permanent rooms kept on this device) and the help for adding Glass to the Home Screen.
 // Never loaded by a guest who opens a call link, never in a call.
 
-import { MED, med, medName, medFile, photos, setPhoto, chooseFile } from './art.js?v=1';
+import { MED, med, medName, medFile, photos, setPhoto, chooseFile, loadPick } from './art.js?v=1';
 
 export const STR = {
   ru: {
@@ -96,7 +96,7 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
       cur = r; mode = 'menu'; render(); row.scrollLeft = row.scrollWidth; live(n); // the room is there: next comes its link
     };
   }
-  async function photo() { const file = chooseFile(), m = await import('./photopick.js?v=1').catch(() => null); if (!m) return void x.noLoad(); const u = await m.pickPhoto({ host: body, title, file }); if (u && mode === 'edit') { pic = u; edit(true); } }
+  async function photo() { const file = chooseFile(), m = await loadPick(); if (!m) return void x.noLoad(); const u = await m.pickPhoto({ host: body, title, file }); if (u && mode === 'edit') { pic = u; edit(true); } }
   function menu() {
     const r = cur, link = x.link(r.c); title.textContent = r.n;
     const it = (a, icon, l, p, cls) => `<button class="row${cls || ''}" type="button" data-ra="${a}">${svg(icon, 'ic-m')}<span class="row-l">${p ? `<b>${esc(t(l))}</b><small>${esc(t(p))}</small>` : esc(t(l))}</span></button>`;
