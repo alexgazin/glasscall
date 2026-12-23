@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import WebSocket from 'ws';
 const PORT = Number(process.env.PORT) || 3321; let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const servers = []; const start = async (port, env = {}, quiet = true) => { const out = []; const sv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); sv.out = out; sv.stdout.on('data', (d) => out.push(String(d))); sv.stderr.on('data', (d) => out.push(String(d))); servers.push(sv); await wait(900); return sv; };
+const servers = []; const start = async (port, env = {}, quiet = true) => { const out = []; const sv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); sv.out = out; sv.stdout.on('data', (d) => out.push(String(d))); sv.stderr.on('data', (d) => out.push(String(d))); servers.push(sv); for (let i = 0; i < 200 && sv.exitCode === null; i++) { if (await fetch(`http://localhost:${port}/healthz`).then((r) => r.ok, () => false)) break; await wait(50); } return sv; };
 let xi = 0; const conn = (port, xff) => new Promise((res, rej) => { const w = new WebSocket(`ws://localhost:${port}/ws`, { headers: { 'x-forwarded-for': xff || `10.9.${(xi >> 8) & 255}.${xi++ & 255}` } }); w.msgs = []; w.on('message', (d) => w.msgs.push(JSON.parse(d))); w.on('open', () => res(w)); w.on('error', rej); });
 const J = (w, o) => w.send(JSON.stringify(o)); const last = (w, t) => [...w.msgs].reverse().find((m) => m.type === t); const all = (w, t) => w.msgs.filter((m) => m.type === t);
 const until = async (fn, ms = 4000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await wait(40); } return false; };
@@ -64,7 +64,7 @@ try {
     check(ws.every((w) => last(w, 'need-pass')) && max < 150, `60 empty-password joins: all asked for the password, /healthz never waited more than ${Math.round(max)} ms`);
     // wrong passwords in parallel (real scrypt work) do not stall /healthz either
     max = 0; stop = false; const probe2 = (async () => { while (!stop) { const t0 = performance.now(); await fetch(`http://localhost:${P}/healthz`); max = Math.max(max, performance.now() - t0); await wait(10); } })();
-    const burst2 = []; for (let i = 0; i < 30; i++) burst2.push(join(P, 'pw-2', 'S' + i, { pass: 'wrong-pass-' + i }, '192.0.2.' + i)); const ws2 = await Promise.all(burst2); stop = true; await probe2;
+    const burst2 = []; for (let i = 0; i < 30; i++) burst2.push(join(P, 'pw-2', 'S' + i, { pass: 'wrong-pass-' + i }, '192.0.2.' + i)); const ws2 = await Promise.all(burst2); await until(() => ws2.every((w) => last(w, 'need-pass')), 15000); /* (real work: on a busy computer it takes a while) */ stop = true; await probe2;
     check(ws2.every((w) => last(w, 'need-pass')?.bad) && max < 250, `30 wrong-password joins at once: all answered, /healthz never waited more than ${Math.round(max)} ms`);
     for (const w of [A2, G, G2, O, O2, E, ...ws, ...ws2]) try { w.close(); } catch {}
   }

@@ -41,7 +41,7 @@ try {
   const e1 = await fetch(`http://localhost:${PORT}/`, { headers: { 'if-none-match': r.headers.get('etag') } }); check(e1.status === 304, 'ETag revalidation returns 304');
   check((await fetch(`http://localhost:${PORT}/..%2f..%2fserver.js`)).status !== 200, 'path traversal attempt is not served');
   // 8. the client address behind the proxy (X-Forwarded-For): the RIGHT-most entry is the one the proxy wrote; whatever the client sent sits to its left and cannot pick its own limit bucket
-  const spawnSrv = async (port, env) => { const sv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port, ...env }, stdio: 'ignore' }); await wait(800); return sv; };
+  const spawnSrv = async (port, env) => { const sv = spawn('node', ['server.js'], { env: { ...process.env, PORT: port, ...env }, stdio: 'ignore' }); for (let i = 0; i < 200 && sv.exitCode === null; i++) { if (await fetch(`http://localhost:${port}/healthz`).then((r) => r.ok, () => false)) break; await wait(50); } return sv; };
   const ice = async (port, xff) => (await fetch(`http://localhost:${port}/api/ice`, { headers: xff ? { 'x-forwarded-for': xff } : {} })).status;
   const burst = async (port, mk) => { const codes = []; for (let i = 0; i < 36; i++) codes.push(await ice(port, mk(i))); return codes.filter((c) => c === 429).length; };
   const s1 = await spawnSrv(PORT + 1, { ADMIN_TOKEN: 'a-long-enough-admin-token-1234' }); const s0 = await spawnSrv(PORT + 2, { TRUST_PROXY_HOPS: '0' });
