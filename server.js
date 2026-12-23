@@ -491,7 +491,7 @@ function anStart(room, kind, owner, ar) {
 // A notebook is work: when a share takes its place, or its leader's page reloads or drops out, the pages wait in the room's memory (only the ink and the descriptions) and the board opens with them again. Closing the board throws them away.
 // Everybody has a notebook of their own (a pupil who opens a board does not lose the teacher's); the creator of the room, who has none waiting under this seat, gets the one of theirs from another device, or one whose owner has left.
 // Whose eyes have been on the notebook and on the words: what waited in an empty room (workKeep) comes back while the teacher is alone or among the people who were there, never on the screen of the next pupil.
-const guestsOf = (room) => [...room.peers.values()].filter((p) => !isCreatorSeat(room, p));
+const isGuest = (room, p) => !p.cr2 && !isCreatorSeat(room, p), guestsOf = (room) => [...room.peers.values()].filter((p) => isGuest(room, p)); // (another tab or device of the teacher is no guest)
 function seenBy(room) {
   const g = guestsOf(room), on = (o, all) => { for (const p of g) { const h = tokHash(p.token); if (all || o.folk?.has(p.prev)) (o.folk ||= new Set()).add(h); } while (o.folk?.size > 300) o.folk.delete(o.folk.values().next().value); }; if (!g.length) return;
   if (room.an?.kind === 'board') on(room.an, true); if (room.words?.list.length) on(room.words, true); for (const b of room.books || []) on(b); // (the key of a seat changes with every connection: whoever was known by the last one is known by the new one)
@@ -726,7 +726,7 @@ function anOp(room, pid, m) {
     st.done = true; out({ a: 'e', id, ...((st.t !== 'p' && st.t !== 'h') ? { p: st.p.slice(2, 4) } : {}) });
   } else if (a === 'u') {
     const who = typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : null;
-    if (!who) { if (id && anDel(g, key)) out({ a: 'u', id }); } // your own (the key is built from the sender's seat)
+    if (!who) { if (id && anDel(g, key)) out({ a: 'u', id }); if (id && m.q) send(room.peers.get(pid)?.ws, { type: 'an', a: 'u', s: an.s, from: pid, id, q: m.q, ...pgOf(an, g) }); } // your own (the key is built from the sender's seat); told back for the same reason as 'od' below
     else if (mod && id) { const st = g.strokes.get(who + ':' + id); if (!anDel(g, who + ':' + id)) return; anKeep(an, g, st, false); anCast(room, an, g, { type: 'an', a: 'u', from: who, id, by: pid, ev: 1 }, m.q ? undefined : pid); } // a moderator erases anybody's stroke; the author is told too
   }
   else if (a === 'cl' || a === 'rm') { // a clear: everybody's marks (a moderator) or one's own on this page; or ('rm', a moderator) every mark of one person on all the pages. Everybody hears WHICH marks went (k lines, o texts and stickers), the sender too:
@@ -766,8 +766,8 @@ function anOp(room, pid, m) {
     const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id;
     const o = g.objs.get(k); if (id && g.objs.delete(k)) { ANSTAT.objDeleted++; if (who !== pid) { anKeep(an, g, o, true); anGone(an, [o], pid); } anCast(room, an, g, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid);
       const mx = o.by !== pid ? o.mt : o.mx; if (mx) { (an.mxs ||= new Map()).set(k, mx); if (an.mxs.size > 200) an.mxs.delete(an.mxs.keys().next().value); } // (when somebody else changed it last: it may be brought back in the next moment)
-      if (m.q && mx) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); } // (told back when somebody else has changed it: their change was on its way to this page in the same moment and would bring it back there, and only there)
-    else if (id && m.q) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); // (taken away a second time, because such a change had brought it back)
+    }
+    if (id && m.q) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); // told back to the one who takes it away as well: somebody else's change, or their "Вернуть", may be on its way to this page in the same moment and would bring it back there, and only there
   }
   else if (a === 'mu') { // a moderator switches drawing off (or on) for ONE person; the owner and the host are never muted
     if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || !room.peers.has(who) || who === an.owner || who === room.host || who === pid) return;
@@ -825,7 +825,7 @@ function workFor(room) { // somebody has come in: are the words that waited here
 setInterval(() => { const now = Date.now(); for (const [k, w] of left) if (now - w.at > WORK_MS) left.delete(k); else if (now - w.at > WORK_CHAT_MS) w.hist = null; }, 15000).unref();
 function removePeer(roomId, pid, keepRoom, back, end, bye) { // (back: the same page comes again at once, see 'join'; end: they pressed the red key or were removed, nobody waits for them; bye: their page said that it goes, it was closed or is loaded again) // final removal (explicit 'bye', a reload, or the grace period is over)
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid, true);
-  if (!isCreatorSeat(room, p)) seenOut(room, p); clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
+  if (isGuest(room, p)) seenOut(room, p); clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger. Whoever went by themselves has a minute or two, for a wrong tap: the next lesson behind the same link is not theirs.
   if (end && p.token === room.creatorTok) room.recent.clear(); // (the one whose room it is has hung up: the lesson is over, a phone that wakes up later knocks like anybody else)
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + (end ? END_MS : bye ? BYE_MS : RECENT_MS), end }); // (by the hash, as they are kept)
