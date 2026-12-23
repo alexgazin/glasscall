@@ -112,6 +112,7 @@ export function shape(spec, F, lm, st, w, h, amt) {
   for (let k = 0; k < RINGS.length; k++) for (let j = 0; j < L; j++) { const o = sil[j] * 3, i = (nf + k * L + j) * 3, r = RINGS[k]; P[i] = mx + (P[o] - mx) * r; P[i + 1] = my + (P[o + 1] - my) * r; P[i + 2] = P[o + 2] - Math.max(0, r - 1) * 4 * s; } home(nf, n);
   Q.set(Q0.subarray(0, n * 3)); F.H = H; F.Q = Q; F.Q0 = Q0; F.iris = iris; F.at = (x, y, z) => [t[0] + s * (R[0] * x + R[1] * y + R[2] * z), -(t[1] + s * (R[3] * x + R[4] * y + R[5] * z))];
   F.lid = EYES.map((e, i) => { const d = (a, b) => Math.hypot(Q0[a * 3] - Q0[b * 3], Q0[a * 3 + 1] - Q0[b * 3 + 1], Q0[a * 3 + 2] - Q0[b * 3 + 2]); return Math.min(step(0.1, 0.17, d(e.up[4], e.lo[4]) / (d(e.out, e.in) || 1)), 1 - step(0.58, 0.72, (i ? F.ex.blinkL : F.ex.blinkR) || 0)); }); // (measured on the head itself: the score of the model alone takes one shut eye for half open)
+  if (Math.abs(H.yaw) > 0.35) { const f = H.yaw > 0 ? 1 : 0; F.lid[f] = Math.min(F.lid[f], F.lid[1 - f]); } // (the far eye is only guessed by the model: it follows the near one)
   spec.tick?.(F);
   const turn = 1 - 0.55 * step(0.75, 1.15, Math.abs(H.yaw)); // (from the side the far half of the face is a guess: the effect grows smaller there instead of tearing)
   const side = Math.sign(H.yaw), loose = 1 - step(0.4, 0.68, Math.abs(H.yaw)); for (const b of spec.br) { const a = amt * turn * (b.a ? b.a(F) : 1) * (b.turn && b.cx * side > -1 ? loose : 1); if (Math.abs(a) > 1e-3) push(Q, b, a, F); }
@@ -284,12 +285,12 @@ export function createMold(R, quality = {}) { // R: the context of gl.js
     verts(a, S, n, nf, 1 / w, -1 / h);
     if (Math.abs(yaw) > 0.3) { // skin seen at a grazing angle is taken from a little further inside: the points of the profile lie a few pixels off, in the window behind
       const m = P[5 * 3] * 0.5 + (P[234 * 3] + P[454 * 3]) * 0.25, my = P[16], ex = S.H.R[0], ey = S.H.R[3], q = step(0.3, 0.6, Math.abs(yaw)) * 0.8 * s;
-      for (let i = 0; i < nf; i++) { const g = q * (1 - step(0.35, 0.85, S.facing[i])) * Math.sign((P[i * 3] - m) * ex + (P[i * 3 + 1] - my) * ey), o = i * STRIDE; if (g) { a[o + 2] -= (ex * g) / w; a[o + 3] += (ey * g) / h; } }
+      for (let i = 0; i < nf; i++) { const g = q * (1 - step(0.35, 0.85, S.facing[i])) * Math.sign((P[i * 3] - m) * ex + (P[i * 3 + 1] - my) * ey), o = i * STRIDE; if (g && M.c[i * 3] * yaw > 0) { /* (the half that is turned away) */ a[o + 2] -= (ex * g) / w; a[o + 3] += (ey * g) / h; } }
     }
     for (const i of loop) a[i * STRIDE + 5] = 0;
     for (let j = 0; j < L; j++) { // what lies behind the edge has the colour of the edge, and nothing inside it is taken from further out: there is the room
       const q = j * 9, hx = hem[q + 2], hy = hem[q + 3], ox = hx - hem[q + 6], oy = hy - hem[q + 7], l2 = ox * ox + oy * oy || 1; let past = false;
-      for (let k = 0; k < CN; k++) { const i = M.col[j * CN + k], o = i * STRIDE; if (!past) { a[o + 2] = hx / w; a[o + 3] = hy / h; past = i === S.sil[j]; continue; } const d = ((a[o + 2] * w - hx) * ox + (a[o + 3] * h - hy) * oy) / l2 + 0.2 * k * hem[q + 8]; if (d <= 0) break; a[o + 2] -= (ox * d) / w; a[o + 3] -= (oy * d) / h; }
+      for (let k = 0; k < CN; k++) { const i = M.col[j * CN + k], o = i * STRIDE; if (!past) { a[o + 2] = hx / w; a[o + 3] = hy / h; past = i === S.sil[j]; continue; } const d = ((a[o + 2] * w - hx) * ox + (a[o + 3] * h - hy) * oy) / l2 + 0.2 * k * hem[q + 8]; if (d <= 0) break; if (k > 5 || LIPS.up.includes(i) || LIPS.lo.includes(i)) continue; /* (the mouth stays as it is) */ a[o + 2] -= (ox * d) / w; a[o + 3] -= (oy * d) / h; }
     }
     const sk = new Float32Array(SKIN.map((i) => (S.facing[i] > 0.4 ? i : S.facing[M.twin[i]] > 0.4 ? M.twin[i] : 151)).flatMap((i) => [P[i * 3] / w, -P[i * 3 + 1] / h])), wh = new Float32Array(EYES.flatMap((e, i) => [e.out, e.in].flatMap((k) => [mix(F.eye[i][0], P[k * 3], 0.6) / w, mix(F.eye[i][1], -P[k * 3 + 1], 0.6) / h]))), on = (p) => { over(true); use(p); if (p.u.u_sk) gl.uniform2fv(p.u.u_sk, sk); if (p.u.u_wh) gl.uniform2fv(p.u.u_wh, wh); }, sorted = (list, count) => { over(false); use(skin); gl.uniform1f(skin.u.u_amt, full); tex(1, pic(spec.id, () => folds(spec.skin)), skin.u.u_skin); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, list ? many : ib); if (list) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, list, gl.STREAM_DRAW, 0, count); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); };
     use(skin); fill(skin, a.subarray(0, n * STRIDE)); sorted(null, nR);

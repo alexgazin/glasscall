@@ -13,9 +13,9 @@ export function create(K) {
   const { cv, faceGeom, featherPoly } = K;
   let R = null, glFailed = false, mold = null, lastT = 0, cyc = null, lastFace = ''; const people = new Map(), quality = { n: 112 }; // people: everybody in the picture has an expression, springs and a head of their own
   const person = (id, now) => { let p = people.get(id); if (!p) { p = { expr: makeExpr(), states: new Map(), lastId: '', prevC: null, vel: [0, 0], velS: new Spring(0, 0), head: {}, amt: new Spring(210, 17), face: '', wl: Array.from({ length: NP }, () => ({ x: 0, y: 0, z: 0 })) }; people.set(id, p); } p.at = now; return p; };
-  let glMade = 0, glAt = 0, bad = 0; const gone = (r) => r.lost || r.gl.isContextLost(); // (the event comes later than the loss)
+  let glMade = 0, glAt = 0, bad = 0, noMold = false; const gone = (r) => r.lost || r.gl.isContextLost(); // (the event comes later than the loss)
   const getGL = () => { // a lost context (phone memory pressure, tab switch) is re-created at most a few times, then the effects fall back to pass-through
-    if (R && !gone(R)) return R; if (glFailed) return null; if (R) { R.dispose(); R = mold = null; } if (performance.now() - glAt > 60000) glMade = 0; glAt = performance.now(); if (++glMade > 4) { glFailed = true; return null; }
+    if (R && !gone(R)) return R; if (glFailed) return null; if (R) { R.dispose(); R = mold = null; bad = 0; noMold = false; } if (performance.now() - glAt > 60000) glMade = 0; glAt = performance.now(); if (++glMade > 4) { glFailed = true; return null; }
     try { R = createGL(); } catch (e) { console.warn('fx gl', e); R = null; } if (!R) glFailed = true; return R;
   };
 
@@ -62,7 +62,7 @@ export function create(K) {
     if (fe.cycle) { // «Сюрприз»: another face by itself every few seconds, the same one for everybody in the picture
       if (!cyc || now < cyc.at) cyc = { list: shuffle(), i: 0, at: now }; if (now - cyc.at > TURN) { cyc.at = now; if (++cyc.i >= cyc.list.length) { const last = cyc.list[cyc.i - 1]; cyc.list = shuffle(); if (cyc.list[0] === last) cyc.list.push(cyc.list.shift()); cyc.i = 0; } } if (now - cyc.at > 1500) ready(cyc.list[cyc.i + 1]); fe = EFFECTS[cyc.list[cyc.i]];
     }
-    const r = all.length && getGL(); if (!r) return; fe.br ||= compile(fe.b); const out = cyc && now - cyc.at > TURN - 190;
+    const r = all.length && !noMold && getGL(); if (!r) return; fe.br ||= compile(fe.b); const out = cyc && now - cyc.at > TURN - 190;
     const Fs = []; try {
       mold ||= createMold(r, quality); r.size(w, h); r.upload(ctx.canvas);
       all.forEach((f, i) => {
@@ -72,7 +72,8 @@ export function create(K) {
         f.wl = wl; F.wl = wl; F.gw = faceGeom(wl, w, h); F.q = F.gw.P; F.usedGL = true; Fs.push(F);
       });
       ctx.drawImage(r.canvas, 0, 0, w, h);
-    } catch (e) { console.warn('fx gl render', e); mold = null; for (const f of all) f.wl = null; if (!gone(r) && ++bad > 2) glFailed = true; return; } bad = 0;
+    } catch (e) { console.warn('fx gl render', e); mold = null; for (const f of all) f.wl = null; if (!gone(r) && ++bad > 2) noMold = true; return; } // (three times in a row: this device cannot do it, the plain picture stays)
+     bad = 0;
     if (fe.draw) for (const F of Fs) { ctx.save(); try { fe.draw(F, ctx); } finally { ctx.restore(); } }
   }
   // before the first funny face: the mesh, the shaders and one face nobody sees, in the pauses between the frames, while the model that finds faces is still on its way
@@ -80,7 +81,7 @@ export function create(K) {
   const ready = (id) => { const e = EFFECTS[id]; if (!e?.b || next.has(id)) return; next.add(id); idle(() => { try { e.br ||= compile(e.b); if (R && !gone(R)) mold?.warm(e); } catch {} }); };
   function warm(id) {
     if (!FUNNY[id]) return; if (warmed) return ready(id); warmed = true;
-    idle(() => { const M = mesh(); new Image().src = '/art/v2/ear.webp'; idle(() => { try { const r = getGL(); if (!r) return; mold ||= createMold(r, quality); ready(id); idle(() => {
+    idle(() => { const M = mesh(); new Image().src = '/art/v2/ear.webp'; idle(() => { try { const r = getGL(); if (!r) return; if (noMold) return; mold ||= createMold(r, quality); ready(id); idle(() => {
       if (people.size) return; // (a real face is there already)
       const c = cv('funWarm', 64, 64), lm = Array.from({ length: NP }, (_, i) => { const j = (i < 468 ? i : i < 473 ? 159 : 386) * 3; return { x: 0.5 + M.c[j] * 0.03, y: 0.5 - M.c[j + 1] * 0.03, z: -M.c[j + 2] * 0.03 }; });
       try { moulded(c.x, [{ id: -1, lm, g: faceGeom(lm, 64, 64), p: person(-1, 0) }], FUNNY.saucers, 0, 64, 64, 0.03); } finally { people.delete(-1); }

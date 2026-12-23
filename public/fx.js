@@ -144,7 +144,7 @@ function meet(r, now) { // the faces found in this frame go to the people of the
   const put = (f, p) => { f.x = p.x; f.y = p.y; f.size = p.size; f.at = now; f.prev = f.lm ? copy(f.lm, f.spare ||= f.lm.map(() => ({ x: 0, y: 0, z: 0 }))) : null; f.gap = now - (f.looked || now); f.looked = now; f.lm = f.view = f.tr.update(p.raw, now, st.h / st.w); p.used = f.now = true; FUN.eng?.update(f.id, r.faceBlendshapes?.[p.i]?.categories, now); };
   for (const f of folk) f.now = false; for (const [, f, p] of pairs) if (!f.now && !p.used) put(f, p);
   for (const p of seen) if (!p.used) { // somebody new, or the same face after a jump: then it takes the place, the old one does not stay on the wall
-    let f = folk.find((q) => !q.now && q.size / p.size > 0.6 && q.size / p.size < 1.6); if (f) { f.tr.reset(); f.lm = null; } else folk.push((f = { id: ++lastId, tr: makeTracker() })); put(f, p); if (!f.prev) f.gap = 0;
+    let f = folk.find((q) => !q.now && (now - q.at > 80 || (seen.length === 1 && folk.length === 1)) && q.size / p.size > 0.6 && q.size / p.size < 1.6); if (f) { f.tr.reset(); f.lm = null; } else folk.push((f = { id: ++lastId, tr: makeTracker() })); put(f, p); if (!f.prev) f.gap = 0;
   }
   folk = folk.filter((f) => now - f.at < 250).sort((a, b) => b.at - a.at).slice(0, 2); // (a hiccup of the model: the last pose stays instead of flickering)
   const [a, b] = folk; if (b) { const f = folk.find((q) => q.id === front) || (a.size > b.size ? a : b), o = f === a ? b : a; front = (o.size > f.size * 1.15 ? o : f).id; folk.sort((p, q) => (p.id === front) - (q.id === front)); } // (the one in front comes last, and two of the same size do not change places all the time)
@@ -379,6 +379,6 @@ function render(now) {
   if (zc && zoomOnly && zshow.z > 1.5) sharpen(ctx, w, h);
   if (zc && !zoomOnly) { const snap = cv('zsnap', w, h); snap.x.drawImage(ctx.canvas, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(snap.c, zc.sx * w, zc.sy * h, zc.sw * w, zc.sh * h, 0, 0, w, h); if (zshow.z > 1.5) sharpen(ctx, w, h); } // on top of everything, auto-frame included
   st.ms += (performance.now() - t0 - st.ms) * 0.1;
-  if (st.ms > 34 && ML.faces === 2 && !debug.patient) { if (++st.heavy > 60) weak = true; } else st.heavy = 0; // (too much for this device: one face from now on, until the page is opened again)
+  if (st.ms > 34 && needFace && folk.length === 2 && !debug.patient) { if (++st.heavy > 60) weak = true; } else st.heavy = 0; // (too much for this device: one face from now on, until the page is opened again)
   if (FUN.eng) { FUN.eng.quality.n = st.ms > 26 ? 64 : st.ms > 18 ? 88 : 112; if (st.ms > 28) FUN.eng.quality.samples = 2; else if (st.ms < 18) FUN.eng.quality.samples = 4; } // slow device: coarser warp mesh
 }

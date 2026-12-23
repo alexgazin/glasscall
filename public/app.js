@@ -4594,7 +4594,7 @@ function renderFx() {
 }
 $('#fxSearch').oninput = (e) => { fxQuery = e.target.value; renderFx(); };
 $('#fxRandom').onclick = () => { const pool = Fx.CATALOG[fxTab].filter((i) => i.id !== 'none' && i.id !== 'image' && Fx.filterAvailable(i.id) && (fxGroup[fxTab] === 'all' || (i.g || 'classic') === fxGroup[fxTab])); if (pool.length) pickFx(fxTab, pool[Math.floor(Math.random() * pool.length)].id).then(() => fxShow(true)); };
-function fxShow(smooth) { $('#fxGrid [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', behavior: smooth && !RM.matches ? 'smooth' : 'auto' }); } // the chosen one is in sight
+function fxShow(smooth) { if (!smooth && getComputedStyle($('#fxGrid')).overflowY === 'visible') return; /* (a short phone scrolls the whole panel: its head stays in sight) */ $('#fxGrid [aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', behavior: smooth && !RM.matches ? 'smooth' : 'auto' }); } // the chosen one is in sight
 $('#fxReset').onclick = async () => { Object.assign(Fx.cfg, { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false }); await applyFx(); };
 function fxHint() {
   const h = $('#fxHint'); const st = Fx.status; const wantFace = Fx.needsFace();
