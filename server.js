@@ -241,7 +241,7 @@ const server = http.createServer(async (req, res) => {
       if (!rateOk(ipOf(req), 'bye', 30, 60000)) { res.writeHead(429, headers); return res.end(); }
       let body = ''; for await (const c of req) { body += c; if (body.length > 128) break; }
       const token = body.trim(), rid = /^[0-9a-f]{36}$/.test(token) ? peerIndex.get(token) : null, room = rooms.get(rid);
-      for (const [pid, p] of room?.peers || []) if (p.token === token) { try { p.ws?.terminate(); } catch {} removePeer(rid, pid); break; }
+      for (const [pid, p] of room?.peers || []) if (p.token === token) { try { p.ws?.terminate(); } catch {} removePeer(rid, pid, false, false, false, true); break; }
       res.writeHead(204, headers); return res.end();
     }
     if (url.pathname === '/api/move' && req.method === 'POST') { // whose call does this code carry on? (the lobby of the other device shows the name; the code itself is used up only by joining)
@@ -291,7 +291,7 @@ const rooms = new Map();
 // A dropped socket keeps its seat, so a network switch or a phone that slept for a moment does not rebuild everybody's media. In stages:
 // after AWAY_MS the others are told (the tile shows "reconnecting"); after SOFT_MS the seat stops being in anyone's way (the host role moves on,
 // a full room may give the seat to someone who is really there, it no longer counts towards the switch to the SFU); after GRACE_MS it is removed.
-const AWAY_MS = 2500, SOFT_MS = 8000, GRACE_MS = Math.max(SOFT_MS + 1000, Number(process.env.GRACE_MS) || 30000), RECENT_MS = 10 * 60e3;
+const AWAY_MS = 2500, SOFT_MS = 8000, GRACE_MS = Math.max(SOFT_MS + 1000, Number(process.env.GRACE_MS) || 30000), RECENT_MS = 10 * 60e3, BYE_MS = 120e3, END_MS = 60e3;
 // Chat attachments. Images: compressed by the client to <= IMG_MAX bytes, relayed inside one JSON frame (base64), kept in memory ONLY inside the room history under a hard
 // per-room cap (oldest bytes are dropped first and the entry becomes a placeholder); never written to disk, never logged. Files never come here: only a card (id, name, size, mime) is relayed;
 // the bytes go peer to peer over a data-only connection that the two sides negotiate over 'signal' (which this server just relays, with its own metering).
@@ -803,16 +803,16 @@ function workTake(rid, room) {
   if (w.hist && age < WORK_CHAT_MS) { room.hist = [...w.hist, ...(room.hist || [])].slice(-HIST_MAX); room.cid = Math.max(room.cid || 0, w.cid); }
 }
 setInterval(() => { const now = Date.now(); for (const [k, w] of left) if (now - w.at > WORK_MS) left.delete(k); else if (now - w.at > WORK_CHAT_MS) w.hist = null; }, 15000).unref();
-function removePeer(roomId, pid, keepRoom, back, end) { // (back: the same page comes again at once, see 'join'; end: they pressed the red key or were removed, nobody waits for them) // final removal (explicit 'bye', a reload, or the grace period is over)
+function removePeer(roomId, pid, keepRoom, back, end, bye) { // (back: the same page comes again at once, see 'join'; end: they pressed the red key or were removed, nobody waits for them; bye: their page said that it goes, it was closed or is loaded again) // final removal (explicit 'bye', a reload, or the grace period is over)
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid, true);
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
-  // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger.
-  if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + RECENT_MS }); // (by the hash, as they are kept)
+  // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger. Whoever went by themselves has a minute or two, for a wrong tap: the next lesson behind the same link is not theirs.
+  if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + (end ? END_MS : bye ? BYE_MS : RECENT_MS), end }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, end ? { type: 'peer-left', id: pid, end: 1 } : { type: 'peer-left', id: pid });
   if (room.peers.size && !back && p.token === room.creatorTok) crBack(room); if (p.token === room.creatorTok && room.peers.has(room.host)) broadcast(room, hostMsg(room)); // (now the one who stood in leads)
   if (room.peers.size) { anSync(room); sfuShrink(room); fixHost(room); watch.gone(room, pid); return play.gone(room, pid); }
-  srcEnd(room); play.drop(room); watch.drop(room); clearTimeout(room.anT); anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; workKeep(roomId, room); calls.left(roomId); tombSave(roomId, room);
+  srcEnd(room); play.drop(room); watch.drop(room); clearTimeout(room.anT); anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; workKeep(roomId, room); for (const [h, e] of room.recent) if (e.end) room.recent.delete(h); /* (everybody is gone: the call is over for those who hung up) */ calls.left(roomId); tombSave(roomId, room);
   if (room.approve && room.pending.size) return void holdKnocks(roomId, room.pending);
   const guarded = room.approve || room.locked || room.hash || room.allowed; // a protected room never lets a waiting stranger in just because everyone stepped away
   for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); k.ws.pend?.delete(kid); if (k.ws.readyState !== 1) continue; if (guarded) send(k.ws, { type: 'denied', reason: 'locked' }); else k.ws.joinNow(k.m); } // nobody is left to answer the knock
@@ -1063,19 +1063,19 @@ wss.on('connection', (ws, req) => {
       if (hasCreator(room) && !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'admit' });
       const pend = room.pending.get(String(m.id || '')); if (!pend) return; room.pending.delete(String(m.id)); pend.ws.pend?.delete(String(m.id));
       if (m.ok === true && pend.ws.readyState === 1) pend.ws.joinNow(pend.m); else send(pend.ws, { type: 'denied', reason: 'rejected' });
-    } else if (m.type === 'bye') { removePeer(roomId, peerId, false, false, !!m.end); roomId = peerId = null; }
+    } else if (m.type === 'bye') { removePeer(roomId, peerId, false, false, !!m.end, true); roomId = peerId = null; }
     else if (m.type === 'protect' && room.host === peerId) { // host-only: password, name allow-list, lock, waiting room. Once a room has a creator (its secret token), ONLY the creator changes them: a stand-in host (a student while the teacher is away) cannot.
       if (room.creatorTok ? me.token !== room.creatorTok : !!room.ctHash) return send(ws, { type: 'mod-denied', what: 'protect' });
       const pw = 'pass' in m ? (typeof m.pass === 'string' && m.pass ? m.pass.slice(0, 128) : null) : undefined;
       if (pw && pw.length < PASS_MIN && m.keep !== true) return send(ws, { type: 'mod-denied', what: 'short-pass' }); // (keep: the creator's page putting back a password this room already had)
-      if ('allowed' in m) { const list = (Array.isArray(m.allowed) ? m.allowed : []).map((n) => String(n).trim().toLowerCase()).filter(Boolean).slice(0, 50); room.allowed = list.length ? new Set(list) : null; }
+      if ('allowed' in m) { const list = (Array.isArray(m.allowed) ? m.allowed : []).map((n) => String(n).trim().toLowerCase()).filter(Boolean).slice(0, 50), was = [...(room.allowed || [])].join('\n'); room.allowed = list.length ? new Set(list) : null; if (list.length && m.keep !== true && [...room.allowed].join('\n') !== was) room.recent.clear(); } // (another list of names, a new password below: they hold for everybody who is not in the room right now)
       if ('locked' in m) room.locked = !!m.locked;
       if ('approve' in m) room.approve = !!m.approve;
       const done = () => {
         tombDirty = true; if (!room.approve) for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); k.ws.pend?.delete(kid); send(knockSeat(room)?.ws, { type: 'knock-cancel', id: kid }); if (k.ws.readyState === 1) k.ws.joinNow(k.m, false); } // (nobody is let in by hand any more: whoever waits at the door comes in like everybody else)
         broadcast(room, info(room)); send(ws, { type: 'protect-state', allowed: room.allowed ? [...room.allowed] : [] }); };
       if (pw === undefined) done(); else if (pw === null) { room.hash = null; done(); }
-      else hashPass(pw, room.salt).then((h) => { room.hash = h; done(); }, () => send(ws, { type: 'mod-denied', what: 'busy' }));
+      else hashPass(pw, room.salt).then((h) => { if (m.keep !== true && !(room.hash && h.equals(room.hash))) room.recent.clear(); room.hash = h; done(); }, () => send(ws, { type: 'mod-denied', what: 'busy' }));
     } else if (m.type === 'mod') { // host-only moderation. 'mute' / 'muteall' are polite requests: the page of that person switches its own microphone off (the media never pass through here, so nothing can force it).
       if (room.host !== peerId) return send(ws, { type: 'mod-denied', what: 'host' });
       const a = String(m.a || ''), target = room.peers.get(String(m.id || ''));
