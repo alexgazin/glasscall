@@ -28,7 +28,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const svg = (id, cls) => `<svg class="ic ${cls || ''}${id === 'spin' ? ' turns' : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 let liveBuf = [], liveT = 0;
 const live = (text) => { // the one polite live region. Two messages at the same moment are read one after the other; while a question covers the page nothing outside of it is read, so the words are said inside
-  if (!text) return; liveBuf.push(String(text)); if (liveT) return; const d = $('dialog[open]'); let l = d ? $('.sr-live', d) : $('#live'), ms = 30; if (!l) { l = document.createElement('div'); l.className = 'sr-only sr-live'; l.setAttribute('aria-live', 'polite'); d.append(l); ms = 120; }
+  if (!text) return; liveBuf.push(String(text)); if (liveT) return; const d = $('dialog[open]'); let l = d ? $('.sr-live', d) : $('#live'), ms = 30; if (!l) { l = document.createElement('div'); l.className = 'sr sr-live'; l.setAttribute('aria-live', 'polite'); d.append(l); ms = 120; }
   l.textContent = ''; liveT = setTimeout(() => { liveT = 0; l.textContent = liveBuf.join('. ').replace(/([.!?…])\. /g, '$1 '); liveBuf = []; }, ms);
 };
 document.documentElement.classList.add('js');
@@ -1103,6 +1103,8 @@ function lobbyOff() { previewStop?.(); previewStop = null; stopVideo(); zoomRese
 $('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered || !$('#lobby').hidden) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ lobbyOff(); history.pushState({}, '', '/'); Mv.screens(() => { if (!S.room && !S.live) startHome(); }); };
 // A double tap is one tap. People who tap everything twice pressed whatever had just come up under the finger: "Удалить" in the question about all their data, "Создать звонок" after "Отклонить", "Войти" in a lobby.
 // So a second tap at the same place counts only when the control that was tapped is still the one under the finger.
+// A held finger opens the menu of a face. Some browsers send a click when it is lifted: it fell on the dark layer (the menu was gone at once) or on whatever row had come up under the finger. It belongs to nobody.
+let holdUp = false; addEventListener('pointerdown', () => { holdUp = false; }, true); addEventListener('click', (e) => { if (!holdUp || !e.isTrusted || !(e.detail > 0)) return; holdUp = false; e.stopImmediatePropagation(); e.preventDefault(); }, true);
 let tapT = -1e9, tapX = 0, tapY = 0, tapOn = null; const tapThing = (el) => { const c = el.closest?.('button,a,summary,label,input,select,textarea,[role="button"],[role="switch"],#scrim'); return (c?.matches('label') && c.control) || c || null; };
 addEventListener('click', (e) => {
   if (!e.isTrusted || !(e.detail > 0) || window.__robot) return; /* (__robot: a test presses faster than any person) */ const c = tapThing(e.target), sig = c ? pressSig(c) || (c.getAttribute('aria-label') || c.textContent).trim().slice(0, 60) : '';
@@ -1280,7 +1282,7 @@ const dock$ = () => $('#dock');
 function deskModeFor(g, lay, sharer) {
   if (!DESK_ON) return '';
   const gw = g.clientWidth, gh = g.clientHeight; if (!gw || !gh) return deskMode;
-  if (S.sharing || lay === 'present') return gh < 480 && gw > gh ? 'strip' : gw < 700 ? 'stack' : gw / gh < 1.45 ? 'bottom' : 'side'; // (a phone on its side, also a small one: the picture and a narrow strip)
+  if (S.sharing || lay === 'present') return gh < 480 && gw > gh && innerWidth >= 480 ? 'strip' : gw < 700 ? 'stack' : gw / gh < 1.45 ? 'bottom' : 'side'; // (a phone on its side, also a small one: the picture and a narrow strip. Not half of an upright phone's screen: the keys of the call stand at its foot, over the strip's tools)
   if (lay === 'lead' && sharer && gw >= 700 && gh >= 480) return gw / gh < 1.45 ? 'bottom' : 'side'; // a phone watching keeps the strip layout (its own design comes later)
   return '';
 }
@@ -1884,7 +1886,7 @@ function layout() {
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
   muteAllRow(); layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (BK) bookSync(); const onStage = !!(AN?.sess || S.sharing || sharer); if (onStage && !S.stageUsed) { S.stageUsed = true; renderSwitches(); } document.body.classList.toggle('on-stage', onStage); if (pile.length) toastFit(); if (deskMode) { deskSync(); fitStage(); } // (on-stage: a lesson page, a board or a share is on, so a phone's chat sheet stays short)
 }
-addEventListener('resize', () => { const mt = mainTile(); if (mt) onVideoSize(mt); layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { const f = document.activeElement; panelRoom(); for (const p of peers.values()) if (p.connShown === 'fail') renderPeerState(p); /* (its drawing needs room) */ if (open && open.kind !== kindOf(open.el)) { if (!(isTouch() && f?.matches('input, textarea') && open.el.contains(f))) closeOverlay(true); } else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
+addEventListener('resize', () => { const mt = mainTile(); if (mt) onVideoSize(mt); layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { const f = document.activeElement; panelRoom(); for (const p of peers.values()) if (p.connShown === 'fail') renderPeerState(p); /* (its drawing needs room) */ if (open && open.kind !== kindOf(open.el)) { if (!(isTouch() && open.kind === 'panel' && f?.matches('input, textarea') && open.el.contains(f))) closeOverlay(true); /* (a panel stays when the keyboard makes the window low; a sheet that has become a panel would lie under its own dark layer) */ } else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 setInterval(() => { // active speaker (speaker view)
   if (document.hidden || S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
@@ -2169,7 +2171,7 @@ function tileAct(a, tl) {
   g.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || open || e.target.closest?.('.an-cv.on')) return; /* drawing: a finger held still is a pen at rest */ const el = e.target.closest('.tile'); if (!el || el.classList.contains('pip') || el.classList.contains('selfview') || e.target.closest('button')) return; // (on your own big picture a held finger is a pan or a pinch)
     const tl = tiles.get(el.dataset.id); if (!tl) return;
-    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; swallowTileClick = true; setTimeout(() => { swallowTileClick = false; }, 800); Mv.buzz(8); openTileMenu(tl, $('#bMore')); }, 500) };
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; holdUp = true; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => setTimeout(() => { holdUp = false; }, 400), { capture: true, once: true }); Mv.buzz(8); openTileMenu(tl, $('#bMore')); }, 500) };
   });
   const cancel = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
   g.addEventListener('pointermove', (e) => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancel(); });

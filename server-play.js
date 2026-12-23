@@ -11,7 +11,7 @@ const ASK_MS = Number(process.env.PHOTO_MS) || 10000, COUNT_MS = 3400, TAKE_MS =
 const INK = 400, INK_PTS = 40000, LINE_PTS = 3000, COLORS = 6, W = 10000, H = 8000, LAMPS = 7;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const norm = (s) => String(s ?? '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const END = new Set(['', 'а', 'у', 'ы', 'и', 'е', 'о', 'я', 'ю', 'ь', 'й', 'ом', 'ем', 'ой', 'ей', 'ою', 'ею', 'ью', 'ам', 'ям', 'ах', 'ях', 'ов', 'ев', 'ий', 'ии', 'ия', 'ию', 'ие', 'ые', 'ая', 'ую', 'ое', 'ый', 'ых', 'их', 'ым', 'им', 's', 'es']); // what may follow the stem of a noun: "кота" is the cat, "котёл" is not
+const END = new Set(['', 'а', 'у', 'ы', 'и', 'е', 'о', 'я', 'ю', 'ь', 'й', 'ом', 'ем', 'ой', 'ей', 'ою', 'ею', 'ью', 'ам', 'ям', 'ах', 'ях', 'ов', 'ев', 'ий', 'ии', 'ия', 'ию', 'ие', 'ые', 'ая', 'ую', 'ое', 'ый', 'ых', 'их', 'ым', 'им', 'ья', 'го', 'му', 'м', 'х', 'ми', 'ки', 's', 'es']); // what may follow the stem of a noun: "кота" is the cat, "котёл" is not
 export function saysWord(text, word) { // is the word in there? The word itself, or a form of it with another ending ("кота", "собаку", "cats")
   const w = norm(word), stem = w.replace(/[аяоеыийьуюь]$/, '').length >= 3 ? w.replace(/[аяоеыийьуюь]$/, '') : w, more = stem.length >= 5 ? 2 : 1;
   return norm(text).split(' ').some((x) => x === w || (x.startsWith(stem) && x.length <= stem.length + more && END.has(x.slice(stem.length))));
