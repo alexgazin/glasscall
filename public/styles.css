@@ -1925,7 +1925,7 @@ video.media{display:block;background:transparent}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .rooms{width:min(100%,460px);margin:var(--s-8) 0 0}
   .rooms-h{display:none}
-  .rooms-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:56px;padding:4px 0;scroll-padding:0}
+  .rooms-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:56px;margin:-4px;padding:4px;scroll-padding:0 4px}
   .display .ln{display:inline-block;padding-right:.24em;margin-right:-.04em} /* the headline takes one line here: the rows under it need the height */
   .room-card,.room-go{height:48px}.room-plus .room-go{width:48px}
   .home-links{position:static;margin:0;padding:0;justify-content:flex-start}
