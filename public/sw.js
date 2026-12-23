@@ -37,19 +37,22 @@ var go=function(){location.reload()};b.onclick=go;addEventListener('online',go);
 const db = () => new Promise((ok, no) => { const q = indexedDB.open('glass-calls', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 async function kv(fn, mode = 'readwrite') { const d = await db(); try { return await new Promise((ok, no) => { const tx = d.transaction('kv', mode), out = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(out?.result); tx.onerror = tx.onabort = () => no(tx.error); }); } finally { d.close(); } }
 
+const APPLE = !/Chrome\/|Firefox\//.test(self.navigator.userAgent), alone = async (tag) => { if (APPLE) try { for (const n of await self.registration.getNotifications({ tag })) n.close(); } catch { /* an old one stays */ } }; // an iPhone keeps every notification, also those under one tag: "звонит" twice and "пропущенный" stood side by side for one call
+
 self.addEventListener('push', (e) => e.waitUntil((async () => {
   let m = null; try { m = e.data.json(); } catch { /* not ours */ }
   const lang = await kv((s) => s.get('lang'), 'readonly').catch(() => null), w = W[lang === 'en' || lang === 'ru' ? lang : RU ? 'ru' : 'en'], base = { icon: '/icon-192.png?v=2', badge: '/badge-96.png', lang: w === W.ru ? 'ru' : 'en' };
   if (!m || !/^[0-9a-f]{32}$/.test(m.i || '')) return self.registration.showNotification(w.some, { ...base, body: w.someB, tag: 'glass' }); // (every push must show something: iPhone takes the right away otherwise)
   const n = `${String(m.n || 'Glass').slice(0, 40)}`, who = n, tag = 'call-' + m.f, data = { k: m.k, i: m.i, f: m.f }; base.icon = await kv((s) => s.get('photos'), 'readonly').then((o) => o?.['p:' + m.f] || o?.['u:' + m.f], () => null) || medal(m.e);
   let k = m.k; if (k === 'ring' && (await kv((s) => s.get('over'), 'readonly').catch(() => null)) === m.i) k = 'missed'; // the news that it is over came first
+  await alone(tag);
   if (k === 'ring') await self.registration.showNotification(w.ring(who), { ...base, body: w.ringB, tag, data, renotify: !m.q, silent: !!m.q, requireInteraction: !m.q, ...(m.q ? {} : { vibrate: [400, 200, 400, 1200, 400, 200, 400] }), actions: [{ action: 'yes', title: w.yes }, { action: 'no', title: w.no }] });
   else if (k === 'missed') {
     let count = 0; try { await kv((s) => s.put(m.i, 'over')); const list = (await kv((s) => s.get('missed'), 'readonly')) || []; if (!list.some((x) => x.i === m.i)) list.push({ i: m.i, f: m.f, n, e: m.e, at: m.at }); await kv((s) => s.put(list.slice(-50), 'missed')); count = list.filter((x) => !x.seen).length; } catch {}
     try { await self.navigator.setAppBadge?.(count || 1); } catch {}
     let at = ''; try { const d = new Date(m.at), L = w === W.ru ? 'ru-RU' : 'en-GB'; at = d.toLocaleTimeString(L, { hour: '2-digit', minute: '2-digit' }); if (d.toDateString() !== new Date().toDateString()) at = d.toLocaleDateString(L, { day: 'numeric', month: 'short' }) + ', ' + at; } catch {}
     await self.registration.showNotification(w.missed(who), { ...base, body: w.missedB(at), tag, data: { ...data, k: 'missed' }, silent: true, actions: [{ action: 'back', title: w.back }] });
-  } else { await kv((s) => s.put(m.i, 'over')).catch(() => {}); await self.registration.showNotification(who, { ...base, body: k === 'answered' ? (m.b ? w.begun : w.answered) : w.declined, tag, data: { ...data, k: m.b ? 'ring' : 'over' }, silent: true }); } // (b: somebody came in by the link of the call: a tap still leads into it)
+  } else { await kv((s) => s.put(m.i, 'over')).catch(() => {}); if (k === 'answered' && !m.b) try { const l = (await kv((s) => s.get('missed'), 'readonly')) || []; if (l.some((x) => x.f === m.f)) await kv((s) => s.put(l.filter((x) => x.f !== m.f), 'missed')); } catch {} /* (answered on another device: an earlier missed call of theirs is settled) */ await self.registration.showNotification(who, { ...base, body: k === 'answered' ? (m.b ? w.begun : w.answered) : w.declined, tag, data: { ...data, k: m.b ? 'ring' : 'over' }, silent: true }); } // (b: somebody came in by the link of the call: a tap still leads into it)
   for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ glass: 'push', k, i: m.i });
 })()));
 

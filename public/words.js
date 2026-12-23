@@ -167,7 +167,7 @@ export function createWords(x) { // x: what the page lends, see wordsLoad in app
   el.addEventListener('keydown', (e) => { if (W.view !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return; const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (m) { e.preventDefault(); e.stopPropagation(); choose(+m[1] - 1); } });
   body.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || !body.contains(b) || b.type === 'submit') return; const d = b.dataset, P = W.play, id = b.closest('.wd-r')?.dataset.id;
-    if (d.say) { say(d.say); return; } if (d.acc) { VO.acc = d.acc; try { localStorage.setItem('gc-voice', d.acc); } catch {} paint(); body.querySelector(`[data-acc="${d.acc}"]`)?.focus({ preventScroll: true }); return; } if (d.o) return choose(+d.o);
+    if (d.say) { say(d.say); x.spoke?.(); return; } if (d.acc) { VO.acc = d.acc; try { localStorage.setItem('gc-voice', d.acc); } catch {} paint(); body.querySelector(`[data-acc="${d.acc}"]`)?.focus({ preventScroll: true }); return; } if (d.o) return choose(+d.o);
     if (d.take) { const c = W.cands?.[+d.take]; if (!c) return; if (c[1]) { send('wa', [c]); return; } fill(c[0], ''); $('#wdTr').focus(); return; }
     if (d.mode) { if (W.all) { if (send('wg', { m: d.mode })) { W.view = 'list'; W.all = false; paint(); focusT(); } } else begin(d.mode, W.scope); return; }
     const own = mine, G = () => groups()[0]?.l || [], ask = (l, all) => { W.scope = l; W.all = !!all; W.view = 'pick'; paint(); focusT(); };

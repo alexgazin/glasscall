@@ -720,7 +720,7 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar{top:max(16px,ca
 
 /* ───────── Panels beside the stage (wide screens): a parallel surface, so no scrim ───────── */
 .call.has-panel .call-main{right:calc(var(--panel-w) + 12px)}
-.panel{position:fixed;z-index:var(--z-panel);top:12px;right:max(12px,var(--safe-r));bottom:12px;width:var(--panel-w);display:flex;flex-direction:column;border-radius:var(--r-20);background:var(--onyx-1);box-shadow:var(--edge),var(--toplight);opacity:0;transform:translateX(20px);transition:opacity 200ms var(--ease-out),transform var(--d-panel) var(--ease-out);overflow:hidden}
+.panel{position:fixed;z-index:var(--z-panel);top:12px;right:max(12px,var(--safe-r));bottom:calc(12px + var(--kb));width:var(--panel-w);display:flex;flex-direction:column;border-radius:var(--r-20);background:var(--onyx-1);box-shadow:var(--edge),var(--toplight);opacity:0;transform:translateX(20px);transition:opacity 200ms var(--ease-out),transform var(--d-panel) var(--ease-out);overflow:hidden}
 .panel[data-open="true"]{opacity:1;transform:none}
 .panel[data-open="true"] .panel-head::after{animation:engrave 420ms var(--ease-out) 120ms backwards}
 @keyframes engrave{from{transform:scaleX(0)}to{transform:none}}
@@ -1102,7 +1102,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .tile.main.contain.hand > .tile-foot{display:flex}.tile.main.contain.hand:not(.cam-off) > .tile-foot > .name{display:none}   /* (the name stands under the picture; a raised hand is still seen) */
   .tile.selfview.contain .plate-cap{padding-left:calc(20px + 64px)}                 /* the zoom control stands to the left of the caption, not over it */
 
-  .toasts{--dir:1;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:auto;top:max(6px,calc(var(--safe-t) + 2px));width:auto;min-width:0}
+  .toasts{--dir:1;left:max(8px,var(--safe-l));right:max(8px,var(--safe-r));bottom:auto;top:calc(max(6px,var(--safe-t) + 2px) + var(--vvt,0px));width:auto;min-width:0}
   body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-scene="watching"] .toasts{bottom:auto}
   .toast{bottom:auto;top:0;transform-origin:50% 100%}
   .toasts.fan::before{bottom:auto;top:-8px}
@@ -1131,7 +1131,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   @media (display-mode:standalone),(display-mode:fullscreen){ .panel,.pop.sheetable{box-shadow:var(--toplight),0 var(--vpaint) 0 0 var(--onyx-1),0 -20px 60px -20px rgba(6,4,2,.9)} }
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition-duration:var(--d-sheet-out);transform:translateY(100%);opacity:1}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
-  #chat{height:calc(72dvh - var(--kb))}#fxWrap{height:82dvh}#sheet{height:86dvh}
+  #chat{height:calc(72dvh - var(--kb))}.kbd body:not(.on-stage) #chat{height:calc(100dvh - var(--kb) - max(52px,var(--safe-t) + 8px));max-height:none} /* (with the keyboard open some messages still have a place) */#fxWrap{height:82dvh}#sheet{height:86dvh}
   body.on-stage #chat{height:max(calc(46dvh - var(--kb)),300px);max-height:calc(100dvh - var(--kb) - 140px)} /* a lesson page or a board is on: the chat is a short sheet under it, never the whole page */
   @media (max-height:480px) and (max-width:479.98px){ #chat,body.on-stage #chat{height:calc(100dvh - var(--kb) - 8px);max-height:none} #chat .panel-head{padding-block:0 4px} } /* the keyboard of a small Android phone is open: all that is left belongs to the chat */
   #morePop,#tilePop,#zoomPop{width:auto;padding:0 12px max(12px,var(--safe-b))}
@@ -1156,11 +1156,12 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   :root{--gutter:max(24px,var(--safe-l))}
   /* overlays come from the right edge instead of the bottom */
-  .panel,.pop.sheetable{left:auto;right:0;top:0;bottom:0;width:min(380px,56vw);height:auto!important;max-height:none!important;border-radius:var(--r-20) 0 0 var(--r-20);transform:translateX(100%);padding:max(8px,var(--safe-t)) var(--safe-r) max(8px,var(--safe-b)) 0;box-shadow:var(--edge),var(--toplight),-20px 0 60px -20px rgba(6,4,2,.9)}
+  .panel,.pop.sheetable{left:auto;right:0;top:0;bottom:var(--kb);width:min(380px,56vw);height:auto!important;max-height:none!important;border-radius:var(--r-20) 0 0 var(--r-20);transform:translateX(100%);padding:max(8px,var(--safe-t)) var(--safe-r) max(8px,var(--safe-b)) 0;box-shadow:var(--edge),var(--toplight),-20px 0 60px -20px rgba(6,4,2,.9)}
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transform:translateX(100%)}
   #morePop,#tilePop,#zoomPop{padding:max(8px,var(--safe-t)) calc(12px + var(--safe-r)) max(8px,var(--safe-b)) 12px}
   .grab{display:none}
   .panel-head{padding:8px 12px 8px 20px}
+  .kbd #chat :is(.panel-head,.ctx,.typing){display:none}.kbd #chat:has(#chatSearch:not([hidden])) .composer{display:none}.kbd #chat .composer{padding-block:6px 2px}.kbd #chat .chat-search{padding-top:4px} /* (90 px are left above the keyboard of a phone on its side: they belong to the field) */
   .fx-live{height:76px;margin:0 20px 4px}
   /* home: the form sits beside the pane in one row */
   .home .masthead,.ended .masthead{right:auto;width:calc(var(--gutter) + min(50vw,520px) + var(--gutter))}
@@ -1218,7 +1219,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .grid[data-layout="solo"] > .tile.main > .tile-foot{left:max(12px,var(--safe-l));bottom:max(12px,var(--safe-b));max-width:50%}
   .tile.pip{width:128px;height:80px}
   .caps{bottom:max(12px,var(--safe-b));width:min(560px,calc(100% - 180px))}
-  .toasts{--dir:1;left:max(10px,var(--safe-l));right:auto;top:max(6px,var(--safe-t));bottom:auto;width:min(420px,58vw);min-width:0}
+  .toasts{--dir:1;left:max(10px,var(--safe-l));right:auto;top:calc(max(6px,var(--safe-t)) + var(--vvt,0px));bottom:auto;width:min(420px,58vw);min-width:0}
   body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-scene="watching"] .toasts{bottom:auto}
   .toast{bottom:auto;top:0;transform-origin:50% 100%}
   body.has-toast .topbar{opacity:0;pointer-events:none}
@@ -1949,7 +1950,7 @@ video.media{display:block;background:transparent}
 /* ───────── the simple view: three large keys with words ───────── */
 .kw{display:none}
 body:not(.simple) .simple-only{display:none!important}
-.simple #dock :is(#bFlip,#bShare,#bReact,#bChat,#bMore,.dock-sep,.dock-glide),.simple #topbar,.simple #lobbyRows,.simple .lobby-stage .dock-mini,.simple .meter-row,.simple #lobbyLang,.simple-link #lobbyLeave,.simple .linkrow,.simple-link #endedHome,.simple .an-fab,.simple .an-bar,.simple .an-off,.simple .plate-cap .chip-btn,.simple .plate-cap .hint{display:none!important}
+.simple #dock :is(#bFlip,#bShare,#bReact,#bChat,#bMore,.dock-sep,.dock-glide),.simple #topbar,.simple #lobbyRows,.simple .lobby-stage .dock-mini,.simple .meter-row,.simple #lobbyLang,.simple-link #lobbyLeave,.simple .linkrow,.simple-link #endedHome,.simple .an-fab,.simple .an-bar,.simple .an-off,.simple #deskChip,.simple #deskMore,.simple .plate-cap .chip-btn,.simple .plate-cap .hint{display:none!important}
 .simple .dock-group:not(:has(#bMic)){display:none}
 body.simple{--dock-h:96px}
 .simple .grid .tile{pointer-events:none}.simple .grid .tile .vc-retry{pointer-events:auto} /* a touch on a picture does nothing: no pin, no menu, no swap */
@@ -2011,7 +2012,7 @@ body.simple{--dock-h:96px}
 .js.installed.enter .masthead{animation:none}
 .installed body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .installed :is(input,textarea,[contenteditable],.url,.room-url,.chat-log .txt){-webkit-user-select:text;user-select:text}
-.installed .chat-log a{-webkit-touch-callout:default}
+.chat-log a{-webkit-touch-callout:default}
 @media (hover:none) and (pointer:coarse){ .fx-search .input{font-size:var(--t-16);height:44px} } /* under 16 px iOS zooms the page into the field */
 /* a laptop's low window with people or rooms on the page: their row stays one line, so the headline never climbs into the name of the site */
 @media (min-width:700px) and (min-height:480.02px) and (max-height:800px){
@@ -2713,3 +2714,8 @@ html.short .ringing{background:var(--onyx-0)}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) .dk-faces:is([data-many="6"],[data-many="8"]) > .tile{min-width:0;min-height:0}
 #grid[data-desk="strip"] .dk-faces[data-n="5"]{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(40px,56px);gap:4px;align-content:start;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}   /* (a phone on its side: two rows of small faces instead of one of slits) */
 #grid[data-desk="strip"] .dk-faces[data-n="5"] > .tile{aspect-ratio:auto;height:100%}
+
+/* ───────── The picture on the whole screen of an iPad: a layer of this page (app.js: fullOn) ───────── */
+.own-full{position:fixed!important;inset:0!important;z-index:70!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;background:#0c0906!important}
+.own-x{position:absolute;z-index:12;top:max(10px,var(--safe-t));left:max(10px,var(--safe-l));background:rgba(24,20,16,.86);border-radius:50%}
+.is-full :is(#dock,#topbar,.simple-off){visibility:hidden}

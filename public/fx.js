@@ -61,15 +61,13 @@ export const keepBgImage = (blob) => bgDb('readwrite', (o) => o.put(blob, 'photo
 if (cfg.bg === 'image') bgDb('readonly', (o) => o.get('photo')).then(async (b) => { try { const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); if (!bgImage) setBgImage(im); } catch { if (cfg.bg === 'image' && !bgImage) { cfg.bg = 'blur'; save(); } } }); // (nothing kept, an old browser: blurred is the nearest thing that still hides the room)
 
 // ---------- feature detection ----------
-const probe = document.createElement('canvas').getContext('2d');
-probe.filter = 'blur(1px)';
-export const supportsFilter = probe.filter === 'blur(1px)';
+export const supportsFilter = 'filter' in CanvasRenderingContext2D.prototype; // (Safari has none; written to the object all the same, a value reads back as if it had)
 const FILTER_CSS = {
   retro: 'sepia(.55) contrast(1.1) saturate(1.25) brightness(1.03)', bw: 'grayscale(1) contrast(1.2)',
   cyber: 'hue-rotate(-35deg) saturate(1.9) contrast(1.15)', comic: 'saturate(2.3) contrast(1.6) brightness(1.05)',
   warm: 'sepia(.28) saturate(1.25) brightness(1.06)',
 };
-export const filterAvailable = (id) => (ITEMS[id] ? !ITEMS[id].gl || funSupported() : !FILTER_CSS[id] || supportsFilter);
+export const filterAvailable = (id) => (ITEMS[id] ? !ITEMS[id].gl || funSupported() : true); // (without canvas filters the five first looks are mixed by hand, see the "plain:" recipes in fxlib/filter.js)
 
 // ---------- ML models (lazy) ----------
 const ML = { mod: null, fileset: null, face: null, seg: null, faceP: null, segP: null };
@@ -221,7 +219,8 @@ function applyFilter(ctx, w, h, now) {
   if (f === 'mosaic') { const px = Math.max(6, Math.round(w / 80)); const t = cv('mos', w / px, h / px); t.x.imageSmoothingQuality = 'medium'; t.x.drawImage(snap.c, 0, 0, t.c.width, t.c.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(t.c, 0, 0, w, h); ctx.imageSmoothingEnabled = true; }
   else if (f === 'mirror') { ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1); ctx.drawImage(snap.c, 0, 0, w / 2, h, 0, 0, w / 2, h); ctx.restore(); }
   else if (f === 'dream') { const bl = cv('dreamBlur', w, h); blurInto(bl.x, snap.c, w, h, 14); ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = 0.45; ctx.drawImage(bl.c, 0, 0); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.5; ctx.drawImage(bl.c, 0, 0); ctx.restore(); }
-  else if (FILTER_CSS[f] && supportsFilter) {
+  else if (FILTER_CSS[f] && !supportsFilter) LIB.filter.defs['plain:' + f]?.(ctx, snap.c, w, h, now);
+  else if (FILTER_CSS[f]) {
     ctx.filter = FILTER_CSS[f]; ctx.drawImage(snap.c, 0, 0); ctx.filter = 'none';
     if (f === 'retro') {
       const v = ctx.createRadialGradient(w / 2, h / 2, h * 0.35, w / 2, h / 2, h * 0.95); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
@@ -273,7 +272,7 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
   await video.play().catch(() => {});
   if (!video.videoWidth) await new Promise((r) => { video.onloadedmetadata = r; setTimeout(r, 1500); });
   if (my !== gen) { video.srcObject = null; return null; }
-  const sc = Math.min(1, maxW / (video.videoWidth || 1280)); const w = Math.round((video.videoWidth || 1280) * sc) & ~1, h = Math.round((video.videoHeight || 720) * sc) & ~1;
+  const sc = Math.min(1, maxW / Math.max(video.videoWidth || 1280, video.videoHeight || 720)); const w = Math.round((video.videoWidth || 1280) * sc) & ~1, h = Math.round((video.videoHeight || 720) * sc) & ~1;
   const out = document.createElement('canvas'); out.width = w; out.height = h; const ctx = out.getContext('2d', { alpha: false });
   const stream = out.captureStream(30); const tr = stream.getVideoTracks()[0]; tr.contentHint = 'motion';
   st = { video, out, ctx, track: tr, w, h, maxW, last: 0, alive: true, nofaceSince: 0, ms: 0, n: 0, lm: null }; tracker.reset(); maskState.prev = null; maskState.ready = false;
@@ -319,7 +318,7 @@ function zoomStep() { // ease the shown crop towards the target; returns the sou
 }
 function fitSource() { // the phone was turned: the camera's picture lies down or stands up, and the canvas with it (else everybody saw it squeezed)
   const vw = st.video.videoWidth, vh = st.video.videoHeight; if (!vw || !vh || Math.abs(vw / vh - st.w / st.h) < 0.02) return;
-  const sc = Math.min(1, st.maxW / vw); st.w = st.out.width = Math.round(vw * sc) & ~1; st.h = st.out.height = Math.round(vh * sc) & ~1; st.crop = null; st.lm = null; tracker.reset(); maskState.prev?.fill(0);
+  const sc = Math.min(1, st.maxW / Math.max(vw, vh)); st.w = st.out.width = Math.round(vw * sc) & ~1; st.h = st.out.height = Math.round(vh * sc) & ~1; st.crop = null; st.lm = null; tracker.reset(); maskState.prev?.fill(0);
 }
 function render(now) {
   if (st.video.readyState < 2) return; fitSource(); const t0 = performance.now(); const { video, ctx, w, h } = st;
@@ -328,7 +327,7 @@ function render(now) {
   let ts = Math.max(now, st.last + 1); st.last = ts;
   let g = null, lm = null;
   if (needFace || needSeg) {
-    const sw = 640, sh = Math.round((640 * h) / w); const small = cv('small', sw, sh); small.x.drawImage(video, 0, 0, sw, sh);
+    const sk = 640 / Math.max(w, h), sw = Math.round(w * sk), sh = Math.round(h * sk); const small = cv('small', sw, sh); small.x.drawImage(video, 0, 0, sw, sh);
     if (needFace) {
       const slow = st.ms > 24 && (st.n++ & 1) && st.lm; // slow device: look for the face every other frame, reuse the smoothed landmarks in between
       if (slow) lm = st.lm; else {

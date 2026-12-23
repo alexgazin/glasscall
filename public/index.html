@@ -24,6 +24,7 @@
 <meta name="glass-calls" content="__CALLS__">
 <meta name="glass-sw" content="__SW__">
 <meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -287,6 +288,7 @@
         <!-- face 1: the form -->
         <div class="lobby-face lf-form" id="formWrap">
           <p class="lede sm" id="mvHint" hidden></p>
+          <p class="help" id="lobbyHint" role="status" hidden></p>
           <div class="field field-line">
             <label for="lobbyName" data-i18n="yourName">Ваше имя</label>
             <input id="lobbyName" class="input-line input-display sm" data-i18n-attr="placeholder:namePh" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
@@ -306,7 +308,6 @@
               </div>
             </details>
           </div>
-          <p class="help" id="lobbyHint" role="status" hidden></p>
           <div class="join-bar">
             <button class="btn primary lg wide" type="button" id="joinBtn"><span class="btn-spin" aria-hidden="true"><svg class="ic ic-m turns"><use href="#i-spin"/></svg></span><span class="btn-label" data-i18n="join">Войти в звонок</span></button>
           </div>
@@ -673,7 +674,7 @@
     <header class="panel-head"><h2 class="panel-title" id="protTitle" data-i18n="protect">Защита комнаты</h2><button class="ib ib-quiet" type="button" id="protectClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
     <div class="panel-body">
       <div class="prot-art" id="protArt" aria-hidden="true"></div>
-      <div class="field"><label for="protPass" data-i18n="roomPass">Пароль комнаты</label><input class="input" id="protPass" type="text" autocomplete="off" maxlength="64" data-i18n-attr="placeholder:protPassPh"><p class="help" data-i18n="protPassHelp"></p></div>
+      <div class="field"><label for="protPass" data-i18n="roomPass">Пароль комнаты</label><input class="input" id="protPass" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="64" data-i18n-attr="placeholder:protPassPh"><p class="help" data-i18n="protPassHelp"></p></div>
       <div class="field"><label for="protNames" data-i18n="protNames">Кого впускать</label><input class="input" id="protNames" type="text" autocomplete="off" data-i18n-attr="placeholder:protNamesPh"><p class="help" data-i18n="protNamesHelp"></p></div>
       <div class="rows">
         <button class="row row-switch" type="button" role="switch" aria-checked="false" id="protApprove"><span class="row-l"><b data-i18n="approveRoom"></b><small data-i18n="approveHint"></small></span><span class="switch" aria-hidden="true"></span></button>

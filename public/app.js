@@ -14,7 +14,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const UA = navigator.userAgent;
 const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const IS_SAFARI = /Safari\//.test(UA) && !/Chrome\/|Chromium\/|Android/.test(UA);
+const IS_SAFARI = /AppleWebKit\//.test(UA) && !/Chrome\/|Chromium\/|Android/.test(UA); // (an app made of a page on a Mac has no "Safari/" in its name)
 const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // Three media conditions, nothing else: which keys the dock holds is decided by the pointer, never by the width
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -71,14 +71,15 @@ const I18N = {
     deniedHowSafariMac: 'Safari › «Настройки для этого веб‑сайта» › разрешите камеру и~микрофон, затем проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
     deniedHowIos: 'Нажмите на~значок слева от~адреса сайта › «Настройки веб‑сайта» › разрешите камеру и~микрофон. Войти можно и~так: вы будете видеть и~слышать остальных.',
     deniedHowIosOld: 'Нажмите «аА» в~адресной строке › «Настройки веб‑сайта» › разрешите камеру и~микрофон. Войти можно и~так: вы будете видеть и~слышать остальных.',
+    deniedHowIosIn: 'Откройте «Настройки» телефона › этот браузер › разрешите «Камеру» и~«Микрофон», затем проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
     deniedHowApp: 'Закройте Glass совсем и~откройте снова: телефон спросит ещё раз. Не~спросил? Настройки iPhone › Приложения › Safari › «Камера» и~«Микрофон». Войти можно и~так: вы будете видеть и~слышать остальных.',
-    howIcon: 'Разрешить: значок слева от~адреса сайта.', howIos: 'Разрешить: значок слева от~адреса сайта › «Настройки веб‑сайта».', howIosOld: 'Разрешить: «аА» в~адресной строке › «Настройки веб‑сайта».', howApp: 'Закройте Glass совсем и~откройте снова: телефон спросит ещё раз.', howMac: 'Разрешить: Safari › «Настройки для этого веб‑сайта».',
+    howIcon: 'Разрешить: значок слева от~адреса сайта.', howIos: 'Разрешить: значок слева от~адреса сайта › «Настройки веб‑сайта».', howIosIn: 'Разрешить: «Настройки» телефона › этот браузер › «Камера» и~«Микрофон».', howIosOld: 'Разрешить: «аА» в~адресной строке › «Настройки веб‑сайта».', howApp: 'Закройте Glass совсем и~откройте снова: телефон спросит ещё раз.', howMac: 'Разрешить: Safari › «Настройки для этого веб‑сайта».',
     camNo: 'Камера не~разрешена: вместо картинки будет ваша буква. {how}', camBusy: 'Камера занята другой программой: вместо картинки будет ваша буква. Закройте ту~программу и~нажмите на~камеру ещё раз.',
     micNo: 'Микрофон не~разрешён: вас не~слышно. {how}', micBusy: 'Микрофон занят другой программой: вас не~слышно. Закройте ту~программу и~нажмите на~микрофон ещё раз.', micNone: 'Микрофон не~найден: вас не~слышно.',
     retry: 'Проверить снова',
     noCamNote: 'Камера не~найдена. Вас будет слышно, вместо картинки~— ваша буква.',
     noMedia: 'Нет доступа к~камере и~микрофону. Войти можно и~так: вы будете видеть и~слышать остальных.',
-    httpsOnly: 'Камере нужен защищённый адрес (https).',
+    httpsOnly: 'Камере нужен защищённый адрес (https).', noRtc: 'Этот браузер не~умеет видеозвонки. Откройте ссылку в~Safari или~Chrome. Если на~iPhone включён режим блокировки, разрешите в~нём этот сайт.',
     roomLocked: 'Комната закрыта паролем. Его знает тот, кто вас позвал.',
     badPass: 'Пароль не~подошёл. Проверьте раскладку и~заглавные буквы.',
     callView: 'Звонок', waitingHost: 'Ждём, когда вас впустят…', waitNote: 'Хозяин комнаты видит ваш запрос. Как~только он ответит, вы войдёте.', waitEarly: 'Хозяина комнаты сейчас нет. Не~закрывайте страницу: когда он придёт, он увидит, что вы ждёте.', cancel: 'Отменить',
@@ -86,7 +87,7 @@ const I18N = {
     tipMicOff: 'Выключить микрофон', tipMicOn: 'Включить микрофон', tipCamOff: 'Выключить камеру', tipCamOn: 'Включить камеру',
     flip: 'Сменить камеру', flipFront: 'Сменить камеру: сейчас фронтальная', flipBack: 'Сменить камеру: сейчас основная', flipNeedCam: 'Сменить камеру: сначала включите камеру',
     share: 'Показать экран', shareStop: 'Остановить показ', reactions: 'Реакции', chat: 'Чат', moreBtn: 'Ещё', leave: 'Выйти из~звонка',
-    mvJoin: 'Продолжить здесь', mvNet: 'Нет связи с~сервером, код ещё не~проверен. Проверьте интернет и~попробуйте ещё раз.', mvHint: 'Звонок перейдёт на~это устройство, а~на~компьютере закончится. Остальные не~заметят.', mvHintBack: 'Звонок вернётся сюда, а~на~телефоне закончится.', mvOld: 'Этот код больше не~действует. Покажите на~компьютере новый или войдите как обычно.', mvTitle: 'Звонок теперь на~телефоне', mvLede: 'Продолжайте там. Микрофон и~камера здесь выключены.', mvBack: 'Вернуть звонок сюда', mvGone: 'Тот звонок уже закончился. Можно войти как обычно.',
+    mvJoin: 'Продолжить здесь', mvNet: 'Нет связи с~сервером, код ещё не~проверен. Проверьте интернет и~попробуйте ещё раз.', mvHint: 'Звонок перейдёт на~это устройство, а~на~компьютере закончится. Остальные не~заметят.', mvHintBack: 'Звонок вернётся сюда, а~на~телефоне закончится.', mvOld: 'Этот код больше не~действует. Покажите на~компьютере новый или войдите как обычно.', mvTitle: 'Звонок теперь на~телефоне', mvTitleM: 'Звонок теперь на~другом устройстве', mvHintBackM: 'Звонок вернётся сюда, а~на~другом устройстве закончится.', mvLede: 'Продолжайте там. Микрофон и~камера здесь выключены.', mvBack: 'Вернуть звонок сюда', mvGone: 'Тот звонок уже закончился. Можно войти как обычно.',
     invite: 'Пригласить', inviteTip: 'Скопировать ссылку на~звонок', copied: 'Скопировано', hideUi: 'Скрыть панели',
     timerAria: 'Длительность звонка', recOn: 'Запись', weak: 'Слабая связь',
     people_one: '{n} участник', people_few: '{n} участника', people_many: '{n} участников', people_other: '{n} участника',
@@ -100,7 +101,7 @@ const I18N = {
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
-    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFailS: 'Не~соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
+    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', boardEmpty0: 'Доска пока пустая.', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFailS: 'Не~соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
@@ -204,7 +205,7 @@ const I18N = {
     protSave: 'Сохранить защиту', protSaved: 'Защита сохранена',
     notifications: 'Уведомления', panelsAria: 'Меню и панели', wantsIn: 'хочет войти', admit: 'Впустить', deny: 'Отклонить',
     noCam: 'Камера недоступна: вас слышно, вместо картинки~— ваша буква.', camRetry: 'Повторить',
-    snapFrame: 'В~рамке', snapSaved: 'Снимок сохранён.', snapTold: '{name} об~этом узнает.', snapTaken: '{name} делает снимок вашего видео.', snapNo: 'Видео ещё не~загрузилось.',
+    snapFrame: 'В~рамке', snapSaved: 'Снимок сохранён.', snapReady: 'Снимок готов.', capIos: 'На~iPhone субтитры отнимают микрофон, поэтому они выключены.', weekIos: 'Браузер стирает данные сайта, если не~заходить на~него неделю. Чтобы люди и~комнаты не~пропали, добавьте Glass на~экран «Домой».', weekMac: 'Safari стирает данные сайта, если не~заходить на~него неделю. Чтобы люди и~комнаты не~пропали, добавьте Glass в~Dock: меню «Файл», «Добавить в~Dock».', snapTold: '{name} об~этом узнает.', snapTaken: '{name} делает снимок вашего видео.', snapNo: 'Видео ещё не~загрузилось.',
     recSaved: 'Запись сохранена в~«Загрузки».', recReady: 'Запись готова.', recSimple: 'Запись звонка идёт.', recStopIt: 'Остановить', flipNo: 'Другая камера сейчас занята или недоступна.', capOut: 'Субтитры выключены: распознавание речи сейчас недоступно.', recStarted: '{name} записывает звонок.',
     pipNo: 'Картинка в~картинке недоступна в~этом браузере.', capNo: 'Распознавание речи недоступно в~этом браузере или запрещено.',
     capHint: 'Субтитры включены. Речь распознаёт ваш браузер (Chrome отправляет звук в~Google).',
@@ -213,9 +214,8 @@ const I18N = {
     wsLost: 'Связь потеряна. Переподключаемся…', wsBack: 'Связь восстановлена.', backAgain: 'Нажмите «Назад» ещё раз, чтобы выйти из звонка.',
     tapRestore: 'Звук или видео остановились. Коснитесь, чтобы вернуть.', restore: 'Вернуть', camBack: 'Камера снова работает.', micBack: 'Микрофон снова работает.', camLost: 'Камера отключилась: её заняло другое приложение или она пропала.', micLost: 'Микрофон отключился: его заняло другое приложение или он пропал.',
     sfuOn: 'Большая комната: подключён общий сервер.', sfuOff: 'Снова напрямую между участниками.', sfuFail: 'Сервер для групп недоступен: переходим на~прямые соединения.',
-    endedTitle: 'Звонок окончен.', endedLede: 'Вы говорили {dur} с~{names}. Комната открыта, пока в~ней кто‑то есть.',
-    endedLedeWith: 'Вы говорили {dur}. Участники: {names}. Комната открыта, пока в~ней кто‑то есть.', endedUnderMin: 'меньше минуты',
-    endedLedeAlone: 'Комната открыта, пока в~ней кто‑то есть.',
+    endedTitle: 'Звонок окончен.', endedTalk: 'Вы говорили {dur}. Участники: {names}.', endedRoom: 'Комната открыта, пока в~ней кто‑то есть.', endedRoomOwn: 'Ваша комната остаётся открытой.',
+    endedUnderMin: 'меньше минуты',
     min_one: '{n}~минуту', min_few: '{n}~минуты', min_many: '{n}~минут', min_other: '{n}~минуты',
     rejoin: 'Вернуться в~звонок', toHome: 'На~главную', guest: 'Гость',
   },
@@ -243,14 +243,15 @@ const I18N = {
     deniedHowSafariMac: 'Safari › “Settings for This Website” › allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
     deniedHowIos: 'Tap the icon to the left of the site address › “Website Settings” › allow the camera and microphone. You can also join as you are: you will see and hear the others.',
     deniedHowIosOld: 'Tap “aA” in the address bar › “Website Settings” › allow the camera and microphone. You can also join as you are: you will see and hear the others.',
+    deniedHowIosIn: 'Open the phone’s Settings › this browser › allow “Camera” and “Microphone”, then check again. You can also join as you are: you will see and hear the others.',
     deniedHowApp: 'Close Glass completely and open it again: the phone will ask once more. It did not? iPhone Settings › Apps › Safari › “Camera” and “Microphone”. You can also join as you are: you will see and hear the others.',
-    howIcon: 'To allow it: the icon to the left of the site address.', howIos: 'To allow it: the icon to the left of the site address › “Website Settings”.', howIosOld: 'To allow it: “aA” in the address bar › “Website Settings”.', howApp: 'Close Glass completely and open it again: the phone will ask once more.', howMac: 'To allow it: Safari › “Settings for This Website”.',
+    howIcon: 'To allow it: the icon to the left of the site address.', howIos: 'To allow it: the icon to the left of the site address › “Website Settings”.', howIosIn: 'To allow it: the phone’s Settings › this browser › “Camera” and “Microphone”.', howIosOld: 'To allow it: “aA” in the address bar › “Website Settings”.', howApp: 'Close Glass completely and open it again: the phone will ask once more.', howMac: 'To allow it: Safari › “Settings for This Website”.',
     camNo: 'The camera is not allowed: your initial stands in for the picture. {how}', camBusy: 'Another program is using the camera: your initial stands in for the picture. Close that program and press the camera key again.',
     micNo: 'The microphone is not allowed: you cannot be heard. {how}', micBusy: 'Another program is using the microphone: you cannot be heard. Close that program and press the microphone key again.', micNone: 'No microphone found: you cannot be heard.',
     retry: 'Check again',
     noCamNote: 'No camera found. You will be heard; your initial stands in for the picture.',
     noMedia: 'No access to the camera and microphone. You can still join: you will see and hear the others.',
-    httpsOnly: 'The camera needs a secure address (https).',
+    httpsOnly: 'The camera needs a secure address (https).', noRtc: 'This browser cannot do video calls. Open the link in Safari or Chrome. If Lockdown Mode is on, allow this site in it.',
     roomLocked: 'This room has a password. The person who invited you knows it.',
     badPass: 'That password did not work. Check the keyboard layout and capitals.',
     callView: 'Call', waitingHost: 'Waiting to be let in…', waitNote: 'The host can see your request. You will be in as soon as they answer.', waitEarly: 'The host is not here yet. Keep this page open: when they come, they will see that you are waiting.', cancel: 'Cancel',
@@ -258,7 +259,7 @@ const I18N = {
     tipMicOff: 'Turn microphone off', tipMicOn: 'Turn microphone on', tipCamOff: 'Turn camera off', tipCamOn: 'Turn camera on',
     flip: 'Switch camera', flipFront: 'Switch camera: front camera now', flipBack: 'Switch camera: back camera now', flipNeedCam: 'Switch camera: turn the camera on first',
     share: 'Share screen', shareStop: 'Stop sharing', reactions: 'Reactions', chat: 'Chat', moreBtn: 'More', leave: 'Leave the call',
-    mvJoin: 'Continue here', mvNet: 'No connection to the server, the code is not checked yet. Check the internet and try again.', mvHint: 'The call moves to this device and ends on the computer. The others will not notice.', mvHintBack: 'The call comes back here and ends on the phone.', mvOld: 'This code no longer works. Show a new one on the computer, or join as usual.', mvTitle: 'The call is on your phone now', mvLede: 'Go on there. The microphone and the camera here are off.', mvBack: 'Bring the call back here', mvGone: 'That call has already ended. You can join as usual.',
+    mvJoin: 'Continue here', mvNet: 'No connection to the server, the code is not checked yet. Check the internet and try again.', mvHint: 'The call moves to this device and ends on the computer. The others will not notice.', mvHintBack: 'The call comes back here and ends on the phone.', mvOld: 'This code no longer works. Show a new one on the computer, or join as usual.', mvTitle: 'The call is on your phone now', mvTitleM: 'The call is on your other device now', mvHintBackM: 'The call comes back here and ends on the other device.', mvLede: 'Go on there. The microphone and the camera here are off.', mvBack: 'Bring the call back here', mvGone: 'That call has already ended. You can join as usual.',
     invite: 'Invite', inviteTip: 'Copy the link to this call', copied: 'Copied', hideUi: 'Hide panels',
     timerAria: 'Call duration', recOn: 'Recording', weak: 'Weak connection',
     people_one: '{n} person', people_other: '{n} people',
@@ -272,7 +273,7 @@ const I18N = {
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
-    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', connWait: 'Connecting…', connFailT: 'Cannot connect', connFailS: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
+    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', boardEmpty0: 'The board is empty.', connWait: 'Connecting…', connFailT: 'Cannot connect', connFailS: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
@@ -376,7 +377,7 @@ const I18N = {
     protSave: 'Save protection', protSaved: 'Protection saved',
     notifications: 'Notifications', panelsAria: 'Menus and panels', wantsIn: 'wants to join', admit: 'Admit', deny: 'Decline',
     noCam: 'The camera is unavailable: you can be heard, your initial stands in for the picture.', camRetry: 'Try again',
-    snapFrame: 'In a frame', snapSaved: 'Snapshot saved.', snapTold: '{name} will be told.', snapTaken: '{name} is taking a snapshot of your video.', snapNo: 'The video has not loaded yet.',
+    snapFrame: 'In a frame', snapSaved: 'Snapshot saved.', snapReady: 'The snapshot is ready.', capIos: 'On iPhone captions take the microphone away, so they are off.', weekIos: 'The browser erases a site’s data when you do not visit it for a week. To keep your people and rooms, add Glass to your Home Screen.', weekMac: 'Safari erases a site’s data when you do not visit it for a week. To keep your people and rooms, add Glass to the Dock: the “File” menu, “Add to Dock”.', snapTold: '{name} will be told.', snapTaken: '{name} is taking a snapshot of your video.', snapNo: 'The video has not loaded yet.',
     recSaved: 'Recording saved to Downloads.', recReady: 'The recording is ready.', recSimple: 'This call is being recorded.', recStopIt: 'Stop', flipNo: 'The other camera is busy or unavailable right now.', capOut: 'Captions are off: speech recognition is unavailable right now.', recStarted: '{name} is recording the call.',
     pipNo: 'Picture in picture is not available in this browser.', capNo: 'Speech recognition is unavailable in this browser or was blocked.',
     capHint: 'Captions are on. Your browser recognises your speech (Chrome sends the sound to Google).',
@@ -385,9 +386,7 @@ const I18N = {
     wsLost: 'Connection lost. Reconnecting…', wsBack: 'Connection is back.', backAgain: 'Press Back again to leave the call.',
     tapRestore: 'Sound or video stopped. Tap to bring it back.', restore: 'Restore', camBack: 'The camera is working again.', micBack: 'The microphone is working again.', camLost: 'The camera stopped: another app took it, or it was unplugged.', micLost: 'The microphone stopped: another app took it, or it was unplugged.',
     sfuOn: 'Big room: the group server is on.', sfuOff: 'Back to direct connections.', sfuFail: 'The group server is unreachable: switching to direct connections.',
-    endedTitle: 'The call has ended.', endedLede: 'You talked for {dur} with {names}. The room stays open while someone is in it.',
-    endedLedeWith: 'You talked for {dur} with {names}. The room stays open while someone is in it.',
-    endedLedeAlone: 'The room stays open while someone is in it.', endedUnderMin: 'less than a minute',
+    endedTitle: 'The call has ended.', endedTalk: 'You talked for {dur} with {names}.', endedRoom: 'The room stays open while someone is in it.', endedRoomOwn: 'Your room stays open.', endedUnderMin: 'less than a minute',
     min_one: '{n} minute', min_other: '{n} minutes',
     rejoin: 'Return to the call', toHome: 'Home', guest: 'Guest',
   },
@@ -467,14 +466,16 @@ function toast(o, ms) {
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
   toastFit(); box.prepend(el); pile.unshift(item);
-  while (pile.length > 3) { const old = pile.slice().reverse().find((p) => !p.o.knock) || pile[pile.length - 1]; dismiss(old, true); }
+  while (pile.length > 3) { const old = pile.slice().reverse().find((p) => !kept(p)); if (!old) break; dismiss(old, true); }
   layoutPile(); void el.offsetWidth; el.classList.remove('pre');
   if (!o.sticky && !document.hidden && !box.classList.contains('fan')) arm(item);
   bindSwipe(item); return item;
 }
+const kept = (p) => !!(p.o.knock || p.o.file); // somebody at the door, a file that is not saved yet: never pushed out by newer notices, never thrown away by a stroke
 function toastFit() { // the pile lives bottom-left and the dock may sit anywhere along the bottom (under a lesson picture it is not centred): what is left beside the dock decides the width; with no room the pile rises above the dock
   const box = toastBox, dk = $('#dock'); box.classList.remove('above'); box.style.removeProperty('--tw'); box.style.removeProperty('--tb');
-  if (!dk || dk.offsetWidth === 0 || box.getBoundingClientRect().top < innerHeight / 2) return; // (a phone: the pile is at the top)
+  if (box.getBoundingClientRect().top < innerHeight / 2) return; // (a phone: the pile is at the top)
+  if (!dk || dk.offsetWidth === 0) { if (document.body.dataset.view === 'home') { box.classList.add('above'); box.style.setProperty('--tb', 'max(12px, var(--safe-b))'); } return; } // (the home page: at the very edge, below the friends and the rooms, whose names it covered)
   const d = dk.getBoundingClientRect(), left = box.getBoundingClientRect().left, room = d.left - left - 14;
   if (room >= 250) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); else if (d.top > 0) { box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - d.top + 12) + 'px'); }
 }
@@ -486,7 +487,7 @@ function dismiss(item, quick) {
 }
 function layoutPile() {
   let y = 0; const fh = pile.length ? pile[0].el.offsetHeight : 0;
-  pile.forEach((it, i) => { const h = it.el.offsetHeight; it.el.style.setProperty('--i', i); it.el.classList.toggle('behind', i > 0); it.el.style.setProperty('--peek', (fh - h + i * 9) + 'px'); it.el.style.setProperty('--y', y + 'px'); y += h + 8; });
+  pile.forEach((it, i) => { const h = it.el.offsetHeight; const d = Math.min(i, 3); it.el.style.setProperty('--i', d); it.el.classList.toggle('behind', i > 0); it.el.style.setProperty('--peek', (fh - h + d * 9) + 'px'); it.el.style.setProperty('--y', y + 'px'); y += h + 8; });
   const box = toastBox; box.style.setProperty('--fan-h', (y + 8) + 'px');
   document.body.classList.toggle('has-toast', pile.length > 0);
 }
@@ -503,7 +504,7 @@ function bindSwipe(item) { // thrown sideways with velocity; a request to enter 
   let s = null; const el = item.el;
   el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; s = { id: e.pointerId, x0: e.clientX, dx: 0, trail: [{ t: e.timeStamp, x: e.clientX, y: 0 }] }; });
   el.addEventListener('pointermove', (e) => { if (!s || e.pointerId !== s.id) return; s.dx = e.clientX - s.x0; s.trail.push({ t: e.timeStamp, x: e.clientX, y: 0 }); if (Math.abs(s.dx) < 8) return; try { el.setPointerCapture(e.pointerId); } catch {} el.style.transition = 'none'; el.style.transform = `translateX(${s.dx}px)`; el.style.opacity = String(1 - Math.min(1, Math.abs(s.dx) / 220)); });
-  const up = (e) => { if (!s || e.pointerId !== s.id) return; const v = (Mv.speed(s.trail, e.timeStamp)[0] / 1000) * Math.sign(s.dx), go = e.type === 'pointerup' && !item.o.knock && (Math.abs(s.dx) > 90 || (v > 0.5 && Math.abs(s.dx) > 24)); if (go && !RM.matches) { const w = el.offsetWidth + 40, o = Mv.spring('snap', Math.min(30, (v * 1000) / w)); el.animate([{ transform: `translateX(${s.dx}px)`, opacity: el.style.opacity || 1 }, { transform: `translateX(${Math.sign(s.dx) * w}px)`, opacity: 0 }], { duration: Math.min(200, o.duration), easing: 'ease-out', fill: 'forwards' }); } el.style.transition = el.style.transform = el.style.opacity = ''; if (go) dismiss(item, true); else if (isTouch() && Math.abs(s.dx) < 8 && pile.length > 1) fan(!toastBox.classList.contains('fan')); s = null; };
+  const up = (e) => { if (!s || e.pointerId !== s.id) return; const v = (Mv.speed(s.trail, e.timeStamp)[0] / 1000) * Math.sign(s.dx), go = e.type === 'pointerup' && !kept(item) && (Math.abs(s.dx) > 90 || (v > 0.5 && Math.abs(s.dx) > 24)); if (go && !RM.matches) { const w = el.offsetWidth + 40, o = Mv.spring('snap', Math.min(30, (v * 1000) / w)); el.animate([{ transform: `translateX(${s.dx}px)`, opacity: el.style.opacity || 1 }, { transform: `translateX(${Math.sign(s.dx) * w}px)`, opacity: 0 }], { duration: Math.min(200, o.duration), easing: 'ease-out', fill: 'forwards' }); } el.style.transition = el.style.transform = el.style.opacity = ''; if (go) dismiss(item, true); else if (isTouch() && Math.abs(s.dx) < 8 && pile.length > 1) fan(!toastBox.classList.contains('fan')); s = null; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 const knockPending = () => pile.some((p) => p.o.knock);
@@ -515,7 +516,8 @@ function show(view) {
   for (const v of ['home', 'lobby', 'call', 'ended']) $('#' + v).hidden = v !== view;
   if (lost) setTimeout(() => { if (document.body.dataset.view === view && (!document.activeElement || document.activeElement === document.body)) sec.focus({ preventScroll: true }); }, 60); // (the key that was pressed is gone with its page: the focus goes to the new page, whose name a screen reader says)
   if (view !== 'ended') $$('.last-pic').forEach((e) => e.remove());
-  document.body.dataset.view = view; document.body.classList.toggle('in-call', view === 'call');
+  if (document.body.dataset.view !== view && $('#ask').open) $('#ask').close(); // (a question belongs to the page that asked it: "Удалить всё?" lay over a call that had been answered meanwhile)
+  document.body.dataset.view = view; document.body.classList.toggle('in-call', view === 'call'); if (pile.length) toastFit();
   if (view !== 'call') document.body.dataset.scene = '';
 }
 const bool = (v, d) => (v === null || v === undefined ? d : v === '1');
@@ -550,8 +552,15 @@ function audioConstraints() {
   if (S.devices.mic) c.deviceId = { exact: S.devices.mic };
   return c;
 }
+let pair = null; // an iPhone asks at every start, once for each request: both devices in one request is one question. What is not taken within a few seconds is let go again
+function askPair(again) { // (again: it was refused before, so only the first request of a tap brings the question back; the sharper picture is asked for afterwards)
+  const a = audioConstraints(), v = videoConstraints(), full = { ...v, width: { exact: 1920 }, height: { exact: 1080 } }, get = (x) => navigator.mediaDevices.getUserMedia({ audio: a, video: x });
+  const p = pair = (again ? get(v) : get(full).catch((e) => { if (e.name === 'NotAllowedError') throw e; return get(v); })).then(async (s) => { const video = s.getVideoTracks()[0] || null; if (again) await video?.applyConstraints(full).catch(() => {}); return { audio: s.getAudioTracks()[0] || null, video }; }, () => null);
+  p.then((h) => setTimeout(() => { if (pair === p) pair = null; if (h) { h.audio?.stop(); h.video?.stop(); h.audio = h.video = null; } }, 4000));
+}
 const noDev = { audio: '', video: '' }; // why there is no microphone / camera: 'No' (refused) | 'Busy' (another program has it) | 'None' (there is none)
 async function getTrack(kind) {
+  if (pair) { const h = await pair, tr = h?.[kind]; if (tr) { h[kind] = null; if (tr.readyState === 'live') { if (kind === 'video') tr.contentHint = sharpNow() ? 'detail' : 'motion'; noDev[kind] = ''; return tr; } } }
   const vc = kind === 'video' ? videoConstraints() : null;
   const exact = vc && S.quality !== 'ultra' ? { ...vc, width: { exact: 1920 }, height: { exact: 1080 } } : null; // Safari/Android/webcams silently give 720p for 'ideal': insist on 1080p first, then fall back
   const best = kind === 'video' ? [...(exact ? [exact] : []), vc] : [audioConstraints()], usual = best.filter((c) => c.deviceId).map(({ deviceId, ...c }) => (kind === 'video' && IS_MOBILE ? { ...c, facingMode: S.facing } : c)); // (usual: the chosen device is unplugged; the other one, just as good, not 640x480 or without the echo filter)
@@ -600,7 +609,7 @@ const maxProcW = () => (IS_MOBILE && !(S.zoom > 1.001) ? 1280 : 1920);
 const sharpNow = () => S.sharp || S.zoom > 2; // a zoomed far scene is detailed and mostly still: detail first (resolution held, frame rate gives way), as with "sharpness first"
 async function startVideo() {
   stopVideo(); const my = ++vidGen; let raw = await getTrack('video'); if (!raw) return null; if (my !== vidGen) { raw.stop(); return S.videoTrack; }
-  if (IS_MOBILE && S.facing === 'environment' && !S.devices.cam && !S.rearChecked) { raw = (await rearPick(raw)) || raw; if (raw.readyState === 'ended') raw = await getTrack('video'); if (!raw) return null; }
+  if (IS_MOBILE && !IS_IOS && S.facing === 'environment' && !S.devices.cam && !S.rearChecked) { /* (an iPhone gives the right one by itself: trying the others ended with the ultra-wide lens) */ raw = (await rearPick(raw)) || raw; if (raw.readyState === 'ended') raw = await getTrack('video'); if (!raw) return null; }
   if (my !== vidGen) { raw.stop(); return S.videoTrack; } S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
 }
 function stopVideo() { vidGen++; Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
@@ -892,7 +901,7 @@ function homeRooms(n) { // what the page shows is known before the module is her
 }
 function homeLoad() {
   return homeP ||= part('/home.js?v=1').then((m) => {
-    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, homeRooms, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
+    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, week: weekNote, homeRooms, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
     homeM.render(); return homeM;
   }).catch((e) => { console.warn('home', e); homeP = null; staleProbe('/home.js?v=1'); return null; });
 }
@@ -904,7 +913,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= part('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0, week: weekNote,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { if (!S.live) { S.name = n; S.noName = false; } try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); callsAgain(); return null; });
@@ -960,7 +969,7 @@ function lobbyFace(which) { // the column has three faces: the form, the room's 
 }
 function syncJoinLabel() { const no = $('#preview').dataset.media === 'denied' && !S.move; $('#joinBtn').classList.toggle('primary', !no); $('#joinBtn').classList.toggle('ghost', no); $('#joinBtn .btn-label').textContent = t(S.move ? 'mvJoin' : $('#preview').dataset.media === 'denied' ? 'joinNoCam' : 'join'); }
 function lobbyWords() { // what the lobby has said already, in the language of the moment
-  if ($('#lobby').hidden) return; syncJoinLabel(); lobbySync(); if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint'); $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone');
+  if ($('#lobby').hidden) return; syncJoinLabel(); lobbySync(); if (S.move) $('#mvHint').textContent = t(mvWords()); $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone');
   const h = $('#lobbyHint'); if (!h.hidden && h.dataset.k) lobbyHint(h.dataset.k); if ($('#preview').dataset.media === 'denied') deniedHow(); rebuildLobbyDevices();
 }
 function syncFlip() { // the slot stays when the camera is off: Leave never moves
@@ -986,7 +995,7 @@ function meterShow(target) { // levels ease, never jump
 const opening = { mic: 0, cam: 0 }; // being opened right now
 async function openDev(kind) { opening[kind]++; lobbySync(); try { await (kind === 'mic' ? startAudio() : startVideo()); } finally { opening[kind]--; if (!$('#lobby').hidden) attachPreview(); } } // (each shows as soon as it is there: a background effect may take seconds)
 function mediaHint() { // what is missing and what to do about it
-  const a = S.micOn && !S.audioTrack ? noDev.audio : '', v = S.camOn && !S.videoTrack ? noDev.video : ''; if (!navigator.mediaDevices?.getUserMedia) return lobbyHint('httpsOnly');
+  const a = S.micOn && !S.audioTrack ? noDev.audio : '', v = S.camOn && !S.videoTrack ? noDev.video : ''; if (!navigator.mediaDevices?.getUserMedia) return lobbyHint(isSecureContext ? 'noRtc' : 'httpsOnly');
   lobbyHint($('#preview').dataset.media === 'denied' ? null : a && v ? 'noMedia' : a ? 'mic' + a : v === 'None' ? 'noCamNote' : v ? 'cam' + v : null);
 }
 let previewOf = null;
@@ -1012,10 +1021,11 @@ function ncDraw() {
 $('#adv').addEventListener('toggle', () => { const see = () => { if ($('#adv').open) $('#adv').scrollIntoView({ block: 'nearest' }); }; see(); setTimeout(see, 380); }); // (where it unrolls to its height, once more when it has it)
 $('#ncRow').onclick = () => { const b = $('#ncBody'); b.hidden = !b.hidden; b._h = ''; $('#ncRow').setAttribute('aria-expanded', String(!b.hidden)); if (!nc || nc.no) ncStart(); else ncDraw(); if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
 function deniedHow() { // the words, and a small drawing of the place to press: the sign to the left of the address
-  const k = howKey(); $('#deniedHow').textContent = t({ howApp: 'deniedHowApp', howIos: 'deniedHowIos', howIosOld: 'deniedHowIosOld', howMac: 'deniedHowSafariMac' }[k] || 'deniedHowChrome');
+  const k = howKey(); $('#deniedHow').textContent = t({ howApp: 'deniedHowApp', howIos: 'deniedHowIos', howIosOld: 'deniedHowIosOld', howIosIn: 'deniedHowIosIn', howMac: 'deniedHowSafariMac' }[k] || 'deniedHowChrome');
   $('#deniedBar').innerHTML = k === 'howMac' || k === 'howApp' ? '' : `<svg viewBox="0 0 232 48" width="232" height="48" fill="none" stroke-linecap="round"><rect x="1" y="7" width="230" height="34" rx="17" fill="#0c0906" stroke="#8b6f45"/><circle cx="22" cy="24" r="21" fill="#3a2814" stroke="#e4c78a" stroke-width="1.5"/>${k === 'howIos' ? '<rect x="13.500" y="15" width="17" height="11" rx="3" stroke="#f1ebde" stroke-width="1.8"/><path d="M14 30.500h16M14 34.500h10" stroke="#f1ebde" stroke-width="1.8"/>' : k === 'howIosOld' ? '<text x="22" y="30" text-anchor="middle" font-size="17" fill="#f1ebde" font-family="system-ui,sans-serif"><tspan font-size="13">а</tspan>А</text>' : '<path d="M13 19.500h8M27 19.500h4M13 28.500h4M23 28.500h8" stroke="#f1ebde" stroke-width="1.8"/><circle cx="24" cy="19.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/><circle cx="20" cy="28.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/>'}<path d="M56 24h64M130 24h22" stroke="#8d7550" stroke-width="3"/></svg>`;
 }
-const howKey = () => (IS_IOS ? (INSTALLED ? 'howApp' : +(/Version\/(\d+)/.exec(UA)?.[1] || 18) < 18 ? 'howIosOld' : 'howIos') : IS_SAFARI ? 'howMac' : 'howIcon'); // (since iOS 18 a small page stands at the left of the address, before it "аА")
+const weekNote = () => (IS_SAFARI && !INSTALLED ? t(IS_IOS ? 'weekIos' : 'weekMac') : ''); // WebKit empties what a page has stored after seven days of use without a visit; an app on the Home Screen or in the Dock keeps it
+const howKey = () => (IS_IOS ? (INSTALLED ? 'howApp' : /(Cri|Fxi|Edgi)OS\/|YaBrowser\//.test(UA) ? 'howIosIn' : +(/Version\/(\d+)/.exec(UA)?.[1] || 18) < 18 ? 'howIosOld' : 'howIos') : IS_SAFARI ? 'howMac' : 'howIcon'); // (since iOS 18 a small page stands at the left of the address, before it "аА")
 function lobbyHint(key) { const h = $('#lobbyHint'); h.hidden = !key; h.dataset.k = key || ''; h.textContent = key ? t(key, { how: t(howKey()) }) : ''; }
 const rebuildLobbyDevices = async () => {
   const on = (k) => { if (k !== 'spk') acquire(); };
@@ -1023,7 +1033,7 @@ const rebuildLobbyDevices = async () => {
   row.hidden = !n; $('.row-v', row).textContent = chosen.join(', ') || t('devDefault');
 };
 async function acquire() {
-  S.mediaDenied = false;
+  S.mediaDenied = false; { const again = !!(noDev.audio || noDev.video); if (IS_IOS && S.camOn && navigator.mediaDevices?.getUserMedia && (!again || navigator.userActivation?.isActive)) askPair(again); }
   await Promise.all([openDev('mic'), S.camOn ? openDev('cam') : null]); if (S.live) { sendAudio(S.audioTrack); await setOutgoingVideo(S.videoTrack); } // ("Войти" was pressed before they were open)
   const denied = !S.audioTrack && !S.videoTrack && S.mediaDenied, pv = $('#preview');
   if (denied) { pv.dataset.media = 'denied'; deniedHow(); paintArt($('#deniedArt'), 'blocked', scene2('blocked')); } else pv.removeAttribute('data-media');
@@ -1038,9 +1048,10 @@ async function moveLobby(room, c, back) {
   if (!r || r.room !== room) { S.move = null; S.moveNote = back ? 'mvGone' : 'mvOld'; toast({ icon: 'alert', text: t(S.moveNote), dwell: 9000 }); return startLobby(room); }
   S.move = { c, back: !!back, room }; S.id = r.id; try { sessionStorage.setItem('gc-id', S.id); } catch {} S.moveName = r.name; return startLobby(room);
 }
+const mvWords = () => (!S.move.back ? 'mvHint' : IS_MOBILE ? 'mvHintBackM' : 'mvHintBack'); // (a phone that takes the call back must not say that it ends "on the phone")
 function dropMove() { if (!S.move) return; S.move = null; S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} } // (the number in it is the seat of the other device: the next call of this page has its own)
 async function startLobby(room) {
-  if (S.move && S.move.room !== room) dropMove(); $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
+  if (S.move && S.move.room !== room) dropMove(); $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(mvWords());
   S.room = room; S.lastRoom = room; S.heard = false; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   $('#lobbyPass').value = ''; $('#advV').textContent = t('fxNone'); // (a password belongs to the room it was typed for: the next one said "Задан", or a friend was asked for it)
   { const as = S.move || S.quick ? null : asName(room), own = ownName(); if (own && !S.move) { S.name = as || own; S.noName = as === ''; } }
@@ -1074,7 +1085,7 @@ addEventListener('click', (e) => {
 }, true);
 $('#joinBtn').onclick = () => {
   if (S.live) return;
-  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; S.noName = !typed; if (S.move) ; else if (ownName()) { if (!S.passed) asName(S.room, typed === ownName() ? null : typed); } else if (typed) put('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
+  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; S.noName = !typed; if (S.move) S.asMoved = true; else if (ownName()) { if (!S.passed) asName(S.room, typed === ownName() ? null : typed); } else if (typed) put('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
   const b = $('#joinBtn'); clearTimeout(S.busyT); S.busyT = setTimeout(() => b.classList.add('busy'), 200); // the indicator appears only if it takes a moment
   joinCall();
 };
@@ -1301,7 +1312,7 @@ function deskOff() { // a plain call again: the faces go back to the grid, the p
   for (const sc of screens.values()) { const tm = $('.tile-media', sc.el); if (tm) tm.removeAttribute('style'); }
   for (const x of tiles.values()) { const tm = $('.tile-media', x.el); if (tm?.style.width) tm.removeAttribute('style'); }
   r._mo?.disconnect(); r.remove(); $('#inkNote')?.remove(); deskRO?.disconnect(); deskRO = deskROel = null; S.deskTight = false; $('#call').style.removeProperty('--desk-cx');
-  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  fullOff();
 }
 function deskPlateInfo() { // what is on the stage: { plate, box, ar, small }
   if (!deskMode) return null;
@@ -1316,13 +1327,13 @@ function deskPlateInfo() { // what is on the stage: { plate, box, ar, small }
 let deskRO = null, deskROel = null;
 const railBasePx = () => { const vw = innerWidth; return S.faces === 'L' ? Math.max(224, Math.min(280, vw * 0.165)) : Math.max(160, Math.min(200, vw * 0.11)); };
 function fitStage() { // the ONE rule for the picture: its own aspect, as large as the plate allows, centred; if the dock would sit on it, it moves UP (never down) until the dock has its own band; if it cannot, the dock fades when idle
-  if (!deskMode) return; const d = deskPlateInfo(); if (!d) return; const g = grid(), call = $('#call');
+  if (!deskMode) return; const d = deskPlateInfo(); if (ownFull && d?.plate !== ownFull) return fullOff(); if (!d) return; const g = grid(), call = $('#call');
   if (deskROel !== d.plate) { deskRO?.disconnect(); deskROel = d.plate; deskRO = new ResizeObserver(() => fitStage()); deskRO.observe(d.plate); }
   const note = $('#inkNote'); if (note && note.parentElement !== d.plate) d.plate.appendChild(note);
   const W = d.plate.clientWidth, H = d.plate.clientHeight; if (!W || !H) return;
   let pw, ph; if (W / d.ar <= H) { pw = W; ph = Math.floor(W / d.ar); } else { ph = H; pw = Math.min(W, Math.floor(H * d.ar)); }
   if (d.small) { pw = Math.min(W - 28, 560, Math.floor((H * 0.56) * d.ar)); ph = Math.floor(pw / d.ar); } let top = d.small ? 14 : Math.round((H - ph) / 2), overlap = 0; // (the map: up to 560 px, the list of marks under it)
-  const dk = dock$(), full = !!document.fullscreenElement;
+  const dk = dock$(), full = !!fullEl();
   if ((deskMode === 'side' || (deskMode === 'strip' && !S.simple && dk.offsetWidth > dk.offsetHeight)) && !d.small && !full) { // ('strip' with the dock at the foot: a low window of a computer)
     const bot = parseFloat(getComputedStyle(dk).bottom) || 16, dockTop = innerHeight - bot - (dk.offsetHeight || 48), plateTop = d.plate.getBoundingClientRect().top, limit = dockTop - plateTop - 4;
     top = Math.max(0, Math.min(top, Math.round(limit - ph))); overlap = Math.max(0, top + ph - limit);
@@ -1350,9 +1361,17 @@ function setFaces(v) { S.fold = v === 'H'; if (v !== 'H') { S.faces = v; put('gl
 function deskFold() { if (deskMode !== 'side') return; setFaces(S.fold ? S.faces : 'H'); }
 function deskFull() {
   const d = deskPlateInfo(); if (!d || !d.plate.requestFullscreen) return; closeOverlay(true);
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else d.plate.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  if (fullEl()) fullOff(); else fullOn(d.plate);
 }
-document.addEventListener('fullscreenchange', () => { (document.fullscreenElement || document.body).appendChild(toastBox); fitStage(); layout(); }); // (a page on the whole screen hides everything outside of it: somebody who knocks, a message, a raised hand are seen inside)
+// An iPad: Safari ends its own full screen at the first quick stroke downwards, in the middle of a line somebody draws. There the picture covers the window by a layer of this page.
+let ownFull = null; const fullEl = () => document.fullscreenElement || ownFull;
+function fullOn(p) {
+  if (!IS_IOS) return void p.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); ownFull = p; p.classList.add('own-full'); document.documentElement.classList.add('is-full');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'ib own-x'; b.setAttribute('aria-label', t('close')); b.innerHTML = svg('x'); b.onclick = (e) => { e.stopPropagation(); fullOff(); }; p.append(b); fullChanged();
+}
+function fullOff() { if (!ownFull) { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); return; } const p = ownFull; ownFull = null; p.classList.remove('own-full'); $('.own-x', p)?.remove(); document.documentElement.classList.remove('is-full'); setTimeout(fullChanged); }
+const fullChanged = () => { (document.fullscreenElement || document.body).appendChild(toastBox); fitStage(); layout(); };
+document.addEventListener('fullscreenchange', fullChanged); // (a page on the whole screen hides everything outside of it: somebody who knocks, a message, a raised hand are seen inside)
 function deskMenuSync() {
   const m = $('#deskMenu'); if (!m) return; const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, owner = presenter || (board && AN.isMod());
   const surf = S.screenTrack?.getSettings?.().displaySurface, who = peers.get(AN?.sess?.owner)?.name || '';
@@ -1457,7 +1476,7 @@ function presentCard() {
   return c;
 }
 setInterval(() => { if (document.hidden) return; const h = $('#bdHint'); if (!h) return; // (purely visual ticks stand still while the tab is hidden)
-  const A = AN, empty = !!A && !A.strokes.size && !A.objs.size && A.order.length === 1 && !A.page()?.bg; if (BK && A?.sess?.kind === 'board') bookSync(); if (h.hidden === empty) h.hidden = !empty; h.textContent = t('boardEmpty'); }, 500); // an empty board says how to start; the line goes with the first mark
+  const A = AN, empty = !!A && !A.strokes.size && !A.objs.size && A.order.length === 1 && !A.page()?.bg; if (BK && A?.sess?.kind === 'board') bookSync(); if (h.hidden === empty) h.hidden = !empty; h.textContent = t(S.simple || (A && !A.canDraw()) ? 'boardEmpty0' : 'boardEmpty'); }, 500); // an empty board says how to start; the line goes with the first mark
 function boardCard() {
   if (!DESK_ON) return boardCardLegacy();
   let c = $('#boardCard'); const sess = AN?.sess, on = sess?.kind === 'board' && !S.sharing;
@@ -1477,7 +1496,7 @@ function anPerm() { // the presenter's (or the board opener's) switch: "Everyone
 function anSurfaces() {
   if (!deskMode) return anSurfacesLegacy();
   if (!AN) return; const sess = AN.sess, want = new Set(), rail = $('#deskRail'); if (!rail) return;
-  const at = deskPlateInfo()?.plate, pl = deskMode === 'stack' || deskMode === 'strip' || (at && at === document.fullscreenElement) ? at : null; // a phone, a page on the whole screen: the keys float over the picture (a pill, and one row of compact keys), the strip under it stays small
+  const at = deskPlateInfo()?.plate, pl = deskMode === 'stack' || deskMode === 'strip' || (at && at === fullEl()) ? at : null; // a phone, a page on the whole screen: the keys float over the picture (a pill, and one row of compact keys), the strip under it stays small
   const slot = pl ? { host: pl, fabHost: pl, compact: true } : { host: rail, barHost: $('#deskDraw', rail), fabHost: $('#deskIdle', rail) }, add = (box, o) => { want.add(box); AN.attach({ box, ...slot, ...o }); };
   if (sess?.kind === 'share') {
     if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), kind: 'preview', arOf: () => deskPlateInfo()?.ar }); } }
@@ -1632,7 +1651,7 @@ function wordsMsg(m) { if (WD) return WD.onMsg(m); if (m.a === 'wl' && !m.l?.len
 function wordsLoad() {
   if (WD) return Promise.resolve(WD); const css = () => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/words.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); });
   return wdP ||= Promise.all([part('/words.js?v=1'), css()]).then(([m]) => { addStrings(m.STR); OVER.words = '#words';
-    WD = m.createWords({ $, t, esc, svg, toast, dismiss, live, ask, touch: isTouch, sess: () => (S.live ? AN?.sess : null), lead: () => S.hostId === S.id, room: () => S.room || '', send: (o) => !!AN?.sess && wsSend({ type: 'an', s: AN.sess.s, ...o }), students: () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId).map((p) => p.id), simple: () => !!S.simple,
+    WD = m.createWords({ $, t, esc, svg, toast, dismiss, live, ask, touch: isTouch, sess: () => (S.live ? AN?.sess : null), lead: () => S.hostId === S.id, room: () => S.room || '', send: (o) => !!AN?.sess && wsSend({ type: 'an', s: AN.sess.s, ...o }), students: () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId).map((p) => p.id), simple: () => !!S.simple, spoke: () => { S.spokeAt = Date.now(); },
       busy: () => !!open || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || ''), texts: () => [...(AN?.objs?.values() || [])].filter((o) => o.k === 't').map((o) => o.t), isOpen: () => open?.name === 'words', show: (tr, k) => { if (open?.name !== 'words') openOverlay('words', tr, k); }, changed: wordsLinks, menu: wordsMenu, file: (b, n) => { S.lastCsv = b; saveOut(b, n); } });
     for (const q of wdQ.splice(0)) WD.onMsg(q); wordsMenu(); return WD;
   }).catch((e) => { console.warn('words', e); wdP = null; staleProbe('/words.js?v=1'); return null; });
@@ -1702,7 +1721,7 @@ async function saveBook() { // all pages in one PDF. On a phone the share sheet 
   if (!AN?.sess || S.bookSaving) return; S.bookSaving = true; let b = null; try { b = await (await part('/annot-pdf.js?v=1')).savePdf({ A: AN, t, toast, dismiss }); } catch (e) { console.warn('save', e); toast({ kind: 'err', icon: 'alert', text: t('svFail'), dwell: 5000 }); } S.bookSaving = false; if (!b) return;
   const name = `glass-board-${stampName()}.pdf`; S.lastPdf = { name, size: b.size, blob: b }; if (IS_MOBILE || isTouch()) handOut('svReady', b, name); else saveOut(b, name);
 }
-const handOut = (k, b, name) => toast({ icon: 'save', text: t(k), sticky: true, keep: true, actions: [{ label: t('svSave'), primary: true, run: async () => { if ((await saveOut(b, name)) === 'kept') handOut(k, b, name); } }] }); // (a share sheet that was closed without a choice: the file is still here)
+const handOut = (k, b, name) => toast({ icon: 'save', text: t(k), sticky: true, keep: true, file: true, actions: [{ label: t('actSave'), primary: true, run: async () => { if ((await saveOut(b, name)) === 'kept') handOut(k, b, name); } }] }); // (a share sheet that was closed without a choice: the file is still here)
 function anSession(sess, was) {
   if (!sess) WD?.onMsg({ a: 'off' });
   if (!sess) { anHintDrop(); if (S.clearToast) { dismiss(S.clearToast); S.clearToast = null; } } // (with the board gone there is nothing left to bring back)
@@ -1720,7 +1739,7 @@ function anSession(sess, was) {
   layout(); bookSync(); // (layout puts the drawing layers where they belong, see anSurfaces)
 }
 function anHint(sess) { // once per browser: a share has started and drawing is allowed. Calm, one line, one key; never again.
-  if (!AN?.canDraw() || localStorage.getItem('gc-anhint')) return; try { localStorage.setItem('gc-anhint', '1'); } catch {}
+  if (S.simple || !AN?.canDraw() || localStorage.getItem('gc-anhint')) return; try { localStorage.setItem('gc-anhint', '1'); } catch {}
   const show = () => { S.hintToast = toast({ icon: 'share', text: t(isTouch() ? 'anHintTouch' : 'anHint'), dwell: 7000, actions: [{ label: t('anDraw'), primary: true, run: () => { AN?.setDrawing(true); } }] }); };
   const later = (n = 0) => { if (S.shHintT && pile.includes(S.shHintT) && n < 25) return setTimeout(() => later(n + 1), 400); AN?.canDraw() && show(); }; // (the choose-a-window hint is on screen: this one waits until it is gone, so each reads in full)
   if ((S.hostNoteUntil || 0) > Date.now()) afterHostNote(() => later()); else later(); // (behind the host note, never on top of it)
@@ -2008,7 +2027,7 @@ const panelFlipSet = () => flowEls().concat([$('#roomWrap'), $('.top-actions')])
 function moreEdges(ms) { ms.classList.toggle('can-up', ms.scrollTop > 4); ms.classList.toggle('can-down', ms.scrollTop + ms.clientHeight < ms.scrollHeight - 4); }
 const overJoin = (el) => { const r = document.body.dataset.view === 'lobby' && $('#joinBtn').offsetParent ? $('#joinBtn').getBoundingClientRect() : null; el.style.bottom = r && r.top > 384 && r.bottom <= innerHeight ? Math.round(innerHeight - r.top + 12) + 'px' : ''; }; // in the lobby a side panel ends above "Войти": the way in is never covered
 function openOverlay(name, trigger, byKey) {
-  const el = $(OVER[name]); if (!el) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); // (a panel would open behind a page that fills the screen)
+  const el = $(OVER[name]); if (!el) return; fullOff(); // (a panel would open behind a page that fills the screen)
   if (open && open.el === el) { closeOverlay(); return; }
   if (open) closeOverlay(true, true);
   const kind = kindOf(el), inCall = document.body.dataset.view === 'call';
@@ -2433,9 +2452,11 @@ function addKnock(id, name) {
 function takeSnapshot(id) {
   const tl = tiles.get(id); const v = tl?.video; if (!v || !v.videoWidth) return toast({ icon: 'snap', text: t('snapNo'), dwell: 3000 });
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d'); if (v.classList.contains('mirror')) { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(v, 0, 0);
-  c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `glass-${tl.name.replace(/[^\p{L}\p{N}]+/gu, '_')}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }, 'image/png');
+  const file = `glass-${tl.name.replace(/[^\p{L}\p{N}]+/gu, '_')}-${stampName()}`, phone = IS_IOS || IS_MOBILE; let shot = null; // (a phone: only the share sheet leads to the photos, and it opens for a tap of its own)
+  c.toBlob((b) => { if (!b) return; shot = b; if (phone) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }, 'image/png');
   if (!RM.matches) tl.el.querySelector('.tile-media').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
-  toast({ icon: 'snap', text: t('snapSaved') + (tl.isSelf ? '' : ' ' + t('snapTold', { name: tl.name })), dwell: 7000, keep: true, actions: [{ label: t('snapFrame'), run: async () => { const m = await part('/photo.js?v=1').catch(() => null); if (!m) return; const day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); m.mounted(c, day).toBlob((b) => b && saveOut(b, `glass-${stampName()}.jpg`), 'image/jpeg', 0.94); } }] }); if (!tl.isSelf) wsSend({ type: 'snap', target: id }); // ("В рамке": the same picture in the mount of the group photo, for whoever wants it)
+  const told = tl.isSelf ? '' : ' ' + t('snapTold', { name: tl.name }), save = async () => { if (!shot) await new Promise((r) => c.toBlob((b) => { shot = b; r(); }, 'image/png')); if (shot && (await saveOut(shot, file + '.png')) === 'kept') ready(''); };
+  const ready = (more) => toast({ icon: 'snap', text: t(phone ? 'snapReady' : 'snapSaved') + more, ...(phone ? { sticky: true, file: true } : { dwell: 7000 }), keep: true, actions: [...(phone ? [{ label: t('actSave'), primary: true, run: save }] : []), { label: t('snapFrame'), run: async () => { const m = await part('/photo.js?v=1').catch(() => null); if (!m) return; const day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, ''); m.mounted(c, day).toBlob((b) => { const n = `glass-${stampName()}.jpg`; if (b) phone ? handOut('snapReady', b, n) : saveOut(b, n); }, 'image/jpeg', 0.94); } }] }); ready(told); if (!tl.isSelf) wsSend({ type: 'snap', target: id }); // ("В рамке": the same picture in the mount of the group photo, for whoever wants it)
 }
 // ---- picture in picture ----
 // Chrome and Edge on a computer: a small window above every program with everybody's face and the keys of the call (miniwin.js). Everywhere else one picture floats, as before: 'std' = the standard call, 'webkit' = the older Safari way (some iPhones know only that one). '' = nothing works here (Firefox has a button of its own on every video): the row is not shown.
@@ -2461,7 +2482,7 @@ async function togglePip() {
 }
 // ---- live captions (each person opts in: your speech is recognised by your own browser and shared as text) ----
 // ---- live captions (each person opts in: your speech is recognised by your own browser and shared as text) ----
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let recog = null, lastCapSend = 0; const capEls = new Map();
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let recog = null, lastCapSend = 0, capAt = 0; const capEls = new Map();
 function showCaption(id, name, text, final) {
   if (!S.caps) return; const box = $('#caps'); let e = capEls.get(id);
   if (!e) { const el = document.createElement('p'); const b = document.createElement('b'); const sp = document.createElement('span'); el.append(b, sp); box.appendChild(el); e = { el, sp, timer: null }; capEls.set(id, e); b.textContent = name; if (id !== S.id) b.style.color = `var(--p-${hueOf(id)})`; }
@@ -2472,7 +2493,7 @@ function startCaps() {
   S.caps = true; recog = new SR(); recog.lang = lang === 'ru' ? 'ru-RU' : 'en-US'; recog.continuous = true; recog.interimResults = true;
   recog.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i], txt = r[0].transcript.trim(); if (!txt) continue; showCaption(S.id, t('you'), txt, r.isFinal); const now = performance.now(); if (S.micOn && (r.isFinal || now - lastCapSend > 450)) { lastCapSend = now; wsSend({ type: 'cap', text: txt, final: r.isFinal }); } } };
   recog.onerror = (e) => { if (['not-allowed', 'service-not-allowed'].includes(e.error)) { toast(t('capNo'), 4000); stopCaps(); updateControls(); } };
-  let at = 0, bad = 0; const go = () => { if (!S.caps || !recog) return; at = performance.now(); try { recog.start(); } catch {} };
+  let at = 0, bad = 0; const go = () => { if (!S.caps || !recog) return; at = performance.now(); capAt = Date.now(); try { recog.start(); } catch {} };
   recog.onend = () => { if (!S.caps) return; bad = performance.now() - at < 1500 ? bad + 1 : 0; if (bad < 6) return void setTimeout(go, bad * 400); toast({ kind: 'err', icon: 'alert', text: t('capOut'), dwell: 6000 }); stopCaps(); updateControls(); }; // (the service of the browser does not answer: not fifteen tries a second for the rest of the call, and in silence)
   go(); toast(t('capHint'), 5000); return true;
 }
@@ -3084,7 +3105,7 @@ async function adaptTick() {
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
   ncStop();
-  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
+  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.talkMs = S.talkAt = 0; S.fitHint = false;
   chatReset(); S.startedAt = Date.now(); armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
@@ -3096,7 +3117,7 @@ async function joinCall() {
   // after that the call starts with STUN only and live connections get the relay when it arrives (upgradeIce).
   if (!S.ice.length) S.ice = STUN_ONLY; // (the relay credentials come with the seat token, see iceAfterJoin)
   connectWS(); requestWakeLock(); for (const [k, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) if (tr?.readyState === 'ended') { Object.assign(LR[k], { want: true, ended: true }); reacquire(k); } // (a device that died before the call began is opened again: the key said "on" and nobody heard a word)
-  S.timer = setInterval(() => { if (!S.entered) return; tickShare(); if (document.hidden) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickDesk(); }, 1000); // (the clock text and the desk are drawn only while the tab is seen)
+  S.timer = setInterval(() => { if (!S.entered) return; talkClock(); tickShare(); if (document.hidden) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickDesk(); }, 1000); // (the clock text and the desk are drawn only while the tab is seen)
   S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); }, 1000); // same tick: the browser answers both getStats() calls from one snapshot
 }
 // the server let us in: the preview you were looking at becomes your own small window (one object, one move)
@@ -3116,7 +3137,8 @@ function enterCall() {
   $('#topbar').animate([{ opacity: 0, translate: '0 -8px' }, { opacity: 1, translate: '0 0' }], { ...Mv.spring('soft'), delay: 260, fill: 'backwards' });
 }
 const personAt = () => { for (const e of [$('#waitArt .wreath-face'), $('.tile.main .v-conn .med')]) if (e?.offsetWidth) return e; return null; }; // the face that stands for the other person now: in the laurel ring while we call, in the medallion while the picture is on its way
-const callNews = () => dispatchEvent(new Event('gc-call')); // public/calls.js listens: a call was entered or left, somebody came in
+const talkClock = () => { const on = S.entered && peers.size > 0, now = Date.now(); if (on && !S.talkAt) S.talkAt = now; else if (!on && S.talkAt) { S.talkMs += now - S.talkAt; S.talkAt = 0; } }; // (only the time with somebody: the ringing and the waiting before it are not a talk)
+const callNews = () => { talkClock(); dispatchEvent(new Event('gc-call')); }; // public/calls.js listens: a call was entered or left, somebody came in
 async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => {
   const vis = document.visibilityState !== 'hidden';
@@ -3148,7 +3170,7 @@ function guardTrack(tr, kind) {
   if (!tr?.addEventListener) return; const mine = () => (kind === 'cam' ? S.rawVideo : S.rawAudio) === tr;
   tr.addEventListener('ended', () => { if (!mine()) return; if (!S.live) { if (!$('#lobby').hidden) (kind === 'cam' ? startVideo() : startAudio()).then(() => { if (!$('#lobby').hidden) attachPreview(); }); return; } // (unplugged in the lobby: the default one takes over)
     Object.assign(LR[kind], { want: true, ended: true }); reacquire(kind); }); // (stop() of our own never fires 'ended')
-  tr.addEventListener('mute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); if (S.live && document.visibilityState !== 'hidden') { clearTimeout(S.muteChkT); S.muteChkT = setTimeout(checkLocal, 3500); } });
+  tr.addEventListener('mute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); if (!S.live || document.visibilityState === 'hidden') return; const ours = IS_IOS && Date.now() - (S.spokeAt || 0) < 9000, caps = kind === 'mic' && IS_IOS && S.caps && Date.now() - capAt < 4000; if (caps) { stopCaps(); updateControls(); toast({ icon: 'alert', text: t('capIos'), dwell: 7000 }); } clearTimeout(S.muteChkT); S.muteChkT = setTimeout(() => checkLocal(ours || caps), ours || caps ? 300 : 3500); }); // (an iPhone takes the microphone away for a spoken word of the page and for the captions, and never gives it back by itself)
   tr.addEventListener('unmute', () => { if (mine() && kind === 'cam') camSysSync(); });
 }
 // Only while the page is in front (getUserMedia fails or hands back another muted track in the background), with a capped backoff: 0, 1, 2, 4, 8 s, then a toast with a button.
@@ -3244,7 +3266,7 @@ navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
 });
 function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
-  try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered, ms = wasIn ? Date.now() - S.startedAt : 0, met = [...S.met]; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
+  try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered, met = [...S.met], ms = !wasIn ? 0 : met.length ? S.talkMs + (S.talkAt ? Date.now() - S.talkAt : 0) : Date.now() - S.startedAt; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
   const mt = wasIn && !toHome ? mainTile() : null, pic = mt && !mt.isSelf && !mt.el.classList.contains('cam-off') && !mt.el.dataset.link ? Mv.still(mt.video, !mt.el.classList.contains('contain')) : null; // (one still of the last moment, on this screen only, for half a second)
   holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
@@ -3252,17 +3274,18 @@ function leave(toHome, note) {
   const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
+  if (S.asMoved) { S.asMoved = false; S.noName = false; try { S.name = localStorage.getItem('gc-name') || ''; } catch { S.name = ''; } } // (the call came from somebody else's device under their name: this device is its owner's again)
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.facing = 'user'; S.doneRoom = S.room; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'calm', 'has-panel');  clearTimeout(idleTimer);
   history[history.state?.gc === 'call' ? 'replaceState' : 'pushState']({}, '', '/'); S.room = null;
-  if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); for (const h of kept) toast({ icon: 'download', text: t('fileLeft', { name: h.name }), sticky: true, actions: [{ label: t('fileSave'), primary: true, run: () => xfHand(h.blob, h.name) }] }); const a = $('#endedArt').getBoundingClientRect(), d = Math.min(a.width, a.height); if (d > 100 && !S.movedTo) Mv.drawIn(pic, a.left + a.width / 2, a.top + a.height / 2 - d * 0.1, d * 0.09); } callNews();
+  if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); for (const h of kept) toast({ icon: 'download', text: t('fileLeft', { name: h.name }), sticky: true, file: true, actions: [{ label: t('fileSave'), primary: true, run: () => xfHand(h.blob, h.name) }] }); const a = $('#endedArt').getBoundingClientRect(), d = Math.min(a.width, a.height); if (d > 100 && !S.movedTo) Mv.drawIn(pic, a.left + a.width / 2, a.top + a.height / 2 - d * 0.1, d * 0.09); } callNews();
 }
 function showEnded(ms, names) {
   wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); { const a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), S.movedTo ? 'moved' : 'ended', S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`); } // (the lamp of the picture goes out: a dark copy of its shade comes up)
   setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
-  { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? 'mvTitle' : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
-  $('#endedLede').textContent = S.movedTo ? t('mvLede') : names.length ? t(lang === 'ru' ? 'endedLedeWith' : 'endedLede', { dur, names: listNames(names) }) : t('endedLedeAlone');
+  { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? (IS_MOBILE ? 'mvTitleM' : 'mvTitle') : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
+  { const rm = t(myRooms().some((r) => r.c === S.doneRoom) ? 'endedRoomOwn' : 'endedRoom'); $('#endedLede').textContent = S.movedTo ? t('mvLede') : names.length ? t('endedTalk', { dur, names: listNames(names) }) + ' ' + rm : rm; }
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing
   if (!RM.matches) $('.ended-body').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: 0.22 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE_OUT });
 }
@@ -3517,7 +3540,7 @@ addEventListener('keydown', (e) => { // shortcuts are bound to the physical key,
   if ($('dialog[open]')) return; // (a question has every key to itself)
   if (AN && !S.simple && document.body.dataset.view === 'call' && !keyTaken(e) && AN.key(e)) { e.preventDefault(); return; } // drawing: D, Esc, Ctrl+Z and the tool letters
   if (e.key === 'Tab' && !e.shiftKey && AN?.sess && !AN.drawing && document.body.dataset.view === 'call' && (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'call')) { const f = $('.an-fab'); if (f && f.offsetParent) { e.preventDefault(); f.focus(); return; } } // while a share is on and drawing is allowed, the first Tab lands on "Рисовать"
-  if (e.key === 'Escape') { if (chatEsc()) { e.preventDefault(); return; } if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
+  if (e.key === 'Escape') { if (chatEsc()) { e.preventDefault(); return; } if (ownFull && !open) return fullOff(); if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
   if (GM?.key(e)) { e.preventDefault(); return; } // ("Угадай слово" from a keyboard: a letter is a letter)
   if (e.repeat) return; const view = document.body.dataset.view, inCall = view === 'call', fine = !isTouch(), click = (id) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
@@ -4345,7 +4368,16 @@ $('#chatSearchIn').addEventListener('input', () => { clearTimeout(srch.T); srch.
 $('#chatSearchIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (srch.pending) { clearTimeout(srch.T); searchRun(false); } else searchGo(srch.i + (e.shiftKey ? -1 : 1)); } });
 $('#chatSearchNext').onclick = () => searchGo(srch.i + 1); $('#chatSearchPrev').onclick = () => searchGo(srch.i - 1);
 if (window.visualViewport) { // the on-screen keyboard must never cover the composer: Safari ignores interactive-widget, so follow visualViewport
-  const vv = window.visualViewport, onVV = () => { const k = vv.scale > 1.02 ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop); /* (a page enlarged with two fingers is no keyboard) */ document.documentElement.style.setProperty('--kb', (k > 80 ? Math.round(k) : 0) + 'px'); };
+  const vv = window.visualViewport, root = document.documentElement; let winH = innerHeight;
+  const fieldUp = () => { // the field that is typed in stays above the keyboard, also inside a sheet that has just become lower
+    const f = document.activeElement; if (!f?.matches?.('input,textarea')) return; let b = f.parentElement; while (b && b !== document.body && !(b.scrollHeight > b.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(b).overflowY))) b = b.parentElement;
+    if (!b || b === document.body) return; const r = f.getBoundingClientRect(), p = b.getBoundingClientRect(), low = Math.min(p.bottom, vv.offsetTop + vv.height) - 12; if (r.bottom > low) b.scrollTop += r.bottom - low; else if (r.top < p.top + 8) b.scrollTop -= p.top + 8 - r.top;
+  };
+  const onVV = () => {
+    const zoomed = vv.scale > 1.02, k = zoomed ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop), kb = k > 80 ? Math.round(k) : 0, was = root.style.getPropertyValue('--kb'); // (a page enlarged with two fingers is no keyboard)
+    root.style.setProperty('--kb', kb + 'px'); root.style.setProperty('--vvt', (zoomed || innerHeight - vv.height < 80 ? 0 : Math.max(0, Math.round(vv.offsetTop))) + 'px'); root.classList.toggle('kbd', kb > 0); // (--vvt: how far an iPhone has moved the page up behind the keyboard; what stands at the top follows)
+    if (kb && was !== kb + 'px') fieldUp(); if (Math.abs(innerHeight - winH) > 1) { winH = innerHeight; if (!$('#call').hidden) layout(); } // (the newest iPhones make the page itself lower and send no "resize")
+  };
   vv.addEventListener('resize', onVV); vv.addEventListener('scroll', onVV);
 }
 
@@ -4439,8 +4471,8 @@ function simpleSync() {
 function setSimple(on, link) {
   S.simple = !!on; S.simpleLink = !!(on && link); try { if (link) sessionStorage.setItem('gc-simple', '1'); else sessionStorage.removeItem('gc-simple'); if (!link) localStorage.setItem('gc-simple', on ? '1' : '0'); } catch {}
   if (!on && /[?&]simple=1/.test(location.search)) history.replaceState({}, '', location.pathname);
-  if (on && open) closeOverlay(true, true); if (on && S.pin) S.pin = null; document.body.classList.toggle('simple', S.simple); $('#waiting .lede').textContent = t(S.simple ? 'simpleAlone' : 'aloneLede'); renderSwitches(); simpleSync(); recSimple();
-  if (!on && !$('#lobby').hidden && S.room) { paintRoom($('#lobbyRoom'), 52); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true);
+  if (on) { AN?.setDrawing(false); anHintDrop(); } if (on && open) closeOverlay(true, true); if (on && S.pin) S.pin = null; document.body.classList.toggle('simple', S.simple); $('#waiting .lede').textContent = t(S.simple ? 'simpleAlone' : 'aloneLede'); renderSwitches(); simpleSync(); recSimple();
+  if (!on && !$('#lobby').hidden && S.room) { paintRoom($('#lobbyRoom'), 52); if (!S.live) ncStart(); } layout(); wakeUI(); if (!$('#lobby').hidden) setAmbient('lobby', true); callsM?.words(); // (the waiting screen of a call to a friend has words of its own)
 }
 function simpleBoot() { const q = /[?&]simple=([01])/.exec(location.search)?.[1]; let ls = false, ss = false; try { ls = localStorage.getItem('gc-simple') === '1'; ss = sessionStorage.getItem('gc-simple') === '1'; } catch {} if (q === '1' || (q !== '0' && ss)) setSimple(true, true); else if (q === '0') setSimple(false); else if (ls) setSimple(true); }
 function ask(title, text, yes, no, run, v, danger) { // the safe answer comes first; `danger`: the other one is said in terracotta
@@ -4646,7 +4678,13 @@ async function pollStats() {
 // ---------------- boot ----------------
 function boot() { let at = location.pathname; try { at = decodeURIComponent(at); } catch {} const m = at.match(/^\/r\/([a-z0-9-]*[a-z0-9])[^a-z0-9]*$/i); if (m && location.pathname !== '/r/' + cleanRoom(m[1])) history.replaceState(history.state, '', '/r/' + cleanRoom(m[1]) + location.search + location.hash); /* (a messenger glued a full stop or a bracket to the link) */ const mv = m && /^#move=([\w-]{22})$/.exec(location.hash); if (mv) { history.replaceState({}, '', location.pathname); moveLobby(cleanRoom(m[1]), mv[1]); } else if (m) startLobby(cleanRoom(m[1])); else if (location.pathname.startsWith('/r/')) { history.replaceState({}, '', '/'); startHome('noteBadLink'); } else if (location.pathname === '/add' || /^#(ring|back)=/.test(location.hash)) { const h = location.hash; S.ringTap = h.startsWith('#ring=') ? h.slice(6) : null; if (location.pathname !== '/add' || !CALLS) history.replaceState({}, '', '/'); startHome(); callsLoad().then((m) => m?.route(h)); } else { const go = /[?&]new=1/.test(location.search); if (go) history.replaceState({}, '', '/'); startHome(); if (go && S.name) goRoom(newRoomId()); else if (CALLS && INSTALLED && /(^|; )gc-inv=/.test(document.cookie)) callsLoad().then((m) => m?.unpack()); } } // (?new=1: the app icon's own shortcut on Android)
 // During a call the Back key (Android, a browser's own, the swipe from the edge of an iPhone) closes what lies on top: the picture, then the chat or the menu. With nothing on top it asks once; pressed again it leaves. One entry of the history stands guard for that.
-const guardOn = () => { if (S.live && S.entered && history.state?.gc !== 'call') history.pushState({ gc: 'call' }, '', location.href); };
+// An entry that no tap has made is skipped by Safari and Chrome (Back would jump over the call and out of the page): without a fresh tap it waits for the next one.
+let guardDue = false;
+const guardOn = () => {
+  if (!S.live || !S.entered || history.state?.gc === 'call') return; const at = roomPath(S.room); if (navigator.userActivation && !navigator.userActivation.isActive) { guardDue = true; if (location.pathname + location.search !== at) history.replaceState(history.state, '', at); return; }
+  guardDue = false; history.pushState({ gc: 'call' }, '', at);
+};
+addEventListener('click', () => { if (guardDue) guardOn(); }, true);
 addEventListener('popstate', () => {
   if (!S.live && open && open.kind !== 'pop' && !location.hash) { const at = open.at; closeOverlay(); if (location.pathname + location.search !== at) history.pushState({}, '', at); return; } // (Back closes the sheet that lies on top, and the page under it stays)
   if (!S.live) { const over = $('#lobby').hidden && S.doneRoom && location.pathname === roomPath(S.doneRoom).split('?')[0]; if (!$('#lobby').hidden) lobbyOff(); if (over) { history.replaceState({}, '', '/'); return startHome(); } /* (from the page after a call Back does not lead into the lobby of that call, with the camera on) */ return boot(); }
