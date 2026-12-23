@@ -365,11 +365,11 @@ function sfuShrink(room) { // two people left on the SFU: direct connections giv
 }
 const knockSeat = (room) => { const p = hasCreator(room) ? [...room.peers.values()].find((x) => room.creatorTok && x.token === room.creatorTok) : room.peers.get(room.host); return p && !p.gone ? p : null; }; // who is told of a knock
 const knocks = (room, ws) => { const p = [...room.peers.values()].find((x) => x.ws === ws); if (hasCreator(room) && !isCreatorSeat(room, p)) return; for (const [kid, k] of room.pending) { send(ws, { type: 'knock', id: kid, name: k.name }); if (k.early) { k.early = false; send(k.ws, { type: 'waiting' }); } } }; // knocks stay queued until the creator is here: a stand-in host does not see them
-const leads = (room) => (room.creatorTok && room.peers.get(room.host)?.token !== room.creatorTok && [...room.peers.values()].some((p) => p.token === room.creatorTok) ? null : room.host); // who leads the lesson: the host. While the creator's own seat only waits for its connection to come back, nobody: a pupil who stands in for a few seconds does not hold the teacher's notebook in the hand
+const leads = (room) => (room.creatorTok && room.peers.get(room.host)?.token !== room.creatorTok && !room.peers.get(room.host)?.cr2 && [...room.peers.values()].some((p) => p.token === room.creatorTok) ? null : room.host); // who leads the lesson: the host. While the creator's own seat only waits for its connection to come back, nobody: a pupil who stands in for a few seconds does not hold the teacher's notebook in the hand (the creator's own other device does)
 const hostMsg = (room) => ({ type: 'host', id: room.host, ...(leads(room) ? {} : { w: 1 }) }); // w: this host only stands in
 function fixHost(room) { // the host role never stays with someone who has been gone for a while: nobody could admit guests or unlock the room
   const h = room.peers.get(room.host); if (h && !h.soft) return;
-  const nh = [...room.peers].find(([, p]) => !p.gone) || (h ? null : [...room.peers][0]); if (!nh || nh[0] === room.host) return;
+  const nh = [...room.peers].find(([, p]) => !p.gone && p.cr2) || [...room.peers].find(([, p]) => !p.gone) || (h ? null : [...room.peers][0]); if (!nh || nh[0] === room.host) return;
   room.host = nh[0]; broadcast(room, hostMsg(room)); if (!nh[1].gone) knocks(room, nh[1].ws); anSync(room);
 }
 const HIST_MAX = 100; // chat messages kept per room, in memory
@@ -788,7 +788,7 @@ function crBack(room, pid) {
   if (!room.creatorTok || [...room.peers.values()].some((o) => o.token === room.creatorTok)) return;
   const [id, p] = [...room.peers].find(([k, o]) => o.cr2 && (pid ? k === pid : !o.gone)) || []; if (!p) return;
   p.cr2 = false; room.creatorTok = p.token; tombDirty = true; if (pid) return; // (it is just coming back: the answer to its join says it)
-  if (room.host !== id) { room.host = id; broadcast(room, { type: 'host', id }); } send(p.ws, { type: 'cr', on: true, tab: 1 }); knocks(room, p.ws);
+  room.host = id; broadcast(room, hostMsg(room)); send(p.ws, { type: 'cr', on: true, tab: 1 }); knocks(room, p.ws); // (said also when this page is the host already: until now it only stood in for the other one)
 }
 // Whoever waits at the door while the creator's page is loaded again (she may be alone in the room) keeps waiting: the queue is kept for a moment and she finds it when she is back.
 // So does somebody who comes before her: their page says that the host is not here yet. After KNOCK_WAIT_MS they are told that the room is closed.
