@@ -34,7 +34,7 @@ export const CATALOG = {
 };
 
 export const cfg = { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false };
-try { Object.assign(cfg, JSON.parse(localStorage.getItem('gc-fx') || '{}')); if (cfg.bg === 'image') cfg.bg = 'none'; } catch {}
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('gc-fx') || '{}')); } catch {}
 for (const k of ['face', 'mask']) if (!CATALOG[k].some((i) => i.id === cfg[k])) cfg[k] = 'none'; // saved ids of retired effects -> none
 export const debug = { bs: null, open: 0 }; // tests: force expression channels
 export const save = () => { try { localStorage.setItem('gc-fx', JSON.stringify(cfg)); } catch {} };
@@ -49,11 +49,16 @@ export const zoomActive = () => zoom.z > 1.001 || zshow.z > 1.001; // still show
 export const isActive = () => zoomActive() || cfg.bg !== 'none' || cfg.face !== 'none' || cfg.mask !== 'none' || cfg.filter !== 'none' || !!cfg.frame || !!cfg.light;
 export let status = 'idle'; // idle | loading | ready | error
 export const onStatus = { cb: null };
+export const bgReady = () => cfg.bg === 'none' || (!!ML.seg && maskState.ready); // until then the whole picture is blurred
 export const onLib = { cb: null }; // the extra background / filter libraries arrived: the effects panel draws its lists again
 const setStatus = (s) => { status = s; onStatus.cb?.(s); };
 
 let bgImage = null;
 export const setBgImage = (img) => { bgImage = img; cache.bgKey = ''; };
+// Your own photo behind you is kept in this browser (IndexedDB): forgotten by a reload it would leave the room in plain view.
+const bgDb = (mode, fn) => new Promise((res) => { try { const q = indexedDB.open('gc-fx', 1); q.onupgradeneeded = () => q.result.createObjectStore('bg'); q.onerror = q.onblocked = () => res(null); q.onsuccess = () => { try { const r = fn(q.result.transaction('bg', mode).objectStore('bg')); r.onsuccess = () => res(r.result ?? null); r.onerror = () => res(null); } catch { res(null); } }; } catch { res(null); } });
+export const keepBgImage = (blob) => bgDb('readwrite', (o) => o.put(blob, 'photo'));
+if (cfg.bg === 'image') bgDb('readonly', (o) => o.get('photo')).then(async (b) => { try { const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); if (!bgImage) setBgImage(im); } catch { if (cfg.bg === 'image' && !bgImage) { cfg.bg = 'blur'; save(); } } }); // (nothing kept, an old browser: blurred is the nearest thing that still hides the room)
 
 // ---------- feature detection ----------
 const probe = document.createElement('canvas').getContext('2d');
@@ -86,7 +91,8 @@ export async function ensureModels() {
     if (needFace && !ML.faceP) ML.faceP = createTask(ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true }).then((m) => (ML.face = m));
     if (needSeg && !ML.segP) ML.segP = createTask(ML.mod.ImageSegmenter, '/models/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }).then((m) => (ML.seg = m));
     await Promise.all([needFace && ML.faceP, needSeg && ML.segP]);
-    setStatus('ready');
+    if (needFace && !ML.face) ML.faceP = null; if (needSeg && !ML.seg) ML.segP = null; // (did not load: the next choice asks for it again)
+    setStatus((needFace && !ML.face) || (needSeg && !ML.seg) || (wantsFun() && FUN.failAt) ? 'error' : 'ready');
   } catch (e) { console.warn('fx models', e); setStatus('error'); }
 }
 
@@ -119,7 +125,7 @@ const EYE_R = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160
 const EYE_L = [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466];
 const LIPS = [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185];
 const BROW_R = [70, 63, 105, 66, 107, 55, 65, 52, 53, 46]; const BROW_L = [300, 293, 334, 296, 336, 285, 295, 282, 283, 276];
-const tracker = makeTracker(); const FUN = { mod: null, eng: null, loading: null };
+const tracker = makeTracker(); const FUN = { mod: null, eng: null, loading: null, failAt: 0 };
 function faceGeom(lm, w, h) {
   const P = (i) => [lm[i].x * w, lm[i].y * h];
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -165,14 +171,16 @@ function drawBg(ctx, w, h) {
 }
 
 // ---------- segmentation mask ----------
-const maskState = { c: document.createElement('canvas'), prev: null, ready: false, invert: null };
+const maskState = { c: document.createElement('canvas'), prev: null, ready: false, invert: null, inv: 0 };
 function updateMask(res) {
   const m = res.confidenceMasks?.[res.confidenceMasks.length > 1 ? 1 : 0]; if (!m) return;
   const arr = m.getAsFloat32Array(), mw = m.width, mh = m.height;
-  if (maskState.invert === null) { // single-mask models may output background prob; detect once: person is in the centre
-    let c = 0, e = 0, nc = 0, ne = 0;
-    for (let y = 0; y < mh; y += 4) for (let xx = 0; xx < mw; xx += 4) { const v = arr[y * mw + xx], inC = xx > mw * .35 && xx < mw * .65 && y > mh * .3 && y < mh * .8; if (inC) { c += v; nc++; } else if (xx < mw * .12 || xx > mw * .88) { e += v; ne++; } }
-    maskState.invert = res.confidenceMasks.length === 1 && c / nc < e / ne;
+  // Our model gives the probability of a person. Should a browser hand it over the other way round, that is unmistakable: both upper corners and both sides "a person", the middle "nobody", several frames in a row.
+  // (Guessed from one frame before, an empty chair, a dark room or somebody sitting to one side turned everything inside out for the whole call: the room in plain view, the person cut out.)
+  if (maskState.invert === null && res.confidenceMasks.length === 1) {
+    let c = 0, e = 0, k = 0, nc = 0, ne = 0, nk = 0;
+    for (let y = 0; y < mh; y += 4) for (let xx = 0; xx < mw; xx += 4) { const v = arr[y * mw + xx], side = xx < mw * .12 || xx > mw * .88; if (xx > mw * .35 && xx < mw * .65 && y > mh * .3 && y < mh * .8) { c += v; nc++; } else if (side) { e += v; ne++; } if (side && y < mh * .2) { k += v; nk++; } }
+    c /= nc; e /= ne; k /= nk; if (c > .5 && k < .5) maskState.invert = false; else if (c < .15 && e > .85 && k > .85) { if (++maskState.inv >= 8) maskState.invert = true; } else maskState.inv = 0;
   }
   if (maskState.c.width !== mw || maskState.c.height !== mh) { maskState.c.width = mw; maskState.c.height = mh; maskState.prev = new Float32Array(mw * mh); maskState.img = new ImageData(mw, mh); }
   const img = maskState.img, d = img.data, pv = maskState.prev, inv = maskState.invert;
@@ -226,7 +234,7 @@ export function ensureLib() {
   }).catch((e) => { console.warn('fx libraries', e); libP = null; try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/bg.js?v=1' })); } catch {} return null; }));
 }
 async function loadFun() { // heavy face-effect engine (WebGL warp, props, particles): fetched only when such an effect is first chosen
-  if (FUN.eng) return FUN.eng; if (!FUN.loading) FUN.loading = import('./fxlib/fun.js?v=1').then((m) => (FUN.eng = m.create(KIT))).catch((e) => { console.warn('fx engine', e); FUN.loading = null; try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/fun.js?v=1' })); } catch {} return null; }); return FUN.loading;
+  if (FUN.eng) return FUN.eng; if (FUN.failAt && performance.now() - FUN.failAt < 15000) return null; if (!FUN.loading) FUN.loading = import('./fxlib/fun.js?v=1').then((m) => { FUN.failAt = 0; if (status === 'error') setStatus('ready'); return (FUN.eng = m.create(KIT)); }).catch((e) => { console.warn('fx engine', e); FUN.loading = null; FUN.failAt = performance.now(); setStatus('error'); /* (asked from every frame: not again for a while) */ try { dispatchEvent(new CustomEvent('gc-stale', { detail: '/fxlib/fun.js?v=1' })); } catch {} return null; }); return FUN.loading;
 }
 const wantsFun = () => (cfg.face !== 'none' && !ITEMS[cfg.face]?.nf) || cfg.mask !== 'none' || cfg.face === 'comic';
 let glOk = null; // asked once: every probe creates a WebGL context, and browsers only keep ~16 alive
@@ -248,20 +256,21 @@ export const debugCanvas = () => st?.out || null;
 export const renderMs = () => st?.ms || 0; // smoothed cost of one pipeline frame (ms), for tests and the slow-device path
 
 // ---------- pipeline ----------
-let st = null; // running pipeline state
+let st = null, gen = 0; // running pipeline state; a start that was overtaken (the camera turned twice, switched off meanwhile) must not take the place of the later one
 export const running = () => !!st;
 export const faceFound = () => !!st && performance.now() - (st.faceAt || 0) < 1500;
 export const track = () => st?.track || null;
 
 export async function start(rawTrack, { maxW = 1920 } = {}) {
-  stop(); ensureModels(); await ensureLib(); // (an effect that is on may be one of the library's)
+  stop(); const my = ++gen; ensureModels(); await ensureLib(); if (my !== gen) return null; // (an effect that is on may be one of the library's)
   const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.srcObject = new MediaStream([rawTrack]);
   await video.play().catch(() => {});
   if (!video.videoWidth) await new Promise((r) => { video.onloadedmetadata = r; setTimeout(r, 1500); });
+  if (my !== gen) { video.srcObject = null; return null; }
   const sc = Math.min(1, maxW / (video.videoWidth || 1280)); const w = Math.round((video.videoWidth || 1280) * sc) & ~1, h = Math.round((video.videoHeight || 720) * sc) & ~1;
   const out = document.createElement('canvas'); out.width = w; out.height = h; const ctx = out.getContext('2d', { alpha: false });
   const stream = out.captureStream(30); const tr = stream.getVideoTracks()[0]; tr.contentHint = 'motion';
-  st = { video, out, ctx, track: tr, w, h, last: 0, alive: true, nofaceSince: 0, ms: 0, n: 0, lm: null }; tracker.reset(); maskState.prev = null; maskState.ready = false;
+  st = { video, out, ctx, track: tr, w, h, maxW, last: 0, alive: true, nofaceSince: 0, ms: 0, n: 0, lm: null }; tracker.reset(); maskState.prev = null; maskState.ready = false;
   const run = () => {
     if (!st || st.video !== video) return;
     try { render(performance.now()); } catch (e) { console.warn('fx render', e); }
@@ -272,7 +281,7 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
 }
 export function resume() { if (st?.video?.paused) st.video.play().catch(() => {}); } // iOS can pause the camera element of the pipeline while the app is in the background
 export function stop() {
-  if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; tracker.reset();
+  gen++; if (!st) return; const s = st; st = null; s.track.stop(); s.video.pause(); s.video.srcObject = null; tracker.reset();
 }
 
 // ---- FaceTime-style enhancements ----
@@ -302,8 +311,12 @@ function zoomStep() { // ease the shown crop towards the target; returns the sou
   if (b.z <= 1.001) return null; const c = zclamp(b.z, b.cx, b.cy), sw = 1 / c.z;
   return { sw, sh: sw, sx: Math.min(1 - sw, Math.max(0, c.cx - sw / 2)), sy: Math.min(1 - sw, Math.max(0, c.cy - sw / 2)) };
 }
+function fitSource() { // the phone was turned: the camera's picture lies down or stands up, and the canvas with it (else everybody saw it squeezed)
+  const vw = st.video.videoWidth, vh = st.video.videoHeight; if (!vw || !vh || Math.abs(vw / vh - st.w / st.h) < 0.02) return;
+  const sc = Math.min(1, st.maxW / vw); st.w = st.out.width = Math.round(vw * sc) & ~1; st.h = st.out.height = Math.round(vh * sc) & ~1; st.crop = null; st.lm = null; tracker.reset(); maskState.prev?.fill(0);
+}
 function render(now) {
-  const t0 = performance.now(); const { video, ctx, w, h } = st; if (video.readyState < 2) return;
+  if (st.video.readyState < 2) return; fitSource(); const t0 = performance.now(); const { video, ctx, w, h } = st;
   const needFace = needsFace() && ML.face, needSeg = cfg.bg !== 'none' && ML.seg;
   const zc = zoomStep(); const zoomOnly = !!zc && cfg.bg === 'none' && !needsFace() && !wantsFun() && cfg.filter === 'none' && !cfg.frame && !cfg.light;
   let ts = Math.max(now, st.last + 1); st.last = ts;
@@ -328,7 +341,8 @@ function render(now) {
     const bd = LIB.bg.defs[cfg.bg]; if (cfg.bg === 'blur' || cfg.bg === 'blur2') { blurInto(ctx, video, w, h, cfg.bg === 'blur' ? 10 : 22); } else if (bd?.dyn) bd.v(ctx, video, w, h, now); else drawBg(ctx, w, h);
     const fg = cv('fg', w, h); fg.x.drawImage(video, 0, 0, w, h); fg.x.globalCompositeOperation = 'destination-in'; fg.x.imageSmoothingQuality = 'high'; fg.x.drawImage(maskState.c, 0, 0, w, h);
     ctx.drawImage(fg.c, 0, 0);
-  } else if (zoomOnly && zc) ctx.drawImage(video, zc.sx * video.videoWidth, zc.sy * video.videoHeight, zc.sw * video.videoWidth, zc.sh * video.videoHeight, 0, 0, w, h); // zoom alone: one crop straight from the camera, nothing else runs
+  } else if (cfg.bg !== 'none') { blurInto(ctx, video, w, h, Math.max(w, h) / 26); } // the background was chosen and is not ready (or did not load): nothing of the room is shown, the whole picture is a blur
+  else if (zoomOnly && zc) ctx.drawImage(video, zc.sx * video.videoWidth, zc.sy * video.videoHeight, zc.sw * video.videoWidth, zc.sh * video.videoHeight, 0, 0, w, h); // zoom alone: one crop straight from the camera, nothing else runs
   else ctx.drawImage(video, 0, 0, w, h);
   if (g && cfg.light) studioLight(ctx, g, w, h);
   // face effects (warp / re-skin / props / particles): heavy engine loaded on first use
