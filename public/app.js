@@ -1100,7 +1100,7 @@ $('#openDevices').onclick = (e) => openOverlay('devices', $('#openDevices'), e.d
 $('#retryMedia').onclick = () => acquire();
 $('#lobbyPass').oninput = () => { $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone'); };
 function lobbyOff() { previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; S.facing = 'user'; S.micOn = S.camOn = true; dropMove(); } // the lobby is left: the camera's light goes out (and what was switched off there does not follow into the next call, where no lobby may be shown)
-$('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ lobbyOff(); history.pushState({}, '', '/'); Mv.screens(() => { if (!S.room && !S.live) startHome(); }); };
+$('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered || !$('#lobby').hidden) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ lobbyOff(); history.pushState({}, '', '/'); Mv.screens(() => { if (!S.room && !S.live) startHome(); }); };
 // A double tap is one tap. People who tap everything twice pressed whatever had just come up under the finger: "Удалить" in the question about all their data, "Создать звонок" after "Отклонить", "Войти" in a lobby.
 // So a second tap at the same place counts only when the control that was tapped is still the one under the finger.
 let tapT = -1e9, tapX = 0, tapY = 0, tapOn = null; const tapThing = (el) => { const c = el.closest?.('button,a,summary,label,input,select,textarea,[role="button"],[role="switch"],#scrim'); return (c?.matches('label') && c.control) || c || null; };
@@ -2351,7 +2351,7 @@ function onWS(m) {
   else if (m.type === 'mod') onMod(m);
   else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
   else if (m.type === 'removed') { S.removed = true; leave(true, 'deniedRemoved'); }
-  else if (m.type === 'waiting') { if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} } paintArt($('#doorArt'), 'door', scene('s/door')); { const p = $('#waitWrap .face-lede'); p.dataset.i18n = m.early ? 'waitEarly' : 'waitNote'; p.textContent = t(p.dataset.i18n); } if (!$('#call').hidden) show('lobby'); lobbyFace('wait'); } // (away for so long that the host has to let them in again: said, not "reconnecting")
+  else if (m.type === 'waiting') { if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} } paintArt($('#doorArt'), 'door', scene('s/door')); { const p = $('#waitWrap .face-lede'); p.dataset.i18n = m.early ? 'waitEarly' : 'waitNote'; p.textContent = t(p.dataset.i18n); } atDoor(); lobbyFace('wait'); } // (away for so long that the host has to let them in again: said, not "reconnecting")
   else if (m.type === 'knock') addKnock(m.id, m.name); else if (m.type === 'knock-cancel') dropKnock(m.id);
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
@@ -2597,8 +2597,9 @@ function applySpatial() { for (const tl of tiles.values()) S.spatial ? routeSpat
 const muteAllRow = () => { const r = $('#mMuteAll'); if (r) r.hidden = S.hostId !== S.id || ![...peers.values()].some((p) => !p.gone); };
 const iLead = () => S.hostId === S.id && !S.hostW; // (hostW: whoever has the role only stands in while the creator's connection is away for some seconds: they lead no lesson)
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id || !S.cr; muteAllRow(); refreshTileNames(); if (AN?.sess) { AN.refresh(); layout(); } } // (the host moderates the drawing: the switch and the clear key follow the role)
+const atDoor = () => { if ($('#call').hidden) return; if (open) closeOverlay(true, true); show('lobby'); }; // (from a call back to its door: what was open over it goes)
 function askPass(bad) { // the room asks for its password: the lobby's second face (never a dialog over a live call)
-  const was = !$('#lobby').hidden && $('#lobbySide').dataset.face === 'pass'; if (!$('#call').hidden) show('lobby');
+  const was = !$('#lobby').hidden && $('#lobbySide').dataset.face === 'pass'; atDoor();
   lobbyFace('pass'); paintArt($('#keyArt'), 'key', scene2('key')); const f = $('#passField'), er = $('#passErr'), inp = $('#passInput');
   f.classList.toggle('invalid', !!bad); er.classList.toggle('err', !!bad); er.dataset.k = bad ? 'badPass' : ''; er.textContent = bad ? t('badPass') : ''; er.hidden = !bad;
   if (bad) { inp.setAttribute('aria-invalid', 'true'); inp.select(); } else { inp.removeAttribute('aria-invalid'); if (!was) inp.value = ''; } // (asked again after a break of the line: what is typed already stays)
@@ -4005,7 +4006,7 @@ async function picLoad() {
   clearTimeout(picTm); if (picRun) return; picRun = true; let again = 0;
   while (S.live && S.token) {
     const m = [...chatMsgs.values()].reverse().find((x) => x.img?.u); if (!m) break; const im = m.img; let r = null, b = null;
-    try { r = await fetch('/api/pic/' + m.id, { cache: 'no-store', headers: { 'x-peer': S.token } }); if (r.ok) b = await r.blob(); } catch { r = null; }
+    try { r = await fetch('/api/pic/' + m.id, { cache: 'no-store', headers: { 'x-peer': S.token }, signal: AbortSignal.timeout?.(90000) }); if (r.ok) b = await r.blob(); } catch { r = null; } // (a request that hangs would hold up every picture after it)
     if (m.img !== im || chatMsgs.get(m.id) !== m) continue; // deleted meanwhile, or another call
     if (b) m.img = b.size && b.size <= IMG_MAX + 16 && IMG_EXT[b.type] ? { url: URL.createObjectURL(b), b, n: b.size, mime: b.type, w: im.w, h: im.h } : { gone: true, w: im.w, h: im.h }; else if (r?.status === 404) m.img = { gone: true, w: im.w, h: im.h }; else { again = r?.status === 429 ? 10000 : 2500; break; } // (no connection, or the seat is just being taken again: once more in a moment)
     const atEnd = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight < 60; if (m.img.url) imgBudget(m.id); paintMsg(m.id); if (atEnd) chatLog.scrollTop = chatLog.scrollHeight;
