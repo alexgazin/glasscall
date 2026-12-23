@@ -4432,7 +4432,7 @@ function searchOpen() {
 }
 function searchClose(quiet) {
   if (!srch.on) return; srch.on = false; clearTimeout(srch.T); searchClear(); $('#chatSearchIn').value = ''; $('#chatSearchN').textContent = ''; $('#chatSearch').hidden = true;
-  const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', t('searchOpen')); if (!quiet) { chatLog.scrollTop = srch.scroll; chatLog.keep(); b.focus({ preventScroll: true }); }
+  const b = $('#chatSearchBtn'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', t('searchOpen')); if (!quiet) { const at = srch.scroll, back = () => { chatLog.scrollTop = at; chatLog.keep(); }; back(); requestAnimationFrame(() => { if (!srch.on) back(); }); /* (the list may still be gliding to a hit: a last piece of that way comes after the first order) */ b.focus({ preventScroll: true }); }
 }
 $('#chatSearchBtn').onclick = () => (srch.on ? searchClose() : searchOpen());
 $('#chatSearchIn').addEventListener('input', () => { clearTimeout(srch.T); srch.pending = true; srch.T = setTimeout(() => searchRun(false), 150); });
