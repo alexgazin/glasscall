@@ -651,7 +651,7 @@ function anCleanText(v) { // what a text may hold: printable characters, line br
 }
 function anObj(room, an, g, pid, m, mod, can, id) { // a text or a sticker: create it, or change it (move, resize, turn, recolour, new words): the whole object each time, so a lost message never leaves it half
   if (!id) return; const peer = room.peers.get(pid); if (!peer) return; const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id, old = g.objs.get(k);
-  const rejO = () => { ANSTAT.objRejected++; send(peer.ws, old ? { type: 'an', a: 'ob', s: an.s, ...anObjOut(old), ...pgOf(an, g), by: pid } : { type: 'an', a: 'orej', s: an.s, id, ...pgOf(an, g) }); }; // (a refused CHANGE puts the page back to what everybody has; only something new disappears)
+  const rejO = () => { ANSTAT.objRejected++; const q = m.q ? { q: m.q, no: 1 } : {}; send(peer.ws, old ? { type: 'an', a: 'ob', s: an.s, ...anObjOut(old), ...pgOf(an, g), by: pid, ...q } : { type: 'an', a: 'orej', s: an.s, id, ...pgOf(an, g), ...q }); }; // (a refused CHANGE puts the page back to what everybody has; only something new disappears)
   if (!can) { const L = an.late; if (m.k !== 't' || who !== pid || !L || Date.now() - L.at > AN_LATE_MS || L.used.has(pid)) return rejO(); L.used.add(pid); } // (the pupil's answer was still in the hand when the teacher switched drawing off: it is not lost)
   if (!take(peer, 'anob', 120, 3000)) { ANSTAT.objLimited++; if (m.q) { an.aq.set(pid, m.q - 1); anDrop(room, pid, m); } return; } // 120 at once, 40 a second: a drag is ~15 a second
   const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, kind = m.k === 't' || m.k === 's' ? m.k : '';

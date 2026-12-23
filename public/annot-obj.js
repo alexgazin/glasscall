@@ -128,12 +128,12 @@ export function installObjects(A, X) {
   const gone = (k) => { if (A.sel === k) A.sel = ''; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); if (A.og?.o && key(A.og.o.from, A.og.o.id) === k) A.og = null; if (A.og2?.o && A.og2.o === A.objs.get(k)) A.og2 = null; A.objs.delete(k); };
   O.onMsg = (m) => { // true: handled here
     const me0 = mineId();
-    if (m.a === 'ob' && m.q) { const o = A.objs.get(key(m.from, m.id)); if (o && o._q === m.q && !isHand(o)) { put(m.from, m, false); dirty(); } return true; } // our own last change, told back: somebody else changed the same thing in the same moment, and this is what everybody has now
+    if (m.a === 'ob' && m.q) { const o = A.objs.get(key(m.from, m.id)); if (o && o._q === m.q && (m.no || A.edit?.o !== o)) { put(m.from, m, false); dirty(); } return true; } // the answer to our own last change of it: somebody else changed the same thing in the same moment, or it was not taken (no); this is what everybody has now. Whatever was done with it here since then has an answer of its own
     if (m.a === 'ob') { if (m.from === me0 && !m.by) return true; const had = A.objs.has(key(m.from, m.id)); const o = put(m.from, m, false); if (!had) env.objNew?.(m.from, o); dirty(); return true; }
     if (m.a === 'od' && m.q && ((m.from === me0 ? A.tq.get('o:' + m.id) : A.fq.get('o:' + m.from + ':' + m.id)?.q) || 0) > m.q) return true; // our own taking away, told back; it has been brought back here since
     if (m.a === 'od') { gone(key(m.from, m.id)); A.mine = A.mine.filter((i) => i !== 'o:' + m.id || m.from !== me0); dirty(); bars(); if (m.ev && m.from === me0) env.evicted?.(); return true; }
     if (m.a === 'obulk') { for (const o of m.objs || []) { const k = key(o.from, o.id), own = o.from === me0; if (A.snap) { A.snap.seenO.set(k, o); if (own && (A.objs.has(k) || (A.tq.get('o:' + o.id) || 0) > A.snap.aq)) continue; } put(o.from, o, false); if (own && !A.mine.includes('o:' + o.id)) A.mine.push('o:' + o.id); } X.more(); dirty(); bars(); return true; }
-    if (m.a === 'orej') { const k = key(me0, m.id); if (A.objs.has(k)) { gone(k); A.mine = A.mine.filter((i) => i !== 'o:' + m.id); emit({ a: 'od', id: m.id }); syncUI(); dirty(); bars(); } return true; }
+    if (m.a === 'orej') { const k = key(me0, m.id); if (m.q && (A.tq.get('o:' + m.id) || 0) > m.q) return true; if (A.objs.has(k)) { gone(k); A.mine = A.mine.filter((i) => i !== 'o:' + m.id); emit({ a: 'od', id: m.id }); syncUI(); dirty(); bars(); } return true; }
     if (m.a === 'rm') { const K = m.o ? X.keysOf(m.o) : null; for (const [k, o] of [...A.objs]) if (K ? K.has(k) : o.from === m.who) gone(k); syncUI(); dirty(); bars(); return false; } // (the engine removes the strokes: it carries on)
     return false;
   };
