@@ -1622,7 +1622,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"] .an-dn{grid-column:span 3;min-width:0;padding:0 12px;white-space:nowrap}
 #grid[data-desk="bottom"] .dk-card{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 /* the faces come first: a teacher always sees the student. One other person: one tile with your own small picture in its corner; two: one over the other; three and more: a large one and small ones. The drawing keys take a fixed width (every key fits in it), the faces take the rest. */
-.dk-faces > .dk-zoom,#grid[data-desk="bottom"] .dk-zoom{position:absolute}
+.dk-faces > .dk-zoom.chip-btn,#grid[data-desk="bottom"] .dk-zoom.chip-btn{position:absolute}
 #grid[data-desk="bottom"] #deskFold{display:none}
 #grid[data-desk="bottom"] .dk-faces > .tile.inset{flex:none;width:44px;height:58px}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail{grid-template-columns:196px minmax(0,1fr) minmax(148px,176px) auto}
@@ -2167,6 +2167,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .alone-say > *{min-width:0;max-width:100%}
 .ended-body{top:max(64px,calc(var(--safe-t) + 56px));bottom:max(32px,var(--safe-b))}
 .ended-say{display:grid;justify-items:start;gap:var(--s-16);min-width:0}
+.alone-say .lede,.ended-say .lede{overflow-wrap:anywhere} /* (a long name without a space) */
 .stage-art{order:2;height:min(100%,680px);width:100%}
 @media (min-width:700px) and (min-height:480.02px) and (orientation:portrait),(max-width:699.98px){
   .alone,.ended-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:end;row-gap:var(--s-16)}
@@ -2236,6 +2237,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .gmp-i .cover{width:112px;height:84px}
 .fm-ico{width:auto!important;height:clamp(0px,calc(100cqh - 318px),190px)!important;aspect-ratio:4/3;background:none!important;border-radius:0!important}.fm-ico .cover{height:100%}
 @container fm (max-height:452px){ .fm-ico{display:none!important} } /* (an ordinary phone: the two keys come before the drawing) */
+@container fm (max-height:560px){ .big-text .fm[data-st="ask"] .fm-sm{display:none} } /* (large text in the phone's settings: and before the advice about headphones) */
 .gp-cam{display:grid;justify-items:center;margin-bottom:-14px}.gp-cam .cover{width:112px;height:84px}
 .gp-cam:has(+ .gp-n:not(:empty)){display:none}
 @media (max-height:700px){ .gp .gp-cam{display:none!important} }

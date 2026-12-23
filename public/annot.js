@@ -20,7 +20,7 @@ const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
 
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
   const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0, flashes: [],
-    cur: null, snap: null, sq: 0, tq: new Map(), fq: new Map(), cmd: [], lostQ: 0, slowT: 0, turnLost: 0, cu: '', cuts: [], armAt: 0 }; // cur = the stroke in your hand; sq, tq, fq, cmd, lostQ: see 'emit'; cu = the mark of the last clear (what "Вернуть" asks for), cuts = what the last ones took away
+    cur: null, snap: null, held: 0, sq: 0, tq: new Map(), fq: new Map(), cmd: [], lostQ: 0, slowT: 0, turnLost: 0, cu: '', cuts: [], armAt: 0 }; // cur = the stroke in your hand; held, sq, tq, fq, cmd, lostQ: see 'emit'; cu = the mark of the last clear (what "Вернуть" asks for), cuts = what the last ones took away
   const FB = { anMutedShort: 'Рисование отключено', anMuted: 'Ведущий отключил вам рисование', anCanvasAria: 'Пометки на странице', anTextsAria: 'Надписи на странице', anText: 'Надпись', anStickers: 'Наклейки', anStickStar: 'Звезда', anStickTick: 'Галочка', anStickCross: 'Крестик', anClearAsk: 'Стереть всё?', anClearAskMine: 'Стереть мои?', anClearLine: 'Стереть всё? Нажмите ещё раз.', anClearLineMine: 'Стереть ваши линии? Нажмите ещё раз.', anEraseAll: 'Ластик: стирает любые линии', deskNoDraw: 'Рисует только ведущий', anZoomReset: 'Вернуть масштаб 1×', anSee: 'Показать всем это место', anSeeDone: 'Показано', anShape_line: 'Ровная линия', anShape_ellipse: 'Ровный овал', anShape_rect: 'Ровный прямоугольник', anShape_triangle: 'Ровный треугольник', anMore: 'Ещё' }; // (a page that is a version behind has no words for the newer keys)
   const tr = (k, v) => { const r = env.t(k, v); return r && r !== k ? r : FB[k] || r; };
   const key = (from, id) => from + ':' + id;
@@ -38,15 +38,18 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   // also while the socket only seemed to be alive, and is sent again when the picture has been rebuilt (finishSnap). For everything else the server is right.
   // tq: a mark of ours ('id' of a line, 'o:id' of a text or a sticker) -> the number of the last message about it; fq: somebody else's mark that was changed or taken away here (a moderator) -> that message;
   // cmd: what is more than one mark (a clear, the switches, the timer, an answer, a turn of the page), in order; lostQ: the first number that could not be sent at all.
+  // held (since when): from the opening of a new socket until the picture is complete nothing of this goes out. The server would take it as the newest of ours, although older things are still missing there: after one more break they would never be repeated, and an order given in that
+  // moment would be carried out twice. It waits here like something said without a connection (emit answers null) and goes out in its turn (finishSnap).
   const MARK = { b: '', p: '', g: '', e: '', w: '', u: '', ob: 'o:', od: 'o:' }, ORDER = ['cl', 'rm', 'rs', 'rv', 'perm', 'mu', 'tm', 'pl', 'pv', 'pt', 'close'], SAID = ['perm', 'mu', 'tm', 'pl', 'pt', 'close']; // SAID: without a connection these are refused at once, with a word, not kept
   const keep = (map, k, v) => { map.delete(k); map.set(k, v); if (map.size > 3000) for (const x of map.keys()) { map.delete(x); if (map.size <= 2000) break; } };
   const emit = (m) => {
     const w = { type: 'an', s: A.sess?.s, ...(A.sess?.kind === 'board' ? { pg: A.pg } : {}), ...m }, o = MARK[m.a]; if (!A.sess || (o == null && !ORDER.includes(m.a))) return env.send(w);
-    const q = (w.q = A.sq = Math.max(A.sq + 1, Date.now())), ok = env.send(w);
-    if (o != null) { if (m.id && m.who) keep(A.fq, o + m.who + ':' + m.id, w); else if (m.id) keep(A.tq, o + m.id, q); } else if (ok || !SAID.includes(m.a)) { A.cmd.push(w); if (A.cmd.length > 60) A.cmd.shift(); }
+    const q = (w.q = A.sq = Math.max(A.sq + 1, Date.now())), wait = A.held && performance.now() - A.held < 20000, ok = wait ? null : env.send(w);
+    if (o != null) { if (m.id && m.who) keep(A.fq, o + m.who + ':' + m.id, w); else if (m.id) keep(A.tq, o + m.id, q); } else if (ok || wait || !SAID.includes(m.a)) { A.cmd.push(w); if (A.cmd.length > 60) A.cmd.shift(); }
     if (!ok) { A.lostQ ||= q; env.changed?.(); } return ok;
   };
-  const order = (m) => { const ok = emit(m); if (!ok) env.noNet?.(); return ok; };
+  const order = (m) => { const ok = emit(m) !== false; if (!ok) env.noNet?.(); return ok; };
+  A.hold = () => { if (A.sess) A.held = performance.now(); }; // (the page is about to open a new socket)
 
   // ---------- geometry ----------
   function measure(sf) {
@@ -391,7 +394,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     }); dirty(); bars();
   }
   A.clear = (all) => { // all: a moderator wipes everybody's ink (the server decides; for anybody else it is "mine"). The server keeps what was cleared for a few seconds: A.restore() takes it back for everybody.
-    if (!A.sess) return 0; all = !!all && A.isMod(); if (all) env.wiped?.(); if (A.cur) dropCur(false); A.cu = rid(); cutPage(all ? '' : me().id); let n = 0; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) { A.strokes.delete(k); n++; } for (const [k, o] of [...A.objs]) if (all || o.from === me().id) { A.O.closeEdit(true, true); A.objs.delete(k); if (A.sel === k) A.sel = ''; n++; }
+    if (!A.sess) return 0; all = !!all && A.isMod(); if (all) env.wiped?.(); if (A.cur) dropCur(false); A.O.closeEdit(false); /* (words that are just being typed are finished first: "Вернуть" can then bring them back like everything else) */ A.cu = rid(); cutPage(all ? '' : me().id); let n = 0; for (const [k, st] of [...A.strokes]) if (all || st.from === me().id) { A.strokes.delete(k); n++; } for (const [k, o] of [...A.objs]) if (all || o.from === me().id) { A.O.closeEdit(true, true); A.objs.delete(k); if (A.sel === k) A.sel = ''; n++; }
     A.mine = []; A.redoSt = []; emit({ a: 'cl', u: A.cu, ...(all ? { all: true } : {}) }); dirty(); bars(); env.changed?.(); return n;
   };
   A.restore = (u) => { if (!A.sess) return false; if (!emit({ a: 'rs', ...(u ? { u } : {}) })) putBack(u || A.cu); return true; }; // the strokes come back in a 'bulk' from the server, to everybody (u: which clear, see A.cu). Without a connection they come back here, and to the others when it is there again
@@ -421,9 +424,10 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
 
   // ---------- messages from the server (the sender is whoever the server says) ----------
   function flag(from, st, now) { if (A.off) return; const n = st.p.length; A.flags.set(from, { x: st.p[n - 2], y: st.p[n - 1], c: st.c, t: now }); }
-  function wipeAll() { env.wiped?.(); dropCur(false); A.O.wipe(); A.lessonWipe(); A.P.reset(); A.lasers.clear(); A.flags.clear(); A.tq.clear(); A.fq.clear(); A.cmd = []; A.cuts = []; A.lostQ = 0; clearTimeout(A.snap?.t); A.snap = null; clearTimeout(A.slowT); A.slowT = 0; }
+  function wipeAll() { env.wiped?.(); dropCur(false); A.O.wipe(); A.lessonWipe(); A.P.reset(); A.lasers.clear(); A.flags.clear(); A.tq.clear(); A.fq.clear(); A.cmd = []; A.cuts = []; A.lostQ = A.held = 0; clearTimeout(A.snap?.t); A.snap = null; clearTimeout(A.slowT); A.slowT = 0; }
+  const more = () => { if (!A.snap) return; clearTimeout(A.snap.t); A.snap.t = setTimeout(finishSnap, 10000); A.held = performance.now(); }; // (a piece of the picture has come, the end of it is on its way: the timer is only for the case that it never comes)
   function finishSnap() { // the picture the server holds is complete. What was lost with the socket is done again, in the order in which it was done; for everything else the server is right
-    const sn = A.snap; if (!sn) return; clearTimeout(sn.t); A.snap = null; const meId = me().id, live = A.cur?.st, aq = sn.aq, todo = [], cmd = A.cmd.filter((x) => x.q > aq), turned = cmd.filter((x) => x.a === 'pt').pop(), both = (x) => !!x.u && cmd.some((y) => y.u === x.u && (y.a === 'rs') !== (x.a === 'rs')); A.cmd = []; A.lostQ = 0;
+    A.held = 0; const sn = A.snap; if (!sn) return; clearTimeout(sn.t); A.snap = null; const meId = me().id, live = A.cur?.st, aq = sn.aq, todo = [], cmd = A.cmd.filter((x) => x.q > aq), turned = cmd.filter((x) => x.a === 'pt').pop(), both = (x) => !!x.u && cmd.some((y) => y.u === x.u && (y.a === 'rs') !== (x.a === 'rs')); A.cmd = []; A.lostQ = 0;
     for (const x of cmd) if (both(x)) { if (x.a === 'rs') putBack(x.u, true); } else if (x.a !== 'pt' || x === turned) todo.push([x.q, () => orderAgain(x)]); // (a clear and its "Вернуть", both lost: nothing has happened)
     for (const x of A.fq.values()) if (x.q > aq && Date.now() - x.q < 60000) todo.push([x.q, () => { // somebody else's mark that was changed or taken away here
       const { type, s: _s, q, pg, ...m } = x, k = key(m.who, m.id), line = m.a === 'u', p = [...A.pgs.values()].find((p) => p[line ? 'strokes' : 'objs'].has(k)); if (p) A.inPage(p.id, () => { if (line) { A.strokes.delete(k); emit(m); } else A.O.again(k, m); }); }]);
@@ -444,7 +448,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   }
   const keysOf = (l) => new Set((Array.isArray(l) ? l : []).flatMap((x) => (Array.isArray(x) ? x.slice(1).map((id) => x[0] + ':' + id) : []))); // [[whose, id, id, …], …]
   const alive = (i) => (typeof i === 'string' ? (i.startsWith('o:') ? A.objs.has(key(me().id, i.slice(2))) : A.strokes.has(key(me().id, i))) : i.sw ? A.strokes.has(key(me().id, i.sw.neat.id)) : !!i.ch && A.objs.has(i.ch.k)); // is there still something to take back
-  const askAll = (ms) => { clearTimeout(A.slowT); A.slowT = setTimeout(() => { A.slowT = 0; if (!A.sess) return; env.send({ type: 'an', s: A.sess.s, a: 'sync' }); askAll(7000); }, ms); }; // the server could not take everything (too much at once): its picture is asked for, what is missing in it goes again
+  const askAll = (ms) => { clearTimeout(A.slowT); A.slowT = setTimeout(() => { A.slowT = 0; if (!A.sess) return; if (env.send({ type: 'an', s: A.sess.s, a: 'sync' })) A.hold(); askAll(7000); }, ms); }; // the server could not take everything (too much at once): its picture is asked for, what is missing in it goes again
   A.onMsg = (m) => { if (m.a === 'sess' && Number.isSafeInteger(m.aq)) A.sq = Math.max(A.sq, m.aq); // (a clock that was put back, or another device: the numbers go on from the last one)
     if (m.a === 'see') { if (A.sess && m.s === A.sess.s) seeMsg(m); return; } if (m.a === 'slow') { if (A.sess && m.s === A.sess.s && !A.slowT) askAll(1500); return; } // a message about a page that is not on the screen is handled inside that page
     if (Number.isInteger(m.pg) && A.sess?.kind === 'board' && m.pg !== A.pg && m.a !== 'sess' && m.a !== 'off') { if (m.s != null && m.s !== A.sess.s) return; if (m.a !== 'l') { A.inPage(m.pg, () => onMsg(m)); bars(); } return; }
@@ -454,7 +458,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const now = performance.now(), from = m.from, mine = from === me().id;
     if (m.a === 'sess') {
       const was = A.sess, same = !!was && was.s === m.s && was.kind === m.kind;
-      if (m.snap && same) { const kept = new Set([A.edit?.o, A.og?.o, A.og2?.o].filter((o) => o && o.from !== me().id)); for (const p of A.pgs.values()) { for (const [k, st] of [...p.strokes]) if (st.from !== me().id) p.strokes.delete(k); for (const [k, o] of [...p.objs]) if (o.from !== me().id && !A.O.inHand(o)) p.objs.delete(k); } A.sel = A.objs.has(A.sel) ? A.sel : ''; A.tm = null; A.pl = null; A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); clearTimeout(A.slowT); A.slowT = 0; const aq = Number.isSafeInteger(m.aq) ? m.aq : Date.now() - 4000; A.snap = { aq, seen: new Map(), seenO: new Map(), kept, t: setTimeout(finishSnap, 2500) }; const pt = A.cmd.filter((x) => x.a === 'pt' && x.q > aq).pop(); A.turnLost = pt && Date.now() - pt.q < 30000 ? pt.id : 0; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
+      if (m.snap && same) { const kept = new Set([A.edit?.o, A.og?.o, A.og2?.o].filter((o) => o && o.from !== me().id)); for (const p of A.pgs.values()) { for (const [k, st] of [...p.strokes]) if (st.from !== me().id) p.strokes.delete(k); for (const [k, o] of [...p.objs]) if (o.from !== me().id && !A.O.inHand(o)) p.objs.delete(k); } A.sel = A.objs.has(A.sel) ? A.sel : ''; A.tm = null; A.pl = null; A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); clearTimeout(A.slowT); A.slowT = 0; const aq = Number.isSafeInteger(m.aq) ? m.aq : Date.now() - 4000; A.snap = { aq, seen: new Map(), seenO: new Map(), kept, t: 0 }; more(); const pt = A.cmd.filter((x) => x.a === 'pt' && x.q > aq).pop(); A.turnLost = pt && Date.now() - pt.q < 30000 ? pt.id : 0; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
       else if (m.snap || !same) wipeAll();
       A.sess = { s: m.s, kind: m.kind, owner: m.owner, allow: m.allow !== false, ar: m.ar || 0, mu: Array.isArray(m.mu) ? m.mu.slice(0, 60) : [] }; A.P.sync(m);
       if (A.cur && !A.canDraw()) dropCur(true); // drawing was switched off for you in the middle of a line: it ends here and at the server, cleanly
@@ -479,7 +483,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
         const st = { from: o.from, id: o.id, t: o.t, c: o.c, w: o.w, p: o.p.slice(), done: !!o.d }; A.strokes.set(k, st); if (own && !A.mine.includes(st.id) && !A.mine.some((i) => i?.sw?.neat.id === st.id)) A.mine.push(st.id);
         if (m.nw && !own) { flag(o.from, st, now - FLAG_MS + 500); env.remoteInk?.(o.from); if (st.done) env.markDone?.(o.from, st); } // (somebody's line that came whole: for the list of marks it is a line like any other)
       }
-      if (A.snap) { clearTimeout(A.snap.t); A.snap.t = setTimeout(finishSnap, 2500); } dirty(); bars(); return;
+      more(); dirty(); bars(); return;
     }
     if (mine && m.a !== 'u') return; // (the server never echoes your own strokes: only what it did to them: an eviction, an erase by a moderator)
     if (m.a === 'b') { const st = { from, id: m.id, t: m.t, c: m.c, w: m.w, p: m.p.slice(), done: false, vis: 1 }; if (SHAPES.includes(st.t)) st.p.push(st.p[0], st.p[1]); A.strokes.set(key(from, m.id), st); flag(from, st, now); env.remoteInk?.(from); }
@@ -584,7 +588,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     return false;
   };
   A.destroy = (keep) => { A.P.stop(true); if (!keep) A.P.forget(); /* (keep: the call goes on from another device, and may come back here) */ A.detachAll(); cancelAnimationFrame(A.raf); A.raf = 0; clearTimeout(A.armT); wipeAll(); A.sess = null; A.drawing = false; A.down = false; };
-  installObjects(A, { env, tr, ico, toPx, V, measure, dirty, emit, me, clampI, rid, haloOf, phoneQ, coarse, key, keysOf, finishSnap, bars: () => bars() });
+  installObjects(A, { env, tr, ico, toPx, V, measure, dirty, emit, me, clampI, rid, haloOf, phoneQ, coarse, key, keysOf, more, bars: () => bars() });
   installLesson(A, { env, dirty, emit, order });
   installPages(A, { env, me, emit, dirty, rid }); // (after the objects: it owns the lists they work on)
   A.openBoard = (ar) => env.send({ type: 'an', a: 'open', ar });

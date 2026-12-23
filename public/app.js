@@ -2237,7 +2237,7 @@ function iceAfterJoin(token) {
 }
 function connectWS() {
   clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); if (S.leaving || !S.room || overslept(Date.now())) return; // leaving while a retry was pending must not bring us back into the room
-  giveStop(); dropWS(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
+  giveStop(); dropWS(); AN?.hold(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws; S.wsStart = Date.now(); S.wsPingAt = 0; S.wsIn = null; S.wsBusy = S.pingN = S.pongN = 0;
   ws.onopen = () => { if (S.ws !== ws) return; clearTimeout(S.wsOpenT); sendJoin(); wsPing(); };
   ws.onmessage = (e) => { if (S.ws !== ws) return; S.wsPingAt = 0; let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type === 'joined' && m.token) iceAfterJoin(m.token); if (S.iceGate) S.iceGate.then(() => S.ws === ws && onWS(m)); else onWS(m); };

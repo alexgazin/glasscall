@@ -68,7 +68,7 @@ export function installPages(A, X) {
   const op = (m) => new Promise((done) => { const r = rid().slice(0, 12), t = setTimeout(() => { waits.delete(r); done({ ok: false, why: 'net' }); }, 9000); waits.set(r, { done: (x) => { clearTimeout(t); done(x); } }); if (!emit({ ...m, r })) { waits.delete(r); clearTimeout(t); done({ ok: false, why: 'net' }); } });
   A.turn = (id) => { // the leader: everybody goes along; anybody else: a look
     if (!isBook() || !A.pgs.has(id)) return false; if (!A.canTurn()) { A.look = id === A.lead ? 0 : id; if (!A.show(id)) env.book?.(); return true; }
-    if (id === A.lead && id === A.pg) return true; if (!emit({ a: 'pt', id })) { env.pageFail?.('net'); return false; } A.lead = id; A.look = 0; A.turning = { id, till: performance.now() + 3000 }; if (!A.show(id)) env.book?.(); return true;
+    if (id === A.lead && id === A.pg) return true; if (emit({ a: 'pt', id }) === false) { env.pageFail?.('net'); return false; } A.lead = id; A.look = 0; A.turning = { id, till: performance.now() + 3000 }; if (!A.show(id)) env.book?.(); return true;
   };
   A.step = (d) => { const p = A.order[A.pageNo() - 1 + d]; return !!p && A.turn(p.id); };
   A.follow = () => { A.look = 0; A.show(A.lead); env.book?.(); };
