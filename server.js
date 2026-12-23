@@ -233,6 +233,7 @@ const server = http.createServer(async (req, res) => {
     // /r/<room>, /add#<invitation> -> app shell
     let rel; try { rel = url.pathname.startsWith('/r/') || url.pathname === '/' || url.pathname === '/add' ? '/index.html' : decodeURIComponent(url.pathname); } catch { res.writeHead(400, headers); return res.end('Bad request'); }
     const homeCard = url.pathname === '/'; // (the link of a room or an invitation says "somebody is calling you", the home page says what this is)
+    if (rel === '/index.html' && !homeCard) headers = { ...headers, 'X-Robots-Tag': 'noindex, nofollow' }; // a room or an invitation whose link got onto a public page must not be found by a search engine (the cards of messengers do not look at this)
     if (rel.includes('\0')) return notFound(res, headers); // a NUL byte in a path makes fs throw: it is simply not a file
     const file = path.normalize(path.join(PUBLIC, rel)); if (file === path.join(PUBLIC, 'film.html')) headers = FILM_HEADERS; else if (file === path.join(PUBLIC, 'card.jpg')) headers = { ...SEC_HEADERS, 'Cross-Origin-Resource-Policy': 'cross-origin' };
     if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403, headers); return res.end(); }
