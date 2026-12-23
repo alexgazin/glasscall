@@ -434,13 +434,13 @@ const picRef = (i) => ({ u: 1, n: i.buf.length, m: i.mime, w: i.w, h: i.h }); //
 const histOut = (h, rx1, px) => ({ id: h.id, from: h.from, name: h.name, text: h.text, ts: h.ts, ...(h.re ? { re: h.re, rq: h.rq } : {}), ...(h.ed ? { ed: 1 } : {}), ...(h.del ? { del: 1 } : {}), ...(h.rx.size ? { rx: [...h.rx].map(([e, w]) => [e, [...w]]) } : {}),
   ...(h.img && (rx1 || !h.file) ? { img: h.img.buf && px ? picRef(h.img) : h.img.buf ? { d: h.img.buf.toString('base64'), n: h.img.buf.length, m: h.img.mime, w: h.img.w, h: h.img.h } : { gone: 1, w: h.img.w, h: h.img.h } } : {}), ...(h.file ? { file: h.file } : {}) });
 // One link serves several people one after another (the teacher stays, the pupils change): the next one does not read what the one before has written. A message is given to whoever was there when it was written, to everybody as long as
-// somebody of those people is still in the room (a lesson with several, somebody comes late), and to everybody when nobody but the creator was there yet (a link prepared for whoever comes). h.w = the seats and browsers of the people who were there, without the creator.
-const isCr = (room, p) => !!room.creatorTok && p?.token === room.creatorTok;
-const hereNow = (room) => { const w = []; for (const [id, p] of room.peers) if (!isCr(room, p)) { w.push(id); if (p.bt) w.push('b:' + p.bt); } return w.length ? w : null; };
-const knew = (h, id, p) => h.w.includes(id) || !!p?.bt && h.w.includes('b:' + p.bt);
-const mayRead = (room, h, pid, me) => !h.w || isCr(room, me) || knew(h, pid, me) || [...room.peers].some(([id, p]) => id !== pid && !isCr(room, p) && knew(h, id, p));
+// somebody of those people is still in the room (a lesson with several, somebody comes late), and to everybody when nobody but the creator was there yet (a link prepared for whoever comes). h.w = the seats and browsers of the people who were there, without the creator; h.r = those who may read it again themselves, without letting others in on it: the creator of that moment, and whoever has been given it since.
+const isCr = (room, p) => (!!room.creatorTok && p?.token === room.creatorTok) || !!p?.cr2; // (cr2: another tab of the creator)
+const marksOf = (id, p) => (p.bt ? [id, 'b:' + p.bt] : [id]), hereNow = (room, cr) => { const w = []; for (const [id, p] of room.peers) if (isCr(room, p) === !!cr) w.push(...marksOf(id, p)); return w.length ? w : null; };
+const knew = (h, id, p, l = h.w) => !!l && (l.includes(id) || !!p?.bt && l.includes('b:' + p.bt));
+const mayRead = (room, h, pid, me) => !h.w || isCr(room, me) || knew(h, pid, me) || knew(h, pid, me, h.r) || [...room.peers].some(([id, p]) => id !== pid && !isCr(room, p) && knew(h, id, p));
 const sendHist = (ws, room, m, pid) => {
-  const me = room.peers.get(pid), shut = new Set((room.hist || []).filter((h) => !mayRead(room, h, pid, me)).map((h) => h.id)), l = (room.hist || []).filter((h) => !shut.has(h.id)); if (!l.length) return;
+  const me = room.peers.get(pid), shut = new Set((room.hist || []).filter((h) => !mayRead(room, h, pid, me)).map((h) => h.id)), l = (room.hist || []).filter((h) => !shut.has(h.id)); if (!l.length) return; if (me && !isCr(room, me)) for (const h of l) if (h.w && !knew(h, pid, me) && !knew(h, pid, me, h.r)) { (h.r ||= []).push(...marksOf(pid, me)); if (h.r.length > 200) h.r.splice(0, 2); }
   send(ws, { type: 'chat-history', msgs: l.map((h) => { const o = histOut(h, m.rx === 1, m.px === 1); if (shut.has(h.re)) { delete o.re; delete o.rq; } return o; }) });
 };
 const filesGone = (room, pid) => { for (const h of room.hist || []) if (h.from === pid && h.file && !h.file.gone) h.file = { ...h.file, gone: 1 }; }; // a new page of the same person (loaded again, or on another device) no longer has the files it offered
@@ -819,6 +819,7 @@ function removePeer(roomId, pid, keepRoom, back, end, bye) { // (back: the same 
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid, true);
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger. Whoever went by themselves has a minute or two, for a wrong tap: the next lesson behind the same link is not theirs.
+  if (end && p.token === room.creatorTok) room.recent.clear(); // (the one whose room it is has hung up: the lesson is over, a phone that wakes up later knocks like anybody else)
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + (end ? END_MS : bye ? BYE_MS : RECENT_MS), end }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, end ? { type: 'peer-left', id: pid, end: 1 } : { type: 'peer-left', id: pid });
@@ -1015,7 +1016,7 @@ wss.on('connection', (ws, req) => {
       const hist = (room.hist ||= []), reId = /^\d{1,9}$/.test(String(m.re ?? '')) ? +m.re : 0, orig = reId ? hist.find((h) => h.id === reId && !h.del) : null; // a reply must point at a message that exists
       const out = { type: 'chat', from: peerId, name: me.name, text, ts: Date.now(), id: room.cid }; if (k) out.k = k; if (orig) { out.re = orig.id; out.rq = { n: orig.name, t: orig.text.split('\n')[0].slice(0, 80) }; }
       if (img) out.img = { d: m.img.d, n: img.buf.length, m: img.mime, w: img.w, h: img.h }; if (file) out.file = file;
-      hist.push({ ip: me.ip, w: hereNow(room), k, id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
+      hist.push({ ip: me.ip, w: hereNow(room), r: hereNow(room, true), k, id: out.id, from: peerId, name: me.name, text, ts: out.ts, re: out.re, rq: out.rq, ed: false, del: false, rx: new Map(), img, file }); if (hist.length > HIST_MAX) hist.shift();
       if (img) imgTrim(room);
       if (img) { // a page that can fetches the bytes itself, on a connection of their own: on a slow line a picture would hold up everything else that is said on this socket, the call's own messages first. An older page gets them here; one that knows no pictures gets the card of a picture sent as a file
         const ref = JSON.stringify({ ...out, img: picRef(img) }), card = file && JSON.stringify({ ...out, img: undefined }); let full = '';
@@ -1179,7 +1180,7 @@ minifyAll().catch(() => {}).then(() => setTimeout(() => { // (after the scripts 
   const files = []; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'models' && e.name !== 'fonts' && e.name !== 'img') walk(f); } else if (/\.(html|js|css|svg|webmanifest)$/.test(e.name)) files.push('/' + path.relative(PUBLIC, f).split(path.sep).join('/')); } };
   try { walk(PUBLIC); } catch { return; } for (const u of files) http.get({ host: '127.0.0.1', port: PORT, path: u, headers: { 'accept-encoding': 'br' } }, (r) => r.resume()).on('error', () => {});
 }, 300).unref());
-server.on('error', (e) => { console.error('cannot listen:', e.message); process.exit(1); }); // (a server that hears nobody must not stay: the host starts a new one)
+wss.on('error', () => {}); /* (without a listener of its own the socket server throws first, and the line below is never reached) */ server.on('error', (e) => { console.error('cannot listen:', e.message); process.exit(1); }); // (a server that hears nobody must not stay: the host starts a new one)
 server.listen(PORT, () => {
   console.log(`Glass listening on :${PORT} (build ${BUILD})`);
   // Things the owner would otherwise only find out in the middle of a lesson. Names only, never values.
