@@ -161,6 +161,10 @@ try {
     b.kill('SIGTERM'); await wait(500); const c = await start(P + 6, { TOMB_FILE: path.join(dir, 'glass-protect.json') });
     const x = await join(P + 6, 'persist-1', 'X', {}); const y = await join(P + 6, 'persist-1', 'Y', { pass: 'persist-pass', bt: BT(12) });
     check(!!last(x, 'need-pass') && denied(y) === 'removed', 'after a restart with TOMB_FILE the password and the ban are still there');
+    // the host starts the site with "npm start" and tells npm, not node, to stop: the signal must reach the server, or everything since the last save (up to 5 s) is lost and the old server lives on beside the new one
+    const F = path.join(dir, 'npm.json'), alive = () => fetch(`http://localhost:${P + 7}/healthz`).then((r) => r.ok, () => false), n = spawn('npm', ['start'], { env: { ...process.env, PORT: P + 7, TOMB_FILE: F, MINIFY: '0' }, stdio: 'ignore' }); await until(alive, 15000);
+    const z = await join(P + 7, 'npm-stop', 'Z', { bt: BT(13) }); await until(() => fs.existsSync(F) && /npm-stop/.test(fs.readFileSync(F, 'utf8')), 7000); J(z, { type: 'protect', pass: 'just-before' }); await until(() => all(z, 'protect-state').length > 1 || last(z, 'room-info')?.hasPass, 3000); n.kill('SIGTERM');
+    const gone = await until(async () => !(await alive()), 4000); await wait(200); check(gone && !!JSON.parse(fs.readFileSync(F, 'utf8'))['npm-stop']?.hash, 'stopped through npm, as the host does it: the server hears it, saves the password set a moment ago and goes');
   }
 } catch (e) { console.error(e); ok = false; }
 for (const s of servers) try { s.kill(); } catch {}

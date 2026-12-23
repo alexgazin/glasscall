@@ -6,7 +6,7 @@
   "type": "module",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "exec node server.js",
     "test": "node test/run.mjs --quick",
     "test:all": "node test/run.mjs --all",
     "postinstall": "node scripts/vendor.mjs"
