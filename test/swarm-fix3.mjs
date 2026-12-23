@@ -147,10 +147,12 @@ try {
     check(await S.evaluate(() => !window.__glass.S.sharing), 'Cancel keeps everything as it was');
     await S.click('#bShare'); await wait(500); await S.click('.toast .btn:has-text("Показать свой")'); await until(() => S.evaluate(() => window.__glass.S.sharing), 6000); await wait(1500);
     check(await S.evaluate(() => ![...document.querySelectorAll('.toast:not(.out)')].some((t) => /весь экран|whole screen|Glass на другом/i.test(t.textContent) && t.querySelector('.btn'))), 'no "whole screen" hint for a viewer who shares over a lesson');
-    // the teacher stops: the viewer's share takes over, and both are told
-    await T.click('#stopShare'); await wait(300); await T.evaluate(() => document.querySelectorAll('.toast .btn').forEach((b) => /Да|Остановить/.test(b.textContent) && b.click())); await wait(3500);
-    const tk = await S.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent.trim()));
-    check(tk.some((x) => /все видят ваш экран|показывает/.test(x)) || (await S.innerText('#live')).includes('ваш экран'), 'B21 when the teacher stops, the viewer is told that their share is now the main one: ' + JSON.stringify(tk).slice(0, 200));
+    // the confirmed share is the one for everybody: the teacher's own ends by itself, and both are told
+    const seen = async (p) => p.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent.trim().replace(/\u00a0/g, ' ')));
+    check(await until(() => T.evaluate(() => !window.__glass.S.sharing), 8000), "B21 the viewer said yes: the teacher's share has made room for it");
+    check((await until(() => T.evaluate(() => { const g = window.__glass; return g.an()?.sess?.owner !== g.S.id && [...g.screens.values()].some((x) => x.el.classList.contains('lead')); }), 8000)), 'the teacher sees the screen of the viewer as the lead');
+    const tt = await seen(T), tk = await seen(S); check(tt.filter((x) => /ваш показ остановлен/.test(x)).length === 1, 'the teacher is told once: ' + JSON.stringify(tt).slice(0, 200));
+    check(tk.some((x) => /все видят ваш экран/.test(x)) || (await S.innerText('#live')).includes('ваш экран'), 'B21 the viewer is told that everybody sees their screen: ' + JSON.stringify(tk).slice(0, 200));
     await close(T, S);
   }
 

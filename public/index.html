@@ -180,7 +180,7 @@
 <main id="app">
 
   <!-- ───────── HOME ───────── -->
-  <section class="view home" id="home" hidden>
+  <section class="view home" id="home" tabindex="-1" aria-labelledby="homeTitle" hidden>
     <header class="masthead">
       <a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a>
       <span class="mast-r"><button class="textbtn" type="button" id="homeWords" data-i18n="myWords" hidden>Мои слова</button><button class="textbtn" id="lang" type="button" lang="en">English</button></span>
@@ -241,7 +241,7 @@
   </section>
 
   <!-- ───────── LOBBY ───────── -->
-  <section class="view lobby" id="lobby" hidden>
+  <section class="view lobby" id="lobby" tabindex="-1" aria-labelledby="lobbyRoom" hidden>
     <header class="masthead">
       <a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a>
       <span class="mast-r"><button class="textbtn simple-only" type="button" data-simpleoff data-i18n="simpleOff">Обычный вид</button><button class="textbtn" id="lobbyLang" type="button" lang="en">English</button><a class="textbtn" href="/" id="lobbyLeave" data-i18n="leaveRoom">Выйти из комнаты</a></span>
@@ -341,7 +341,7 @@
   </section>
 
   <!-- ───────── CALL ───────── -->
-  <section class="view call" id="call" hidden>
+  <section class="view call" id="call" tabindex="-1" data-i18n-attr="aria-label:callView" hidden>
     <div class="call-main" id="callMain">
 
       <!-- top bar: one chip of facts left, two actions right -->
@@ -406,7 +406,7 @@
   </section>
 
   <!-- ───────── ENDED ───────── -->
-  <section class="view ended" id="ended" hidden>
+  <section class="view ended" id="ended" tabindex="-1" aria-labelledby="endedT" hidden>
     <header class="masthead"><a class="wordmark" href="/" translate="no" data-i18n-attr="aria-label:toHomeAria">Glass</a></header>
     <div class="ended-body">
       <div class="stage-art" id="endedArt" aria-hidden="true"></div>

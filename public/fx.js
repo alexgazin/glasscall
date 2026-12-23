@@ -73,12 +73,18 @@ export const filterAvailable = (id) => (ITEMS[id] ? !ITEMS[id].gl || funSupporte
 
 // ---------- ML models (lazy) ----------
 const ML = { mod: null, fileset: null, face: null, seg: null, faceP: null, segP: null };
-async function createTask(cls, asset, extra) {
+async function createTask(kind, cls, asset, extra) {
   for (const delegate of ['GPU', 'CPU']) {
-    try { return await cls.createFromOptions(ML.fileset, { baseOptions: { modelAssetPath: asset, delegate }, runningMode: 'VIDEO', ...extra }); }
+    const canvas = document.createElement('canvas');
+    try { const m = await cls.createFromOptions(ML.fileset, { baseOptions: { modelAssetPath: asset, delegate }, runningMode: 'VIDEO', canvas, ...extra }); canvas.addEventListener('webglcontextlost', () => lostTask(kind, m)); return m; }
     catch (e) { console.warn(`${asset} ${delegate} failed`, e); }
   }
   return null;
+}
+let lostN = 0;
+function lostTask(kind, m) { // the browser took the graphics context away (a phone short of memory, the app in the background for a while): with it the model sees nobody any more, the person would vanish from the own picture. A new one is made; until then nothing of the room is shown
+  if (ML[kind] !== m) return; ML[kind] = ML[kind + 'P'] = null; if (kind === 'seg') maskState.ready = false; else { tracker.reset(); if (st) st.lm = null; } try { m.close(); } catch {}
+  const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); ensureModels(); }; document.addEventListener('visibilitychange', again); setTimeout(again, Math.min(20000, 300 * 2 ** lostN++));
 }
 export async function ensureModels() {
   ensureLib(); // (the lists of the effects panel; a running effect waits for it in start)
@@ -88,8 +94,8 @@ export async function ensureModels() {
   if ((needFace && !ML.face) || (needSeg && !ML.seg)) setStatus('loading');
   try {
     if (!ML.fileset) { ML.mod = await import('/vendor/mediapipe/vision_bundle.mjs'); ML.fileset = await ML.mod.FilesetResolver.forVisionTasks('/vendor/mediapipe/wasm'); }
-    if (needFace && !ML.faceP) ML.faceP = createTask(ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true }).then((m) => (ML.face = m));
-    if (needSeg && !ML.segP) ML.segP = createTask(ML.mod.ImageSegmenter, '/models/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }).then((m) => (ML.seg = m));
+    if (needFace && !ML.faceP) ML.faceP = createTask('face', ML.mod.FaceLandmarker, '/models/face_landmarker.task', { numFaces: 1, outputFaceBlendshapes: true }).then((m) => (ML.face = m));
+    if (needSeg && !ML.segP) ML.segP = createTask('seg', ML.mod.ImageSegmenter, '/models/selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }).then((m) => (ML.seg = m));
     await Promise.all([needFace && ML.faceP, needSeg && ML.segP]);
     if (needFace && !ML.face) ML.faceP = null; if (needSeg && !ML.seg) ML.segP = null; // (did not load: the next choice asks for it again)
     setStatus((needFace && !ML.face) || (needSeg && !ML.seg) || (wantsFun() && FUN.failAt) ? 'error' : 'ready');
@@ -182,7 +188,7 @@ function updateMask(res) {
     for (let y = 0; y < mh; y += 4) for (let xx = 0; xx < mw; xx += 4) { const v = arr[y * mw + xx], side = xx < mw * .12 || xx > mw * .88; if (xx > mw * .35 && xx < mw * .65 && y > mh * .3 && y < mh * .8) { c += v; nc++; } else if (side) { e += v; ne++; } if (side && y < mh * .2) { k += v; nk++; } }
     c /= nc; e /= ne; k /= nk; if (c > .5 && k < .5) maskState.invert = false; else if (c < .15 && e > .85 && k > .85) { if (++maskState.inv >= 8) maskState.invert = true; } else maskState.inv = 0;
   }
-  if (maskState.c.width !== mw || maskState.c.height !== mh) { maskState.c.width = mw; maskState.c.height = mh; maskState.prev = new Float32Array(mw * mh); maskState.img = new ImageData(mw, mh); }
+  if (!maskState.prev || maskState.c.width !== mw || maskState.c.height !== mh) { /* (start() throws the last mask away: the camera switched off and on) */ maskState.c.width = mw; maskState.c.height = mh; maskState.prev = new Float32Array(mw * mh); maskState.img = new ImageData(mw, mh); }
   const img = maskState.img, d = img.data, pv = maskState.prev, inv = maskState.invert;
   for (let i = 0; i < arr.length; i++) {
     let p = inv ? 1 - arr[i] : arr[i]; p = Math.min(1, Math.max(0, (p - 0.3) / 0.45)); p = pv[i] * 0.4 + p * 0.6; pv[i] = p;

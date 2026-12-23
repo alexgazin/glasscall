@@ -150,6 +150,7 @@ img,canvas{display:block;-webkit-user-drag:none;-webkit-user-select:none;user-se
 :focus-visible{outline:var(--ring);outline-offset:2px}   /* instant, never animated */
 @media (min-resolution:1.5dppx){ :root{--ring:1.5px solid var(--champagne)} }
 :where(a,button:not(.row)):focus-visible{border-radius:8px}   /* a word that is a key has no box of its own: its ring is rounded too */
+.view:focus{outline:none}
 html[data-ptr] :focus-visible:not(input,textarea,select){outline-color:transparent!important}   /* focus moved for a finger or a mouse (a sheet opened, a dialog closed) draws nothing: the ring belongs to the keyboard */
 @media (hover:hover),(pointer:fine){ .only-touch{display:none!important} }
 @media (hover:none) and (pointer:coarse){ .only-fine{display:none!important} }
@@ -281,7 +282,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none}
 .row-l{flex:1;min-width:0;display:grid;gap:2px}
 .row-l b{font-weight:500}
 .row-l small{font-size:var(--t-13);line-height:1.4;color:var(--stone)}
-.row-v{margin-left:auto;color:var(--stone);font-size:var(--t-15);white-space:nowrap}
+.row-v{margin-left:auto;color:var(--stone);font-size:var(--t-15);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .row-nav > .ic:last-child{color:var(--stone);margin-left:-4px;margin-right:-2px}
 .select{position:relative;margin-left:auto;min-width:0;max-width:64%}
 .select select{appearance:none;-webkit-appearance:none;display:block;width:100%;background:none;border:0;padding:8px 24px 8px 8px;text-align:right;text-align-last:right;color:var(--ivory);font-size:var(--t-15);text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-6)}
@@ -1653,7 +1654,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="strip"] .dk-chip{width:100%;justify-content:center;gap:4px;padding:0 4px}
 #grid[data-desk="strip"] .dk-dot,#grid[data-desk="strip"] #deskInvite{display:none}
 #grid[data-desk="strip"] .dk-stop,#grid[data-desk="strip"] .dk-row{align-self:center}
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){#grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px)}}
+@media (hover:none) and (pointer:coarse) and (max-height:480px) and (min-width:480px) and (orientation:landscape){#grid[data-desk]{padding-right:calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px)}} /* (a low window of a computer keeps its dock at the foot: no band on the right; fitStage keeps the page above the dock) */
 @media (max-height:699.98px){#grid[data-desk="side"] .dk-rail.an-open .dk-vk{display:none}}
 /* a short window with the drawing keys open: the keys come in four small columns so the faces above them keep their room (they never paint over the keys) */
 @media (max-height:799.98px) and (hover:hover) and (pointer:fine){

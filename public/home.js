@@ -69,13 +69,13 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
   const list = () => x.rooms(), save = (a) => { try { localStorage.setItem('gc-rooms', JSON.stringify(a)); return localStorage.getItem('gc-rooms') === JSON.stringify(a); } catch { return false; } };
   const face = (r, px = 40) => med(r.e, px, { or: 'house', photo: photos()['r:' + r.c] }); // (`e` stays an emoji in the storage: older tabs understand it)
   function render() {
-    const a = list(); x.homeRooms(a.length); row.innerHTML = a.map((r) => `<li class="room-card"><button class="room-go" type="button" data-room="${esc(r.c)}" aria-label="${esc(t('roomGo', { name: r.n }))}">${face(r)}<span class="room-n">${esc(r.n)}</span></button><button class="ib ib-quiet room-more" type="button" data-roommore="${esc(r.c)}" aria-haspopup="dialog" aria-label="${esc(t('roomMore', { name: r.n }))}">${svg('dots-v')}</button></li>`).join('') +
-      `<li class="room-card room-plus"><button class="room-go" type="button" data-roomnew aria-label="${esc(t('roomNewT'))}">${svg('plus', 'ic-m')}</button></li>`;
+    const a = list(); x.homeRooms(a.length); x.keepFocus(row, () => { row.innerHTML = a.map((r) => `<li class="room-card"><button class="room-go" type="button" data-room="${esc(r.c)}" aria-label="${esc(t('roomGo', { name: r.n }))}">${face(r)}<span class="room-n">${esc(r.n)}</span></button><button class="ib ib-quiet room-more" type="button" data-roommore="${esc(r.c)}" aria-haspopup="dialog" aria-label="${esc(t('roomMore', { name: r.n }))}">${svg('dots-v')}</button></li>`).join('') +
+      `<li class="room-card room-plus"><button class="room-go" type="button" data-roomnew aria-label="${esc(t('roomNewT'))}">${svg('plus', 'ic-m')}</button></li>`; });
     if (mode && x.isOpen()) draw();
   }
   const byCode = (c) => list().find((r) => r.c === c);
   function show(m, r, trigger, byKey) { mode = m; cur = r || null; draw(); x.open(trigger, byKey); }
-  function draw() { body.scrollTop = 0; body.onclick = null; if (mode === 'edit') edit(); else if (mode === 'menu') { cur = byCode(cur?.c); if (cur) menu(); } else if (mode === 'a2hs') help(); }
+  function draw() { const had = body.contains(document.activeElement); body.scrollTop = 0; body.onclick = null; if (had) x.refocus(); if (mode === 'edit') edit(); else if (mode === 'menu') { cur = byCode(cur?.c); if (cur) menu(); } else if (mode === 'a2hs') help(); }
   function edit(keep) {
     if (keep === undefined) pic = photos()['r:' + cur?.c] || ''; const typed = keep ? $('#roomNameIn').value : null;
     title.textContent = t(cur ? 'roomEditT' : 'roomNewT'); const e = cur?.e || EMOJI[list().length % EMOJI.length];

@@ -1,15 +1,16 @@
 // Neural noise suppression (RNNoise, runs locally in an AudioWorklet). Keyboard, fans, street noise go away; voice stays.
 let ctxP = null, wasmP = null, actx = null;
 export const context = () => actx; // the app wakes it after an interruption (iOS: a phone call, Siri, the screen locked)
+let tries = 0;
 async function setup() {
-  if (!ctxP) ctxP = (async () => {
+  if (!ctxP) { const p = ctxP = (async () => {
     const ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
     actx = ctx;
-    const mod = await import('/vendor/denoise/index.js');
+    const mod = await import('/vendor/denoise/index.js' + (tries ? '?r=' + tries : ''));
     await ctx.audioWorklet.addModule('/vendor/denoise/workletProcessor.js');
     const wasmBinary = await mod.loadRnnoise({ url: '/vendor/denoise/rnnoise.wasm', simdUrl: '/vendor/denoise/rnnoise_simd.wasm' });
     return { ctx, mod, wasmBinary };
-  })();
+  })(); p.catch(() => { tries++; if (ctxP === p) { ctxP = null; try { actx?.close(); } catch {} actx = null; } }); } // (the files did not come: the next time the switch is pressed they are asked for again)
   return ctxP;
 }
 export async function denoise(rawTrack) {

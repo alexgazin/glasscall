@@ -360,7 +360,9 @@ function fixHost(room) { // the host role never stays with someone who has been 
 }
 const HIST_MAX = 100; // chat messages kept per room, in memory
 const listKey = (v) => cleanNick(v).toLowerCase().replace(/ё/g, 'е'); // (a name of the guest list and the one that is typed at the door: the case, "ё", double or special spaces do not matter)
-const cleanNick = (v) => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40); // a name is shown on tiles, flags and toasts: no control, bidi-override or zero-width characters
+const NICK_SEG = new Intl.Segmenter('ru', { granularity: 'grapheme' });
+const nickCut = (s, n = 40) => { if (s.length <= n) return s; let o = ''; for (const { segment } of NICK_SEG.segment(s)) { if (o.length + segment.length > n) break; o += segment; } return o.trim(); }; // (never through the middle of a letter with its marks or of an emoji)
+const cleanNick = (v) => nickCut(String(v ?? '').slice(0, 400).normalize('NFC').replace(/\ue000/g, '').replace(/(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f])\u200d(?=\p{Extended_Pictographic})/gu, '\ue000').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '').replace(/\ue000/g, '\u200d').replace(/\s+/g, ' ').trim()); // a name is shown on tiles, flags and toasts: no control, bidi-override or zero-width characters (but the joiner inside an emoji such as the teacher or a family stays: without it one picture falls apart into two)
 const cleanText = (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000); // newlines stay (multi-line messages), other control and bidi-override characters go
 const cleanLine = (v) => String(v ?? '').slice(0, 1000).normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '').replace(/\s+/g, ' ').trim(); // one line of plain words
 const take = (o, key, cap, perMs, cost = 1) => { const now = Date.now(), b = ((o.tb ||= {})[key] ||= { n: cap, t: now }); b.n = Math.min(cap, b.n + ((now - b.t) / perMs) * cap); b.t = now; if (b.n < cost) return false; b.n -= cost; return true; }; // token bucket: cap at once, cap per perMs
@@ -425,7 +427,7 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
 function cleanState(s) { // peers relay each other's state: only booleans and small numeric arrays get through (it is rendered in the UI)
   const o = {}; if (!isObj(s)) return o;
-  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv', 'pz']) if (typeof s[k] === 'boolean') o[k] = s[k]; // cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track, pz = the share is paused: the picture stands still on purpose
+  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv', 'pz', 'ov']) if (typeof s[k] === 'boolean') o[k] = s[k]; // ov = this share was started "instead of" somebody else's (the page asks first), cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track, pz = the share is paused: the picture stands still on purpose
   const cr = nums(s.camRes, 3); if (cr) o.camRes = cr; if (Number.isInteger(s.tz) && s.tz >= -720 && s.tz <= 840) o.tz = s.tz; // (minutes ahead of UTC: the local time in the menu of a tile)
   if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other', 'net'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
   return o;
@@ -464,22 +466,22 @@ function anOwn(room, owner) { const an = room.an; if (!an || an.owner === owner)
 function setAnnot(on) { // the kill switch: read by every message; flipping it ends every session at once (and tells every page what it may show)
   ANNOT_ON = !!on;
   if (!ANNOT_ON) for (const w of left.values()) w.book = null;
-  for (const room of rooms.values()) { clearTimeout(room.anT); if (!ANNOT_ON) { anEnd(room); room.book = null; } broadcast(room, { type: 'caps', annot: ANNOT_ON }); if (ANNOT_ON) anSync(room); }
+  for (const room of rooms.values()) { clearTimeout(room.anT); if (!ANNOT_ON) { anEnd(room); room.book = room.back = null; } broadcast(room, { type: 'caps', annot: ANNOT_ON }); if (ANNOT_ON) anSync(room); }
 }
 function anSync(room) { // who may hold the drawing session. A seat that merely CLAIMS to share (state.sharing is a self-declared flag) never replaces an open board, never takes a session away from its owner and never
-  // changes it more than once in 5 s; the host, sharing, takes the session over (the ink stays).
+  // changes it more than once in 5 s; the host, sharing, takes the session over (the ink stays). A share that was started "instead of" the one on screen (the page asked: "yours will replace it for everybody") does take its place, also that of a board: the board waits and comes back when that share ends.
   clearTimeout(room.anT); room.anT = null;
   if (!ANNOT_ON) { if (room.an) anEnd(room); return; }
-  const now = Date.now(), claim = [...room.peers].filter(([, p]) => p.state?.sharing).map(([id]) => id), hostSharing = claim.includes(room.host);
+  const now = Date.now(), claim = [...room.peers].filter(([, p]) => p.state?.sharing).map(([id]) => id), hostSharing = claim.includes(room.host), over = claim.includes(room.over) ? room.over : (room.over = null), top = over || (hostSharing ? room.host : null);
   const flipOk = (cand) => cand === room.host || take(room, 'anclaim', 3, 15000); // the host is who they are; any other seat may start / take over a session 3 times in 15 s (an honest hand-over is one), then every 5 s at most
   const later = () => { room.anT = setTimeout(() => anSync(room), AN_CLAIM_MS / 2 + 100); room.anT.unref?.(); };
-  const pick = () => (hostSharing ? room.host : claim[0]);
+  const pick = () => top || claim[0];
   let an = room.an; if (an?.kind === 'board' && !room.peers.has(an.owner)) { anStash(room); anEnd(room); an = null; } // a board lives until its opener closes it or leaves
   if (an?.kind === 'share') {
-    if (claim.includes(an.owner)) { if (hostSharing && an.owner !== room.host) { if (flipOk(room.host)) anOwn(room, room.host); else later(); } return; }
-    if (!claim.length) return anEnd(room); const c = pick(); if (flipOk(c)) anStart(room, 'share', c); else later(); return;
+    if (claim.includes(an.owner)) { if (top && an.owner !== top) { if (!flipOk(top)) later(); else if (over) anStart(room, 'share', top); else anOwn(room, top); } return; }
+    if (!claim.length) { const b = room.back; room.back = null; if (b && !room.gm && !room.wt && room.peers.has(b.o)) return anStart(room, 'board', b.o, b.ar); return anEnd(room); } const c = pick(); if (flipOk(c)) anStart(room, 'share', c); else later(); return;
   }
-  if (an?.kind === 'board') { const c = hostSharing ? room.host : claim.includes(an.owner) ? an.owner : null; if (c) { if (flipOk(c)) anStart(room, 'share', c); else later(); } return; } // only the host (or the opener) replaces a board
+  if (an?.kind === 'board') { const c = top || (claim.includes(an.owner) ? an.owner : null); if (c) { if (flipOk(c)) { if (over && c !== an.owner) room.back = { o: an.owner, ar: an.ar }; anStart(room, 'share', c); } else later(); } return; } // the host, the opener, or somebody who was asked and said yes replaces a board
   if (claim.length) { const c = pick(); if (flipOk(c)) anStart(room, 'share', c); else later(); }
 }
 const pgOf = (an, g) => (an.kind === 'board' && g ? { pg: g.id } : {});
@@ -915,7 +917,7 @@ wss.on('connection', (ws, req) => {
     }
     else if (m.type === 'meta') {
       if (typeof m.name === 'string' && m.name.trim()) me.name = cleanNick(m.name) || me.name;
-      me.state = cleanState(m.state); if (me.state.sharing && room.wt) watch.lessonStarts(room); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId); anSync(room);
+      const shared = me.state?.sharing; me.state = cleanState(m.state); if (me.state.sharing && !shared) { if (me.state.ov) room.over = peerId; else if (peerId === room.host) room.over = null; } if (me.state.sharing && room.wt) watch.lessonStarts(room); broadcast(room, { type: 'meta', from: peerId, name: me.name, state: me.state }, peerId); anSync(room);
     } else if (m.type === 'chat') { // kept in memory only (last HIST_MAX per room, gone with the room) so that someone who joins later sees the conversation; never written anywhere, never logged
       // text, or one image (bytes, compressed by the client), or one file card (metadata only). The `text` of an image / file message is a readable line made HERE, so that an older client shows something sensible.
       // A picture sent "as a file" is ONE message: img (the compressed preview, as bytes) + file (the card of the original, which travels peer to peer).
@@ -1072,7 +1074,8 @@ wss.on('connection', (ws, req) => {
 
 setInterval(() => { // idle rooms and old tombstones go (every minute)
   const now = Date.now(); for (const [id, t] of tombs) if (t.until <= now) tombs.delete(id); for (const [ip, l] of tombIp) { for (const id of l) if (!tombs.has(id) && !rooms.has(id)) l.delete(id); if (!l.size) tombIp.delete(ip); }
-  for (const [id, r] of [...rooms]) if (now - (r.last || now) > ROOM_IDLE_MS) { for (const pid of [...r.peers.keys()]) { const p = r.peers.get(pid); try { p?.ws?.terminate(); } catch {} removePeer(id, pid); } rooms.delete(id); }
+  for (const [id, r] of [...rooms]) if (now - (r.last || now) > ROOM_IDLE_MS && [...r.peers.values()].filter((p) => !p.gone && p.ws?.readyState === 1).length < 2) { // (two people who are talking keep their room however long they do not touch anything)
+    for (const pid of [...r.peers.keys()]) { const p = r.peers.get(pid); try { p?.ws?.terminate(); } catch {} removePeer(id, pid); } rooms.delete(id); }
   tombWrite();
 }, Number(process.env.ROOM_SWEEP_MS) || 60000).unref();
 setInterval(() => { // 10 s: a vanished phone is noticed (and shown as "reconnecting" to the others) within 10-20 s
