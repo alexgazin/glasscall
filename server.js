@@ -365,10 +365,12 @@ function sfuShrink(room) { // two people left on the SFU: direct connections giv
 }
 const knockSeat = (room) => { const p = hasCreator(room) ? [...room.peers.values()].find((x) => room.creatorTok && x.token === room.creatorTok) : room.peers.get(room.host); return p && !p.gone ? p : null; }; // who is told of a knock
 const knocks = (room, ws) => { const p = [...room.peers.values()].find((x) => x.ws === ws); if (hasCreator(room) && !isCreatorSeat(room, p)) return; for (const [kid, k] of room.pending) { send(ws, { type: 'knock', id: kid, name: k.name }); if (k.early) { k.early = false; send(k.ws, { type: 'waiting' }); } } }; // knocks stay queued until the creator is here: a stand-in host does not see them
+const leads = (room) => (room.creatorTok && room.peers.get(room.host)?.token !== room.creatorTok && [...room.peers.values()].some((p) => p.token === room.creatorTok) ? null : room.host); // who leads the lesson: the host. While the creator's own seat only waits for its connection to come back, nobody: a pupil who stands in for a few seconds does not hold the teacher's notebook in the hand
+const hostMsg = (room) => ({ type: 'host', id: room.host, ...(leads(room) ? {} : { w: 1 }) }); // w: this host only stands in
 function fixHost(room) { // the host role never stays with someone who has been gone for a while: nobody could admit guests or unlock the room
   const h = room.peers.get(room.host); if (h && !h.soft) return;
   const nh = [...room.peers].find(([, p]) => !p.gone) || (h ? null : [...room.peers][0]); if (!nh || nh[0] === room.host) return;
-  room.host = nh[0]; broadcast(room, { type: 'host', id: room.host }); if (!nh[1].gone) knocks(room, nh[1].ws); anSync(room);
+  room.host = nh[0]; broadcast(room, hostMsg(room)); if (!nh[1].gone) knocks(room, nh[1].ws); anSync(room);
 }
 const HIST_MAX = 100; // chat messages kept per room, in memory
 const listKey = (v) => cleanNick(v).toLowerCase().replace(/ё/g, 'е'); // (a name of the guest list and the one that is typed at the door: the case, "ё", double or special spaces do not matter)
@@ -448,7 +450,7 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
 function cleanState(s) { // peers relay each other's state: only booleans and small numeric arrays get through (it is rendered in the UI)
   const o = {}; if (!isObj(s)) return o;
-  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv', 'pz', 'ov', 'nm', 'ns']) if (typeof s[k] === 'boolean') o[k] = s[k]; // nm = there is no microphone at all, ns = the shared window has no sound (nobody needs to ask the group server for them), ov = this share was started "instead of" somebody else's (the page asks first), cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track, pz = the share is paused: the picture stands still on purpose
+  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv', 'pz', 'ov', 'nm', 'ns', 'sm']) if (typeof s[k] === 'boolean') o[k] = s[k]; // nm = there is no microphone at all, ns = the shared window has no sound (nobody needs to ask the group server for them), sm = this page has the simple view (large keys, no cards), ov = this share was started "instead of" somebody else's (the page asks first), cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track, pz = the share is paused: the picture stands still on purpose
   const cr = nums(s.camRes, 3); if (cr) o.camRes = cr; if (Number.isInteger(s.tz) && s.tz >= -720 && s.tz <= 840) o.tz = s.tz; // (minutes ahead of UTC: the local time in the menu of a tile)
   if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other', 'net'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
   return o;
@@ -501,11 +503,11 @@ function anSync(room) { // who may hold the drawing session. A seat that merely 
   // changes it more than once in 5 s; the host, sharing, takes the session over (the ink stays). A share that was started "instead of" the one on screen (the page asked: "yours will replace it for everybody") does take its place, also that of a board: the board waits and comes back when that share ends.
   clearTimeout(room.anT); room.anT = null;
   if (!ANNOT_ON) { if (room.an) anEnd(room); return; } if (room.an?.poll) pollOut(room, room.an); // (somebody who had answered has left, or somebody else leads now)
-  const now = Date.now(), claim = [...room.peers].filter(([, p]) => p.state?.sharing).map(([id]) => id), hostSharing = claim.includes(room.host), over = claim.includes(room.over) ? room.over : (room.over = null), top = over || (hostSharing ? room.host : null);
-  const flipOk = (cand) => cand === room.host || take(room, 'anclaim', 3, 15000); // the host is who they are; any other seat may start / take over a session 3 times in 15 s (an honest hand-over is one), then every 5 s at most
+  const now = Date.now(), claim = [...room.peers].filter(([, p]) => p.state?.sharing).map(([id]) => id), lead = leads(room), over = claim.includes(room.over) ? room.over : (room.over = null), top = over || (claim.includes(lead) ? lead : null);
+  const flipOk = (cand) => cand === lead || take(room, 'anclaim', 3, 15000); // the host is who they are; any other seat may start / take over a session 3 times in 15 s (an honest hand-over is one), then every 5 s at most
   const later = () => { room.anT = setTimeout(() => anSync(room), AN_CLAIM_MS / 2 + 100); room.anT.unref?.(); };
   const pick = () => top || claim[0];
-  let an = room.an; if (an?.kind === 'board' && !room.peers.has(an.owner)) { anStash(room); anEnd(room); an = null; } // a board lives until its opener closes it or leaves
+  let an = room.an; if (an?.kind === 'board' && !room.peers.has(an.owner)) { const h = room.peers.get(room.host); if (h && !h.gone && isCreatorSeat(room, h) && !(room.books || []).some((b) => b.owner === room.host)) { an.cr = true; anOwn(room, room.host); } else { anStash(room); anEnd(room); an = null; } } // a board lives until its opener closes it or leaves; one that a pupil had opened stays with the teacher who is here (their work is on it)
   if (an?.kind === 'share') {
     if (claim.includes(an.owner)) { if (top && an.owner !== top) { if (!flipOk(top)) later(); else if (over) anStart(room, 'share', top); else anOwn(room, top); } return; }
     if (!claim.length) { const b = room.back; room.back = null; if (b && !room.gm && !room.wt && room.peers.has(b.o)) return anStart(room, 'board', b.o, b.ar); return anEnd(room); } const c = pick(); if (flipOk(c)) anStart(room, 'share', c); else later(); return;
@@ -527,15 +529,15 @@ function anChunks(an, list, pg) { // strokes as messages well under the frame li
 const anObjOut = (o) => ({ from: o.from, id: o.id, k: o.k, x: o.x, y: o.y, w: o.w, r: o.r, c: o.c, ...(o.k === 't' ? { t: o.t, fs: o.fs } : { st: o.st }) });
 function anObjChunks(an, list, pg) { const out = []; let chunk = []; for (const o of list) { chunk.push(anObjOut(o)); if (chunk.length >= 30) { out.push({ type: 'an', a: 'obulk', s: an.s, ...pgOf(an, pg), objs: chunk }); chunk = []; } } if (chunk.length) out.push({ type: 'an', a: 'obulk', s: an.s, ...pgOf(an, pg), objs: chunk }); return out; }
 function anCounts(room, an) { const c = Array(an.poll.o).fill(0); let n = 0; for (const [id, v] of an.poll.votes) if (room.peers.has(id)) { c[v]++; n++; } return { c, n }; } // (only of those who are here: "2 of 2" would be wrong when one of them has left)
-function pollOut(room, an, force) { const r = anCounts(room, an), sig = room.host + '|' + r.c + '|' + r.n; if (!force && an.poll.sig === sig) return; an.poll.sig = sig; for (const [id, p] of room.peers) if (anIsMod(room, an, id)) send(p.ws, { type: 'an', a: 'pc', s: an.s, ...r }); }
-const anIsMod = (room, an, pid) => room.host === pid; // only the host moderates (drawing switch, mute, clear, timer, poll). Whoever opened a board, and whoever presents, draws and presents (the opener may also close their own board) but never moderates
+function pollOut(room, an, force) { const r = anCounts(room, an), sig = leads(room) + '|' + r.c + '|' + r.n; if (!force && an.poll.sig === sig) return; an.poll.sig = sig; for (const [id, p] of room.peers) if (anIsMod(room, an, id)) send(p.ws, { type: 'an', a: 'pc', s: an.s, ...r }); }
+const anIsMod = (room, an, pid) => leads(room) === pid; // only the host moderates (drawing switch, mute, clear, timer, poll). Whoever opened a board, and whoever presents, draws and presents (the opener may also close their own board) but never moderates
 const hasCreator = (room) => !!(room.creatorTok || room.ctHash); // a room has a creator from its first seat on; one that has none (never the case for a live room) keeps the old rules
 const isCreatorSeat = (room, p) => (room.creatorTok ? !!p && p.token === room.creatorTok : !room.ctHash); // the creator's own seat (a stand-in host is not it)
 const BOARD_COOL_MS = Number(process.env.BOARD_COOL_MS) || 20000; // after the host closes a board nobody else may open one for this long
 function anLeft(an) { return an.timer ? Math.max(0, Math.round((an.timer.end - Date.now()) / 1000)) : 0; }
 function anExtras(room, ws, pid) { // the timer that runs and the poll that is open, for one page
   const an = room.an; if (an.timer && anLeft(an) > 0) send(ws, { type: 'an', a: 'tm', s: an.s, d: an.timer.d, rem: anLeft(an) });
-  if (an.poll) { send(ws, { type: 'an', a: 'pl', s: an.s, o: an.poll.o, q: an.poll.q }); if (pid && anIsMod(room, an, pid)) send(ws, { type: 'an', a: 'pc', s: an.s, ...anCounts(room, an) }); else if (pid && an.poll.votes.has(pid)) send(ws, { type: 'an', a: 'pm', s: an.s, v: an.poll.votes.get(pid) }); }
+  if (an.poll) { send(ws, { type: 'an', a: 'pl', s: an.s, o: an.poll.o, q: an.poll.q, l: an.poll.l }); if (pid && anIsMod(room, an, pid)) send(ws, { type: 'an', a: 'pc', s: an.s, ...anCounts(room, an) }); else if (pid && an.poll.votes.has(pid)) send(ws, { type: 'an', a: 'pm', s: an.s, v: an.poll.votes.get(pid) }); }
 }
 function anSend(ws, room) { // everything a (re)joining member needs: the session, then the strokes in chunks, then a mark that the picture is complete
   const an = room.an; if (!an) return send(ws, { type: 'an', a: 'off', snap: 1 });
@@ -568,7 +570,7 @@ function anFull(room, an, pid, nStr, nPts, nObj) { // the whole notebook is full
 function anWarn(room, an, g, pid) { // ~80% of the personal quota: told once, to the author only
   const b = g.by.get(pid); if (!b || g.warned.has(pid) || (b.n < anLim(an).n * 0.8 && b.pts < anLim(an).p * 0.8)) return; g.warned.add(pid); send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'quota' });
 }
-const anLead = (room, an, pid) => room.host === pid || an.owner === pid; // who turns, adds and deletes pages: the host, and whoever opened the board
+const anLead = (room, an, pid) => leads(room) === pid || an.owner === pid; // who turns, adds and deletes pages: the host, and whoever opened the board
 function anPagesOut(room, an, r, turned) { // the list of pages (and who is where) to everybody; an older page is given the new page's ink as if the board had been cleared and drawn again
   const info = anInfo(an); broadcast(room, r ? { ...info, r } : info); if (!turned) return; const g = anCur(an);
   const old = [{ type: 'an', a: 'cl', from: an.owner, s: an.s, all: 1 }, ...anChunks(an, g.strokes.values(), g), ...anObjChunks(an, [...g.objs.values(), ...anOldNote(an)], g)];
@@ -617,7 +619,7 @@ const wdClean = (v, max) => [...cleanLine(String(v ?? '').replace(/[\ue000\ue001
   wdOut = (o) => [o.id, o.w, o.t];
 const wdDone = (room, ws) => { const g = room.words?.g; if (g) send(ws, { type: 'an', a: 'wc', s: room.an.s, q: g.q, d: [...g.done] }); }; // (ids of who has finished: for the host only)
 function wdSend(room, ws, pid, snap) { // the whole list for one page: a late joiner, a reconnect, a lesson that starts again. (snap with an empty list tells the host's page that a restarted server has lost it, also when a lesson starts again)
-  const W = room.words, g = W?.g; if (!room.an) return; if (!snap && !W?.list.length) { if (room.host !== pid) return; snap = true; }
+  const W = room.words, g = W?.g; if (!room.an) return; if (!snap && !W?.list.length) { if (leads(room) !== pid) return; snap = true; }
   send(ws, { type: 'an', a: 'wl', s: room.an.s, l: (W?.list || []).map(wdOut), ...(snap ? { snap: 1 } : {}), ...(g ? { g: { q: g.q, m: g.m, ...(g.done.has(pid) ? { f: 1 } : {}) } } : {}) }); if (g && room.host === pid) wdDone(room, ws);
 }
 function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, 'wx' remove one or all, 'wg' start / end a round, 'wf' "I have finished"
@@ -759,9 +761,9 @@ function anOp(room, pid, m) {
     if (!mod) return; const d = Number.isInteger(m.d) ? m.d : 0, on = d >= 5 && d <= AN_TIMER_MAX; if (on) ANSTAT.timers++;
     an.timer = room.ls.timer = on ? { d, end: Date.now() + d * 1000 } : null; broadcast(room, { type: 'an', a: 'tm', s: an.s, d: on ? d : 0, rem: on ? d : 0 });
   }
-  else if (a === 'pl') { // a quick poll: 2..4 answers (А Б В Г); only a moderator starts or ends it
+  else if (a === 'pl') { // a quick poll: 2..4 answers (А Б В Г, or A B C D when the leader's page is in English: l); only a moderator starts or ends it
     if (!mod) return; const o = Number.isInteger(m.o) ? m.o : 0;
-    if (o >= 2 && o <= AN_POLL_MAX) { an.poll = { o, q: (room.plq = (room.plq || 0) + 1), votes: new Map() }; ANSTAT.polls++; broadcast(room, { type: 'an', a: 'pl', s: an.s, o, q: an.poll.q }); pollOut(room, an, true); }
+    if (o >= 2 && o <= AN_POLL_MAX) { an.poll = { o, q: (room.plq = (room.plq || 0) + 1), l: m.l === 'en' ? 'en' : undefined, votes: new Map() }; ANSTAT.polls++; broadcast(room, { type: 'an', a: 'pl', s: an.s, o, q: an.poll.q, l: an.poll.l }); pollOut(room, an, true); }
     else if (an.poll) { const { c, n } = anCounts(room, an); an.poll = null; for (const [id2, p] of room.peers) send(p.ws, { type: 'an', a: 'pl', s: an.s, o: 0, ...(anIsMod(room, an, id2) ? { c, n } : {}) }); }
   }
   else if (a === 'pv') {
@@ -808,7 +810,7 @@ function removePeer(roomId, pid, keepRoom, back, end) { // (back: the same page 
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + RECENT_MS }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, end ? { type: 'peer-left', id: pid, end: 1 } : { type: 'peer-left', id: pid });
-  if (room.peers.size && !back && p.token === room.creatorTok) crBack(room);
+  if (room.peers.size && !back && p.token === room.creatorTok) crBack(room); if (p.token === room.creatorTok && room.peers.has(room.host)) broadcast(room, hostMsg(room)); // (now the one who stood in leads)
   if (room.peers.size) { anSync(room); sfuShrink(room); fixHost(room); watch.gone(room, pid); return play.gone(room, pid); }
   srcEnd(room); play.drop(room); watch.drop(room); clearTimeout(room.anT); anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; workKeep(roomId, room); calls.left(roomId); tombSave(roomId, room);
   if (room.approve && room.pending.size) return void holdKnocks(roomId, room.pending);
@@ -899,7 +901,7 @@ wss.on('connection', (ws, req) => {
           crBack(room, pid); const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
           const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
           fixHost(room); // someone else who was gone for a while counts again
-          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m, pid); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m, pid); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
           for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
           if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
           if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -957,7 +959,7 @@ wss.on('connection', (ws, req) => {
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       if (m.resume !== true) filesGone(room, pid);
-      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
+      send(ws, { type: 'joined', peers, host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
       sendHist(ws, room, m, pid); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v, ...(m.resume === true ? {} : { np: 1 }) }, pid); if (peers.length) calls.joined(id);
@@ -1034,7 +1036,7 @@ wss.on('connection', (ws, req) => {
     } else if (m.type === 'an') { // drawing: see the notes above anOp
       if (!ANNOT_ON) return; // the kill switch
       if (m.a === 'open') {
-        const may = !hasCreator(room) || room.host === peerId || (room.openAll && Date.now() - (room.boardClosedAt || 0) > BOARD_COOL_MS); // the host opens a board; others only when the host has switched that on, and not right after the host closed one
+        const may = !hasCreator(room) || leads(room) === peerId || (room.openAll && Date.now() - (room.boardClosedAt || 0) > BOARD_COOL_MS); // the host opens a board; others only when the host has switched that on, and not right after the host closed one
         if (!room.an) { if (!may) return send(ws, { type: 'mod-denied', what: 'board' }); anStart(room, 'board', peerId, Number.isFinite(m.ar) ? Math.max(60, Math.min(180, Math.round(m.ar))) : 160); /* ar = the board's aspect ratio x100, the opener's choice */ }
         else if (room.an.kind === 'board') anSend(ws, room);
       }

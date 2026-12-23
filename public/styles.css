@@ -1556,7 +1556,7 @@ video.media{display:block;background:transparent}
 .in-desk .an-k.armed::before{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1.5px rgba(240,144,106,.55)}
 .an-bar:not(.in-desk) .an-k.armed{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1px rgba(240,144,106,.55)}
 .an-ask{flex:1 0 100%;margin:2px 4px 0;text-align:center;font:500 var(--t-13)/1.35 var(--sans);color:var(--rouge-text)}
-.in-desk .an-ask{grid-column:1/-1;margin:2px 0 0;text-align:left;font-size:var(--t-12);padding:0 4px}
+.in-desk .an-ask{position:absolute;left:0;right:0;bottom:0;z-index:2;display:grid;place-items:center;min-height:44px;margin:0;padding:4px 6px;border-radius:14px;background:var(--onyx-2);font-size:var(--t-12)}   /* (it takes the place of "Готово" for these three seconds: with a row of its own the keys moved up, and the second press on the bin hit a colour) */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){.an-ask{display:none}}
 /* a viewer who may not draw (the presenter switched it off): a quiet chip on the share, for as long as it is so */
 .an-off{position:absolute;right:8px;bottom:0;z-index:5;display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:var(--r-pill);background:var(--chip);color:var(--ivory-2);font:500 var(--t-12)/1 var(--sans);pointer-events:none}
@@ -1677,7 +1677,6 @@ video.media{display:block;background:transparent}
   #grid[data-desk="side"] .in-desk .an-sep{order:2}
   #grid[data-desk="side"] .in-desk .an-ink ~ .an-sep{display:none}
   #grid[data-desk="side"] .in-desk .an-ink > *{order:3}
-  #grid[data-desk="side"] .in-desk .an-ask{order:4}
   #grid[data-desk="side"] .in-desk .an-note{order:5}
 }
 @media (max-width:1454.98px){#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) .dk-chip{gap:5px;padding:0 6px 0 10px}#grid[data-desk="side"]:not([data-rail="large"]):not([data-rail="whole"]):not([data-tall="1"]) :is(.dk-dot,.is-long:not(.is-pz) .dk-lbl,.is-long.is-pz .ic-s){display:none}} /* (a panel of 160 px: the words and the arrow fit inside the key; from the first hour on the clock alone) */

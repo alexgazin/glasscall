@@ -59,7 +59,7 @@ export function installObjects(A, X) {
   function box(sf, o) { const [cx, cy] = toPx(sf, o.x, o.y); if (o.k === 's') { const S = (o.w / MAXC) * sf.rect.w; return { cx, cy, W: S, H: S }; } const L = lay(sf, o); return { cx, cy, W: L.W, H: L.H, L }; }
   const toLocal = (b, o, p) => { const a = -rad(o.r), dx = p[0] - b.cx, dy = p[1] - b.cy; return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)]; };
   const fromLocal = (b, o, l) => { const a = rad(o.r); return [b.cx + l[0] * Math.cos(a) - l[1] * Math.sin(a), b.cy + l[0] * Math.sin(a) + l[1] * Math.cos(a)]; };
-  const lpx = (sf, e) => { const bb = sf.box.getBoundingClientRect(), v = V(sf); return [(e.clientX - bb.left - v.x) / v.k, (e.clientY - bb.top - v.y) / v.k]; };
+  const lpx = (sf, e) => { const bb = sf.box.getBoundingClientRect(), v = V(sf); return [((e.clientX - bb.left) * ((sf.W || bb.width) / (bb.width || 1)) - v.x) / v.k, ((e.clientY - bb.top) * ((sf.H || bb.height) / (bb.height || 1)) - v.y) / v.k]; };
   const unit = (sf, px) => [clampI(((px[0] - sf.rect.x) / sf.rect.w) * MAXC), clampI(((px[1] - sf.rect.y) / sf.rect.h) * MAXC)];
   const hitObj = (sf, o, p, tol = 0) => { const b = box(sf, o), l = toLocal(b, o, p); return Math.abs(l[0]) <= b.W / 2 + tol && Math.abs(l[1]) <= b.H / 2 + tol; };
   const topHit = (sf, p) => { const tol = (coarse.matches ? 10 : 5) / V(sf).k; let r = null; for (const o of A.objs.values()) if ((A.tool !== 'k' || o.k === 's') && hitObj(sf, o, p, tol)) r = o; return r; }; // (the last drawn is the one on top; with a sticker in the hand a word is no obstacle: the tick goes on the answer)

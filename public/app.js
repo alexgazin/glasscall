@@ -1104,6 +1104,7 @@ addEventListener('click', (e) => {
   if (tapOn && c !== tapOn.el && !(sig && sig === tapOn.sig) && e.timeStamp - tapT < 500 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 24) { e.stopImmediatePropagation(); e.preventDefault(); tapT = e.timeStamp; return; }
   tapT = e.timeStamp; tapX = e.clientX; tapY = e.clientY; tapOn = c && { el: c, sig };
 }, true);
+addEventListener('wheel', () => { tapOn = null; }, { passive: true, capture: true }); // (the page was moved under the mouse on purpose: the next press is a press)
 $('#joinBtn').onclick = () => {
   if (S.live) return;
   const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; S.noName = !typed; if (S.move) S.asMoved = true; else if (ownName()) { if (!S.passed) asName(S.room, typed === ownName() ? null : typed); } else if (typed) put('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
@@ -1214,6 +1215,7 @@ const pinBack = (id) => { if (id && !S.pin && tiles.has(id)) { S.pin = id; layou
 const canPin = () => { if (S.simple) return false; const g = grid().dataset.layout; return g === 'grid' || (g === 'lead' && !$('.tile.share', grid())); };
 function togglePin(id) { const go = () => { S.pin = S.pin === id ? null : id; layout(); }; if (RM.matches) go(); else flip(flowEls(), go); }
 /* FLIP: layout changes move things by transform only */
+let flipT = 0; const flipDone = () => { cancelAnimationFrame(flipT); flipT = requestAnimationFrame(() => { if (!S.live) return; fitStage(); anLesson(); updatePan(); AN?.dirty?.(); }); }; // (what is placed by the picture's place on the screen is placed again when the picture has arrived)
 function flip(els, mutate) { // (asked for again half-way, everything goes on from where it is on the screen)
   els = els.filter(Boolean); if (RM.matches || !S.entered) { mutate(); return; } els.forEach((e) => e.classList.remove('flipping'));
   const first = els.map((e) => e.getBoundingClientRect()); els.forEach((e) => Mv.stop(e, 'flip')); mutate();
@@ -1223,7 +1225,7 @@ function flip(els, mutate) { // (asked for again half-way, everything goes on fr
     if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return;
     if (sx > 1.25 && grid().dataset.layout === 'play') return void Mv.move(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }, 'flip'); // (a large picture that becomes a small one beside a card: it does not fly over the top line, it changes places)
     if (Math.abs(sx - 1) > 0.08 || Math.abs(sy - 1) > 0.08) el.classList.add('flipping');
-    Mv.move(el, [{ transformOrigin: '0 0', translate: `${dx}px ${dy}px`, scale: `${sx} ${sy}` }, { transformOrigin: '0 0', translate: '0 0', scale: '1 1' }], Mv.spring('sheet'), 'flip', () => el.classList.remove('flipping'));
+    Mv.move(el, [{ transformOrigin: '0 0', translate: `${dx}px ${dy}px`, scale: `${sx} ${sy}` }, { transformOrigin: '0 0', translate: '0 0', scale: '1 1' }], Mv.spring('sheet'), 'flip', () => { el.classList.remove('flipping'); flipDone(); });
   });
 }
 // the presenter's stage: never the shared screen itself, a composed card instead
@@ -1560,7 +1562,7 @@ function snd(kind, force) {
   return true;
 }
 const mmss = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
-const pollPool = () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId && !(AN?.sess?.kind === 'board' && p.id === AN.sess.owner)).length; // who can answer: everybody but the leader (the host, or who opened the board)
+const pollPool = () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId).length; // who can answer: everybody but the leader
 function lessonPlace(box, plate) { // the chips take a free band above (else below) the picture; only when there is none do they lie on the picture, in its top corner
   const lab = $('.pz-lab', plate); box.style.setProperty('--lg', lab ? lab.offsetHeight + 12 + 'px' : '0px'); // (the quiet label of a paused share keeps its place: the chips stand under it)
   const d = deskPlateInfo(); const pic = d?.plate === plate ? d.box : null; if (!pic || pic.hidden) { box.style.removeProperty('--lt'); return; }
@@ -1578,7 +1580,7 @@ function anLesson() { // (an answered poll folds into one chip a second later: t
   if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); const q = AN.pl?.q; clearTimeout(S.plT); S.plT = setTimeout(() => { if (AN?.pl?.q === q && AN.pl.v >= 0) { const f = box.contains(document.activeElement); S.plFold = q; anLesson(); if (f) $('#lcPoll')?.focus({ preventScroll: true }); } }, 1100); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } else if (k === 'pfold' || k === 'punfold') { S.plFold = k === 'pfold' ? AN.pl?.q : null; box.dataset.s = ''; anLesson(); } }; }
   const rail = A.isMod() && deskMode === 'side' && !S.fold && !$('#words')?.dataset.open ? $('#deskRail') : null, rk = rail ? `${innerHeight}|${tiles.size}|${pl ? 1 : 0}${last ? 1 : 0}${tm ? 1 : 0}` : '', inRail = !!rail && S.railNo !== rk; // the leader reads the clock and the answers in the free part of the panel; where there is none they stand over the page as for everybody
   const home = inRail ? rail : plate; if (box.parentElement !== home) { if (inRail) rail.insertBefore(box, $('#deskKeys')); else plate.appendChild(box); } box.classList.toggle('in-rail', inRail); box.setAttribute('aria-label', t('anLessonAria'));
-  const mod = A.isMod(), L = POLL_L, M = pollPool(), ans = (n) => t('anPollAnswered', { n, m: Math.max(M, n) });
+  const mod = A.isMod(), L = POLL_L[(pl || last)?.l] || POLL_L.ru, M = pollPool(), ans = (n) => t('anPollAnswered', { n, m: Math.max(M, n) });
   const sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + (S.plFold === pl.q ? 'F' : '') + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n + ':' + pl.o : '', last ? 'L' + (last.c || []).join(',') + ':' + last.n + ':' + last.v : '', mod ? 1 : 0, M, lang].join('|');
   if (box.dataset.s !== sig) {
     box.dataset.s = sig; let h = ''; const seen = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 });
@@ -1605,7 +1607,7 @@ function anLesson() { // (an answered poll folds into one chip a second later: t
   if (!box.classList.contains('in-rail')) lessonPlace(box, plate);
   const el = $('#lcTime', box); if (el && tm) { const left = A.tmLeft(); const v = tm.done ? '0:00' : mmss(left); if (el.textContent !== v) el.textContent = v; $('#lcTimer', box).setAttribute('aria-label', t('anTimerAria', { t: mmss(left) })); $('#lcTimer', box).classList.toggle('is-low', !tm.done && left <= 10); $('#lcTimer', box).style.setProperty('--left', tm.done ? 0 : Math.min(1, left / tm.d).toFixed(3)); }
 }
-const POLL_L = ['А', 'Б', 'В', 'Г'];
+const POLL_L = { ru: ['А', 'Б', 'В', 'Г'], en: ['A', 'B', 'C', 'D'] }; // (in the language of the leader's page, so that everybody has the same letters)
 function anRemoved(who, by) { if (who === S.id) toast({ icon: 'alert', text: t('anRemovedMine'), dwell: 4500 }); void by; }
 function anObjNew(from, o) { // a text or a sticker arrived: the presenter's marks log and the "X is drawing" note treat it like a stroke; a reader of the screen hears the words
   anInk(from); const h = o.k === 't' ? o.w * 0.2 : o.w * 0.5; anMark(from, { id: o.id, t: o.k, c: o.c, p: [Math.max(0, o.x - o.w / 2), Math.max(0, o.y - h / 2), Math.min(10000, o.x + o.w / 2), Math.min(10000, o.y + h / 2)] });
@@ -1653,7 +1655,7 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
   return anP ||= part('/annot.js?v=12').then((m) => {
-    AN = m.createAnnot({ others: () => peers.size, placeShown: (who) => { if (!pile.some((p) => p.o.place)) toast({ icon: 'eye', text: t('anSeeGot', { name: dispName(who) || '…' }), dwell: 3500, place: true }); }, send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0, c: S.seatC }), noNet: anNoNet, nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, words: wordsMsg, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id).concat(S.pgSrc ? ['~'] : []), allHere: (h) => { if (!S.pgSrc) return; S.pgSrc = false; wsSend({ type: 'pg', to: '~', x: { t: 'ok', h } }); }, /* ('~': the device this call was on before, see onMoved) */ relayOnly: () => !!window.__pgRelay, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: (id) => BK?.deleted(id), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+    AN = m.createAnnot({ others: () => peers.size, placeShown: (who) => { if (!pile.some((p) => p.o.place)) toast({ icon: 'eye', text: t('anSeeGot', { name: dispName(who) || '…' }), dwell: 3500, place: true }); }, send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0, c: S.seatC }), noNet: anNoNet, nameOf: dispName, hostId: () => S.hostId, isHost: iLead, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, words: wordsMsg, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id).concat(S.pgSrc ? ['~'] : []), allHere: (h) => { if (!S.pgSrc) return; S.pgSrc = false; wsSend({ type: 'pg', to: '~', x: { t: 'ok', h } }); }, /* ('~': the device this call was on before, see onMoved) */ relayOnly: () => !!window.__pgRelay, lang: () => lang, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: (id) => BK?.deleted(id), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; staleProbe('/annot.js?v=12'); return null; }); // (the usual reason: this page is an older build and the server will not give it the new module)
 }
@@ -1672,7 +1674,7 @@ function wordsMsg(m) { if (WD) return WD.onMsg(m); if (m.a === 'wl' && !m.l?.len
 function wordsLoad() {
   if (WD) return Promise.resolve(WD); const css = () => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/words.css?v=1'; l.onload = l.onerror = ok; document.head.appendChild(l); });
   return wdP ||= Promise.all([part('/words.js?v=1'), css()]).then(([m]) => { addStrings(m.STR); OVER.words = '#words';
-    WD = m.createWords({ $, t, esc, svg, toast, dismiss, live, ask, touch: isTouch, sess: () => (S.live ? AN?.sess : null), lead: () => S.hostId === S.id, room: () => S.room || '', send: (o) => !!AN?.sess && wsSend({ type: 'an', s: AN.sess.s, ...o }), students: () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId).map((p) => p.id), simple: () => !!S.simple, spoke: () => { S.spokeAt = Date.now(); },
+    WD = m.createWords({ $, t, esc, svg, toast, dismiss, live, ask, touch: isTouch, sess: () => (S.live ? AN?.sess : null), lead: iLead, room: () => S.room || '', send: (o) => !!AN?.sess && wsSend({ type: 'an', s: AN.sess.s, ...o }), students: () => [...peers.values()].filter((p) => !p.gone && p.id !== S.id && p.id !== S.hostId && !p.state?.sm).map((p) => p.id), /* (the simple view has no cards: nobody waits for it) */ simple: () => !!S.simple, spoke: () => { S.spokeAt = Date.now(); },
       busy: () => !!open || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || ''), texts: () => [...(AN?.objs?.values() || [])].filter((o) => o.k === 't').map((o) => o.t), isOpen: () => open?.name === 'words', show: (tr, k) => { if (open?.name !== 'words') openOverlay('words', tr, k); }, changed: wordsLinks, menu: wordsMenu, file: (b, n) => { S.lastCsv = b; saveOut(b, n); } });
     for (const q of wdQ.splice(0)) WD.onMsg(q); wordsMenu(); return WD;
   }).catch((e) => { console.warn('words', e); wdP = null; staleProbe('/words.js?v=1'); return null; });
@@ -1717,7 +1719,7 @@ function playMenu() { $('#mPip').hidden = !peers.size || !pipMode(); // two rows
 }
 const gameAsk = (run) => (filmOn() ? ask('fmOverT', 'fmOverP', 'fmOverY', 'fmOverN', run) : gameOn() ? ask('gmOverT', 'gmOverP', 'gmOverY', 'gmOverN', run) : run()); // a share or a board never ends a game or a film silently
 function wordsMenu() { // the row in the lesson menu: the leader always has it, a student once there are words. A phone that watches a share has no lesson menu: there it is a row of More, only while the lesson runs
-  const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (S.hostId === S.id || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
+  const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (iLead() || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
 }
 function wordsLinks() { const h = hasWords(); $('#endedWords').hidden = !h; $('#homeWords').hidden = !h; }
 $('#mGames').onclick = async (e) => { const k = e.detail === 0; closeOverlay(true, true); const g = await gamesLoad(); if (!S.live) return; if (!g) return noLoad(); g.prepare(); openOverlay('games', $('#bMore'), k); };
@@ -1809,7 +1811,7 @@ function boardCardLegacy() {
 }
 function anRow() { wordsMenu(); playMenu(); // the "Whiteboard" row of More: not while a screen is shared, and only its opener closes it
   const r = $('#mBoard'); if (!r) return; const sharing = S.sharing || [...peers.values()].some(shReal), b = AN?.sess?.kind === 'board', own = b && AN.canClose();
-  const may = S.hostId === S.id || S.roomInfo.boardOpen !== false; // the host opens a board; everybody else only when the host has allowed it
+  const may = iLead() || S.roomInfo.boardOpen !== false; // the host opens a board; everybody else only when the host has allowed it
   r.hidden = !S.annotOn || sharing || (b && !own) || (!b && !may); $('.row-l', r).textContent = t(own ? 'boardCloseRow' : 'boardOpen');
 }
 function layout() {
@@ -2286,7 +2288,7 @@ function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; S.pongN++; if (outbox.size) outHeard(); if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
     S.pgSrc = !!m.src; if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
-    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; S.seatC = Number.isInteger(m.c) ? m.c : undefined; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
+    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.hostW = !!m.hw; S.cr = !!m.cr; if (m.n) S.seatN = m.n; S.seatC = Number.isInteger(m.c) ? m.c : undefined; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     { const kn = pile.filter((p) => p.o.knock); if (kn.length) { for (const p of kn) p.old = true; setTimeout(() => kn.forEach((p) => p.old && dismiss(p, true)), 1500); } } // (who gave up while this page had no connection: the server names those who still wait)
     if (!S.seat) chatTake(); S.chatBack = S.seat; S.wsIn = S.ws; outFlush(); setTimeout(picLoad, 0); // (chatBack: this page was in the room already, so what the history adds was said while it was away)
     if (S.seat) { if (m.resumed) GM?.back(); else playGone(); }
@@ -2334,7 +2336,7 @@ function onWS(m) {
   else if (m.type === 'chat-edit') { if (m.from === S.id) outbox.delete('chat-edit' + m.id); onChatEdit(m); } else if (m.type === 'chat-del') { if (m.from === S.id) { outbox.delete('chat-edit' + m.id); outbox.delete('chat-del' + m.id); } onChatDel(m); } else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
   else if (m.type === 'react') { floatEmoji(m.from, m.emoji); const p = peers.get(m.from), now = Date.now(); if (p && now - (p.rxAt || 0) > 8000) { p.rxAt = now; live(t('liveRx', { name: p.name, e: m.emoji })); } } // (a shower of hearts is said once)
   else if (m.type === 'cr') { S.cr = !!m.on; if (!S.cr) dropKnocks(); else if (S.token) tokSet(S.room, S.token); updateHost(); toast({ icon: m.tab && !m.on ? 'alert' : 'check', text: t(m.tab ? (m.on ? 'crHere' : 'crThere') : m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
-  else if (m.type === 'host') { S.hostId = m.id; updateHost(); if (m.id === S.id) protCheck(true); else if (!S.cr) dropKnocks(); }
+  else if (m.type === 'host') { S.hostId = m.id; S.hostW = !!m.w; updateHost(); if (m.id === S.id) protCheck(true); else if (!S.cr) dropKnocks(); }
   else if (m.type === 'room-info') { S.roomInfo = m; layout(); if (S.passNew) { S.passNew = false; if (S.cr && S.hostId === S.id) { S.protCheck = false; wsSend({ type: 'protect', pass: S.pass }); } else if (!m.hasPass) toast({ icon: 'alert', text: t('passNone'), dwell: 7000 }); } /* (the server takes the password of the first one who comes; into an own room with somebody in it already it was typed for nothing) */ protCheck(); }
   else if (m.type === 'protect-state') { S.protGot = true; if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
   else if (m.type === 'need-pass') askPass(m.bad);
@@ -2585,6 +2587,7 @@ function updatePan() {
 }
 function applySpatial() { for (const tl of tiles.values()) S.spatial ? routeSpatial(tl) : unrouteSpatial(tl); updatePan(); }
 const muteAllRow = () => { const r = $('#mMuteAll'); if (r) r.hidden = S.hostId !== S.id || ![...peers.values()].some((p) => !p.gone); };
+const iLead = () => S.hostId === S.id && !S.hostW; // (hostW: whoever has the role only stands in while the creator's connection is away for some seconds: they lead no lesson)
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id || !S.cr; muteAllRow(); refreshTileNames(); if (AN?.sess) { AN.refresh(); layout(); } } // (the host moderates the drawing: the switch and the clear key follow the role)
 function askPass(bad) { // the room asks for its password: the lobby's second face (never a dialog over a live call)
   const was = !$('#lobby').hidden && $('#lobbySide').dataset.face === 'pass'; if (!$('#call').hidden) show('lobby');
@@ -2599,7 +2602,7 @@ $('#waitCancel').onclick = () => leave(true);
 const camInfo = () => { const c = S.rawVideo ? S.rawVideo.getSettings() : null; return c?.height ? [c.width, c.height, Math.round(c.frameRate || 0)] : null; };
 const legacyShare = () => S.sharing && (S.sfuMode ? !S.sfuDual : [...peers.values()].some((p) => !p.dual)); // someone still gets the screen on the camera line
 // cm = the camera is really on (what a page of protocol 5 reads); cam = what an older page reads: while the screen rides the camera line to it, "a picture is coming"
-const myState = () => { const cm = !!S.videoTrack && !camHeld(); return { mic: S.micOn && !!S.audioTrack, nm: !S.audioTrack, ns: S.sharing && !S.shareAudio, cam: S.sharing && legacyShare() ? true : cm, cm, sv: S.sharing && S.sfuMode && !!S.sfuDual, sharing: S.sharing, pz: S.sharing && !!S.frozen, ov: S.sharing && !!S.shareOver, hand: S.hand, rec: !!S.rec, camRes: camInfo(), out: (cm && S.myOut) || null, tz: -new Date().getTimezoneOffset() }; }; // (tz: how far this clock is from UTC in minutes, so that a friend far away can see what time it is here; not the name of the zone)
+const myState = () => { const cm = !!S.videoTrack && !camHeld(); return { mic: S.micOn && !!S.audioTrack, nm: !S.audioTrack, ns: S.sharing && !S.shareAudio, cam: S.sharing && legacyShare() ? true : cm, cm, sv: S.sharing && S.sfuMode && !!S.sfuDual, sharing: S.sharing, pz: S.sharing && !!S.frozen, ov: S.sharing && !!S.shareOver, hand: S.hand, sm: S.simple, rec: !!S.rec, camRes: camInfo(), out: (cm && S.myOut) || null, tz: -new Date().getTimezoneOffset() }; }; // (tz: how far this clock is from UTC in minutes, so that a friend far away can see what time it is here; not the name of the zone)
 function broadcastState() { wsSend({ type: 'meta', name: S.name, state: myState() }); renderSelfState(); }
 function renderBadges(tl, st) { setState(tl, 'hand', !!st.hand); setState(tl, 'rec', !!st.rec); }
 // "reconnecting…" shows after 300 ms and stays at least 500 ms; "video paused" shows at once (its verdict already took seconds)
@@ -3576,10 +3579,15 @@ addEventListener('pointerdown', (e) => {
 }, true);
 addEventListener('pointerup', released, true); for (const x of ['pointercancel', 'click']) addEventListener(x, () => { press = null; }, true);
 const KEY_OWN = ['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Delete', 'Backspace'];
-function keyTaken(e) { // a menu, a list or a key that has the focus gets these before the board does (Enter on "Отмена" is not a new text on the page, the arrows of a menu do not push a sticker)
+function keyTaken(e) { // a menu, a list or a key that has the focus gets these before the board does (Enter on "Отмена" is not a new text on the page, the arrows of a menu do not push a sticker). Esc closes what lies on top; the chat that stands beside the page stays while one draws
+  if (e.key === 'Escape') return !!open && (open.kind !== 'panel' || open.el.contains(document.activeElement));
   if (!KEY_OWN.includes(e.key)) return false; const a = document.activeElement; if (!a || a === document.body) return false; if (open && open.el.contains(a)) return true;
   return (e.key === 'Enter' || e.key === ' ') && !byMouse && a.matches('button, a[href], summary, [role="button"], [role="switch"]');
 }
+let typedIn = null, typedAt = 0; addEventListener('keydown', (e) => { // somebody types without looking and the field goes away under their hands (the teacher has turned the page, drawing was switched off): the rest of the word is no shortcut (it switched the microphone off and raised a hand). Its keys go nowhere until the keyboard has rested for a moment
+  if (e.target.closest?.('input:not([type="range"]), textarea, [contenteditable]')) { typedIn = ['Escape', 'Enter', 'Tab'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey ? null : e.target; typedAt = performance.now(); return; } if (!typedIn) return;
+  if (typedIn.isConnected && typedIn.getClientRects().length || performance.now() - typedAt > 1200 || e.ctrlKey || e.metaKey || e.key === 'Escape') { typedIn = null; return; } typedAt = performance.now(); e.preventDefault(); e.stopImmediatePropagation();
+}, true); addEventListener('pointerdown', () => { typedIn = null; }, true);
 addEventListener('keydown', (e) => { // shortcuts are bound to the physical key, so they work on the Russian layout; never animated
   if ($('dialog[open]')) return; // (a question has every key to itself)
   if (AN && !S.simple && document.body.dataset.view === 'call' && !keyTaken(e) && AN.key(e)) { e.preventDefault(); return; } // drawing: D, Esc, Ctrl+Z and the tool letters
@@ -4639,7 +4647,7 @@ $('#protSave').onclick = () => {
   const names = $('#protNames'), m = { type: 'protect', locked: protLocked, approve: protApprove }; if (S.protGot || names.dataset.dirty) m.allowed = names.value.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean); // (the list that the server keeps has not come yet: it stays as it is)
   if ($('#protPass').dataset.dirty) { const p = $('#protPass').value.trim(); if (p && p.length < 6) { toast({ icon: 'alert', text: t('passShort'), dwell: 4000 }); $('#protPass').focus(); return; } if (p) m.pass = p; else if (S.roomInfo.hasPass) m.pass = null; }
   if (!wsSend(m)) return void toast({ kind: 'err', icon: 'alert', text: t('wsLost'), dwell: 4000 }); // no connection right now: nothing is kept, the sheet stays open
-  if ('pass' in m) S.pass = m.pass || ''; S.prot = { pass: S.pass || '', locked: m.locked, approve: m.approve, allowed: m.allowed || S.prot?.allowed || [] }; S.protCheck = true; // (the next news of the room must show it: a message lost with a dying connection is sent again)
+  if ('pass' in m) S.pass = m.pass || ''; S.prot = { pass: S.pass || '', locked: m.locked, approve: m.approve, allowed: m.allowed || S.prot?.allowed || [] }; // (lost with a dying connection? 'joined' looks at the room again, see protCheck)
   if (protBoard !== !!S.roomInfo.boardOpen) wsSend({ type: 'an', a: 'oa', on: protBoard }); closeOverlay(); toast({ icon: 'lock', text: t('protSaved'), dwell: 3000 });
 };
 

@@ -29,7 +29,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
   A.defaultColor = () => (A.isMod() ? PAL[0] : PAL[1 + (((((me().c ?? (me().n || 2) - 1) - 1) % 4) + 4) % 4)]); // (c: the lowest number nobody else in the call has, and theirs again when somebody comes back)
   A.col = () => A.color || A.defaultColor();
   A.isOwner = () => !!A.sess && A.sess.owner === me().id;
-  A.isHost = () => !!env.hostId && env.hostId() === me().id;
+  A.isHost = () => !!env.isHost?.();
   A.isMod = () => !!A.sess && A.isHost(); // only the host moderates (drawing switch, clear all, erase anybody's stroke, timer, poll, mute): who opened a board, or presents, draws but does not moderate
   A.canClose = () => !!A.sess && A.sess.kind === 'board' && (A.isHost() || A.isOwner()); // the host closes any board, the opener their own
   A.muted = (id) => !!A.sess?.mu?.includes(id ?? me().id);
@@ -50,7 +50,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
 
   // ---------- geometry ----------
   function measure(sf) {
-    const b = sf.box.getBoundingClientRect(), w = Math.max(1, b.width), h = Math.max(1, b.height), dpr = Math.min(3, window.devicePixelRatio || 1);
+    const b = sf.box.getBoundingClientRect(), ow = sf.box.offsetWidth, oh = sf.box.offsetHeight, w = Math.max(1, Math.abs(b.width - ow) > 1 ? ow : b.width), h = Math.max(1, Math.abs(b.height - oh) > 1 ? oh : b.height), dpr = Math.min(3, window.devicePixelRatio || 1); // (while the picture is on its way to another place it is stretched by that movement: the size it has in the layout counts)
     const cw = Math.round(w * dpr), ch = Math.round(h * dpr); if (sf.cv.width !== cw || sf.cv.height !== ch) { sf.cv.width = cw; sf.cv.height = ch; }
     const v = sf.video, ar = v && v.videoWidth > 0 && v.videoHeight > 0 ? v.videoWidth / v.videoHeight : sf.arOf?.() || (A.sess?.ar ? A.sess.ar / 100 : 16 / 9);
     let rw = w, rh = w / ar; if (rh > h) { rh = h; rw = h * ar; }
@@ -66,7 +66,7 @@ const wPx = (sf, w) => Math.max(floorPx(w), (w / MAXC) * sf.rect.w);
 const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.62)');
   // The view (a viewer's zoom and pan of the picture) is a transform of the box: layout px -> screen px = k * p + (x, y). Strokes never see it: they stay in 0..10000 of the frame; fromEv undoes the view, the canvas and the video wear it.
   const V = (sf) => sf.view || (sf.view = { k: 1, x: 0, y: 0 });
-  const fromEv = (sf, e) => { const b = sf.box.getBoundingClientRect(), v = V(sf), lx = (e.clientX - b.left - v.x) / v.k, ly = (e.clientY - b.top - v.y) / v.k; return [clampI(((lx - sf.rect.x) / sf.rect.w) * MAXC), clampI(((ly - sf.rect.y) / sf.rect.h) * MAXC)]; };
+  const fromEv = (sf, e) => { const b = sf.box.getBoundingClientRect(), v = V(sf), lx = ((e.clientX - b.left) * ((sf.W || b.width) / (b.width || 1)) - v.x) / v.k, ly = ((e.clientY - b.top) * ((sf.H || b.height) / (b.height || 1)) - v.y) / v.k; return [clampI(((lx - sf.rect.x) / sf.rect.w) * MAXC), clampI(((ly - sf.rect.y) / sf.rect.h) * MAXC)]; };
 
   // ---------- a new page ----------
   // The ink is pinned to the frame, not to the document. When the shape of the shared picture changes (another window, another document, a rotated page) the old ink would sit on the new picture: it is never cleared silently.

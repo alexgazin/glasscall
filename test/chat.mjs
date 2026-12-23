@@ -68,7 +68,7 @@ try {
   // typing
   await B.fill('#chatInput', ''); await B.type('#chatInput', 'пиш', { delay: 30 }); check(await until(async () => (await A.innerText('#chatTyping')) === 'Маша печатает…', 3000), 'typing indicator for one person');
   check((await B.innerText('#chatTyping')) === '', 'never shown for yourself');
-  const C = await mk('Дима', 'chat-1'); await open(C); await C.type('#chatInput', 'ка', { delay: 30 }); check(await until(async () => (await A.innerText('#chatTyping')) === 'Маша, Дима печатают…', 3000), 'typing indicator for two people');
+  const C = await mk('Дима', 'chat-1'); await open(C); await wait(2500); await Promise.all([B.type('#chatInput', 'у', { delay: 30 }), C.type('#chatInput', 'ка', { delay: 30 })]); /* (she goes on typing: opening a third page can take longer than the sign lives) */ check(await until(async () => (await A.innerText('#chatTyping')) === 'Маша, Дима печатают…', 3000), 'typing indicator for two people');
   check(await until(async () => (await A.innerText('#chatTyping')) === '', 6500), 'typing expires by itself'); await C.fill('#chatInput', ''); await B.fill('#chatInput', '');
   // history for a late joiner
   await open(C); const ln = await log(C);

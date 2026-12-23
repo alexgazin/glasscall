@@ -72,7 +72,7 @@ export function installPages(A, X) {
   };
   A.step = (d) => { const p = A.order[A.pageNo() - 1 + d]; return !!p && A.turn(p.id); };
   A.follow = () => { A.look = 0; A.show(A.lead); env.book?.(); };
-  A.newPage = async () => { if (!A.canTurn()) return { ok: false }; const r = await op({ a: 'pa', at: A.pg }); if (!r.ok) env.pageFail?.(r.why); return r; };
+  let adding = null, addedAt = -1e3; A.newPage = async () => { if (!A.canTurn()) return { ok: false }; if (adding || performance.now() - addedAt < 450) return adding || { ok: false }; /* (a double click makes one page) */ adding = op({ a: 'pa', at: A.pg }); const r = await adding; adding = null; addedAt = performance.now(); if (!r.ok) env.pageFail?.(r.why); return r; };
   A.delPage = async (id) => { if (!A.canTurn()) return { ok: false }; const r = await op({ a: 'pd', id }); if (r.ok) env.pageDeleted?.(id); else env.pageFail?.(r.why); return r; };
   A.undelPage = async (id) => { const r = await op({ a: 'pu', ...(id ? { id } : {}) }); if (!r.ok) env.pageFail?.(r.why); return r; };
   A.addBg = async (pic, o = {}) => { // pic = { blob, w, h, m }: a page with this picture. o = { at, fill, go, again: the answer to the first try was lost }
