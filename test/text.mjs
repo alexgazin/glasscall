@@ -92,7 +92,7 @@ try {
   check((await T.locator('.an-osel [data-oa="del"]').count()) === 1, 'the presenter can select the student\'s text and has the full bar');
   await T.click('.an-osel [data-oa="del"]'); check(await sync([T, S, P], 1), 'and delete it, for everybody');
   // ---- keyboard: delete key, undo / redo of objects
-  await S.keyboard.press('Escape'); check(await AN(S, (a) => a.drawing) && (await sel(S)) === '', 'Escape lets go of the selected object first, drawing stays on'); await tool(S, 't'); await S.mouse.click(sw.x, sw.y); await wait(250); await S.keyboard.insertText('river'); await S.keyboard.press('Control+Enter'); await wait(300); check(await sync([T, S, P], 2), 'again two');
+  await S.keyboard.press('Escape'); check(await AN(S, (a) => a.drawing) && (await sel(S)) === '', 'Escape lets go of the selected object first, drawing stays on'); await tool(S, 't'); await S.mouse.click(sw.x, sw.y); await wait(250); await S.keyboard.insertText('river'); await S.keyboard.press('Escape'); await wait(300); check(await sync([T, S, P], 2), 'again two: Escape keeps a new text as it was typed');
   await AN(S, (a) => a.undo()); check(await sync([T, S, P], 1), 'undo takes a student\'s last text back');
   await AN(S, (a) => a.redo()); check(await sync([T, S, P], 2), 'redo puts it back for everybody');
   await S.locator('textarea.an-ta').count(); await S.keyboard.press('Delete'); await wait(250); check(await sync([T, S, P], 1), 'Delete removes the selected text');

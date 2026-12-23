@@ -230,7 +230,7 @@ export function installObjects(A, X) {
   }
   function keyEdit(E, e) {
     e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Escape') { e.preventDefault(); closeEdit(true); return; }
+    if (e.key === 'Escape') { e.preventDefault(); closeEdit(!E.isNew); return; } // (a new text stays as it was typed: the key beside it says "Done, Esc", and undo takes it away; an old one gets its former words back)
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); closeEdit(false); return; }
     if (e.key === 'Enter' && E.ta.value.split('\n').length >= LINES_MAX) e.preventDefault();
   }

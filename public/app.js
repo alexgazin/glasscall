@@ -1633,7 +1633,7 @@ async function saveBook() { // all pages in one PDF. On a phone the share sheet 
 }
 function anSession(sess, was) {
   if (!sess) WD?.onMsg({ a: 'off' });
-  if (!sess) anHintDrop();
+  if (!sess) { anHintDrop(); if (S.clearToast) { dismiss(S.clearToast); S.clearToast = null; } } // (with the board gone there is nothing left to bring back)
   const po = Date.now() - (S.prevOwnerAt || 0) < 20000 ? S.prevOwner : ''; if (sess || was) { S.prevOwner = (sess || was).owner; S.prevOwnerAt = Date.now(); }
   if (sess && was && sess.s === was.s) { const m1 = !!sess.mu?.includes(S.id), m0 = !!was.mu?.includes(S.id); if (m1 !== m0) { const txt = t(m1 ? 'anMutedOn' : 'anUnmutedOn'); live(txt); toast({ icon: 'share', text: txt, dwell: 4000 }); } }
   if (sess && (!was || was.s !== sess.s)) {
