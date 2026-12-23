@@ -14,7 +14,7 @@ const rad = (d) => (d * Math.PI) / 180;
 
 export function installObjects(A, X) {
   const { env, tr, ico, toPx, V, measure, dirty, emit, me, clampI, rid, haloOf, phoneQ, coarse, key, bars } = X;
-  const O = (A.O = {}); A.objs = new Map(); A.sel = ''; A.edit = null; A.stk = 's'; A.og = null; A.pendO = new Set(); A.pendDelO = new Set();
+  const O = (A.O = {}); A.objs = new Map(); A.sel = ''; A.edit = null; A.stk = 's'; A.og = null; A.og2 = null; A.pendO = new Set(); A.pendDelO = new Set();
   const mctx = document.createElement('canvas').getContext('2d'); let fontReady = 0, signsP = null; // (how many times the letters have changed: the lines are broken again after it)
   try { document.fonts?.load('600 20px "Onest"', 'Аa').then(() => fresh()).catch(() => {}); } catch {}
   const fresh = () => { fontReady++; for (const o of A.objs.values()) o._l = null; dirty(); };
@@ -24,6 +24,17 @@ export function installObjects(A, X) {
   const mineId = () => me().id;
   const canMod = (o) => !!o && !!A.sess && (o.from === mineId() ? A.canDraw() : A.isMod());
   O.canMod = canMod;
+  const isHand = (o) => !!o && (A.edit?.o === o || A.og?.o === o || A.og2?.o === o); // being dragged, or its words are being written, here and now (an object that is only selected is not in the hand)
+  O.inHand = isHand;
+  const sigOf = (o) => [Math.round(o.x), Math.round(o.y), Math.round(o.w), ((Math.round(o.r) % 360) + 360) % 360, o.c, Math.round(o.fs || 0), o.k === 't' ? o.t : o.st].join('|'); // everything that is drawn of it, as it goes over the wire
+  const state = (o) => ({ x: o.x, y: o.y, w: o.w, r: o.r, c: o.c, ...(o.k === 't' ? { t: o.t, fs: o.fs, auto: o.auto } : {}) });
+  function note(o, was, kind) { // one step of "Отменить": how it was before (a row of small steps of one kind, a key held down, is one)
+    const k = key(o.from, o.id), now = state(o), at = performance.now(), last = A.mine[A.mine.length - 1]?.ch; A.redoSt = [];
+    if (last && last.k === k && last.kind === kind && kind !== 'drag' && at - last.at < 1200) { last.now = now; last.at = at; } else A.mine.push({ ch: { k, kind, was, now, at } }); bars();
+  }
+  O.change = (ch, which) => { // a change is taken back, or done again
+    const o = A.objs.get(ch.k); if (!o || !canMod(o) || isHand(o)) return false; if (which === 'was') ch.now = state(o); Object.assign(o, ch[which]); o._l = null; send(o, true); if (A.tool === 't' || A.tool === 'k') A.sel = ch.k; syncUI(); dirty(); return true;
+  };
 
   // ---------- geometry (everything in layout px of the picture box: the same px as the strokes, before the viewer's zoom) ----------
   function lay(sf, o) { // the lines of a text at this picture size
@@ -67,7 +78,7 @@ export function installObjects(A, X) {
     ctx.restore();
   }
   const isLive = (k) => k === A.sel || (A.edit && key(A.edit.o.from, A.edit.o.id) === k) || (A.og?.o && key(A.og.o.from, A.og.o.id) === k);
-  O.hash = () => { let h = (A.objs.size + fontReady * 7919) | 0; for (const [k, o] of A.objs) { if (isLive(k)) continue; h = (Math.imul(h, 31) + o.x * 3 + o.y * 7 + o.w * 11 + o.r * 13 + (o.fs || 0) + (o.t ? o.t.length * 17 + o.t.charCodeAt(0) + o.t.charCodeAt(o.t.length - 1) * 5 : o.st.charCodeAt(0)) + o.id.charCodeAt(0) + o.c.charCodeAt(2) * 3) | 0; } return h; };
+  O.hash = () => { let h = (A.objs.size + fontReady * 7919) | 0; for (const [k, o] of A.objs) { if (isLive(k)) continue; const s = o.id + sigOf(o); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); } return h | 0; };
   O.paintCommitted = (ctx, sf) => { for (const [k, o] of A.objs) if (!isLive(k) && !(A.edit?.inPlace && key(A.edit.o.from, A.edit.o.id) === k)) drawObj(ctx, sf, o); };
   O.paintLive = (ctx, sf, now) => {
     void now; for (const [k, o] of A.objs) if (isLive(k) && !(A.edit?.inPlace && key(A.edit.o.from, A.edit.o.id) === k)) drawObj(ctx, sf, o);
@@ -98,20 +109,25 @@ export function installObjects(A, X) {
   // ---------- messages ----------
   const wire = (o) => ({ a: 'ob', id: o.id, ...(o.pg ? { pg: o.pg } : {}), k: o.k, x: Math.round(o.x), y: Math.round(o.y), w: Math.round(o.w), r: ((Math.round(o.r) % 360) + 360) % 360, c: o.c, ...(o.k === 't' ? { t: o.t, fs: Math.round(o.fs) } : { st: o.st }), ...(o.from !== mineId() ? { who: o.from } : {}) });
   function send(o, force) { // a drag sends ~14 a second; the last position always goes
-    const now = performance.now(); if (!force && now - (o._tx || 0) < 70) { clearTimeout(o._tt); o._tt = setTimeout(() => send(o, true), 80); return; }
-    clearTimeout(o._tt); o._tx = now; if (o.k === 't' && !String(o.t || '').trim()) return; const q = wire(o); o.x = q.x; o.y = q.y; o.w = q.w; o.r = q.r; if (o.fs != null) o.fs = q.fs; /* (what is kept here is what went out: the same numbers everywhere) */ if (emit(q)) o._sent = true;
+    const now = performance.now(); if (!force && now - (o._tx || 0) < 70) { clearTimeout(o._tt); o._tt = setTimeout(() => { if ([...A.pgs.values()].some((p) => p.objs.get(key(o.from, o.id)) === o)) send(o, true); }, 80); return; } // (not when it was deleted or replaced meanwhile)
+    clearTimeout(o._tt); o._tx = now; if (o.k === 't' && !String(o.t || '').trim()) return; const q = wire(o); o.x = q.x; o.y = q.y; o.w = q.w; o.r = q.r; if (o.fs != null) o.fs = q.fs; /* (what is kept here is what went out: the same numbers everywhere) */ if (emit(q)) { o._sent = true; o._w = sigOf(o); }
   }
   O.send = send;
   function put(from, m, own) { // an object arrived (or was created here): kept as it came
-    const k = key(from, m.id), old = A.objs.get(k); if (old && (isLive(k) && from === mineId())) return old;
-    const o = old || { from, id: m.id }; o.pg = A.pg; Object.assign(o, { k: m.k, x: m.x, y: m.y, w: m.w, r: m.r, c: m.c }); if (m.k === 't') { o.t = String(m.t || ''); o.fs = m.fs; } else o.st = m.st; o._l = null; if (!own) o._sent = true; A.objs.set(k, o); return o;
+    const k = key(from, m.id), old = A.objs.get(k); if (old && isHand(old)) { if (A.edit?.o === old) theirs(A.edit, m); else (A.og?.o === old ? A.og : A.og2).late = m; return old; } // (it is in the hand here as well: whoever lets go last decides, and a touch that changed nothing takes over what the other one did)
+    const o = old || { from, id: m.id }; o.pg = A.pg; Object.assign(o, { k: m.k, x: m.x, y: m.y, w: m.w, r: m.r, c: m.c }); if (m.k === 't') { o.t = String(m.t || ''); o.fs = m.fs; } else o.st = m.st; o._l = null; if (!own) { o._sent = true; o._w = sigOf(o); } A.objs.set(k, o); return o;
   }
-  const gone = (k) => { if (A.sel === k) A.sel = ''; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); if (A.og?.o && key(A.og.o.from, A.og.o.id) === k) A.og = null; A.objs.delete(k); };
+  function theirs(E, m) { // somebody else changed the text that is open here (the teacher corrects, the pupil is still in it): as long as nothing new was typed here their words come into the field; otherwise what is written here goes out when it is finished
+    const o = E.o, ta = E.ta, was = E.orig = { t: String(m.t || ''), x: m.x, y: m.y, w: m.w, r: m.r, c: m.c, fs: m.fs, auto: false }; o._sent = true; o._w = sigOf({ ...was, k: 't' }); if (cleanText(ta.value) !== E.base) return;
+    const p = ta.selectionStart; Object.assign(o, was); o._l = null; E.base = ta.value = was.t; try { ta.setSelectionRange(Math.min(p, was.t.length), Math.min(p, was.t.length)); } catch {}
+    if (E.inPlace) { const b = box(E.sf, { ...o, t: o.t || 'Аy' }); E.left = b.cx - b.W / 2; E.top = b.cy - b.H / 2; E.cx = b.cx; E.cy = b.cy; } onInput(E, true);
+  }
+  const gone = (k) => { if (A.sel === k) A.sel = ''; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); if (A.og?.o && key(A.og.o.from, A.og.o.id) === k) A.og = null; if (A.og2?.o && A.og2.o === A.objs.get(k)) A.og2 = null; A.objs.delete(k); };
   O.onMsg = (m) => { // true: handled here
     const me0 = mineId();
     if (m.a === 'ob') { if (m.from === me0 && !m.by) return true; const had = A.objs.has(key(m.from, m.id)); const o = put(m.from, m, false); if (!had) env.objNew?.(m.from, o); dirty(); return true; }
     if (m.a === 'od') { gone(key(m.from, m.id)); A.mine = A.mine.filter((i) => i !== 'o:' + m.id || m.from !== me0); dirty(); bars(); if (m.ev && m.from === me0) env.evicted?.(); return true; }
-    if (m.a === 'obulk') { for (const o of m.objs || []) { const k = key(o.from, o.id), own = o.from === me0; if (A.snap && own) { A.snap.seenO = A.snap.seenO || new Set(); A.snap.seenO.add(k); if (A.objs.has(k)) continue; } put(o.from, o, false); if (own && !A.mine.includes('o:' + o.id)) A.mine.push('o:' + o.id); } dirty(); bars(); return true; }
+    if (m.a === 'obulk') { for (const o of m.objs || []) { const k = key(o.from, o.id), own = o.from === me0; if (A.snap) { (A.snap.seenO ||= new Map()).set(k, o); if (own && A.objs.has(k)) continue; } put(o.from, o, false); if (own && !A.mine.includes('o:' + o.id)) A.mine.push('o:' + o.id); } dirty(); bars(); return true; }
     if (m.a === 'orej') { const k = key(me0, m.id); if (A.objs.has(k)) { gone(k); A.mine = A.mine.filter((i) => i !== 'o:' + m.id); A.pendO.delete(m.id); emit({ a: 'od', id: m.id }); dirty(); bars(); } return true; }
     if (m.a === 'rm') { for (const [k, o] of [...A.objs]) if (o.from === m.who) gone(k); if (m.who === me0) A.mine = A.mine.filter((i) => String(i).startsWith('o:') ? false : true); dirty(); bars(); return false; } // (the engine removes the strokes: it carries on)
     return false;
@@ -133,21 +149,23 @@ export function installObjects(A, X) {
   };
   function placeSticker(sf, p) { const o = create(sf, 's', p, A.stk); if (!o) return; fitIn(o, sf); A.mine.push('o:' + o.id); A.redoSt = []; send(o, true); select(o); dirty(); bars(); env.changed?.(); }
   O.remove = (o) => { if (!o) return; const k = key(o.from, o.id), was = o._sent; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); gone(k); A.mine = A.mine.filter((i) => i !== 'o:' + o.id); if (was || o.from !== mineId()) emit({ a: 'od', id: o.id, ...(o.from !== mineId() ? { who: o.from } : {}) }); env.live?.(tr('anObjDeleted')); syncUI(); dirty(); bars(); env.changed?.(); };
-  O.removeSel = () => { const o = A.objs.get(A.sel); if (o && canMod(o)) O.remove(o); };
-  O.recolor = (c) => { const o = A.objs.get(A.sel); if (o && o.k === 't' && canMod(o)) { o.c = c; send(o, true); dirty(); } };
+  const takeOut = (o) => { // the bin, the Delete key, a text that was emptied: one step of "Отменить", like a sweep of the eraser
+    if (!o || !canMod(o)) return; const c = { ...o, _l: null }, sent = o._sent; O.remove(o); if (c.from === mineId()) A.mine.push({ er: [{ o: c, at: -1 }] }); else if (sent) A.mine.push({ er: [{ o: c, at: -1, who: c.from }] }); A.redoSt = []; bars(); };
+  O.removeSel = () => takeOut(A.objs.get(A.sel));
+  O.recolor = (c) => { const o = A.objs.get(A.sel); if (o && o.k === 't' && canMod(o) && o.c !== c) { const was = state(o); o.c = c; send(o, true); note(o, was, 'c'); dirty(); } };
   O.undoObj = (id) => { const o = A.objs.get(key(mineId(), id)); if (!o) return false; A.redoSt.push({ objUndo: { ...o, _l: null } }); gone(key(mineId(), id)); emit({ a: 'od', id }); syncUI(); dirty(); return true; };
-  O.redoObj = (o) => { const k = key(o.from, o.id); if (A.objs.has(k)) return false; o._sent = false; A.objs.set(k, o); A.mine.push('o:' + o.id); send(o, true); A.sel = k; syncUI(); dirty(); return true; };
-  O.eraseAt = (sf, p) => { const o = O.hit(sf, p); if (o && canMod(o)) { const c = { ...o, _l: null }; O.remove(o); return c; } return false; }; // (returns a copy of what was taken, so the sweep can be undone)
+  O.redoObj = (o, at = -1) => { const k = key(o.from, o.id); if (A.objs.has(k)) return false; o._sent = false; A.objs.set(k, o); if (at >= 0) A.mine.splice(Math.min(at, A.mine.length), 0, 'o:' + o.id); else A.mine.push('o:' + o.id); send(o, true); if (A.tool === 't' || A.tool === 'k') A.sel = k; syncUI(); dirty(); return true; };
+  O.eraseAt = (sf, p) => { const o = O.hit(sf, p); if (o && canMod(o)) { const c = { ...o, _l: null }, at = o.from === mineId() ? A.mine.indexOf('o:' + o.id) : -1; O.remove(o); return { o: c, at, ...(o.from === mineId() ? {} : { who: o.from }) }; } return false; }; // (returns a copy of what was taken, whose it was and where it stood in the undo list, so the sweep can be undone)
   O.geom = (sf, o) => { measure(sf); const { b, h } = handles(sf, o), v = V(sf), bb = sf.box.getBoundingClientRect(), scr = (q) => [bb.left + q[0] * v.k + v.x, bb.top + q[1] * v.k + v.y]; return { centre: scr([b.cx, b.cy]), W: b.W * v.k, H: b.H * v.k, handles: h.map((q) => ({ n: q.n, s: q.s, p: scr(fromLocal(b, o, q.l)) })) }; }; // (where everything is on the screen: for tests and for the keyboard helpers)
   O.count = (own) => { let n = 0; for (const o of A.objs.values()) if (!own || o.from === mineId()) n++; return n; };
-  O.wipe = () => { closeEdit(true, true); A.objs.clear(); A.sel = ''; A.og = null; A.pendO.clear(); A.pendDelO.clear(); syncUI(); };
+  O.wipe = () => { closeEdit(true, true); A.objs.clear(); A.sel = ''; A.og = A.og2 = null; A.pendO.clear(); A.pendDelO.clear(); syncUI(); };
   O.resend = (o) => { emit({ a: 'od', id: o.id }); send(o, true); };
   O.unsent = (m) => { if (m.a === 'ob') { if (A.pendO.size < 120) A.pendO.add(m.id); } else if (m.a === 'od' && !m.who) { A.pendO.delete(m.id); if (A.pendDelO.size < 200) A.pendDelO.add(m.id); } };
   O.finishSnap = (sn) => { // the picture the server holds is complete: what was made while away goes again
-    const meId = mineId(), now = performance.now(), seen = sn.seenO || new Set();
+    const meId = mineId(), now = performance.now(), seen = sn.seenO || new Map();
     for (const id of A.pendDelO) { const k = key(meId, id); if (seen.has(k)) emit({ a: 'od', id }); for (const p of A.pgs.values()) p.objs.delete(k); } A.pendDelO.clear();
-    A.eachPage(() => { for (const [k, o] of [...A.objs]) { if (o.from !== meId) continue; const srv = seen.has(k);
-      if (!srv) { if (A.pendO.has(o.id) || !o._sent || now - (o._tx || 0) < 4000) send(o, true); else gone(k); } else if (A.pendO.has(o.id)) send(o, true); } });
+    A.eachPage(() => { for (const [k, o] of [...A.objs]) { const srv = seen.get(k); if (o.from !== meId) { if (!srv && sn.kept?.has(o)) gone(k); continue; } // (kept only because it was in the hand here: it was deleted meanwhile)
+      if (!srv) { if (A.pendO.has(o.id) || !o._sent || now - (o._tx || 0) < 4000) send(o, true); else gone(k); } else if (sigOf(srv) !== sigOf(o)) { if (A.pendO.has(o.id) || now - (o._tx || 0) < 4000) send(o, true); else put(meId, srv, false); } } }); // (a text of yours that the teacher moved or corrected during the gap: theirs is what everybody sees)
     A.pendO.clear();
   };
 
@@ -159,7 +177,7 @@ export function installObjects(A, X) {
       if (A.edit) { closeEdit(false); }
       measure(sf); const p = lpx(sf, e), sel = A.sel && A.objs.get(A.sel);
       e.preventDefault(); try { sf.cv.setPointerCapture(e.pointerId); } catch {}
-      const start = (type2, o, extra) => { A.og = { type: type2, o, o0: o ? { x: o.x, y: o.y, w: o.w, fs: o.fs, r: o.r } : null, pid: e.pointerId, p0: p, sf, moved: false, touch: e.pointerType === 'touch', ...extra }; };
+      const start = (type2, o, extra) => { A.og = { type: type2, o, o0: o ? state(o) : null, pid: e.pointerId, p0: p, sf, moved: false, touch: e.pointerType === 'touch', ...extra }; };
       if (sel && canMod(sel)) { const h = hitHandle(sf, sel, p); if (h) { const b = box(sf, sel); start(h.n, sel, { h, d0: Math.max(4, Math.hypot(p[0] - b.cx, p[1] - b.cy)), b0: b }); return true; } }
       const o = topHit(sf, p);
       if (o) { const was = A.sel === key(o.from, o.id); select(o); if (canMod(o)) start('move', o, { was }); return true; }
@@ -170,9 +188,10 @@ export function installObjects(A, X) {
     if (type === 'move' && g.type === 'create') { const p = lpx(g.sf, e); if (Math.hypot((p[0] - g.p0[0]) * V(g.sf).k, (p[1] - g.p0[1]) * V(g.sf).k) > 8) g.moved = true; return true; }
     if (type === 'move') { e.preventDefault(); const sf2 = g.sf; measure(sf2); const p = lpx(sf2, e), o = g.o; if (!g.moved && Math.hypot((p[0] - g.p0[0]) * V(sf2).k, (p[1] - g.p0[1]) * V(sf2).k) < 4) return true; g.moved = true; dragTo(sf2, g, p); send(o, false); dirty(); return true; }
     if (type === 'up' && g.type === 'create') { A.og = null; if (g.moved || e.type === 'pointercancel') return true; if (A.tool === 'k') placeSticker(g.sf, g.pt); else { const n = create(g.sf, 't', g.pt); if (n) { select(n); A.mine.push('o:' + n.id); A.redoSt = []; openEdit(g.sf, n, true); } } return true; }
-    if (type === 'up') { const o = g.o; A.og = null; clearTimeout(o._tt); if (g.moved) { send(o, true); A.redoSt = []; env.changed?.(); } else if (g.type === 'move' && g.was && o.k === 't' && canMod(o)) openEdit(g.sf, o, false); syncUI(); dirty(); return true; }
+    if (type === 'up') { const o = g.o; A.og = null; letGo(g); if (!g.moved && e.type !== 'pointercancel' && g.type === 'move' && g.was && o.k === 't' && canMod(o)) openEdit(g.sf, o, false); syncUI(); dirty(); return true; }
     return false;
   };
+  function letGo(g) { const o = g.o; clearTimeout(o._tt); if (g.moved) { send(o, true); note(o, g.o0, 'drag'); env.changed?.(); } else if (g.late) put(o.from, g.late, false); } // (out of the hand: where it was put goes to everybody)
   function dragTo(sf, g, p) {
     const o = g.o, o0 = g.o0, b0 = g.b0 || box(sf, { ...o, ...o0 });
     if (g.type === 'move') { const dx = p[0] - g.p0[0], dy = p[1] - g.p0[1]; o.x = o0.x + (dx / sf.rect.w) * MAXC; o.y = o0.y + (dy / sf.rect.h) * MAXC; fitIn(o, sf); o.x = Math.max(0, Math.min(MAXC, o.x)); }
@@ -187,28 +206,28 @@ export function installObjects(A, X) {
   O.twoStart = (sf, a, b) => {
     const o = A.sel && A.objs.get(A.sel); if (!o || !A.drawing || !canMod(o)) return null; measure(sf); const v = V(sf), L = (q) => [(q[0] - v.x) / v.k, (q[1] - v.y) / v.k], pa = L(a), pb = L(b), mid = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
     if (!hitObj(sf, o, mid, 56 / v.k) && !hitObj(sf, o, pa, 30 / v.k) && !hitObj(sf, o, pb, 30 / v.k)) return null;
-    if (A.og) { clearTimeout(A.og.o._tt); A.og = null; } const g = { sf, o, o0: { x: o.x, y: o.y, w: o.w, fs: o.fs, r: o.r }, d0: Math.max(10, Math.hypot(pb[0] - pa[0], pb[1] - pa[1])), a0: Math.atan2(pb[1] - pa[1], pb[0] - pa[0]), m0: mid, moved: false }; return g;
+    let o0 = state(o); if (A.og) { clearTimeout(A.og.o?._tt); if (A.og.o === o) o0 = A.og.o0; A.og = null; } const g = (A.og2 = { sf, o, was: o0, o0: state(o), d0: Math.max(10, Math.hypot(pb[0] - pa[0], pb[1] - pa[1])), a0: Math.atan2(pb[1] - pa[1], pb[0] - pa[0]), m0: mid, moved: false }); return g;
   };
   O.twoMove = (g, a, b) => {
     const sf = g.sf, v = V(sf), L = (q) => [(q[0] - v.x) / v.k, (q[1] - v.y) / v.k], pa = L(a), pb = L(b), o = g.o, d = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]), an = Math.atan2(pb[1] - pa[1], pb[0] - pa[0]), mid = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
     g.moved = true; setScale(o, g.o0, Math.max(0.15, Math.min(8, d / g.d0))); let r = g.o0.r + ((an - g.a0) * 180) / Math.PI; r = ((Math.round(r) % 360) + 360) % 360; for (const s of SNAP) if (Math.min(Math.abs(r - s), Math.abs(r - s - 360)) < 3) { r = s; break; } o.r = r;
     o.x = g.o0.x + ((mid[0] - g.m0[0]) / sf.rect.w) * MAXC; o.y = g.o0.y + ((mid[1] - g.m0[1]) / sf.rect.h) * MAXC; fitIn(o); o._l = null; send(o, false); dirty();
   };
-  O.twoEnd = (g) => { if (g?.moved) { clearTimeout(g.o._tt); send(g.o, true); env.changed?.(); } dirty(); };
-  O.cancelDrag = () => { const g = A.og; if (!g) return; A.og = null; if (g.type !== 'create' && g.moved) { clearTimeout(g.o._tt); send(g.o, true); } dirty(); };
+  O.twoEnd = (g) => { if (!g || g.over) return; g.over = true; if (A.og2 === g) A.og2 = null; else return; /* (deleted by somebody meanwhile) */ letGo({ ...g, o0: g.was }); dirty(); };
+  O.cancelDrag = () => { const g = A.og; if (!g) return; A.og = null; if (g.type !== 'create') letGo(g); dirty(); };
 
   // ---------- the text editor: a real textarea ----------
   const docked = () => phoneQ.matches || coarse.matches;
   const cleanText = (v) => { let s = String(v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ''); s = [...s].slice(0, TEXT_MAX).join(''); s = s.split('\n').slice(0, LINES_MAX).join('\n'); return s; };
   function openEdit(sf, o, isNew) {
     closeEdit(false); const ta = document.createElement('textarea'), dock = docked(); ta.className = 'an-ta' + (dock ? ' docked' : ''); ta.value = o.t || ''; ta.rows = 1; ta.setAttribute('aria-label', tr('anTextAria')); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('spellcheck', 'false'); ta.setAttribute('enterkeyhint', 'enter'); ta.setAttribute('inputmode', 'text'); ta.maxLength = TEXT_MAX; ta.placeholder = tr('anTextPh'); ta.lang = document.documentElement.lang || 'ru';
-    const E = (A.edit = { sf, o, ta, isNew, inPlace: !dock, orig: { t: o.t || '', w: o.w, fs: o.fs, x: o.x, y: o.y }, tm: 0, left: 0, top: 0, bar: null }); o._l = null;
+    const E = (A.edit = { sf, o, ta, isNew, inPlace: !dock, orig: { ...state(o), t: o.t || '' }, base: o.t || '', tm: 0, left: 0, top: 0, bar: null }); o._l = null;
     if (dock) { const bar = document.createElement('div'); bar.className = 'an-ted'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', tr('anTextEdit'));
       bar.innerHTML = `<button type="button" class="an-k an-ted-x" data-ed="del" aria-label="${tr('anTextDel')}">${ico('trash')}</button>`; bar.appendChild(ta); bar.insertAdjacentHTML('beforeend', `<button type="button" class="an-k an-dn an-ted-ok" data-ed="ok" aria-label="${tr('anDone')}">${ico('done')}</button>`);
       document.body.appendChild(bar); E.bar = bar; placeDock(E); const vv = window.visualViewport; E.vv = () => placeDock(E); vv?.addEventListener('resize', E.vv); vv?.addEventListener('scroll', E.vv); }
     else { sf.box.appendChild(ta); const b = box(sf, { ...o, t: o.t || 'Аy' }); E.left = b.cx - b.W / 2; E.top = b.cy - b.H / 2; E.cx = b.cx; E.cy = b.cy; }
     ta.addEventListener('input', () => onInput(E)); ta.addEventListener('keydown', (e) => keyEdit(E, e)); ta.addEventListener('blur', () => { setTimeout(() => { if (A.edit === E && document.activeElement !== ta && !E.bar?.contains(document.activeElement)) closeEdit(false); }, 60); });
-    if (E.bar) { E.bar.addEventListener('pointerdown', (e) => { if (e.target !== ta) e.preventDefault(); }); E.bar.addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (!b) return; if (b.dataset.ed === 'ok') closeEdit(false); else closeEdit(true); }); }
+    if (E.bar) { E.bar.addEventListener('pointerdown', (e) => { if (e.target !== ta) e.preventDefault(); }); E.bar.addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (!b) return; if (b.dataset.ed === 'ok') closeEdit(false); else binEdit(E); }); }
     if (!dock) placeEdit(E); syncUI(); onInput(E, true); ta.focus({ preventScroll: true }); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch {} dirty(); env.live?.(tr('anTextEdit'));
   }
   function placeDock(E) { const vv = window.visualViewport, bar = E.bar; if (!bar) return; const w = vv ? vv.width : innerWidth, top = vv ? vv.offsetTop : 0, left = vv ? vv.offsetLeft : 0, h = vv ? vv.height : innerHeight; const bw = Math.min(w - 12, 600); bar.style.left = Math.round(left + (w - bw) / 2) + 'px'; bar.style.width = Math.round(bw) + 'px'; bar.style.top = 'auto'; bar.style.bottom = 'auto'; bar.style.transform = `translateY(${Math.round(top + h - bar.offsetHeight - 6)}px)`; }
@@ -226,7 +245,7 @@ export function installObjects(A, X) {
     const ta = E.ta, o = E.o, v = cleanText(ta.value); if (v !== ta.value) { const p = ta.selectionStart; ta.value = v; try { ta.setSelectionRange(Math.min(p, v.length), Math.min(p, v.length)); } catch {} }
     o.t = v; o._l = null; if (E.inPlace) placeEdit(E); else { measure(E.sf); if (o.auto) { const need = Math.min(0.7 * E.sf.rect.w, natural(E.sf, { ...o, t: v || ' ' })); o.w = Math.max(MIN_W, Math.round((Math.max(need, (MIN_W / MAXC) * E.sf.rect.w) / E.sf.rect.w) * MAXC)); o._l = null; fitIn(o, E.sf); } }
     if (E.bar) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; placeDock(E); }
-    if (!init) { clearTimeout(E.tm); E.tm = setTimeout(() => { if (A.edit === E && o.t.trim()) { send(o, true); if (E.isNew && !E.pushed) { E.pushed = true; } } }, 900); } dirty();
+    if (!init) { clearTimeout(E.tm); E.tm = setTimeout(() => { if (A.edit === E && o.t.trim()) { send(o, true); E.base = o.t; } }, 900); } dirty();
   }
   function keyEdit(E, e) {
     e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return;
@@ -234,13 +253,17 @@ export function installObjects(A, X) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); closeEdit(false); return; }
     if (e.key === 'Enter' && E.ta.value.split('\n').length >= LINES_MAX) e.preventDefault();
   }
+  function binEdit(E) { // the bin beside the field: the text goes, also one that was there before (it is one step of "Отменить")
+    if (E.isNew) return closeEdit(true); const o = E.o; closeEdit(true, true); Object.assign(o, E.orig); o._l = null; takeOut(o); syncUI(); dirty();
+  }
   function closeEdit(cancel, silent) {
     const E = A.edit; if (!E) return; A.edit = null; clearTimeout(E.tm); const o = E.o, k = key(o.from, o.id); E.ta.remove(); E.bar?.remove(); const vv = window.visualViewport; if (E.vv) { vv?.removeEventListener('resize', E.vv); vv?.removeEventListener('scroll', E.vv); }
     if (silent) { dirty(); return; }
     const txt = cleanText(E.ta.value).replace(/\s+$/, '');
-    if (cancel) { if (E.isNew) { A.objs.delete(k); A.mine = A.mine.filter((i) => i !== 'o:' + o.id); if (o._sent) emit({ a: 'od', id: o.id }); A.sel = ''; } else { Object.assign(o, E.orig); o._l = null; send(o, true); } }
-    else if (!txt.trim()) { A.objs.delete(k); A.mine = A.mine.filter((i) => i !== 'o:' + o.id); if (o._sent) emit({ a: 'od', id: o.id }); A.sel = ''; }
-    else { const changed = o.t !== E.orig.t || E.isNew || !o._sent; o.t = txt; o._l = null; try { measure(E.sf); fitIn(o, E.sf); } catch {} if (changed) { send(o, true); env.changed?.(); } if (E.isNew) A.redoSt = []; }
+    if (cancel) { if (E.isNew) { A.objs.delete(k); A.mine = A.mine.filter((i) => i !== 'o:' + o.id); if (o._sent) emit({ a: 'od', id: o.id }); A.sel = ''; } else { Object.assign(o, E.orig); o._l = null; if (sigOf(o) !== o._w) send(o, true); } }
+    else if (!txt.trim()) { if (E.isNew) { A.objs.delete(k); A.mine = A.mine.filter((i) => i !== 'o:' + o.id); if (o._sent) emit({ a: 'od', id: o.id }); } else { Object.assign(o, E.orig); o._l = null; takeOut(o); } A.sel = ''; }
+    else if (!E.isNew && txt === E.orig.t) { Object.assign(o, E.orig); o._l = null; if (sigOf(o) !== o._w) send(o, true); } // (opened, looked at, or written back as it was: the others may have seen the words in between)
+    else { o.t = txt; o._l = null; try { measure(E.sf); fitIn(o, E.sf); } catch {} if (sigOf(o) !== o._w || !o._sent) { send(o, true); env.changed?.(); } if (E.isNew) { A.redoSt = []; bars(); } else note(o, E.orig, 't'); }
     syncUI(); dirty(); bars();
   }
   O.closeEdit = closeEdit;
@@ -250,8 +273,9 @@ export function installObjects(A, X) {
   const sizeBy = (o, f) => { const o0 = { fs: o.fs, w: o.w }; if (o.k === 't') { o.fs = Math.max(MIN_FS, Math.min(MAX_FS, o.fs * f)); o.w = Math.max(MIN_W, Math.min(MAXC, o.w * (o.fs / o0.fs))); o.auto = false; } else o.w = Math.max(MIN_W, Math.min(MAXC * 0.9, o.w * f)); o._l = null; };
   O.act = (a) => {
     const o = A.objs.get(A.sel); if (!o || !canMod(o)) return false;
-    if (a === 'del') O.remove(o); else if (a === 'edit') O.edit(o); else if (a === 'big') { sizeBy(o, 1.15); send(o, true); } else if (a === 'small') { sizeBy(o, 1 / 1.15); send(o, true); }
-    else if (a === 'rl') { o.r = (o.r + 345) % 360; send(o, true); } else if (a === 'rr') { o.r = (o.r + 15) % 360; send(o, true); } else if (a === 'done') O.deselect(); else return false;
+    const was = state(o), put2 = (kind) => { send(o, true); note(o, was, kind); };
+    if (a === 'del') takeOut(o); else if (a === 'edit') O.edit(o); else if (a === 'big') { sizeBy(o, 1.15); put2('s'); } else if (a === 'small') { sizeBy(o, 1 / 1.15); put2('s'); }
+    else if (a === 'rl') { o.r = (o.r + 345) % 360; put2('r'); } else if (a === 'rr') { o.r = (o.r + 15) % 360; put2('r'); } else if (a === 'done') O.deselect(); else return false;
     dirty(); syncUI(); return true;
   };
   function syncUI() { // the bar of the selected object (a few buttons over the top of the picture), on every surface
@@ -273,11 +297,11 @@ export function installObjects(A, X) {
     if (!A.drawing) return false; const o = A.objs.get(A.sel), tool = A.tool === 't' || A.tool === 'k';
     if (o && e.key === 'Escape') { O.deselect(); return true; } // (the first Escape lets go of the object, the next one leaves drawing)
     if (o && canMod(o)) {
-      if (e.key === 'Delete' || e.key === 'Backspace') { O.remove(o); return true; }
+      const was = state(o); if (e.key === 'Delete' || e.key === 'Backspace') { takeOut(o); return true; }
       if (e.key === 'Enter' && o.k === 't') { O.edit(o); return true; }
-      if (e.key.startsWith('Arrow')) { const d = stepU(e); if (e.key === 'ArrowLeft') o.x -= d; else if (e.key === 'ArrowRight') o.x += d; else if (e.key === 'ArrowUp') o.y -= d; else o.y += d; o.x = Math.max(0, Math.min(MAXC, o.x)); o.y = Math.max(0, Math.min(MAXC, o.y)); send(o, false); dirty(); return true; }
-      if (e.key === '+' || e.key === '=') { sizeBy(o, 1.12); send(o, true); dirty(); return true; } if (e.key === '-' || e.key === '_') { sizeBy(o, 1 / 1.12); send(o, true); dirty(); return true; }
-      if (e.key === '[') { o.r = (o.r + 345) % 360; send(o, true); dirty(); return true; } if (e.key === ']') { o.r = (o.r + 15) % 360; send(o, true); dirty(); return true; }
+      if (e.key.startsWith('Arrow')) { const d = stepU(e); if (e.key === 'ArrowLeft') o.x -= d; else if (e.key === 'ArrowRight') o.x += d; else if (e.key === 'ArrowUp') o.y -= d; else o.y += d; o.x = Math.max(0, Math.min(MAXC, o.x)); o.y = Math.max(0, Math.min(MAXC, o.y)); send(o, false); note(o, was, 'm'); dirty(); return true; }
+      if (e.key === '+' || e.key === '=') { sizeBy(o, 1.12); send(o, true); note(o, was, 's'); dirty(); return true; } if (e.key === '-' || e.key === '_') { sizeBy(o, 1 / 1.12); send(o, true); note(o, was, 's'); dirty(); return true; }
+      if (e.key === '[') { o.r = (o.r + 345) % 360; send(o, true); note(o, was, 'r'); dirty(); return true; } if (e.key === ']') { o.r = (o.r + 15) % 360; send(o, true); note(o, was, 'r'); dirty(); return true; }
     }
     if (tool && (e.key === ',' || e.key === '.')) { const all = [...A.objs.keys()]; if (!all.length) return false; let i = all.indexOf(A.sel); i = e.key === '.' ? (i + 1) % all.length : (i <= 0 ? all.length - 1 : i - 1); select(A.objs.get(all[i])); return true; }
     if (tool && e.key === 'Enter' && !o) { const sf = [...A.surfaces][0]; if (!sf) return false; measure(sf); const c = [5000, 5000]; if (A.tool === 'k') placeSticker(sf, c); else { const n = create(sf, 't', [3500, 4500]); if (n) { select(n); A.mine.push('o:' + n.id); openEdit(sf, n, true); } } return true; }

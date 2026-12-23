@@ -153,7 +153,7 @@ const I18N = {
     modMute: 'Попросить выключить микрофон', modKick: 'Убрать из звонка…', modMuteAll: 'Заглушить всех', modMuteAsked: 'Просьба выключить микрофон отправлена: {name}', modMuteAllAsked: 'Всем отправлена просьба выключить микрофон',
     modMutedMe: 'Ведущий ({name}) выключил ваш микрофон. Включите его, когда будете говорить.', modMutedAll: 'Ведущий выключил микрофоны. Включите свой, когда будете говорить.',
     kickAsk: 'Убрать «{name}» из~звонка?', kickAskP: 'Вернуться в~эту комнату этот человек не~сможет.', kickYes: 'Убрать', kickDone: '{name} убран из звонка', deniedRemoved: 'Ведущий убрал вас из этого звонка. В~эту комнату вернуться нельзя.', deniedWeak: 'Пароль слишком короткий: нужно не меньше 6 символов.',
-    modNoProtect: 'Защиту комнаты меняет только тот, кто её создал.', modNoKick: 'Убирать из звонка может только тот, кто создал комнату.', passShort: 'Пароль: не меньше 6 символов.',
+    modNoProtect: 'Защиту комнаты меняет только тот, кто её создал.', modNoKick: 'Убирать из звонка может только тот, кто создал комнату.', passShort: 'Пароль: не меньше 6 символов.', passNone: 'У~этой комнаты сейчас нет пароля: войти может каждый, у~кого есть ссылка. Поставить пароль может тот, кто создал комнату.',
     notOwner: 'Вы не владелец комнаты.', newLink: 'Новая ссылка', newLinkCopied: 'Новая комната создана, ссылка скопирована. Отправьте её ученикам и войдите.', newLinkNo: 'Новая комната создана. Ссылка: {url}', hostNote: 'Ведущий здесь — {name}: он управляет доступом и может убирать участников. Чтобы вести урок самому, создайте новую ссылку.',
     szB: 'Б', szK: 'КБ', szM: 'МБ',
     searchOpen: 'Поиск по чату', searchClose: 'Закрыть поиск', searchPh: 'Найти в~чате', searchOf: '{i} из {n}', searchNone: 'Ничего нет', searchPrev: 'Предыдущее совпадение', searchNext: 'Следующее совпадение',
@@ -320,7 +320,7 @@ const I18N = {
     modMute: 'Ask to turn the microphone off', modKick: 'Remove from the call…', modMuteAll: 'Mute everyone', modMuteAsked: 'Asked {name} to turn the microphone off', modMuteAllAsked: 'Asked everyone to turn the microphone off',
     modMutedMe: 'The host ({name}) turned your microphone off. Turn it on when you speak.', modMutedAll: 'The host turned the microphones off. Turn yours on when you speak.',
     kickAsk: 'Remove “{name}” from the call?', kickAskP: 'They will not be able to come back to this room.', kickYes: 'Remove', kickDone: '{name} was removed from the call', deniedRemoved: 'The host removed you from this call. You cannot come back to this room.', deniedWeak: 'The password is too short: at least 6 characters.',
-    modNoProtect: 'Only the person who created the room can change its protection.', modNoKick: 'Only the person who created the room can remove people.', passShort: 'Password: at least 6 characters.',
+    modNoProtect: 'Only the person who created the room can change its protection.', modNoKick: 'Only the person who created the room can remove people.', passShort: 'Password: at least 6 characters.', passNone: 'This room has no password now: anybody with the link can come in. The person who created the room can set one.',
     notOwner: 'You do not own this room.', newLink: 'New link', newLinkCopied: 'New room created and its link copied. Send it to your students and join.', newLinkNo: 'New room created. Link: {url}', hostNote: 'The host here is {name}: they control access and can remove people. To lead the lesson yourself, create a new link.',
     szB: 'B', szK: 'KB', szM: 'MB',
     searchOpen: 'Search the chat', searchClose: 'Close search', searchPh: 'Search the chat', searchOf: '{i} of {n}', searchNone: 'Nothing found', searchPrev: 'Previous match', searchNext: 'Next match',
@@ -438,10 +438,10 @@ const friendMed = (name) => { const f = callNames[S.room]; return f && peers.siz
 
 // ---------------- toasts and requests: one pile, newest in front ----------------
 // toast('text', ms) or toast({ icon, text | html, actions: [{ label, primary, run }], sticky, dwell, kind: 'err', knock })
-const pile = [];
+const pile = [], toastBox = $('#toasts'); // (kept by itself: while a page is on the whole screen the notices live inside it, and go with it when it is taken away)
 function toast(o, ms) {
   if (typeof o === 'string') o = { text: o, dwell: ms };
-  const box = $('#toasts'), el = document.createElement('div');
+  const box = toastBox, el = document.createElement('div');
   el.className = 'toast pre' + (o.kind === 'err' ? ' t-err' : '') + (o.knock ? ' knock' : '');
   el.setAttribute('role', o.kind === 'err' || o.knock ? 'alert' : 'status');
   if (o.id != null) el.dataset.id = o.id;
@@ -456,7 +456,7 @@ function toast(o, ms) {
   bindSwipe(item); return item;
 }
 function toastFit() { // the pile lives bottom-left and the dock may sit anywhere along the bottom (under a lesson picture it is not centred): what is left beside the dock decides the width; with no room the pile rises above the dock
-  const box = $('#toasts'), dk = $('#dock'); box.classList.remove('above'); box.style.removeProperty('--tw'); box.style.removeProperty('--tb');
+  const box = toastBox, dk = $('#dock'); box.classList.remove('above'); box.style.removeProperty('--tw'); box.style.removeProperty('--tb');
   if (!dk || dk.offsetWidth === 0 || box.getBoundingClientRect().top < innerHeight / 2) return; // (a phone: the pile is at the top)
   const d = dk.getBoundingClientRect(), left = box.getBoundingClientRect().left, room = d.left - left - 14;
   if (room >= 250) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); else if (d.top > 0) { box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - d.top + 12) + 'px'); }
@@ -465,17 +465,18 @@ function arm(item) { if (item.o.sticky) return; item.t0 = performance.now(); cle
 function hold(item) { if (item.o.sticky || !item.t0) return; clearTimeout(item.timer); item.left = Math.max(600, item.left - (performance.now() - item.t0)); item.t0 = 0; }
 function dismiss(item, quick) {
   const i = pile.indexOf(item); if (i < 0) return; pile.splice(i, 1); clearTimeout(item.timer);
-  item.el.classList.add('out'); setTimeout(() => item.el.remove(), quick ? 200 : 260); layoutPile();
+  item.el.classList.add('out'); setTimeout(() => { item.el.remove(); if (toastBox.classList.contains('fan') && !toastBox.matches(':hover') && !toastBox.contains(document.activeElement)) fan(false); }, quick ? 200 : 260); layoutPile();
 }
 function layoutPile() {
   let y = 0; const fh = pile.length ? pile[0].el.offsetHeight : 0;
   pile.forEach((it, i) => { const h = it.el.offsetHeight; it.el.style.setProperty('--i', i); it.el.classList.toggle('behind', i > 0); it.el.style.setProperty('--peek', (fh - h + i * 9) + 'px'); it.el.style.setProperty('--y', y + 'px'); y += h + 8; });
-  const box = $('#toasts'); box.style.setProperty('--fan-h', (y + 8) + 'px');
+  const box = toastBox; box.style.setProperty('--fan-h', (y + 8) + 'px');
   document.body.classList.toggle('has-toast', pile.length > 0);
 }
-function fan(on) { $('#toasts').classList.toggle('fan', on); pile.forEach((it) => (on ? hold(it) : arm(it))); }
+let fanT = 0;
+function fan(on) { clearTimeout(fanT); toastBox.classList.toggle('fan', on); pile.forEach((it) => (on ? hold(it) : arm(it))); if (on && isTouch()) fanT = setTimeout(() => fan(false), 7000); } // (a finger does not leave the pile like a mouse does: opened by a tap, it closes by itself)
 (() => {
-  const box = $('#toasts');
+  const box = toastBox;
   box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') fan(true); });
   box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') fan(false); });
   box.addEventListener('focusin', () => fan(true)); box.addEventListener('focusout', () => fan(false));
@@ -485,7 +486,7 @@ function bindSwipe(item) { // thrown sideways with velocity; a request to enter 
   let s = null; const el = item.el;
   el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; s = { id: e.pointerId, x0: e.clientX, dx: 0, trail: [{ t: e.timeStamp, x: e.clientX, y: 0 }] }; });
   el.addEventListener('pointermove', (e) => { if (!s || e.pointerId !== s.id) return; s.dx = e.clientX - s.x0; s.trail.push({ t: e.timeStamp, x: e.clientX, y: 0 }); if (Math.abs(s.dx) < 8) return; try { el.setPointerCapture(e.pointerId); } catch {} el.style.transition = 'none'; el.style.transform = `translateX(${s.dx}px)`; el.style.opacity = String(1 - Math.min(1, Math.abs(s.dx) / 220)); });
-  const up = (e) => { if (!s || e.pointerId !== s.id) return; const v = (Mv.speed(s.trail, e.timeStamp)[0] / 1000) * Math.sign(s.dx), go = e.type === 'pointerup' && !item.o.knock && (Math.abs(s.dx) > 90 || (v > 0.5 && Math.abs(s.dx) > 24)); if (go && !RM.matches) { const w = el.offsetWidth + 40, o = Mv.spring('snap', Math.min(30, (v * 1000) / w)); el.animate([{ transform: `translateX(${s.dx}px)`, opacity: el.style.opacity || 1 }, { transform: `translateX(${Math.sign(s.dx) * w}px)`, opacity: 0 }], { duration: Math.min(200, o.duration), easing: 'ease-out', fill: 'forwards' }); } el.style.transition = el.style.transform = el.style.opacity = ''; if (go) dismiss(item, true); else if (isTouch() && Math.abs(s.dx) < 8 && pile.length > 1) fan(!$('#toasts').classList.contains('fan')); s = null; };
+  const up = (e) => { if (!s || e.pointerId !== s.id) return; const v = (Mv.speed(s.trail, e.timeStamp)[0] / 1000) * Math.sign(s.dx), go = e.type === 'pointerup' && !item.o.knock && (Math.abs(s.dx) > 90 || (v > 0.5 && Math.abs(s.dx) > 24)); if (go && !RM.matches) { const w = el.offsetWidth + 40, o = Mv.spring('snap', Math.min(30, (v * 1000) / w)); el.animate([{ transform: `translateX(${s.dx}px)`, opacity: el.style.opacity || 1 }, { transform: `translateX(${Math.sign(s.dx) * w}px)`, opacity: 0 }], { duration: Math.min(200, o.duration), easing: 'ease-out', fill: 'forwards' }); } el.style.transition = el.style.transform = el.style.opacity = ''; if (go) dismiss(item, true); else if (isTouch() && Math.abs(s.dx) < 8 && pile.length > 1) fan(!toastBox.classList.contains('fan')); s = null; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
 const knockPending = () => pile.some((p) => p.o.knock);
@@ -720,22 +721,23 @@ async function rearPick(raw) {
   } catch (e) { console.warn('rear pick', e); S.rearId = null; return raw.readyState === 'ended' ? await getTrack('video') : raw; }
 }
 function bindSelfZoom(tile) { // on the big self picture: drag moves the crop, two fingers pinch
-  const el = tile.el, ptrs = new Map(); let pan = null, pinch = null;
+  const el = tile.el, ptrs = new Map(); let pan = null, pinch = null, from = null;
   const big = () => el.classList.contains('selfview') && !!S.rawVideo;
   el.addEventListener('pointerdown', (e) => {
     if (!big() || e.button || e.target.closest('button, .zoomctl')) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { el.setPointerCapture(e.pointerId); } catch {}
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: S.zoom }; pan = null; }
+    if (ptrs.size === 1) from = { x: e.clientX, y: e.clientY, far: false };
+    if (ptrs.size === 2) { if (from) from.far = true; const [a, b] = [...ptrs.values()]; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: S.zoom }; pan = null; }
     else if (ptrs.size === 1) pan = { x: e.clientX, y: e.clientY, cx: S.zx, cy: S.zy };
   });
   el.addEventListener('pointermove', (e) => {
-    const q = ptrs.get(e.pointerId); if (!q) return; q.x = e.clientX; q.y = e.clientY;
+    const q = ptrs.get(e.pointerId); if (!q) return; q.x = e.clientX; q.y = e.clientY; if (from && Math.hypot(q.x - from.x, q.y - from.y) > 6) from.far = true;
     if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; setCamZoom(pinch.z0 * (Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0)); }
     else if (pan && S.zoom > 1.001 && !S.zoomHw) {
       const r = $('.tile-media', el).getBoundingClientRect(), mir = tile.video.classList.contains('mirror');
       setCamZoom(S.zoom, pan.cx + ((mir ? 1 : -1) * (e.clientX - pan.x)) / (r.width * S.zoom), pan.cy - (e.clientY - pan.y) / (r.height * S.zoom));
     }
   });
-  const end = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; else if (ptrs.size === 1) { const [q] = [...ptrs.values()]; pan = { x: q.x, y: q.y, cx: S.zx, cy: S.zy }; } };
+  const end = (e) => { if (ptrs.size === 1 && from?.far && ptrs.has(e.pointerId)) { from = null; swallowTileClick = true; setTimeout(() => { swallowTileClick = false; }, 300); } /* (the picture was moved, not pressed: it stays pinned) */ ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) pan = null; else if (ptrs.size === 1) { const [q] = [...ptrs.values()]; pan = { x: q.x, y: q.y, cx: S.zx, cy: S.zy }; } };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 zoomBuild($('#zoomPopZs'), false);
@@ -917,7 +919,7 @@ $('#joinCode').addEventListener('input', () => { if (homeErrKey === 'errCode') n
 $('#homeName').addEventListener('change', () => { const n = $('#homeName').value.trim(); if (!n) return; S.name = n; try { localStorage.setItem('gc-name', n); } catch {} callsM?.syncName(); }); // (the friends in "Позвонить" see the same name)
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; put('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $(homeErrKey === 'errCode' ? '#codeHelp' : '#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; put('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $(homeErrKey === 'errCode' ? '#codeHelp' : '#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); lobbyWords(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -931,6 +933,10 @@ function lobbyFace(which) { // the column has three faces: the form, the room's 
   if (which !== 'form') { clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); }
 }
 function syncJoinLabel() { const no = $('#preview').dataset.media === 'denied' && !S.move; $('#joinBtn').classList.toggle('primary', !no); $('#joinBtn').classList.toggle('ghost', no); $('#joinBtn .btn-label').textContent = t(S.move ? 'mvJoin' : $('#preview').dataset.media === 'denied' ? 'joinNoCam' : 'join'); }
+function lobbyWords() { // what the lobby has said already, in the language of the moment
+  if ($('#lobby').hidden) return; syncJoinLabel(); lobbySync(); if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint'); $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone');
+  const h = $('#lobbyHint'); if (!h.hidden && h.dataset.k) h.textContent = t(h.dataset.k); if ($('#preview').dataset.media === 'denied') deniedHow();
+}
 function syncFlip() { // the slot stays when the camera is off: Leave never moves
   const camOn = S.live ? !!S.videoTrack : S.camOn;
   for (const f of [$('#bFlip'), $('#pvFlip')]) { f.hidden = !IS_MOBILE; f.disabled = !camOn; f.setAttribute('aria-label', t(!camOn ? 'flipNeedCam' : S.facing === 'user' ? 'flipFront' : 'flipBack')); }
@@ -976,7 +982,7 @@ function deniedHow() { // the words, and a small drawing of the place to press: 
   $('#deniedHow').textContent = t(IS_IOS ? 'deniedHowIos' : IS_SAFARI ? 'deniedHowSafariMac' : 'deniedHowChrome'); const mac = IS_SAFARI && !IS_IOS;
   $('#deniedBar').innerHTML = mac ? '' : `<svg viewBox="0 0 232 48" width="232" height="48" fill="none" stroke-linecap="round"><rect x="1" y="7" width="230" height="34" rx="17" fill="#0c0906" stroke="#8b6f45"/><circle cx="22" cy="24" r="21" fill="#3a2814" stroke="#e4c78a" stroke-width="1.5"/>${IS_IOS ? '<text x="22" y="30" text-anchor="middle" font-size="17" fill="#f1ebde" font-family="system-ui,sans-serif"><tspan font-size="13">а</tspan>А</text>' : '<path d="M13 19.500h8M27 19.500h4M13 28.500h4M23 28.500h8" stroke="#f1ebde" stroke-width="1.8"/><circle cx="24" cy="19.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/><circle cx="20" cy="28.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/>'}<path d="M56 24h64M130 24h22" stroke="#8d7550" stroke-width="3"/></svg>`;
 }
-function lobbyHint(key) { const h = $('#lobbyHint'); h.hidden = !key; h.textContent = key ? t(key) : ''; }
+function lobbyHint(key) { const h = $('#lobbyHint'); h.hidden = !key; h.dataset.k = key || ''; h.textContent = key ? t(key) : ''; }
 const rebuildLobbyDevices = async () => {
   const on = (k) => { if (k !== 'spk') acquire(); };
   await buildDeviceSelects($('#lobbyDevices'), on, false); const n = await buildDeviceSelects($('#devicesRows'), on, true); $('#openDevices').hidden = !n;
@@ -994,10 +1000,11 @@ async function acquire() {
 async function moveLobby(room, c, back) {
   let r = null; try { const q = await fetch('/api/move', { method: 'POST', cache: 'no-store', body: c }); if (q.ok) r = await q.json(); } catch {}
   if (!r || r.room !== room) { S.move = null; S.moveNote = back ? 'mvGone' : 'mvOld'; toast({ icon: 'alert', text: t(S.moveNote), dwell: 9000 }); return startLobby(room); }
-  S.move = { c, back: !!back }; S.id = r.id; try { sessionStorage.setItem('gc-id', S.id); } catch {} S.moveName = r.name; return startLobby(room);
+  S.move = { c, back: !!back, room }; S.id = r.id; try { sessionStorage.setItem('gc-id', S.id); } catch {} S.moveName = r.name; return startLobby(room);
 }
+function dropMove() { if (!S.move) return; S.move = null; S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} } // (the number in it is the seat of the other device: the next call of this page has its own)
 async function startLobby(room) {
-  if (S.move && S.room && S.room !== room) S.move = null; $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
+  if (S.move && S.move.room !== room) dropMove(); $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
   S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   $('#lobbyPass').value = ''; $('#advV').textContent = t('fxNone'); // (a password belongs to the room it was typed for: the next one said "Задан", or a friend was asked for it)
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
@@ -1018,7 +1025,7 @@ $('#pvFx').onclick = (e) => openOverlay('fx', $('#pvFx'), e.detail === 0);
 $('#openDevices').onclick = (e) => openOverlay('devices', $('#openDevices'), e.detail === 0);
 $('#retryMedia').onclick = () => acquire();
 $('#lobbyPass').oninput = () => { $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone'); };
-function lobbyOff() { previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; } // the lobby is left: the camera's light goes out
+function lobbyOff() { previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; dropMove(); } // the lobby is left: the camera's light goes out
 $('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ lobbyOff(); history.pushState({}, '', '/'); Mv.screens(() => { if (!S.room && !S.live) startHome(); }); };
 let tapAt = 0, tapX = 0, tapY = 0; addEventListener('click', (e) => { if (!e.isTrusted) return; const b = $('#joinBtn'), twice = e.timeStamp - tapAt < 380 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 24 && e.detail > 0; if (twice && b.contains(e.target) && tapWas !== b) { e.stopPropagation(); e.preventDefault(); } tapAt = e.timeStamp; tapX = e.clientX; tapY = e.clientY; tapWas = e.target.closest?.('button') || e.target; }, true); let tapWas = null; // (the second tap of a double tap on "Создать звонок" or on a room lands where "Войти" has just appeared)
 $('#joinBtn').onclick = () => {
@@ -1089,7 +1096,7 @@ function makeTile(id, name, isSelf) {
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
   el.querySelector('.vc-retry').onclick = (e) => { e.stopPropagation(); const p = peers.get(id); if (p) retryPeer(p); };
   el.addEventListener('click', (e) => { // a tile in a group is itself the pin control
-    if (swallowTileClick) { swallowTileClick = false; return; }
+    if (swallowTileClick || popShut) { swallowTileClick = popShut = false; return; }
     if (e.target.closest('button') || el.classList.contains('pip') || el.classList.contains('share') || !canPin()) return; togglePin(id);
   });
   el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el && !el.classList.contains('pip') && canPin() && !el.classList.contains('share')) { e.preventDefault(); togglePin(id); } });
@@ -1127,6 +1134,7 @@ function removeTile(id) {
   } else { el.remove(); layout(); }
 }
 const flowEls = () => $$('.tile:not(.pip):not(.leaving), .present, .desk-plate', grid());
+const pinBack = (id) => { if (id && !S.pin && tiles.has(id)) { S.pin = id; layout(); } }; // (their picture was built anew, for the group server or for a new page of theirs: the choice stays)
 const canPin = () => { if (S.simple) return false; const g = grid().dataset.layout; return g === 'grid' || (g === 'lead' && !$('.tile.share', grid())); };
 function togglePin(id) { const go = () => { S.pin = S.pin === id ? null : id; layout(); }; if (RM.matches) go(); else flip(flowEls(), go); }
 /* FLIP: layout changes move things by transform only */
@@ -1235,7 +1243,7 @@ const faceOrder = (x) => (x.isSelf ? 2 : shReal(peers.get(x.id)) ? 0 : 1);
 function deskPlace(main) { // the faces move into the panel (the same elements: the video keeps playing); everything else of the call stays where it is
   const r = deskRail(), holder = $('#deskFaces', r); if (!holder) return;
   const faces = [...tiles.values()].filter((x) => x !== main).sort((a, b) => faceOrder(a) - faceOrder(b));
-  const remotes = faces.filter((x) => !x.isSelf).length; holder.dataset.n = String(Math.min(5, faces.length - (remotes === 1 ? 1 : 0)));
+  const remotes = faces.filter((x) => !x.isSelf).length; const nf = faces.length - (remotes === 1 ? 1 : 0); holder.dataset.n = String(Math.min(5, nf)); holder.dataset.many = nf >= 8 ? '8' : nf >= 6 ? '6' : '';
   faces.forEach((x, i) => {
     x.el.classList.toggle('inset', x.isSelf && remotes === 1 && deskMode !== 'stack' && deskMode !== 'strip');
     if (holder.children[i] === x.el) return; const was = x.el.parentElement === holder;
@@ -1299,7 +1307,7 @@ function deskFull() {
   const d = deskPlateInfo(); if (!d || !d.plate.requestFullscreen) return; closeOverlay(true);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else d.plate.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
 }
-document.addEventListener('fullscreenchange', () => { fitStage(); layout(); });
+document.addEventListener('fullscreenchange', () => { (document.fullscreenElement || document.body).appendChild(toastBox); fitStage(); layout(); }); // (a page on the whole screen hides everything outside of it: somebody who knocks, a message, a raised hand are seen inside)
 function deskMenuSync() {
   const m = $('#deskMenu'); if (!m) return; const presenter = S.sharing, board = AN?.sess?.kind === 'board' && !S.sharing, owner = presenter || (board && AN.isMod());
   const surf = S.screenTrack?.getSettings?.().displaySurface, who = peers.get(AN?.sess?.owner)?.name || '';
@@ -1423,7 +1431,7 @@ function anPerm() { // the presenter's (or the board opener's) switch: "Everyone
 function anSurfaces() {
   if (!deskMode) return anSurfacesLegacy();
   if (!AN) return; const sess = AN.sess, want = new Set(), rail = $('#deskRail'); if (!rail) return;
-  const pl = deskMode === 'stack' || deskMode === 'strip' ? deskPlateInfo()?.plate : null; // a phone: the keys float over the picture (a pill, and one row of compact keys), the strip under it stays small
+  const at = deskPlateInfo()?.plate, pl = deskMode === 'stack' || deskMode === 'strip' || (at && at === document.fullscreenElement) ? at : null; // a phone, a page on the whole screen: the keys float over the picture (a pill, and one row of compact keys), the strip under it stays small
   const slot = pl ? { host: pl, fabHost: pl, compact: true } : { host: rail, barHost: $('#deskDraw', rail), fabHost: $('#deskIdle', rail) }, add = (box, o) => { want.add(box); AN.attach({ box, ...slot, ...o }); };
   if (sess?.kind === 'share') {
     if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), kind: 'preview', arOf: () => deskPlateInfo()?.ar }); } }
@@ -1550,7 +1558,7 @@ function marksRender() {
     b.onclick = () => AN?.flash(m.b, m.c); li.appendChild(b); ol.appendChild(li);
   }
 }
-function anWarn(k) { if (k === 'full') return toast({ kind: 'err', icon: 'alert', text: t('pgInkFull'), dwell: 6000 }); toast({ icon: 'alert', text: t('anQuota'), dwell: 6000 }); }
+function anWarn(k) { if (k === 'late') return toast({ kind: 'err', icon: 'alert', text: t('anRestoreFail'), dwell: 4500 }); if (k === 'full') return toast({ kind: 'err', icon: 'alert', text: t('pgInkFull'), dwell: 6000 }); toast({ icon: 'alert', text: t('anQuota'), dwell: 6000 }); }
 function anEvicted() { const now = Date.now(); if (now - (S.evAt || 0) < 30000) return; S.evAt = now; toast({ icon: 'alert', text: t('anEvicted'), dwell: 5000 }); }
 function annotCaps(on) { // the kill switch (server flag): off = no drawing, no board row, the engine is not even fetched; on again = the row is back
   if (S.annotOn === on) return; S.annotOn = on; if (!on) { AN?.setDrawing(false); AN?.onMsg({ type: 'an', a: 'off' }); } anRow(); if (!$('#call').hidden) layout();
@@ -1582,7 +1590,7 @@ function wordsLoad() {
     for (const q of wdQ.splice(0)) WD.onMsg(q); wordsMenu(); return WD;
   }).catch((e) => { console.warn('words', e); wdP = null; staleProbe('/words.js?v=1'); return null; });
 }
-async function wordsOpen(tr, k) { (await wordsLoad())?.open(false, tr, k); }
+async function wordsOpen(tr, k) { const m = await wordsLoad(); if (m) m.open(false, tr, k); else noLoad(); }
 // ---- the group photo (photo.js) and the games (games.js): each is loaded with its first message or by the row in More, never before; an ordinary call with neither carries only these lines
 const cssLoad = (href) => new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = ok; document.head.appendChild(l); });
 let GP = null, gpP = null, GM = null, gmP = null; const gpQ = [], gmQ = [];
@@ -1737,7 +1745,7 @@ function layout() {
     const el = x.el, pip = lay === 'alone' ? x.isSelf : lay === 'solo' && x !== main, isMain = lay === 'solo' && x === main;
     el.setAttribute('role', pip ? 'button' : 'group');
     if (x.isSelf) { if (el.classList.contains('selfview') !== sv) { el.classList.toggle('selfview', sv); setTileName(x, x.name); } $$('.selfback', el).forEach((b) => { b.hidden = !sv; b.setAttribute('aria-label', t('selfBackAria')); b.querySelector('span').textContent = t('selfBack'); }); }
-    if (!pip && el.classList.contains('pip')) { el.style.transform = ''; delete g.dataset.pip; }
+    if (!pip && el.classList.contains('pip')) { cancelAnimationFrame(pipState.raf); el.classList.remove('dragging'); el.style.transform = ''; delete g.dataset.pip; } // (also in the middle of a throw)
     el.classList.toggle('pip', pip); el.classList.toggle('lead', x === main && lay === 'lead'); el.style.gridColumn = el.style.gridRow = '';
     if (el.classList.contains('main') !== isMain) mainParts(x, isMain);
     el.tabIndex = pip || lay === 'grid' || (lay === 'lead' && !sharer) ? 0 : -1;
@@ -1780,7 +1788,7 @@ function layout() {
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
   muteAllRow(); layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (BK) bookSync(); const onStage = !!(AN?.sess || S.sharing || sharer); if (onStage && !S.stageUsed) { S.stageUsed = true; renderSwitches(); } document.body.classList.toggle('on-stage', onStage); if (pile.length) toastFit(); if (deskMode) { deskSync(); fitStage(); } // (on-stage: a lesson page, a board or a share is on, so a phone's chat sheet stays short)
 }
-addEventListener('resize', () => { layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); }, 120); });
+addEventListener('resize', () => { layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 setInterval(() => { // active speaker (speaker view)
   if (document.hidden || S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
@@ -1905,7 +1913,7 @@ function bindPip(tile) {
     try { pip.setPointerCapture(e.pointerId); } catch {}
   });
   pip.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag || e.pointerId !== drag.id) return; if (!pip.classList.contains('pip')) { drag = null; swallowTileClick = true; setTimeout(() => { swallowTileClick = false; }, 1500); return; } // (it has become a picture of the grid under the finger)
     if (!drag.moved && Math.hypot(e.clientX - drag.trail[0].x, e.clientY - drag.trail[0].y) < 6) return; // a movement threshold
     if (!drag.moved) { drag.moved = true; pip.classList.add('dragging'); }
     drag.trail.push({ t: e.timeStamp, x: e.clientX, y: e.clientY }); if (drag.trail.length > 12) drag.trail.shift();
@@ -1913,9 +1921,9 @@ function bindPip(tile) {
   });
   let swapAt = 0, dragAt = 0;
   const end = (e) => {
-    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; pip.classList.remove('dragging');
+    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; pip.classList.remove('dragging'); if (!pip.classList.contains('pip')) return;
     if (!d.moved) { // a press without movement is a tap: swap the big picture and the thumbnail (but not the tap that only wakes the panels)
-      if (e.type === 'pointerup' && !idleAtDown) { swapAt = e.timeStamp; swapPip(pip); } return;
+      if (e.type === 'pointerup' && !idleAtDown && !popShut) { swapAt = e.timeStamp; swapPip(pip); } return;
     }
     dragAt = e.timeStamp;
     const [vx, vy] = Mv.speed(d.trail, e.timeStamp);
@@ -1951,7 +1959,7 @@ const focusables = (el) => $$('button, a[href], input, textarea, select, [tabind
 const panelFlipSet = () => flowEls().concat([$('#roomWrap'), $('.top-actions')]);
 function moreEdges(ms) { ms.classList.toggle('can-up', ms.scrollTop > 4); ms.classList.toggle('can-down', ms.scrollTop + ms.clientHeight < ms.scrollHeight - 4); }
 function openOverlay(name, trigger, byKey) {
-  const el = $(OVER[name]); if (!el) return;
+  const el = $(OVER[name]); if (!el) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); // (a panel would open behind a page that fills the screen)
   if (open && open.el === el) { closeOverlay(); return; }
   if (open) closeOverlay(true, true);
   const kind = kindOf(el), inCall = document.body.dataset.view === 'call';
@@ -1985,7 +1993,8 @@ function closeOverlay(instant, keepFocus) {
 }
 const closePops = () => { if (open && open.kind === 'pop') closeOverlay(true); };
 function reopen(name, byKey) { const tr = (open && open.trigger) || $('#bMore'); closeOverlay(true, true); openOverlay(name, name === 'chat' && !isTouch() ? $('#bChat') : tr, byKey); }
-document.addEventListener('pointerdown', (e) => { if (open && open.kind === 'pop' && !open.el.contains(e.target) && !(open.trigger && open.trigger.contains(e.target))) closeOverlay(); });
+let popShut = false; // the press that closed a menu does nothing to the picture under it: the next one pins it, swaps it or hides the panels
+document.addEventListener('pointerdown', (e) => { popShut = false; if (open && open.kind === 'pop' && !open.el.contains(e.target) && !(open.trigger && open.trigger.contains(e.target))) { popShut = !!e.target.closest?.('.tile') && !e.target.closest('button'); closeOverlay(); } });
 $('#scrim').addEventListener('click', () => closeOverlay());
 document.addEventListener('click', (e) => { if (e.target.closest?.('[data-close]')) closeOverlay(); });
 document.addEventListener('keydown', (e) => { // menus are operable from the keyboard: arrows move, Home / End jump, Esc returns to the key
@@ -2179,13 +2188,14 @@ function onWS(m) {
   else if (m.type === 'joined') {
     if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
     S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
+    { const kn = pile.filter((p) => p.o.knock); if (kn.length) { for (const p of kn) p.old = true; setTimeout(() => kn.forEach((p) => p.old && dismiss(p, true)), 1500); } } // (who gave up while this page had no connection: the server names those who still wait)
     if (!S.seat) chatTake(); S.chatBack = S.seat; S.wsIn = S.ws; outFlush(); setTimeout(picLoad, 0); // (chatBack: this page was in the room already, so what the history adds was said while it was away)
     if (S.seat) { if (m.resumed) GM?.back(); else playGone(); }
-    S.protCheck = true; if (!S.prot && !m.resumed && m.host === S.id && !m.peers.length && S.pass) S.prot = { pass: S.pass, locked: false, approve: false, allowed: [] }; // the creator's own password is part of the protection it may have to restore
+    S.passNew = !S.seat && !m.resumed && !!S.pass; S.protCheck = true; if (S.passNew && S.cr && m.host === S.id) S.prot = { locked: false, approve: false, allowed: [], ...S.prot, pass: S.pass }; // the creator's own password is part of the protection it may have to restore
     S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
     // (n = its seat number). Everything else is closed here and built again below, which is exactly what the other side does at its end.
-    const ros = new Map(m.peers.map((r) => [r.id, r])), sfu = !!m.sfu;
+    const ros = new Map(m.peers.map((r) => [r.id, r])), sfu = !!m.sfu, pin = S.pin;
     for (const [id, p] of [...peers]) { const r = ros.get(id); if (!r || !!p.pc === sfu || (r.n != null && p.n != null && r.n !== p.n) || !(m.resumed || (sfu && p.sfuMode))) closePeer(id); }
     if (sfu !== S.sfuMode) { S.sfuMode = sfu; if (!sfu) sfuDown(); } // the room changed mode during the gap
     for (const r of m.peers) {
@@ -2197,12 +2207,12 @@ function onWS(m) {
     }
     else heal(true);
     if (S.sharing && sfu) routeVideo(); // (who is in the room decides whether the screen may leave the camera line)
-    refreshTileNames(); broadcastState(); enterCall();
+    pinBack(pin); refreshTileNames(); broadcastState(); enterCall();
   } else if (m.type === 'an') onAn(m);
   else if (m.type === 'caps') annotCaps(m.annot !== false);
   else if (m.type === 'peer-joined') {
-    const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
-    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
+    const pin = S.pin, old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
+    const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; if (pin === m.id) pinBack(pin); refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
   else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); callNews(); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
@@ -2216,21 +2226,21 @@ function onWS(m) {
   else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); refreshTileNames(); }
-    if (m.state) { const prev = p.state; p.state = m.state; if (m.state.sharing) presenterBack(p); renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); } if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
+    if (m.state) { const prev = p.state; p.state = m.state; if (m.state.sharing) presenterBack(p); renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); const tl = tiles.get(m.from); if (document.fullscreenElement) toast({ icon: 'hand', text: t('liveHandOther', { name: p.name }), dwell: 6000 }); else if (deskMode && tl?.el.closest('.dk-faces')) tl.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'chat-rx') onChatRx(m); else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'chat-ok') outOk(m.k); else if (m.type === 'chat-no') outNo(m);
   else if (m.type === 'chat-edit') { if (m.from === S.id) outbox.delete('chat-edit' + m.id); onChatEdit(m); } else if (m.type === 'chat-del') { if (m.from === S.id) { outbox.delete('chat-edit' + m.id); outbox.delete('chat-del' + m.id); } onChatDel(m); } else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
   else if (m.type === 'react') floatEmoji(m.from, m.emoji);
-  else if (m.type === 'cr') { S.cr = !!m.on; updateHost(); toast({ icon: 'check', text: t(m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
-  else if (m.type === 'host') { S.hostId = m.id; updateHost(); if (m.id === S.id) protCheck(true); }
-  else if (m.type === 'room-info') { S.roomInfo = m; layout(); protCheck(); }
+  else if (m.type === 'cr') { S.cr = !!m.on; if (!S.cr) dropKnocks(); updateHost(); toast({ icon: 'check', text: t(m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
+  else if (m.type === 'host') { S.hostId = m.id; updateHost(); if (m.id === S.id) protCheck(true); else if (!S.cr) dropKnocks(); }
+  else if (m.type === 'room-info') { S.roomInfo = m; layout(); if (S.passNew) { S.passNew = false; if (S.cr && S.hostId === S.id) { S.protCheck = false; wsSend({ type: 'protect', pass: S.pass }); } else if (!m.hasPass) toast({ icon: 'alert', text: t('passNone'), dwell: 7000 }); } /* (the server takes the password of the first one who comes; into an own room with somebody in it already it was typed for nothing) */ protCheck(); }
   else if (m.type === 'protect-state') { if (!$('#protNames').dataset.dirty) $('#protNames').value = (m.allowed || []).join(', '); }
   else if (m.type === 'need-pass') askPass(m.bad);
   else if (m.type === 'mod') onMod(m);
   else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
   else if (m.type === 'removed') { S.removed = true; leave(true, 'deniedRemoved'); }
-  else if (m.type === 'waiting') { paintArt($('#doorArt'), 'door', scene('s/door')); lobbyFace('wait'); }
+  else if (m.type === 'waiting') { if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} } paintArt($('#doorArt'), 'door', scene('s/door')); lobbyFace('wait'); }
   else if (m.type === 'knock') addKnock(m.id, m.name); else if (m.type === 'knock-cancel') dropKnock(m.id);
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
@@ -2341,16 +2351,16 @@ async function sfuCheck() { // the network changed or the page is back in front:
   if (S.sfu === sfu && (!/^(connected|completed)$/.test(sfu.pc.iceConnectionState) || (a != null && b != null && b <= a))) restartSfu(); // nothing at all came in for 1.5 s (on a live link reports and keep-alives arrive several times a second)
 }
 function enterSfu() {
-  if (S.sfuMode) return; S.sfuMode = true; const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) }));
+  if (S.sfuMode) return; S.sfuMode = true; const pin = S.pin, roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) }));
   for (const id of [...peers.keys()]) closePeer(id);
   for (const r of roster) renderPeerState(Object.assign(createSfuPeer(r.id, r.name), r.seat));
-  S.sfuBad = S.sfuTry = 0; startSfu(); toast(t('sfuOn'), 3500); if (S.sharing) broadcastState();
+  pinBack(pin); S.sfuBad = S.sfuTry = 0; startSfu(); toast(t('sfuOn'), 3500); if (S.sharing) broadcastState();
 }
 function leaveSfu() {
   if (!S.sfuMode) return; S.sfuMode = false; sfuDown();
-  const roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) })); for (const id of [...peers.keys()]) closePeer(id);
+  const pin = S.pin, roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) })); for (const id of [...peers.keys()]) closePeer(id);
   for (const r of roster) renderPeerState(Object.assign(createPeer(r.id, r.name, 0, r.seat.v || 0, r.seat.state), r.seat));
-  broadcastState(); toast(t('sfuOff'), 3500);
+  pinBack(pin); broadcastState(); toast(t('sfuOff'), 3500);
 }
 function applySfuQuality() {
   adaptLayers();
@@ -2361,8 +2371,9 @@ function applySfuQuality() {
   S.sfu.setEncoding({ videoBps: dual ? Math.min(base * q, FACE_BPS) : base * q * (S.sharing ? 1.3 : 1), fps: dual ? 24 : sharpNow() ? 24 : 30, scale: S.quality === 'saver' ? 2 : 1, camScale: dual ? 2 : 1, audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, share: !!S.shareAudio, screen: dual ? sharePlan(0, 1) : null });
 }
 // ---- waiting room (host side): a request in the pile; it stays until answered
+const dropKnocks = () => { for (const p of pile.filter((x) => x.o.knock)) dismiss(p, true); };
 function addKnock(id, name) {
-  if (pile.some((p) => p.o.knock && String(p.o.id) === String(id))) return;
+  const have = pile.find((p) => p.o.knock && String(p.o.id) === String(id)); if (have) { have.old = false; return; }
   toast({ knock: true, sticky: true, id, pic: letterMed(initial(name)), html: `<b>${esc(name)}</b><span>${esc(t('wantsIn'))}</span>`,
     actions: [{ label: t('deny'), run: () => wsSend({ type: 'admit', id, ok: false }) }, { label: t('admit'), primary: true, run: () => wsSend({ type: 'admit', id, ok: true }) }] });
   wakeUI(); snd('knock');
@@ -2415,7 +2426,7 @@ function startCaps() {
   go(); toast(t('capHint'), 5000); return true;
 }
 function stopCaps() { S.caps = false; try { recog && (recog.onend = null, recog.stop()); } catch {} recog = null; capEls.forEach((e) => e.el.remove()); capEls.clear(); }
-function mutedToast() { toast({ icon: 'mic-off', text: t(IS_MOBILE || isTouch() ? 'mutedTalk' : 'mutedTalkSp'), dwell: 4500, actions: [{ label: t('unmute'), run: () => { if (!(S.micOn && S.audioTrack)) $('#bMic').click(); } }] }); }
+function mutedToast() { toast({ icon: 'mic-off', text: t(IS_MOBILE || isTouch() ? 'mutedTalk' : 'mutedTalkSp'), dwell: 4500, actions: [{ label: t('unmute'), run: () => { if (!micShown()) $('#bMic').click(); } }] }); }
 // ---- small things from public/quiet.js: loaded by the first of them, never by a plain call
 let QT = null, qtP = null; const quiet = () => (qtP ||= import('/quiet.js?v=1').then((m) => { addStrings(m.STR); return (QT = m); }).catch((e) => { console.warn('quiet', e); qtP = null; staleProbe('/quiet.js?v=1'); return null; }));
 function sasRow(p) { // the four words of this connection (small, under them, the same words in the other language: the two people may have different ones), for "Связь и качество"; worked out once per pair of fingerprints
@@ -2439,12 +2450,12 @@ function darkWatch() {
     if (light >= 3 || ++n > 24) return; S.darkT = setTimeout(step, window.__darkMs || (n < 5 ? 4000 : 10000)); }; // (three light pictures in a row: enough for this call)
   S.darkT = setTimeout(step, window.__darkMs || 6000);
 }
-// Space held down: the microphone is on for as long as it is held (a computer, while muted). Never while typing or on a key that Space would press; a key clicked with the mouse a moment ago does not count, so muting by a click and then holding Space works.
-let ptrFocus = null, holding = false;
-addEventListener('click', (e) => { if (e.detail > 0) ptrFocus = document.activeElement; }, true); addEventListener('keydown', (e) => { if (['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) ptrFocus = null; }, true);
+// Space held down: the microphone is on for as long as it is held (a computer, while muted). Never while typing or on a key that Space would press. Somebody who works with the mouse has no such key: the one clicked last, or the one the focus came back to when a window was closed, does not count, so muting by a click (or closing the chat) and then holding Space works.
+let byMouse = false, holding = false;
+addEventListener('pointerdown', () => { byMouse = true; }, true); addEventListener('keydown', (e) => { if (e.key === 'Tab' || (/^(Arrow|Home$|End$|Enter$)/.test(e.key) && !e.target.closest?.('input, textarea, select, [contenteditable]'))) byMouse = false; }, true);
 function holdMay(e) {
-  if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || IS_MOBILE || !S.entered || S.micOn || !S.audioTrack || micBusy || $('#ask').open || (open && open.kind !== 'panel') || AN?.edit) return false;
-  const a = document.activeElement; if (!a || a === document.body || a === document.documentElement) return true; if (a.isContentEditable || a.matches('input, textarea, select, video, iframe')) return false; return a === ptrFocus || !a.closest('button, a, summary, [role], [tabindex]');
+  if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || IS_MOBILE || !S.entered || S.micOn || !S.audioTrack || micBusy || $('dialog[open]') || (open && open.kind !== 'panel' && !(open.kind === 'pop' && byMouse)) || AN?.edit) return false;
+  const a = document.activeElement; if (!a || a === document.body || a === document.documentElement) return true; if (a.isContentEditable || a.matches('input, textarea, select, video, iframe')) return false; return byMouse || !a.closest('button, a, summary, [role], [tabindex]');
 }
 function holdSet(on) { if (holding === on) return; holding = on; $('#holdSign').hidden = !on; if (!on && !S.micOn) return; if (S.audioTrack) { S.micOn = on; micSet(); } // (switched off by the key itself while it was held: nothing left to do)
   if (S.live) { broadcastState(); updateControls(); live(t(on ? 'liveMicOn' : 'liveMicOff')); } }
@@ -3079,6 +3090,7 @@ function camSysSync() { // the system muted our camera (iOS in the background, a
   else if (!m && S.camSys) { S.camSys = false; if (S.live) broadcastState(); }
 }
 const LR = { cam: { n: 0, t: 0 }, mic: { n: 0, t: 0 } }; // re-acquiring: want (something to fix), ended (the track ended rather than muted), force (its device is gone), n (attempts this time in front), told
+const coming = (kind) => !LR[kind].n && !!(LR[kind].busy || LR[kind].t), micShown = () => S.micOn && (!!S.audioTrack || coming('mic')), camShown = () => !!S.videoTrack || coming('cam'); // what the two keys show: "on" also while a device that dropped out is being opened again (the first try)
 function guardTrack(tr, kind) {
   if (!tr?.addEventListener) return; const mine = () => (kind === 'cam' ? S.rawVideo : S.rawAudio) === tr;
   tr.addEventListener('ended', () => { if (!mine()) return; if (!S.live) { if (!$('#lobby').hidden) (kind === 'cam' ? startVideo() : startAudio()).then(() => { if (!$('#lobby').hidden) attachPreview(); }); return; } // (unplugged in the lobby: the default one takes over)
@@ -3089,13 +3101,13 @@ function guardTrack(tr, kind) {
 // Only while the page is in front (getUserMedia fails or hands back another muted track in the background), with a capped backoff: 0, 1, 2, 4, 8 s, then a toast with a button.
 function reacquire(kind) {
   const r = LR[kind]; if (!S.live || !r.want || r.busy || r.t || document.visibilityState === 'hidden') return; // hidden: the return to the page tries again (onReturn)
-  if (r.n >= (r.ended ? 5 : 2)) { if (!r.told) { r.told = true; toast({ kind: 'err', icon: 'alert', text: t(kind === 'cam' ? 'camLost' : 'micLost'), dwell: 8000, actions: [{ label: t('camRetry'), run: () => { r.n = 0; r.told = false; r.want = true; reacquire(kind); } }] }); } return; }
+  if (r.n >= (r.ended ? 5 : 2)) { updateControls(); if (!r.told) { r.told = true; toast({ kind: 'err', icon: 'alert', text: t(kind === 'cam' ? 'camLost' : 'micLost'), dwell: 8000, actions: [{ label: t('camRetry'), run: () => { r.n = 0; r.told = false; r.want = true; reacquire(kind); } }] }); } return; }
   r.t = setTimeout(async () => {
     r.t = 0; if (!S.live || !r.want || document.visibilityState === 'hidden') return;
     r.busy = true; let ok = false; try { ok = await (kind === 'cam' ? redoCam(r) : redoMic(r)); } catch (e) { console.warn('reacquire', kind, e); } r.busy = false;
     if (!S.live || !r.want) return;
     if (ok) { const said = r.ended || r.force; Object.assign(r, { want: false, ended: false, force: false, n: 0, told: false }); if (said) toast({ icon: kind, text: t(kind === 'cam' ? 'camBack' : 'micBack'), dwell: 3000 }); }
-    else { r.n++; reacquire(kind); }
+    else { r.n++; updateControls(); reacquire(kind); }
   }, r.n ? Math.min(8000, 1000 * 2 ** (r.n - 1)) : 0);
 }
 function cancelReacquire(kind) { const r = LR[kind]; clearTimeout(r.t); Object.assign(r, { t: 0, want: false, ended: false, force: false, n: 0, told: false }); }
@@ -3209,7 +3221,7 @@ $('#endedHome').onclick = () => Mv.screens(() => { if (!S.room && !S.live) start
 function sayBye(always) { try { const sent = wsSend({ type: 'bye' }); if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function setKey(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
 function updateControls() {
-  const micOn = S.micOn && !!S.audioTrack, camOn = !!S.videoTrack;
+  const micOn = micShown(), camOn = camShown();
   setKey($('#bMic'), micOn); setKey($('#bCam'), camOn); setKey($('#bShare'), S.sharing);
   $('#bReact').classList.toggle('live', S.hand); $('#reactPop').classList.toggle('is-up', S.hand);
   for (const b of [$('#handBtn'), $('#mHand')]) { b.classList.toggle('is-swapped', S.hand); b.classList.toggle('is-up', S.hand); b.setAttribute(b.id === 'mHand' ? 'aria-checked' : 'aria-pressed', String(S.hand)); }
@@ -3228,7 +3240,7 @@ function renderSelf() { // your own window shows your camera only (and, while yo
   const me = tiles.get('self'); if (!me) return; const cam = S.videoTrack || null;
   if ((me.video.srcObject?.getVideoTracks?.()[0] || null) !== cam) { me.video.srcObject = cam ? new MediaStream([cam]) : null; me.video.play().catch(() => {}); }
   me.el.classList.toggle('cam-off', !cam); me.video.classList.toggle('mirror', S.facing === 'user');
-  setState(me, 'share', S.sharing); me.el.classList.toggle('mic-off', !(S.micOn && S.audioTrack)); tileAria(me); if (S.sharing) presentCard(); // (its words follow the camera)
+  setState(me, 'share', S.sharing); me.el.classList.toggle('mic-off', !micShown()); tileAria(me); if (S.sharing) presentCard(); // (its words follow the camera)
 }
 async function setOutgoingVideo(track) { // track = the camera; a connection whose camera line carries a screen (an older page) keeps it
   await sendVideo(track);
@@ -3238,9 +3250,9 @@ let micBusy = false, camBusy = false; // one click at a time: a second click whi
 $('#bMic').onclick = async (e) => { if (e?.isTrusted) Mv.buzz(S.micOn ? 14 : 8); // (off is felt a little longer than on)
  
   if (micBusy || !S.live) return; micBusy = true;
-  try {
-    kbdFlag(e, $('#bMic')); cancelReacquire('mic');
-    if (!S.audioTrack) { await swapAudio(); S.micOn = true; micSet(); } else { S.micOn = !S.micOn; micSet(); }
+  try { // a press does the opposite of what the key shows. "Off" also counts while the microphone is being opened again (headphones that came back, a return from another app): it opens silent
+    kbdFlag(e, $('#bMic'));
+    if (micShown()) { S.micOn = false; micSet(); } else { cancelReacquire('mic'); if (!S.audioTrack || S.rawAudio?.readyState === 'ended') await swapAudio(); S.micOn = true; micSet(); }
     broadcastState(); updateControls(); live(t(S.micOn && S.audioTrack ? 'liveMicOn' : 'liveMicOff')); refreshTip();
   } finally { micBusy = false; }
 };
@@ -3248,8 +3260,8 @@ const camFail = () => toast({ kind: 'err', icon: 'alert', text: t('noCam'), dwel
 $('#bCam').onclick = async (e) => {
   if (camBusy || !S.live) return; camBusy = true;
   try {
-    kbdFlag(e, $('#bCam')); cancelReacquire('cam');
-    if (S.videoTrack) { stopVideo(); await setOutgoingVideo(null); } // (while you present the camera is yours to switch as ever: the share is on its own line)
+    kbdFlag(e, $('#bCam')); const was = camShown(); cancelReacquire('cam');
+    if (was) { stopVideo(); await setOutgoingVideo(null); } // (while you present the camera is yours to switch as ever: the share is on its own line)
     else { if (!(await startVideo())) return camFail(); await setOutgoingVideo(S.videoTrack); }
     live(t(S.videoTrack ? 'liveCamOn' : 'liveCamOff')); refreshTip();
   } finally { camBusy = false; }
@@ -3317,7 +3329,7 @@ function stopShareAsk(after) { // a share with ink on it is not ended by one str
   if (S.stopAsk && pile.includes(S.stopAsk)) { dismiss(S.stopAsk); S.stopAsk = null; return go(); } // the question is on screen and the same key is pressed again: yes
   S.stopAsk = toast({ icon: 'alert', text: t('stopAsk'), dwell: 6000, actions: [{ label: t('stopYes'), primary: true, run: () => { S.stopAsk = null; go(); } }, { label: t('stopNo') }] });
 }
-async function openBoard() { if (!(await anLoad())) return; const g = grid(); const narrow = g.clientWidth < 700; AN.openBoard(Math.round(100 * Math.max(narrow ? 0.6 : 1, Math.min(1.8, narrow ? g.clientWidth / Math.max(1, g.clientHeight - 96) : g.clientWidth / Math.max(1, g.clientHeight))))); }
+async function openBoard() { if (!(await anLoad())) { if (S.annotOn) noLoad(); return; } const g = grid(); const narrow = g.clientWidth < 700; AN.openBoard(Math.round(100 * Math.max(narrow ? 0.6 : 1, Math.min(1.8, narrow ? g.clientWidth / Math.max(1, g.clientHeight - 96) : g.clientWidth / Math.max(1, g.clientHeight))))); }
 // What a teacher is told while she starts a share (only then, and only in the share flow: a plain call never shows these): choose a window or a tab; the whiteboard is one tap away
 const shHintOff = () => { if (S.shHintT && pile.includes(S.shHintT)) dismiss(S.shHintT, true); S.shHintT = null; }; // the hint belongs to the moment a share starts: gone when it stops, is cancelled, or the call ends
 function shareHint() {
@@ -3422,15 +3434,22 @@ document.addEventListener('focusin', (e) => { if (e.target.closest?.('.chrome, .
 document.addEventListener('click', (e) => { if (e.target.closest?.('.chrome') && $('#call').classList.contains('idle')) wakeUI(); }, true); // (a key pressed through a screen reader: what it did is seen at once)
 document.addEventListener('pointerdown', (e) => {
   // by finger: a tap anywhere brings the panels back; a tap on the 1:1 picture while they are up hides them at once
-  if (e.pointerType !== 'mouse' && !$('#call').hidden && !open && !$('#call').classList.contains('idle') && e.target.closest?.('.tile.main:not(.selfview)') && !e.target.closest('button, .chip') && S.autoHide && !uiPinned()) { S.focusMode = false; clearTimeout(idleTimer); setIdle(true); return; }
+  if (e.pointerType !== 'mouse' && !$('#call').hidden && !open && !$('#call').classList.contains('idle') && e.target.closest?.('.tile.main:not(.selfview)') && !e.target.closest('button, .chip') && !popShut && S.autoHide && !uiPinned()) { S.focusMode = false; clearTimeout(idleTimer); setIdle(true); return; }
   wakeUI(e);
 }, { passive: true });
+const KEY_OWN = ['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Delete', 'Backspace'];
+function keyTaken(e) { // a menu, a list or a key that has the focus gets these before the board does (Enter on "Отмена" is not a new text on the page, the arrows of a menu do not push a sticker)
+  if (!KEY_OWN.includes(e.key)) return false; const a = document.activeElement; if (!a || a === document.body) return false; if (open && open.el.contains(a)) return true;
+  return (e.key === 'Enter' || e.key === ' ') && !byMouse && a.matches('button, a[href], summary, [role="button"], [role="switch"]');
+}
 addEventListener('keydown', (e) => { // shortcuts are bound to the physical key, so they work on the Russian layout; never animated
-  if (AN && !S.simple && document.body.dataset.view === 'call' && AN.key(e)) { e.preventDefault(); return; } // drawing: D, Esc, Ctrl+Z and the tool letters
+  if ($('dialog[open]')) return; // (a question has every key to itself)
+  if (AN && !S.simple && document.body.dataset.view === 'call' && !keyTaken(e) && AN.key(e)) { e.preventDefault(); return; } // drawing: D, Esc, Ctrl+Z and the tool letters
   if (e.key === 'Tab' && !e.shiftKey && AN?.sess && !AN.drawing && document.body.dataset.view === 'call' && (!document.activeElement || document.activeElement === document.body)) { const f = $('.an-fab'); if (f && f.offsetParent) { e.preventDefault(); f.focus(); return; } } // while a share is on and drawing is allowed, the first Tab lands on "Рисовать"
   if (e.key === 'Escape') { if (chatEsc()) { e.preventDefault(); return; } if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
-  if ($('#ask').open) return; const view = document.body.dataset.view, inCall = view === 'call', fine = !isTouch(), click = (id) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+  if (GM?.key(e)) { e.preventDefault(); return; } // ("Угадай слово" from a keyboard: a letter is a letter)
+  if (e.repeat) return; const view = document.body.dataset.view, inCall = view === 'call', fine = !isTouch(), click = (id) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
   if (view === 'lobby' && !S.live) { if (e.code === 'KeyM') { e.preventDefault(); click('#pvMic'); } else if (e.code === 'KeyV') { e.preventDefault(); click('#pvCam'); } return; }
   if (!inCall) return; if (S.simple && !['KeyM', 'KeyV'].includes(e.code) && !(e.code === 'KeyL' && e.shiftKey)) return;
   switch (e.code) {
@@ -4342,7 +4361,7 @@ $('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S
 // ---------------- the simple view: three large keys with words, nothing to press by accident. By a link (?simple=1, for this visit) or by the switch in Settings (kept on this device). The way back is asked twice.
 S.simple = false; S.simpleLink = false;
 function simpleSync() {
-  const micOn = S.live ? S.micOn && !!S.audioTrack : S.micOn, camOn = S.live ? !!S.videoTrack : S.camOn; document.body.classList.toggle('simple', S.simple); document.body.classList.toggle('simple-link', S.simple && S.simpleLink); if (!S.simple) return;
+  const micOn = S.live ? micShown() : S.micOn, camOn = S.live ? camShown() : S.camOn; document.body.classList.toggle('simple', S.simple); document.body.classList.toggle('simple-link', S.simple && S.simpleLink); if (!S.simple) return;
   $('#kwMic').textContent = t(micOn ? 'kwMic' : 'kwMicOff'); $('#kwCam').textContent = t(camOn ? 'kwCam' : 'kwCamOff'); $('#kwLeave').textContent = t('kwLeave'); if (!$('#lobby').hidden) paintRoom($('#lobbyRoom'), 52, roomLabel(S.room) === S.room ? t('simpleTitle') : roomLabel(S.room));
 }
 function setSimple(on, link) {

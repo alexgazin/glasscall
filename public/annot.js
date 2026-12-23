@@ -177,9 +177,10 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   const bgOf = (sf) => (sf.paper ? A.P.img() : null); // the picture of this page (a PDF page), when it is here
   const paperOf = (sf) => (A.page()?.bg ? '#ffffff' : sf.paper);
   const drawBg = (ctx, r, im) => { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, r.x, r.y, r.w, r.h); };
+  const hashOf = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h | 0; };
   function layerOf(sf, v) {
     const bg = bgOf(sf);
-    let h = 0, n = 0; for (const st of A.strokes.values()) if (st.done && st.vis == null) { n++; h = (Math.imul(h, 31) + st.p.length * 7 + st.id.charCodeAt(0) * 131 + st.id.charCodeAt(st.id.length - 1) * 17 + st.c.charCodeAt(2) * 5 + (st.w | 0)) | 0; }
+    let h = 0, n = 0; for (const st of A.strokes.values()) if (st.done && st.vis == null) { n++; h = Math.imul(h ^ (st.hs ||= hashOf(st.from + st.id + st.t + st.c + st.w)), 16777619) + st.p.length | 0; }
     h = (Math.imul(h, 31) + A.O.hash()) | 0; const r = sf.rect, sig = [sf.cv.width, sf.cv.height, r.x.toFixed(1), r.y.toFixed(1), r.w.toFixed(1), r.h.toFixed(1), v.k.toFixed(4), v.x.toFixed(1), v.y.toFixed(1), h, n, A.objs.size, sf.paper ? 1 : 0, A.pg, bg ? bg.src : ''].join('|');
     const L = sf.layer || (sf.layer = { cv: document.createElement('canvas'), sig: '', builds: 0 }); if (L.sig === sig) return L;
     if (L.cv.width !== sf.cv.width || L.cv.height !== sf.cv.height) { L.cv.width = sf.cv.width; L.cv.height = sf.cv.height; }
@@ -258,8 +259,9 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     for (let i = c.sent; i < st.p.length; i += 2) { out.push(st.p[i] - px, st.p[i + 1] - py); px = st.p[i]; py = st.p[i + 1]; }
     for (let i = 0; i < out.length; i += 160) emit({ a: 'p', id: st.id, p: out.slice(i, i + 160) }); c.sent = st.p.length;
   }
-  function dropCur(tell) { // the stroke in your hand is not kept: gone here and (tell) at the server, so nobody keeps a half stroke the author no longer has
+  function dropCur(tell, palm) { // the stroke in your hand is not kept: gone here and (tell) at the server, so nobody keeps a half stroke the author no longer has
     const c = A.cur; if (!c) return; A.cur = null; clearTimeout(c.timer); clearTimeout(c.hold); c.dead = true; A.down = false; env.stroke?.(false);
+    if (c.erase) { const l = A.erased; A.erased = null; if (l?.length && tell && A.canDraw()) { if (palm || performance.now() - c.t0 < 700) A.unerase(l, true); else { A.mine.push({ er: l }); A.redoSt = []; } } } // (the first finger of a pinch touches the picture before the second one does: what the eraser took in that moment is put back; a sweep that had been going on for a while counts, and can be undone)
     if (c.st) { const id = c.st.id; A.strokes.delete(key(c.st.from, id)); A.mine = A.mine.filter((i) => i !== id); A.pend.delete(id); if (tell) emit({ a: 'u', id }); }
     dirty(); bars();
   }
@@ -299,11 +301,11 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     cv.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch' && !e.isPrimary) { if (A.cur?.touch) dropCur(true); if (A.og?.touch) A.O.cancelDrag(); return; } // a second finger: that is no stroke (the picture is being handled, not drawn on); the line of the first one is taken back
       if (!A.drawing || !A.canDraw() || e.button > 0) return;
-      if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; if (A.cur?.touch) dropCur(true); /* a palm that began a line: the pencil wins */ } else if (e.pointerType === 'touch' && A.penSeen) return; // palm rejection: once a pencil has drawn, fingers do not
+      if (e.pointerType === 'pen') { A.penAt = performance.now(); A.penSeen = true; if (A.cur?.touch) dropCur(true, true); /* a palm that began a line: the pencil wins */ } else if (e.pointerType === 'touch' && A.penSeen) return; // palm rejection: once a pencil has drawn, fingers do not
       if (A.fly) { A.fly = ''; for (const o of A.surfaces) if (o.bar) paintBar(o); } if (A.cur) return; if (A.O.pointer(sf, e, 'down')) return; // (the text and sticker tools handle objects, not lines)
       e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} measure(sf); const p = fromEv(sf, e); A.down = true; env.stroke?.(true);
       const touch = e.pointerType === 'touch';
-      if (A.tool === 'x') { A.cur = { erase: true, pid: e.pointerId, touch }; erase(sf, p); return; }
+      if (A.tool === 'x') { A.erased = null; A.cur = { erase: true, pid: e.pointerId, touch, t0: performance.now() }; erase(sf, p); return; }
       if (A.tool === 'l') { A.cur = { laser: true, pid: e.pointerId, at: 0, touch }; laser(p, true); return; }
       const t = A.tool, w = Math.round(WIDTHS[A.wi] * (t === 'h' ? HL : 1)), st = { from: me().id, id: rid(), t, c: A.col(), w, p: [p[0], p[1]], done: false }; stamp(st);
       A.strokes.set(key(st.from, st.id), st); A.mine.push(st.id); A.redoSt = []; A.cur = { st, pid: e.pointerId, sent: 2, timer: 0, touch }; if (SHAPES.includes(t)) { st.p.push(p[0], p[1]); } emit({ a: 'b', id: st.id, t, c: st.c, w, p }); dirty();
@@ -342,27 +344,31 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
   }
   function erase(sf, p) { // whole strokes: your own; for a moderator (the presenter, the board's opener, the host) anybody's
     const [x, y] = toPx(sf, p[0], p[1]); const tol = Math.max(8, sf.W < 520 ? 11 : 8) / Math.max(1, V(sf).k * 0.7); let gone = false, mod = A.isMod();
-    for (const [k, st] of [...A.strokes]) { const mine = st.from === me().id; if ((mine || mod) && hit(sf, st, x, y, tol)) { A.strokes.delete(k); if (mine) { A.mine = A.mine.filter((i) => i !== st.id); (A.erased || (A.erased = [])).push({ st }); } emit({ a: 'u', id: st.id, ...(mine ? {} : { who: st.from }) }); gone = true; } }
-    const eo = A.O.eraseAt(sf, [x, y]); if (eo) { gone = true; if (eo.from === me().id) (A.erased || (A.erased = [])).push({ o: eo }); }
+    for (const [k, st] of [...A.strokes]) { const mine = st.from === me().id; if ((mine || mod) && hit(sf, st, x, y, tol)) { const at = mine ? A.mine.indexOf(st.id) : -1; A.strokes.delete(k); if (mine) A.mine = A.mine.filter((i) => i !== st.id); (A.erased || (A.erased = [])).push({ st, at, ...(mine ? {} : { who: st.from }) }); emit({ a: 'u', id: st.id, ...(mine ? {} : { who: st.from }) }); gone = true; } }
+    const eo = A.O.eraseAt(sf, [x, y]); if (eo) { gone = true; (A.erased || (A.erased = [])).push(eo); }
     if (gone) { dirty(); bars(); env.changed?.(); }
   }
-  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(); if (id && id.sw) { if (!unswap(id.sw, true)) continue; A.mine.push(id.sw.raw.id); A.redoSt.push({ reSwap: id.sw }); dirty(); bars(); env.changed?.(); return true; } if (id && id.er) { if (A.unerase(id.er)) return true; continue; } if (typeof id === 'string' && id.startsWith('o:')) { if (A.O.undoObj(id.slice(2))) { if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true; } continue; } const k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
-  A.unerase = (items) => { // the eraser is undone like a stroke: what one sweep took away (your own strokes and objects) comes back, and the sweep itself waits on the redo stack
-    let n = 0; for (const it of items) {
-      if (it.st) { const st = it.st, k = key(me().id, st.id); if (A.strokes.has(k)) continue; st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); A.mine.push(st.id); resend(st, false); n++; }
-      else if (it.o && A.O.redoObj({ ...it.o })) n++;
+  A.undo = () => { while (A.mine.length) { const id = A.mine.pop(); if (id && id.sw) { if (!unswap(id.sw, true)) continue; A.mine.push(id.sw.raw.id); A.redoSt.push({ reSwap: id.sw }); dirty(); bars(); env.changed?.(); return true; } if (id && id.er) { if (A.unerase(id.er)) return true; continue; } if (id && id.ch) { if (!A.O.change(id.ch, 'was')) continue; A.redoSt.push({ reCh: id.ch }); if (A.redoSt.length > 50) A.redoSt.shift(); bars(); env.changed?.(); return true; } if (typeof id === 'string' && id.startsWith('o:')) { if (A.O.undoObj(id.slice(2))) { if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true; } continue; } const k = key(me().id, id), st = A.strokes.get(k); if (st) { A.strokes.delete(k); A.redoSt.push(st); if (A.redoSt.length > 50) A.redoSt.shift(); emit({ a: 'u', id }); dirty(); bars(); env.changed?.(); return true; } } return false; };
+  // The undo list (A.mine) holds what you did, in order: the id of a stroke; {sw} a stroke made straight; 'o:<id>' a text or a sticker; {er} what one sweep of the eraser, or the bin, took away; {ch} a text or a sticker that was moved, resized, turned, recoloured or written differently.
+  A.unerase = (items, cancel) => { // the eraser is undone like a stroke: what one sweep took away comes back, and the sweep itself waits on the redo stack (cancel: the sweep did not count at all, a pinch began: everything goes back to its place in the list too)
+    let n = 0; const others = []; for (const it of cancel ? [...items].reverse() : items) {
+      if (it.who) { if (A.isMod()) { others.push([it.who, (it.st || it.o).id, it.st ? 0 : 1]); n++; } continue; } // (somebody else's: the server has kept it and gives it to everybody again)
+      if (it.st) { const st = it.st, k = key(me().id, st.id); if (A.strokes.has(k)) continue; st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); if (cancel && it.at >= 0) A.mine.splice(Math.min(it.at, A.mine.length), 0, st.id); else if (!A.mine.some((i) => i?.sw?.neat.id === st.id)) A.mine.push(st.id); resend(st, false); n++; }
+      else if (it.o && A.O.redoObj({ ...it.o }, cancel ? it.at : -1)) n++;
     }
+    if (others.length) emit({ a: 'rv', l: others }); if (cancel) { dirty(); bars(); return n > 0; }
     if (!n) return false; A.redoSt.push({ reErase: items }); if (A.redoSt.length > 50) A.redoSt.shift(); dirty(); bars(); env.changed?.(); return true;
   };
   A.reerase = (items) => {
     const again = []; for (const it of items) {
-      if (it.st) { const k = key(me().id, it.st.id); if (A.strokes.delete(k)) { A.mine = A.mine.filter((i) => i !== it.st.id); emit({ a: 'u', id: it.st.id }); again.push(it); } }
-      else if (it.o) { const o = A.objs.get(key(me().id, it.o.id)); if (o) { const c = { ...o, _l: null }; A.O.remove(o); again.push({ o: c }); } }
+      const w = it.who ? { who: it.who } : {}; if (it.who && !A.isMod()) continue;
+      if (it.st) { const k = key(it.who || me().id, it.st.id); if (A.strokes.delete(k)) { if (!it.who) A.mine = A.mine.filter((i) => i !== it.st.id); emit({ a: 'u', id: it.st.id, ...w }); again.push({ st: it.st, at: -1, ...w }); } }
+      else if (it.o) { const o = A.objs.get(key(it.who || me().id, it.o.id)); if (o) { const c = { ...o, _l: null }; A.O.remove(o); again.push({ o: c, at: -1, ...w }); } }
     }
     if (!again.length) return false; A.mine.push({ er: again }); dirty(); bars(); env.changed?.(); return true;
   };
   A.redo = () => { // the stroke you took back comes again, to everybody, as a fresh stroke with the same id (the server forgot it when it was undone)
-    const st = A.redoSt.pop(); if (!st || !A.sess) return false; if (st.reSwap) { if (!unswap(st.reSwap, false)) return false; A.mine = A.mine.filter((i) => i !== st.reSwap.raw.id); A.mine.push({ sw: st.reSwap }); dirty(); bars(); env.changed?.(); return true; } if (st.reErase) return A.reerase(st.reErase); if (st.objUndo) { const ok = A.O.redoObj(st.objUndo); bars(); env.changed?.(); return ok; } const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
+    const st = A.redoSt.pop(); if (!st || !A.sess) return false; if (st.reSwap) { if (!unswap(st.reSwap, false)) return false; A.mine = A.mine.filter((i) => i !== st.reSwap.raw.id); A.mine.push({ sw: st.reSwap }); dirty(); bars(); env.changed?.(); return true; } if (st.reErase) return A.reerase(st.reErase); if (st.reCh) { if (!A.O.change(st.reCh, 'now')) return false; A.mine.push({ ch: st.reCh }); bars(); env.changed?.(); return true; } if (st.objUndo) { const ok = A.O.redoObj(st.objUndo); bars(); env.changed?.(); return ok; } const k = key(me().id, st.id); if (A.strokes.has(k)) return false;
     st.done = true; st.vis = null; stamp(st); A.strokes.set(k, st); A.mine.push(st.id); resend(st, false);
     dirty(); bars(); env.changed?.(); return true;
   };
@@ -414,7 +420,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     const now = performance.now(), from = m.from, mine = from === me().id;
     if (m.a === 'sess') {
       const was = A.sess, same = !!was && was.s === m.s && was.kind === m.kind;
-      if (m.snap && same) { for (const p of A.pgs.values()) { for (const [k, st] of [...p.strokes]) if (st.from !== me().id) p.strokes.delete(k); for (const [k, o] of [...p.objs]) if (o.from !== me().id) p.objs.delete(k); } A.sel = A.objs.has(A.sel) ? A.sel : ''; A.tm = null; A.pl = null; A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); A.snap = { seen: new Map(), t: setTimeout(finishSnap, 2500) }; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
+      if (m.snap && same) { const kept = new Set([A.edit?.o, A.og?.o, A.og2?.o].filter((o) => o && o.from !== me().id)); for (const p of A.pgs.values()) { for (const [k, st] of [...p.strokes]) if (st.from !== me().id) p.strokes.delete(k); for (const [k, o] of [...p.objs]) if (o.from !== me().id && !A.O.inHand(o)) p.objs.delete(k); } A.sel = A.objs.has(A.sel) ? A.sel : ''; A.tm = null; A.pl = null; A.lasers.clear(); A.flags.clear(); clearTimeout(A.snap?.t); A.snap = { seen: new Map(), kept, t: setTimeout(finishSnap, 2500) }; } // the same session after a gap: the others' ink is rebuilt from the picture, your own is settled when it is complete
       else if (m.snap || !same) wipeAll();
       A.sess = { s: m.s, kind: m.kind, owner: m.owner, allow: m.allow !== false, ar: m.ar || 0, mu: Array.isArray(m.mu) ? m.mu.slice(0, 60) : [] }; A.P.sync(m);
       if (A.cur && !A.canDraw()) dropCur(true); // drawing was switched off for you in the middle of a line: it ends here and at the server, cleanly
@@ -538,7 +544,7 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey && A.drawing) { A.undo(); return true; }
     if ((e.ctrlKey || e.metaKey) && ((e.code === 'KeyZ' && e.shiftKey) || e.code === 'KeyY') && A.drawing) { A.redo(); return true; }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
-    if (e.code === 'KeyD') { if (A.canDraw() && A.surfaces.size) { A.setDrawing(!A.drawing); if (!A.drawing) env.afterDone?.(); return true; } return false; }
+    if (e.code === 'KeyD') { if (A.canDraw() && A.surfaces.size) { if (e.repeat) return true; A.setDrawing(!A.drawing); if (!A.drawing) env.afterDone?.(); return true; } return false; }
     if (A.drawing) { const tl = TOOLS.find(([, , , k]) => 'Key' + k === e.code); if (tl) { A.setTool(tl[0]); return true; } const sk = STK_ROW.find(([, , , k]) => 'Digit' + k === e.code); if (sk) { A.stk = sk[0]; A.setTool('k'); return true; } }
     return false;
   };
