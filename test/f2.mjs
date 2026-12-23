@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module'; import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:fs'; import crypto from 'node:crypto'; import { oldMarkup } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'); const PORT = +process.env.PORT || 3410, OUT = process.env.OUT || '', FX = new URL('./fixtures/', import.meta.url).pathname, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, MINIFY: '0' }, stdio: 'ignore' }); await wait(900); if (OUT) fs.mkdirSync(OUT, { recursive: true });
-const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] }); let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }, errs = [], reqs = [];
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--disable-features=LocalNetworkAccessChecks'] }); let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }, errs = [], reqs = [];
 const until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f().catch(() => false)) return true; await wait(80); } return false; };
 const AN = (p, f, a) => p.evaluate(`(${f})(window.__glass.an(), ${JSON.stringify(a ?? null)})`);
 const PHONE = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, mk = async (name, room, { w = 1100, h = 760, touch = false, init, old = false } = {}) => {
@@ -82,7 +82,7 @@ await part('files', async () => {
   // a hostile PDF
   errs.length = 0; const n0 = reqs.length; await open(A, [FX + 'evil.pdf']); check(await until(async () => (await st(A)).n === 4, 15000), 'a PDF with scripts, links and a remote picture is only drawn'); await wait(1200); const bad = reqs.slice(n0).filter((r) => !/localhost|blob:|data:/.test(r)); check(!bad.length && !errs.length, 'no script ran, nothing left this site ' + JSON.stringify([...bad, ...errs].slice(0, 3))); check(!reqs.some((r) => /sandbox/.test(r)), 'the scripting engine of the PDF library is not even asked for'); check((await (await fetch(`http://localhost:${PORT}/vendor/pdfjs/pdf.sandbox.min.mjs`)).status) === 404, 'and not on the server');
   // the limit
-  for (let i = 0; i < 27; i++) await AN(A, (a) => a.newPage()); check((await st(A)).n === 30, 'thirty pages at most'); check(await until(async () => /30/.test(await A.textContent('#toasts'))), 'and it is said'); await bye(A, B);
+  for (let i = 0; i < 27; i++) { await AN(A, (a) => a.newPage()); await wait(470); } /* (a second press within half a second is taken for a double click and adds nothing) */ check((await st(A)).n === 30, 'thirty pages at most'); check(await until(async () => /30/.test(await A.textContent('#toasts'))), 'and it is said'); await bye(A, B);
 });
 
 await part('touch', async () => {

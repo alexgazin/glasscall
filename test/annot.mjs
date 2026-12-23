@@ -171,7 +171,9 @@ try {
   await A.click('#bMore'); await A.click('#mProtect'); await A.click('#protBoard'); await A.click('#protSave'); await A.waitForTimeout(21500);
   await B.click('#bMore'); await B.click('#mBoard'); await until(async () => (await sess(A))?.kind === 'board'); await B.keyboard.press('Escape'); await stroke(B, [[0.1, 0.3], [0.3, 0.3]]);
   await C.click('#bMore'); check(!(await C.isVisible('#mBoard')), 'someone else\'s board has no "open" row for an ordinary member'); await C.keyboard.press('Escape'); await A.click('#bMore'); check((await A.isVisible('#mBoard')) && (await A.innerText('#mBoard')).includes('Закрыть'), 'but the host (the creator of the room) may close it'); await A.keyboard.press('Escape');
-  await B.dblclick('#bLeave'); check(await until(async () => (await sess(A)) === null, 6000), 'the board closes when the one who opened it leaves');
+  const np0 = await A.evaluate(() => window.__glass.peers.size), ns0 = await AN(A, (a) => a.strokes.size); await B.dblclick('#bLeave'); const gone0 = await until(async () => (await A.evaluate(() => window.__glass.peers.size)) < np0, 6000); await wait(700);
+  check(gone0 && ns0 > 0 && (await sess(A))?.kind === 'board' && (await AN(A, (a) => a.strokes.size)) === ns0, 'a board that a guest had opened stays with the host when the guest leaves, with everything on it');
+  await A.click('#boardClose'); if (await A.isVisible('#ask')) await A.click('#askYes'); await until(async () => (await sess(A)) === null, 6000);
   await C.dblclick('#bLeave').catch(() => {}); await D.dblclick('#bLeave').catch(() => {});
   await A.click('#bShare'); await until(async () => (await sess(A))?.kind === 'share'); await A.click('#bMore'); check(!(await A.isVisible('#mBoard')), 'no whiteboard row while a screen is shared'); await A.keyboard.press('Escape'); await A.click('#stopShare').catch(() => {});
 
@@ -220,16 +222,16 @@ try {
   const flood = async (w, tag, n, color = '#3b8cff') => { for (let i = 0; i < n; i++) { ab(w, { a: 'b', id: tag + i, t: 'p', c: color, w: 20, p: [i, i] }); if (i % 8 === 7) await wait(80); } };
   await flood(P, 'k', 340, '#e5484d'); await wait(500);
   const V6 = await conn('an-raw', 'v6', 'View6'); let kept = an(V6, 'bulk').flatMap((m) => m.strokes); const byP = kept.filter((x) => x.from === 'p1');
-  check(byP.length === 80 && byP.some((x) => x.id === 'k339') && !byP.some((x) => x.id === 'k0') && !byP.some((x) => x.id === 'k259') && byP.some((x) => x.id === 'k260'), 'one author keeps at most 80 strokes, their OWN oldest go first (' + byP.length + ' kept of 340)');
+  check(byP.length === 160 && byP.some((x) => x.id === 'k339') && !byP.some((x) => x.id === 'k0') && !byP.some((x) => x.id === 'k179') && byP.some((x) => x.id === 'k180'), 'over a shared screen one author keeps at most 160 strokes, their OWN oldest go first (' + byP.length + ' kept of 340)');
   check(an(P, 'u').some((m) => m.from === 'p1' && m.id === 'k0' && m.ev === 1), 'the author is told about the eviction of their own stroke (ev:1: not an echo, the server\'s doing)');
   check(an(V, 'u').some((m) => m.from === 'p1' && m.id === 'k0'), 'and so is everybody else');
   const teacherK = 'k339';
   await flood(V2, 'm', 300); await wait(500);
   const V8 = await conn('an-raw', 'v8', 'View8'); kept = an(V8, 'bulk').flatMap((m) => m.strokes); J(V8, { type: 'bye' }); await wait(200); V8.close();
-  check(kept.some((x) => x.from === 'p1' && x.id === teacherK) && kept.filter((x) => x.from === 'p1').length === 80 && kept.filter((x) => x.from === 'v2').length === 80, 'a student\'s 300-stroke flood leaves the presenter\'s ink alone (80 of the student\'s own kept)');
+  check(kept.some((x) => x.from === 'p1' && x.id === teacherK) && kept.filter((x) => x.from === 'p1').length === 160 && kept.filter((x) => x.from === 'v2').length === 160, 'a student\'s 300-stroke flood leaves the presenter\'s ink alone (160 of the student\'s own kept)');
   const J2 = []; for (const [w, t] of [[V, 'a'], [V3, 'b'], [V4, 'c'], [V5, 'd']]) { J2.push(flood(w, t, 80)); } await Promise.all(J2); await wait(600);
   const V9 = await conn('an-raw', 'v9', 'View9'); kept = an(V9, 'bulk').flatMap((m) => m.strokes);
-  check(kept.length <= 300 && kept.length >= 290 && kept.filter((x) => x.from === 'p1').length === 80, 'at most 300 strokes per room: a moderator\'s ink goes last (' + kept.length + ' kept, 80 of the presenter\'s)');
+  check(kept.length <= 400 && kept.length >= 390 && kept.filter((x) => x.from === 'p1').length === 160, 'at most 400 strokes per room: a moderator\'s ink goes last (' + kept.length + ' kept, ' + kept.filter((x) => x.from === 'p1').length + ' of the presenter\'s)');
   check(an(V, 'u').length > 0, 'clients are told which strokes were dropped'); J(V9, { type: 'bye' }); await wait(200); V9.close();
   // the moderator erases ANY stroke (by key); a student cannot; the warning at 80% of the quota
   const vk = kept.find((x) => x.from === 'v2'); if (vk) { ab(V, { a: 'u', id: vk.id, who: 'v2' }); await wait(150); check(!an(P, 'u').some((m) => m.from === 'v2' && m.id === vk.id && m.by), 'a student cannot erase somebody else\'s stroke by naming the author'); ab(P, { a: 'u', id: vk.id, who: 'v2' }); await wait(200);
