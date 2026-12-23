@@ -1807,7 +1807,7 @@ video.media{display:block;background:transparent}
 /* the object's bar sits under the lesson chips when there are any (both live in the top left corner of the picture) */
 .desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:52px}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:48px}}
-.desk-plate:has(#lcPoll) .an-osel,.tile:has(#lcPoll) .an-osel{top:140px}   /* (under the card of a poll) */
+.desk-plate:has(.an-osel:not([hidden])) #lcPoll .dk-hint,.tile:has(.an-osel:not([hidden])) #lcPoll .dk-hint{display:none}.desk-plate:has(#lcPoll) .an-osel,.tile:has(#lcPoll) .an-osel{top:140px}   /* (under the card of a poll) */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){.desk-plate:has(.an-bar.an-compact) .dk-lesson,.tile:has(.an-bar.an-compact) .dk-lesson{left:64px;max-width:calc(100% - 132px)}}
 
 /* the stickers in the lesson panel: one key in the free cell of the tools; the three come in place of the last row of the tools (the panel has no height to spare and a card outside it would be clipped) */
@@ -2750,6 +2750,7 @@ html.short .ringing{background:var(--onyx-0)}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) .dk-faces[data-many="8"]{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
 #grid .dk-faces:is([data-many="6"],[data-many="8"]) > .dk-zoom{display:none}   /* (one's own face is not in the corner any more) */
 #grid[data-desk="strip"] .dk-faces:is([data-many="6"],[data-many="8"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(40px,56px);gap:4px;align-content:start;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}   /* (a phone on its side, six faces and more: two columns of small ones instead of one of slits; up to five keep their names) */
+#grid[data-desk="strip"] .dk-faces[data-n="5"]:not([data-many="6"],[data-many="8"]) > .tile.hand > .tile-foot{flex-direction:row;align-items:center}   /* (five in one column are as low as one line: the raised hand stands beside the name) */
 #grid[data-desk="strip"] .dk-faces:is([data-many="6"],[data-many="8"]) > .tile{aspect-ratio:auto;height:100%}#grid[data-desk="strip"] .dk-faces:is([data-many="6"],[data-many="8"]) > .tile .monogram{font-size:.8125rem}
 
 /* ───────── The picture on the whole screen of an iPad: a layer of this page (app.js: fullOn) ───────── */

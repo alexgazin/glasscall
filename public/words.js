@@ -35,6 +35,7 @@ export function parseLine(line) { // "word - перевод", "word<Tab>пере
   else if (i >= 0) { a = cells[0] || ''; b = cells[ru > 0 ? ru : 1] || ''; } else if (cells.length < row.length) { a = cells[0]; b = cells.slice(1).join(' - '); } else { const m = /^(.+?)(?:\s+[-–—=:]\s*|\s*[–—=;]\s*|:\s+)(.+)$/.exec(s) || /^([^а-яё]*[a-z)!?.…][^а-яё]*?)\s*[-:]\s*([а-яё(].*)$/i.exec(s); if (m) { a = m[1]; b = m[2]; } else a = s; }
   a = one(a); b = one(b); if (b && CYR.test(a) && !LAT.test(a) && LAT.test(b) && !CYR.test(b)) [a, b] = [b, a]; return a ? [a, b] : null; // (not cut here: whoever takes the pair looks whether it fits)
 }
+export const isForms = (s) => forms(String(s ?? '').split(/\t|\s+[-–—]\s+/).map(one).filter(Boolean)); // "go - went - gone", typed by hand: the translation is still to come
 export const parseList = (txt) => String(txt ?? '').split(/\r\n?|\n/).map(parseLine).filter(Boolean);
 const cell = (v, sep) => { let s = one(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return s.includes('"') || s.includes(sep) ? '"' + s.replace(/"/g, '""') + '"' : s; }; // (a cell that begins like a formula is made plain text: a list from somebody else must never calculate anything)
 export function toCsv(rows, head) { const sep = head.includes(';') ? ';' : ','; return '\ufeff' + [head, ...rows.map((r) => [r.w, r.t, r.d || ''].map((v) => cell(v, sep)).join(sep))].join('\r\n') + '\r\n'; } // the mark at the start tells Excel it is UTF-8; a Russian Excel expects semicolons, an English one commas
@@ -163,7 +164,7 @@ export function createWords(x) { // x: what the page lends, see wordsLoad in app
   // ---------- taps and keys ----------
   $('#wdBackB').onclick = back;
   body.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
-  body.addEventListener('keydown', (e) => { if (e.target.id === 'wdW' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.target.value.trim() && !$('#wdTr').value.trim() && !parseLine(e.target.value)?.[1]) $('#wdTr').focus(); else submit(); } });
+  body.addEventListener('keydown', (e) => { if (e.target.id === 'wdW' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (e.target.value.trim() && !$('#wdTr').value.trim() && (isForms(e.target.value) || !parseLine(e.target.value)?.[1])) $('#wdTr').focus(); else submit(); } });
   body.addEventListener('paste', (e) => { if (e.target.id !== 'wdW' && e.target.id !== 'wdTr') return; const s = e.clipboardData?.getData('text') || '', rows = parseList(s); if (rows.length > 1) { e.preventDefault(); pasteList(rows); } else if (e.target.id === 'wdW' && !e.target.value && rows[0]?.[1]) { e.preventDefault(); fill(...rows[0]); $('#wdTr').focus(); } });
   el.addEventListener('keydown', (e) => { if (W.view !== 'play' || e.ctrlKey || e.metaKey || e.altKey) return; const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (m) { e.preventDefault(); e.stopPropagation(); choose(+m[1] - 1); } });
   body.addEventListener('click', (e) => {

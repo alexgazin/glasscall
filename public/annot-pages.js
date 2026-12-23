@@ -52,7 +52,7 @@ export function installPages(A, X) {
   };
   const setAr = () => { const p = A.page(); if (A.sess && isBook()) A.sess.ar = p?.bg ? Math.max(30, Math.min(400, (100 * p.bg.w) / p.bg.ht)) : A.sess.bar || 160; };
   P.sync = (m) => { // the list of pages as the server has it
-    if (m.kind !== 'board') return; clearTimeout(forgetT); const list = (Array.isArray(m.pages) && m.pages.length ? m.pages : [[1]]).slice(0, 60), order = [], ids = new Set(), had = new Set(A.pgs.keys()); A.sess.bar = m.bar || m.ar || 160;
+    if (m.kind !== 'board') return; clearTimeout(forgetT); try { localStorage.removeItem('gc-pgout'); } catch {} const list = (Array.isArray(m.pages) && m.pages.length ? m.pages : [[1]]).slice(0, 60), order = [], ids = new Set(), had = new Set(A.pgs.keys()); A.sess.bar = m.bar || m.ar || 160;
     for (const e of list) { const id = e?.[0]; if (!Number.isInteger(id) || id < 1 || ids.has(id)) continue; ids.add(id); const p = A.pgs.get(id) || mk(id); p.bg = validBg(e[1]); A.pgs.set(id, p); order.push(p); }
     if (!order.length) return; A.order = order; const lead = ids.has(m.cur) ? m.cur : order[0].id;
     if (A.turnLost && ids.has(A.turnLost)) { A.lead = A.turnLost; A.turning = { id: A.lead, till: performance.now() + 5000 }; A.turnLost = 0; } /* (a turn that was lost with the socket: it goes again in a moment, the page stays where the leader has turned it) */
@@ -205,7 +205,7 @@ export function installPages(A, X) {
   const cachePut = (h, blob) => cs().then((c) => c.put(cu(h), new Response(blob, { headers: { 'x-at': String(Date.now()), 'content-type': blob.type } }))).catch(() => {});
   async function cacheGet(h) { try { if (typeof caches === 'undefined' || !(await caches.has(CACHE))) return null; const r = await (await cs()).match(cu(h)); if (!r) return null; const e = store.get(h), u = new Uint8Array(await r.arrayBuffer()); return e ? await check(e, u) : null; } catch { return null; } }
   let purged = false; async function cachePurge() { if (purged) return; purged = true; try { if (!(await caches.has(CACHE))) return; const c = await cs(); for (const q of await c.keys()) { const r = await c.match(q); if (!(Date.now() - Number(r?.headers.get('x-at')) < CACHE_MS)) await c.delete(q); } } catch {} }
-  P.forget = () => { clearTimeout(forgetT); forgetT = setTimeout(() => { try { caches.delete(CACHE).catch(() => {}); } catch {} }, 15 * 60e3); }; // (not at once: the notebook waits on the server for ten minutes, and nobody else may have its pictures)
+  P.forget = () => { clearTimeout(forgetT); try { localStorage.setItem('gc-pgout', Date.now()); } catch {} forgetT = setTimeout(() => { try { localStorage.removeItem('gc-pgout'); } catch {} try { caches.delete(CACHE).catch(() => {}); } catch {} }, 15 * 60e3); }; // (not at once: the notebook waits on the server for ten minutes, and nobody else may have its pictures. A page that is closed before that leaves the note for the next visit, see app.js)
 
   P.stop = (all) => { answer.reset(); clearTimeout(timer); if (job) { job.dead = true; job.stop?.(); } for (const L of [...outL.values()]) closeL(outL, L); for (const L of [...inL.values()]) closeL(inL, L); if (all) { for (const e of store.values()) drop(e); store.clear(); bad.clear(); } };
   P.peerGone = (id) => { for (const m of [outL, inL]) { const L = m.get(id); if (L) closeL(m, L); } bad.delete(id); };
