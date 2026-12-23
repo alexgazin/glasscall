@@ -3913,7 +3913,7 @@ function onTyping(m) { if (!m.from || m.from === S.id) return; chatTyping.set(m.
 const countEl = $('#chatCount');
 function syncComposer() {
   const v = chatIn.value; $('#chatSend').setAttribute('aria-disabled', v.trim() || (att.f && att.ready) ? 'false' : 'true');
-  chatIn.style.height = 'auto'; chatIn.style.height = Math.min(chatIn.scrollHeight, 124) + 'px'; chatIn.style.overflowY = chatIn.scrollHeight > 124 ? 'auto' : 'hidden';
+  const top = chatLog.scrollTop; chatIn.style.height = 'auto'; chatIn.style.height = Math.min(chatIn.scrollHeight, 124) + 'px'; chatIn.style.overflowY = chatIn.scrollHeight > 124 ? 'auto' : 'hidden'; if (chatLog.scrollTop !== top) chatLog.scrollTop = top; // (while the field is measured it is one line high, the log above it taller: it would be left scrolled back by the difference)
   const left = 1000 - v.length; countEl.hidden = left > 150; countEl.textContent = left; countEl.setAttribute('aria-label', t('charsLeft', { n: left })); countEl.classList.toggle('full', left <= 20);
 }
 function setCtx(kind, id) { // the chip above the composer: replying to a message, or editing your own
