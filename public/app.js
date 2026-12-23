@@ -75,7 +75,7 @@ const I18N = {
     httpsOnly: 'Камере нужен защищённый адрес (https).',
     roomLocked: 'Комната закрыта паролем. Его знает тот, кто вас позвал.',
     badPass: 'Пароль не~подошёл. Проверьте раскладку и~заглавные буквы.',
-    waitingHost: 'Ждём, когда вас впустят…', waitNote: 'Хозяин комнаты видит ваш запрос. Как~только он ответит, вы войдёте.', cancel: 'Отменить',
+    waitingHost: 'Ждём, когда вас впустят…', waitNote: 'Хозяин комнаты видит ваш запрос. Как~только он ответит, вы войдёте.', waitEarly: 'Хозяина комнаты сейчас нет. Не~закрывайте страницу: когда он придёт, он увидит, что вы ждёте.', cancel: 'Отменить',
     dockAria: 'Управление звонком',
     tipMicOff: 'Выключить микрофон', tipMicOn: 'Включить микрофон', tipCamOff: 'Выключить камеру', tipCamOn: 'Включить камеру',
     flip: 'Сменить камеру', flipFront: 'Сменить камеру: сейчас фронтальная', flipBack: 'Сменить камеру: сейчас основная', flipNeedCam: 'Сменить камеру: сначала включите камеру',
@@ -152,7 +152,7 @@ const I18N = {
     verNew: 'Доступна новая версия', verHint: 'Вы вернётесь в эту комнату, переписка сохранится.', verHome: 'Обновление займёт пару секунд.', verNeed: 'Без неё доска, игры и~эффекты не~откроются. Вы~вернётесь в~эту комнату, переписка сохранится.', verGo: 'Обновить',
     modMute: 'Попросить выключить микрофон', modKick: 'Убрать из звонка…', modMuteAll: 'Заглушить всех', modMuteAsked: 'Просьба выключить микрофон отправлена: {name}', modMuteAllAsked: 'Всем отправлена просьба выключить микрофон',
     modMutedMe: 'Ведущий ({name}) выключил ваш микрофон. Включите его, когда будете говорить.', modMutedAll: 'Ведущий выключил микрофоны. Включите свой, когда будете говорить.',
-    kickAsk: 'Убрать «{name}» из~звонка?', kickAskP: 'Вернуться в~эту комнату этот человек не~сможет.', kickYes: 'Убрать', kickDone: '{name} убран из звонка', deniedRemoved: 'Ведущий убрал вас из этого звонка. В~эту комнату вернуться нельзя.', deniedWeak: 'Пароль слишком короткий: нужно не меньше 6 символов.',
+    kickAsk: 'Убрать «{name}» из~звонка?', kickAskP: 'Вернуться в~эту комнату этот человек не~сможет.', kickAwayP: 'Сейчас у~этого человека нет связи. Когда она появится, он сможет войти снова.', kickYes: 'Убрать', kickDone: '{name} убран из звонка', deniedRemoved: 'Ведущий убрал вас из этого звонка. В~эту комнату вернуться нельзя.', deniedWeak: 'Пароль слишком короткий: нужно не меньше 6 символов.',
     modNoProtect: 'Защиту комнаты меняет только тот, кто её создал.', modNoKick: 'Убирать из звонка может только тот, кто создал комнату.', passShort: 'Пароль: не меньше 6 символов.', passNone: 'У~этой комнаты сейчас нет пароля: войти может каждый, у~кого есть ссылка. Поставить пароль может тот, кто создал комнату.',
     notOwner: 'Вы не владелец комнаты.', newLink: 'Новая ссылка', newLinkCopied: 'Новая комната создана, ссылка скопирована. Отправьте её ученикам и войдите.', newLinkNo: 'Новая комната создана. Ссылка: {url}', hostNote: 'Ведущий здесь — {name}: он управляет доступом и может убирать участников. Чтобы вести урок самому, создайте новую ссылку.',
     szB: 'Б', szK: 'КБ', szM: 'МБ',
@@ -242,7 +242,7 @@ const I18N = {
     httpsOnly: 'The camera needs a secure address (https).',
     roomLocked: 'This room has a password. The person who invited you knows it.',
     badPass: 'That password did not work. Check the keyboard layout and capitals.',
-    waitingHost: 'Waiting to be let in…', waitNote: 'The host can see your request. You will be in as soon as they answer.', cancel: 'Cancel',
+    waitingHost: 'Waiting to be let in…', waitNote: 'The host can see your request. You will be in as soon as they answer.', waitEarly: 'The host is not here yet. Keep this page open: when they come, they will see that you are waiting.', cancel: 'Cancel',
     dockAria: 'Call controls',
     tipMicOff: 'Turn microphone off', tipMicOn: 'Turn microphone on', tipCamOff: 'Turn camera off', tipCamOn: 'Turn camera on',
     flip: 'Switch camera', flipFront: 'Switch camera: front camera now', flipBack: 'Switch camera: back camera now', flipNeedCam: 'Switch camera: turn the camera on first',
@@ -319,7 +319,7 @@ const I18N = {
     verNew: 'A new version is available', verHint: 'You will come back to this room; the chat is kept.', verHome: 'It takes a couple of seconds.', verNeed: 'Without it the board, the games and the effects do not open. You will come back to this room; the chat is kept.', verGo: 'Update',
     modMute: 'Ask to turn the microphone off', modKick: 'Remove from the call…', modMuteAll: 'Mute everyone', modMuteAsked: 'Asked {name} to turn the microphone off', modMuteAllAsked: 'Asked everyone to turn the microphone off',
     modMutedMe: 'The host ({name}) turned your microphone off. Turn it on when you speak.', modMutedAll: 'The host turned the microphones off. Turn yours on when you speak.',
-    kickAsk: 'Remove “{name}” from the call?', kickAskP: 'They will not be able to come back to this room.', kickYes: 'Remove', kickDone: '{name} was removed from the call', deniedRemoved: 'The host removed you from this call. You cannot come back to this room.', deniedWeak: 'The password is too short: at least 6 characters.',
+    kickAsk: 'Remove “{name}” from the call?', kickAskP: 'They will not be able to come back to this room.', kickAwayP: 'They have no connection at the moment. When it is back, they can join again.', kickYes: 'Remove', kickDone: '{name} was removed from the call', deniedRemoved: 'The host removed you from this call. You cannot come back to this room.', deniedWeak: 'The password is too short: at least 6 characters.',
     modNoProtect: 'Only the person who created the room can change its protection.', modNoKick: 'Only the person who created the room can remove people.', passShort: 'Password: at least 6 characters.', passNone: 'This room has no password now: anybody with the link can come in. The person who created the room can set one.',
     notOwner: 'You do not own this room.', newLink: 'New link', newLinkCopied: 'New room created and its link copied. Send it to your students and join.', newLinkNo: 'New room created. Link: {url}', hostNote: 'The host here is {name}: they control access and can remove people. To lead the lesson yourself, create a new link.',
     szB: 'B', szK: 'KB', szM: 'MB',
@@ -1789,7 +1789,7 @@ function layout() {
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
   muteAllRow(); layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (BK) bookSync(); const onStage = !!(AN?.sess || S.sharing || sharer); if (onStage && !S.stageUsed) { S.stageUsed = true; renderSwitches(); } document.body.classList.toggle('on-stage', onStage); if (pile.length) toastFit(); if (deskMode) { deskSync(); fitStage(); } // (on-stage: a lesson page, a board or a share is on, so a phone's chat sheet stays short)
 }
-addEventListener('resize', () => { layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
+addEventListener('resize', () => { const mt = mainTile(); if (mt) onVideoSize(mt); layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { if (open && open.kind !== kindOf(open.el)) closeOverlay(true); else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 setInterval(() => { // active speaker (speaker view)
   if (document.hidden || S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
@@ -2241,7 +2241,7 @@ function onWS(m) {
   else if (m.type === 'mod') onMod(m);
   else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
   else if (m.type === 'removed') { S.removed = true; leave(true, 'deniedRemoved'); }
-  else if (m.type === 'waiting') { if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} } paintArt($('#doorArt'), 'door', scene('s/door')); lobbyFace('wait'); }
+  else if (m.type === 'waiting') { if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} } paintArt($('#doorArt'), 'door', scene('s/door')); { const p = $('#waitWrap .face-lede'); p.dataset.i18n = m.early ? 'waitEarly' : 'waitNote'; p.textContent = t(p.dataset.i18n); } lobbyFace('wait'); }
   else if (m.type === 'knock') addKnock(m.id, m.name); else if (m.type === 'knock-cancel') dropKnock(m.id);
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
@@ -4471,7 +4471,7 @@ function modGive(id) { // the creator hands the room over to the person who will
 }
 function modKick(id) {
   const p = peers.get(id); if (!p || S.hostId !== S.id) return;
-  ask('kickAsk', 'kickAskP', 'kickYes', 'cancel', () => { if (!peers.has(id)) return; S.kickName = p.name; wsSend({ type: 'mod', a: 'kick', id }); }, { name: p.name }, true);
+  ask('kickAsk', p.away ? 'kickAwayP' : 'kickAskP', 'kickYes', 'cancel', () => { if (!peers.has(id)) return; S.kickName = p.name; wsSend({ type: 'mod', a: 'kick', id }); }, { name: p.name }, true);
 }
 $('#mMuteAll').onclick = () => { closeOverlay(true); if (S.hostId !== S.id) return; wsSend({ type: 'mod', a: 'muteall' }); toast({ icon: 'mic-off', text: t('modMuteAllAsked'), dwell: 3000 }); };
 // What this page set (S.prot, kept in memory only: the password is never stored) is put back when the room comes back without it (a restart, an empty room that was forgotten).
