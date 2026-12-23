@@ -485,13 +485,20 @@ function anStart(room, kind, owner, ar) {
   // What the leader has decided for the lesson goes on from the board to the screen and back: who may draw (as long as the room lives), a timer that is still running, a poll that is open.
   const bk = kind === 'board' ? bookTake(room, owner) : null, ls = (room.ls ||= { allow: true, mu: new Set(), timer: null }), poll = room.an?.poll || null;
   // aq: per person the number of the last message of theirs that was taken (they number them), so that after a gap a page knows exactly what was lost with its socket; gap: whose messages are not taken any more until their page has asked for the picture (see anDrop); undos: what the last clears took away; given: which of them were taken back; gone: texts and stickers that somebody else has deleted a moment ago
-  const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: ls.allow, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undels: [], mu: ls.mu, timer: anLeft(ls) > 0 ? ls.timer : null, poll, ar: bk ? bk.ar : ar || 0, cr: isCreatorSeat(room, room.peers.get(owner)), undos: [], given: new Set(), aq: new Map(), gap: new Set(), gone: new Map() }; ANSTAT.sessions++;
+  const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: ls.allow, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undels: [], mu: ls.mu, timer: anLeft(ls) > 0 ? ls.timer : null, poll, ar: bk ? bk.ar : ar || 0, cr: isCreatorSeat(room, room.peers.get(owner)), undos: [], given: new Set(), aq: new Map(), gap: new Set(), gone: new Map(), folk: bk?.folk }; ANSTAT.sessions++; seenBy(room);
   if (bk) for (const [, p] of room.peers) anSend(p.ws, room); else { broadcast(room, anInfo(an)); for (const [id, p] of room.peers) { anExtras(room, p.ws, id); wdSend(room, p.ws, id); } }
 }
 // A notebook is work: when a share takes its place, or its leader's page reloads or drops out, the pages wait in the room's memory (only the ink and the descriptions) and the board opens with them again. Closing the board throws them away.
 // Everybody has a notebook of their own (a pupil who opens a board does not lose the teacher's); the creator of the room, who has none waiting under this seat, gets the one of theirs from another device, or one whose owner has left.
-function anStash(room) { const an = room.an; if (an?.kind === 'board' && (an.pages.length > 1 || an.pages[0].bg || an.pages[0].strokes.size || an.pages[0].objs.size)) room.books = [...(room.books || []).filter((b) => b.owner !== an.owner), { pages: an.pages, cur: an.cur, pq: an.pq, ar: an.ar, owner: an.owner, cr: an.cr }].slice(-4); }
-function bookTake(room, pid) { const l = room.books || []; let i = l.findIndex((b) => b.owner === pid); if (i < 0 && room.host === pid && isCreatorSeat(room, room.peers.get(pid))) i = l.findLastIndex((b) => b.cr || !room.peers.has(b.owner)); return i < 0 ? null : l.splice(i, 1)[0]; }
+// Whose eyes have been on the notebook and on the words: what waited in an empty room (workKeep) comes back while the teacher is alone or among the people who were there, never on the screen of the next pupil.
+const guestsOf = (room) => [...room.peers.values()].filter((p) => !isCreatorSeat(room, p));
+function seenBy(room) {
+  const g = guestsOf(room), on = (o, all) => { for (const p of g) { const h = tokHash(p.token); if (all || o.folk?.has(p.prev)) (o.folk ||= new Set()).add(h); } while (o.folk?.size > 300) o.folk.delete(o.folk.values().next().value); }; if (!g.length) return;
+  if (room.an?.kind === 'board') on(room.an, true); if (room.words?.list.length) on(room.words, true); for (const b of room.books || []) on(b); // (the key of a seat changes with every connection: whoever was known by the last one is known by the new one)
+}
+const known = (room, o) => { const g = guestsOf(room); return !o.folk?.size || !g.length || g.some((p) => o.folk.has(p.prev) || o.folk.has(tokHash(p.token))); };
+function anStash(room) { const an = room.an; if (an?.kind === 'board' && (an.pages.length > 1 || an.pages[0].bg || an.pages[0].strokes.size || an.pages[0].objs.size)) room.books = [...(room.books || []).filter((b) => b.owner !== an.owner), { pages: an.pages, cur: an.cur, pq: an.pq, ar: an.ar, owner: an.owner, cr: an.cr, folk: an.folk }].slice(-4); }
+function bookTake(room, pid) { const l = room.books || [], ok = (b) => !b.kept || known(room, b); let i = l.findIndex((b) => b.owner === pid && ok(b)); if (i < 0 && room.host === pid && isCreatorSeat(room, room.peers.get(pid))) i = l.findLastIndex((b) => (b.cr || !room.peers.has(b.owner)) && ok(b)); return i < 0 ? null : l.splice(i, 1)[0]; }
 function anEnd(room) { if (!room.an) return; room.an = null; if (room.words) room.words.g = null; broadcast(room, { type: 'an', a: 'off' }); }
 function anOwn(room, owner) { const an = room.an; if (!an || an.owner === owner) return; an.owner = owner; room.anAt = Date.now(); room.anLast = owner; broadcast(room, anInfo(an)); } // the ink stays, the authority moves
 function setAnnot(on) { // the kill switch: read by every message; flipping it ends every session at once (and tells every page what it may show)
@@ -619,7 +626,7 @@ const wdClean = (v, max) => [...cleanLine(String(v ?? '').replace(/[\ue000\ue001
   wdOut = (o) => [o.id, o.w, o.t];
 const wdDone = (room, ws) => { const g = room.words?.g; if (g) send(ws, { type: 'an', a: 'wc', s: room.an.s, q: g.q, d: [...g.done] }); }; // (ids of who has finished: for the host only)
 function wdSend(room, ws, pid, snap) { // the whole list for one page: a late joiner, a reconnect, a lesson that starts again. (snap with an empty list tells the host's page that a restarted server has lost it, also when a lesson starts again)
-  const W = room.words, g = W?.g; if (!room.an) return; if (!snap && !W?.list.length) { if (leads(room) !== pid) return; snap = true; }
+  const W = room.words, g = W?.g; if (!room.an) return; if (room.wdOld && leads(room) === pid) { room.wdOld = false; snap = true; send(ws, { type: 'an', a: 'wx', s: room.an.s, all: 1 }); } if (!snap && !W?.list.length) { if (leads(room) !== pid) return; snap = true; }
   send(ws, { type: 'an', a: 'wl', s: room.an.s, l: (W?.list || []).map(wdOut), ...(snap ? { snap: 1 } : {}), ...(g ? { g: { q: g.q, m: g.m, ...(g.done.has(pid) ? { f: 1 } : {}) } } : {}) }); if (g && room.host === pid) wdDone(room, ws);
 }
 function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, 'wx' remove one or all, 'wg' start / end a round, 'wf' "I have finished"
@@ -630,7 +637,7 @@ function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, '
   if (m.a === 'wa') {
     if (!Array.isArray(m.l) || !m.l.length || m.l.length > WD_BATCH) return no('bad'); const w0 = (room.words ||= { list: [], q: clockNo(), g: null }), have = new Set(w0.list.map((o) => wdKey(o.w, o.t))), add = []; let full = false, dup = 0;
     for (const x of m.l) { if (!Array.isArray(x)) continue; const w = wdClean(x[0], WD_W), t = wdClean(x[1], WD_T); if (!w || !t) continue; if (have.has(wdKey(w, t))) { dup++; continue; } if (w0.list.length >= WD_MAX) { full = true; break; } const o = { id: ++w0.q, w, t }; have.add(wdKey(w, t)); w0.list.push(o); add.push(o); }
-    if (add.length) all({ a: 'wa', l: add.map(wdOut) }); if (full) no('full'); else if (!add.length) no(dup ? 'dup' : 'bad'); return;
+    if (add.length) { all({ a: 'wa', l: add.map(wdOut) }); seenBy(room); } if (full) no('full'); else if (!add.length) no(dup ? 'dup' : 'bad'); return;
   }
   if (!W) return m.a === 'wg' ? undefined : no('gone');
   if (m.a === 'we') { const o = W.list.find((x) => x.id === m.id), w = wdClean(m.w, WD_W), t = wdClean(m.t, WD_T); if (!o) return no('gone'); if (!w || !t) return no('bad'); if (W.list.some((x) => x !== o && wdKey(x.w, x.t) === wdKey(w, t))) return no('dup'); o.w = w; o.t = t; return all({ a: 'we', l: [wdOut(o)] }); }
@@ -795,12 +802,16 @@ function takeKnocks(rid, room) { const h = held.get(rid); if (!h) return; clearT
 // In memory only, and only for somebody who was in that call (known by the token of their seat).
 const left = new Map(), WORK_MS = Number(process.env.WORK_MS) || RECENT_MS, WORK_CHAT_MS = 60e3;
 function workKeep(rid, room) {
-  left.delete(rid); const words = room.words?.list.length ? { ...room.words, g: null } : null, hist = room.hist?.length ? room.hist : null; if (!room.books?.length && !words && !hist) return;
-  left.set(rid, { books: room.books || null, words, wq: room.wq, hist, cid: room.cid || 0, who: new Set(seatsOf(room).map(([h]) => h)), at: Date.now() }); if (left.size > 200) left.delete(left.keys().next().value);
+  left.delete(rid); const words = room.words?.list.length ? { ...room.words, g: null, kept: room.words.q } : null, hist = room.hist?.length ? room.hist : null; if (!room.books?.length && !words && !hist) return;
+  left.set(rid, { books: room.books?.map((b) => ({ ...b, kept: true })) || null, words, wq: room.wq, hist, cid: room.cid || 0, who: new Set(seatsOf(room).map(([h]) => h)), at: Date.now() }); if (left.size > 200) left.delete(left.keys().next().value);
 }
 function workTake(rid, room) {
   const w = left.get(rid); if (!w) return; left.delete(rid); const age = Date.now() - w.at; if (age > WORK_MS) return; if (!room.books?.length) room.books = w.books; if (!room.words?.list.length && w.words) { room.words = w.words; room.wq = w.wq; }
   if (w.hist && age < WORK_CHAT_MS) { room.hist = [...w.hist, ...(room.hist || [])].slice(-HIST_MAX); room.cid = Math.max(room.cid || 0, w.cid); }
+}
+function workFor(room) { // somebody has come in: are the words that waited here theirs?
+  const W = room.words; if (W?.kept && guestsOf(room).length) { if (!known(room, W)) { W.list = W.list.filter((o) => o.id > W.kept); W.g = null; W.folk = null; room.wdOld = true; if (room.an) for (const [id, p] of room.peers) if (leads(room) === id) wdSend(room, p.ws, id, true); } W.kept = 0; }
+  seenBy(room);
 }
 setInterval(() => { const now = Date.now(); for (const [k, w] of left) if (now - w.at > WORK_MS) left.delete(k); else if (now - w.at > WORK_CHAT_MS) w.hist = null; }, 15000).unref();
 function removePeer(roomId, pid, keepRoom, back, end, bye) { // (back: the same page comes again at once, see 'join'; end: they pressed the red key or were removed, nobody waits for them; bye: their page said that it goes, it was closed or is loaded again) // final removal (explicit 'bye', a reload, or the grace period is over)
@@ -952,10 +963,10 @@ wss.on('connection', (ws, req) => {
       const peers = roster(room), newToken = approved && typeof m.tk === 'string' ? m.tk : crypto.randomBytes(18).toString('hex'), n = ++room.seq; // (tk is set only here, when somebody knocks)
       const c = colOf(room, pid); room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, c, v, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1, ip, bt, prev: token ? tokHash(token) : '', cr2: !!existing?.cr2 }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id); takeKnocks(id, room);
       if (!room.peers.has(room.host)) room.host = pid; room.last = Date.now();
-      if (left.has(id) && (isCreator || token && left.get(id).who.has(tokHash(token)))) workTake(id, room);
       let reclaim = false; tombDirty = true;
       if (isCreator) { for (const x of room.peers.values()) if (room.creatorTok && x.token === room.creatorTok) { x.cr2 = true; send(x.ws, { type: 'cr', on: false, tab: 1 }); } room.creatorTok = newToken; room.ctHash = null; room.fromTomb = false; if (room.host !== pid) { room.host = pid; reclaim = true; } } // creator-bound host: the token rotates with the seat; the creator gets the host role back from whoever held it
       else if (!room.creatorTok && !room.ctHash) room.creatorTok = newToken;
+      if (left.has(id) && (isCreator || token && left.get(id).who.has(tokHash(token)))) workTake(id, room); workFor(room);
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       if (m.resume !== true) filesGone(room, pid);
