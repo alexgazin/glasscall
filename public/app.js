@@ -3623,7 +3623,7 @@ const hhmm = (ts) => { try { return new Intl.DateTimeFormat(lang, { hour: '2-dig
 const CHAT_REACTS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 const CHAT_EMOJI = [...CHAT_REACTS, '🙏', '🎉', '😍', '🤔', '👏', '😊', '😅', '🙌', '💯', '✅', '👀', '😎', '🥳', '🤝', '😭', '😡', '💪', '🤗']; // 24, the same set for reactions and for the composer
 const chatLog = $('#chatLog'), chatIn = $('#chatInput');
-{ let h = 0, top = 0; chatLog.addEventListener('scroll', () => { top = chatLog.scrollTop; }, { passive: true }); new ResizeObserver(() => { const n = chatLog.clientHeight; if (h && n && n !== h) chatLog.scrollTop = top += h - n; h = n; }).observe(chatLog); } // the keyboard opens, the field grows: the last messages stay in sight
+{ let h = 0, top = 0; const see = () => { top = chatLog.scrollTop; h = chatLog.clientHeight; }; chatLog.addEventListener('scroll', see, { passive: true }); new ResizeObserver(() => { const n = chatLog.clientHeight; if (h && n && n !== h) chatLog.scrollTop = top + h - n; see(); }).observe(chatLog); } /* (a list that grows at its end is moved by the browser itself, and the "scroll" of that may come before or after this) */ // the keyboard opens, the field grows: the last messages stay in sight
 const chatMsgs = new Map(); // message number -> { id, from, name, text, ts, re, rq, ed, del }
 const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
 const chatTyping = new Map(); // peer id -> { name, until }
