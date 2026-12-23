@@ -667,8 +667,8 @@ function anObj(room, an, g, pid, m, mod, can, id) { // a text or a sticker: crea
     if (own >= (lead ? L.lead : L.o) || g.objs.size >= L.objs - (lead ? 0 : 20)) { if (take(peer, 'anof', 1, 4000)) send(peer.ws, { type: 'an', a: 'warn', s: an.s, k: 'objs' }); return rejO(); }
     ANSTAT.objects++; if (kind === 't') ANSTAT.texts++; else ANSTAT.stickers++;
   } else ANSTAT.objEdits++;
-  o.by = pid; o.mx = old ? (old.by !== pid ? o.mt : old.mx || 0) : 0; g.objs.set(k, o); anCast(room, an, g, { type: 'an', a: 'ob', ...anObjOut(o), ...(who !== pid ? { by: pid } : {}) }, pid);
-  if (m.q && o.mt - o.mx < 4000) send(peer.ws, { type: 'an', a: 'ob', s: an.s, ...anObjOut(o), ...pgOf(an, g), by: pid, q: m.q }); // two people change the same thing in the same moment: whoever was last is told too, or their page would stay with what it heard from the other one
+  o.by = pid; o.mx = old ? (old.by !== pid ? o.mt : old.mx || 0) : an.mxs?.get(k) || 0; g.objs.set(k, o); anCast(room, an, g, { type: 'an', a: 'ob', ...anObjOut(o), ...(who !== pid ? { by: pid } : {}) }, pid);
+  if (m.q && o.mt - o.mx < 20000) send(peer.ws, { type: 'an', a: 'ob', s: an.s, ...anObjOut(o), ...pgOf(an, g), by: pid, q: m.q }); // two people change the same thing in the same moment: whoever was last is told too, or their page would stay with what it heard from the other one
 }
 const anKeys = (list) => { const by = new Map(); for (const x of list) { let l = by.get(x.from); if (!l) by.set(x.from, (l = [x.from])); l.push(x.id); } return [...by.values()]; }; // [[whose, id, id, …], …]
 function anGone(an, list, by) { const now = Date.now(); for (const o of list) if (o.from !== by) an.gone.set(o.from + ':' + o.id, now); for (const [k, at] of an.gone) { if (an.gone.size <= 300 && now - at < AN_LATE_MS) break; an.gone.delete(k); } }
@@ -760,7 +760,8 @@ function anOp(room, pid, m) {
   else if (a === 'od') {
     const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id;
     const o = g.objs.get(k); if (id && g.objs.delete(k)) { ANSTAT.objDeleted++; if (who !== pid) { anKeep(an, g, o, true); anGone(an, [o], pid); } anCast(room, an, g, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid);
-      if (m.q && o.by !== pid) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); } // (told back when somebody else had it in the hand last: their change was on its way here in the same moment and would bring it back on this one page)
+      const mx = o.by !== pid ? o.mt : o.mx; if (mx) { (an.mxs ||= new Map()).set(k, mx); if (an.mxs.size > 200) an.mxs.delete(an.mxs.keys().next().value); } // (when somebody else changed it last: it may be brought back in the next moment)
+      if (m.q && mx) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); } // (told back when somebody else has changed it: their change was on its way to this page in the same moment and would bring it back there, and only there)
   }
   else if (a === 'mu') { // a moderator switches drawing off (or on) for ONE person; the owner and the host are never muted
     if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || !room.peers.has(who) || who === an.owner || who === room.host || who === pid) return;
