@@ -1637,6 +1637,7 @@ video.media{display:block;background:transparent}
   #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"],#grid[data-desk="bottom"] .an-open .dk-faces[data-n="4"],#grid[data-desk="bottom"] .an-open .dk-faces[data-n="5"]{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:8px}
   #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"] > .tile:not(.self){grid-column:1/-1}
   #grid[data-desk="bottom"] .an-open .dk-faces > .tile.self:not(.inset):not(:only-child){display:none}
+  #grid[data-desk="bottom"] .an-open .dk-faces:has(> .tile:not(.self)) > .dk-zoom{display:none}   /* (the key of one's own camera lay on somebody else's face; it is in the menu) */
 }
 @media (hover:none){.an-dn .an-kk{display:none}}
 #grid[data-desk="bottom"] .an-sep{display:none}
@@ -2735,6 +2736,8 @@ html.short .ringing{background:var(--onyx-0)}
 @media (max-height:739.98px){#grid[data-desk="side"][data-tall="1"]:not([data-rail="fold"]) .dk-faces[data-n="3"]{--fc:3;--fr:1.333;grid-template-rows:none}}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) .dk-faces:is([data-many="6"],[data-many="8"]){display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));grid-auto-rows:minmax(56px,1fr);gap:6px;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) .dk-faces:is([data-many="6"],[data-many="8"]) > .tile{min-width:0;min-height:0;grid-column:auto}   /* (the first one too: it was a strip over the whole row) */
+#grid[data-desk="bottom"]:not([data-rail="fold"]) .dk-faces[data-many="8"]{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+#grid .dk-faces:is([data-many="6"],[data-many="8"]) > .dk-zoom{display:none}   /* (one's own face is not in the corner any more) */
 #grid[data-desk="strip"] .dk-faces:is([data-many="6"],[data-many="8"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(40px,56px);gap:4px;align-content:start;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}   /* (a phone on its side, six faces and more: two columns of small ones instead of one of slits; up to five keep their names) */
 #grid[data-desk="strip"] .dk-faces:is([data-many="6"],[data-many="8"]) > .tile{aspect-ratio:auto;height:100%}#grid[data-desk="strip"] .dk-faces:is([data-many="6"],[data-many="8"]) > .tile .monogram{font-size:.8125rem}
 
