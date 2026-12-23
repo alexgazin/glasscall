@@ -173,7 +173,7 @@ const I18N = {
     qHintMax: 'Лучшая картинка и~звук. Нужен хороший интернет.', qHintBal: 'Хорошая картинка, вдвое меньше трафика.', qHintSave: 'Для слабой связи и~мобильного интернета.',
     sharp: 'Максимальная чёткость', sharpHint: 'Резкость важнее плавности: для разговора лицом к~лицу.',
     sounds: 'Звуки', soundsHint: 'Тихие сигналы: вход и выход участников, стук в~комнату, новое сообщение, поднятая рука.',
-    shareOver: '{name} уже показывает экран. Ваш показ заменит его у всех. Показать свой экран?', shareOverYes: 'Показать свой', shareOverNo: 'Отмена', sessTaken: 'Теперь экран показывает {name}', sessTakenMe: 'Теперь все видят ваш экран', sessLost: 'Теперь показывает {name}, ваш показ остановлен', boardLost: 'Теперь показывает {name}. Доска вернётся после показа.',
+    shareOver: '{name} уже показывает экран. Ваш показ заменит его у всех. Показать свой экран?', shareOverB: 'Открыта доска ({name}). Ваш показ заменит её у всех. Показать свой экран?', shareOverYes: 'Показать свой', shareOverNo: 'Отмена', sessTaken: 'Теперь экран показывает {name}', sessTakenMe: 'Теперь все видят ваш экран', sessLost: 'Теперь показывает {name}, ваш показ остановлен', boardLost: 'Теперь показывает {name}. Доска вернётся после показа.',
     glow: 'Свечение вокруг кадра', glowHint: 'Мягкий отсвет картинки по~краям, когда кадр показан целиком.',
     audioSec: 'Звук', denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и~улицу. Голос остаётся.',
     spatial: 'Пространственный звук', spatialHint: 'Голос слышен с~той стороны, где человек на~экране. Лучше в~наушниках.',
@@ -345,7 +345,7 @@ const I18N = {
     qHintMax: 'Best picture and sound. Needs a good connection.', qHintBal: 'A good picture with half the data.', qHintSave: 'For weak or mobile connections.',
     sharp: 'Maximum sharpness', sharpHint: 'Sharpness before smoothness: for talking face to face.',
     sounds: 'Sounds', soundsHint: 'Quiet cues: someone joins or leaves, knocks at the door, writes or raises a hand.',
-    shareOver: '{name} is already presenting. Your share will replace it for everyone. Share your screen?', shareOverYes: 'Share mine', shareOverNo: 'Cancel', sessTaken: '{name} is now presenting', sessTakenMe: 'Everyone now sees your screen', sessLost: '{name} is now presenting, your share has stopped', boardLost: '{name} is now presenting. The board comes back after that.',
+    shareOver: '{name} is already presenting. Your share will replace it for everyone. Share your screen?', shareOverB: 'The board is open ({name}). Your share will replace it for everyone. Share your screen?', shareOverYes: 'Share mine', shareOverNo: 'Cancel', sessTaken: '{name} is now presenting', sessTakenMe: 'Everyone now sees your screen', sessLost: '{name} is now presenting, your share has stopped', boardLost: '{name} is now presenting. The board comes back after that.',
     glow: 'Glow around the picture', glowHint: 'A soft reflection of the picture at the edges when it is shown whole.',
     audioSec: 'Sound', denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise. Your voice stays.',
     spatial: 'Spatial sound', spatialHint: 'A voice comes from the side where the person is on screen. Best with headphones.',
@@ -1765,7 +1765,7 @@ function anSession(sess, was) {
 function anHint(sess) { // once per browser: a share has started and drawing is allowed. Calm, one line, one key; never again.
   if (S.simple || !AN?.canDraw() || localStorage.getItem('gc-anhint')) return; try { localStorage.setItem('gc-anhint', '1'); } catch {}
   const show = () => { S.hintToast = toast({ icon: 'share', text: t(isTouch() ? 'anHintTouch' : 'anHint'), dwell: 7000, actions: [{ label: t('anDraw'), primary: true, run: () => { AN?.setDrawing(true); } }] }); };
-  const later = (n = 0) => { if (S.shHintT && pile.includes(S.shHintT) && n < 25) return setTimeout(() => later(n + 1), 400); AN?.canDraw() && show(); }; // (the choose-a-window hint is on screen: this one waits until it is gone, so each reads in full)
+  const later = (n = 0) => { if (S.shHintT && pile.includes(S.shHintT) && n < 25) return setTimeout(() => later(n + 1), 400); AN?.canDraw() && AN.sess?.s === sess.s && show(); }; // (the choose-a-window hint is on screen: this one waits until it is gone, so each reads in full)
   if ((S.hostNoteUntil || 0) > Date.now()) afterHostNote(() => later()); else later(); // (behind the host note, never on top of it)
 }
 function anHintDrop() { if (S.hintToast) { dismiss(S.hintToast, true); S.hintToast = null; } } // drawing has begun, or the picture is gone: the hint (and its Draw key) has nothing left to offer
@@ -2288,7 +2288,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 verCheck();
 const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // what the server told us about a participant (kept when its connection is rebuilt)
 function onWS(m) {
-  if (m.type === 'pong') { S.wsPong = true; S.pongN++; if (outbox.size) outHeard(); if (S.netChanged || S.probed) { S.probed = false; heal(); } }
+  if (m.type === 'pong') { S.wsPong = true; S.pongN++; if (S.wsBusy && S.pongN > S.busyN) S.wsBusy = 0; if (outbox.size) outHeard(); if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
     S.pgSrc = !!m.src; if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
     S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.hostW = !!m.hw; S.cr = !!m.cr; if (m.n) S.seatN = m.n; S.seatC = Number.isInteger(m.c) ? m.c : undefined; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
@@ -2564,7 +2564,7 @@ let byMouse = false, holding = false;
 addEventListener('pointerdown', () => { byMouse = true; }, true); addEventListener('keydown', (e) => { if (e.key === 'Tab' || (/^(Arrow|Home$|End$|Enter$)/.test(e.key) && !e.target.closest?.('input, textarea, select, [contenteditable]'))) byMouse = false; }, true);
 function holdMay(e) {
   if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || IS_MOBILE || !S.entered || S.micOn || !S.audioTrack || micBusy || $('dialog[open]') || (open && open.kind !== 'panel' && !(open.kind === 'pop' && byMouse)) || AN?.edit) return false;
-  const a = document.activeElement; if (!a || a === document.body || a === document.documentElement) return true; if (a.isContentEditable || a.matches('input:not([type="range"]), textarea, select, video, iframe')) return false; return byMouse || !a.closest('button, a, summary, [role], [tabindex]');
+  const a = document.activeElement; if (!a || a === document.body || a === document.documentElement || a.id === 'call') return true; if (a.isContentEditable || a.matches('input:not([type="range"]), textarea, select, video, iframe')) return false; return byMouse || !a.closest('button, a, summary, [role], [tabindex]');
 }
 function holdSet(on) { if (holding === on) return; holding = on; $('#holdSign').hidden = !on; if (!on && !S.micOn) return; if (S.audioTrack) { S.micOn = on; micSet(); } // (switched off by the key itself while it was held: nothing left to do)
   if (S.live) { broadcastState(); updateControls(); live(t(on ? 'liveMicOn' : 'liveMicOff')); } }
@@ -3476,7 +3476,7 @@ function otherPresenter() { // somebody else is presenting a lesson page or a bo
 }
 function shareAsk(who) { // a second share over a lesson never replaces it silently: say so, and let them choose
   S.shareAsk && dismiss(S.shareAsk, true);
-  S.shareAsk = toast({ icon: 'alert', text: t('shareOver', { name: who }), dwell: 10000, actions: [{ label: t('shareOverYes'), primary: true, run: () => { S.shareAsk = null; S.shareOver = true; startShare(); } }, { label: t('shareOverNo'), run: () => { S.shareAsk = null; } }] });
+  S.shareAsk = toast({ icon: 'alert', text: t(AN?.sess?.kind === 'board' ? 'shareOverB' : 'shareOver', { name: who }), dwell: 10000, actions: [{ label: t('shareOverYes'), primary: true, run: () => { S.shareAsk = null; S.shareOver = true; startShare(); } }, { label: t('shareOverNo'), run: () => { S.shareAsk = null; } }] });
 }
 // Somebody who starts a share or a board without being the host (the room was opened by somebody else before them) hears once who the host is: they cannot protect the room or remove people. A plain call never shows this.
 function hostNote() { // once: "you do not own this room", with the way out (a new link). It is shown ALONE: the other first-share notices wait for it (see afterHostNote)
@@ -3791,7 +3791,7 @@ function chatPost(m, thumb) {
 }
 function outGo(o) {
   if (!S.ws || S.wsIn !== S.ws || S.ws.readyState !== 1) return; const s = JSON.stringify(o.m), now = Date.now(); S.ws.send(s); o.ws = S.ws; o.pn = S.pingN;
-  if (s.length > 20000) S.wsBusy = Math.max(now, S.wsBusy) + Math.min(45000, s.length / 8); // (8 KB a second is allowed for)
+  if (s.length > 20000) { S.wsBusy = Math.max(now, S.wsBusy) + Math.min(45000, s.length / 8); S.busyN = S.pingN; } // (8 KB a second is allowed for, and it is over with the first answer to a ping sent after it)
 }
 const outFlush = () => { for (const o of outbox.values()) if (o.ws !== S.ws) outGo(o); };
 function outHeard() { for (const o of [...outbox.values()]) if (o.ws === S.ws && S.pongN > o.pn) outNo({ k: o.m.k, op: o.m.type, id: o.m.id }); } // (the server has answered a ping sent AFTER the message, so it has seen the message and did not take it)

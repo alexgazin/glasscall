@@ -677,7 +677,7 @@ function anKeep(an, g, it, obj) { // see AN_BIN: the oldest go first
   const b = (an.bin ||= []); b.push({ k: it.from + ':' + it.id, obj, pg: g.id, it }); let n = 0; for (const e of b) n += e.obj ? 1 : e.it.p.length / 2; while (b.length > AN_BIN || (n > AN_BIN_PTS && b.length > 1)) { const e = b.shift(); n -= e.obj ? 1 : e.it.p.length / 2; }
 }
 function anOp(room, pid, m) {
-  const an = room.an; if (!ANNOT_ON || !an || m.s !== an.s) return; if (Number.isSafeInteger(m.q)) { if (an.gap.has(pid)) return; an.aq.set(pid, m.q); }
+  const an = room.an; if (!ANNOT_ON || !an || m.s !== an.s) return; if (Number.isSafeInteger(m.q) && m.a !== 'wf') { if (an.gap.has(pid)) return; an.aq.set(pid, m.q); } // ('wf': its number is that of the round of cards, not that of a drawing message)
   const a = m.a, mod = anIsMod(room, an, pid), can = mod || (an.allow && (pid === an.owner || !an.mu.has(pid))), id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
   const pt = (v) => Number.isInteger(v) && v >= 0 && v <= AN_MAXC;
   if (a === 'wa' || a === 'we' || a === 'wx' || a === 'wg' || a === 'wf') return wdOp(room, an, pid, m, mod);
