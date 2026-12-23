@@ -3332,7 +3332,9 @@ function leave(toHome, note) {
   if (ver.item && pile.includes(ver.item)) { const v = ver.item; ver.item = null; dismiss(v, true); newVersionToast(); } // (it spoke of coming back into this call)
 }
 function showEnded(ms, names) {
-  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended'); { const a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), S.movedTo ? 'moved' : 'ended', S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`); } // (the lamp of the picture goes out: a dark copy of its shade comes up)
+  wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended');
+  { const el = $('#endedArt'), k = S.movedTo ? 'moved' : 'ended', a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); if (el.dataset.k !== k) { el.classList.remove('go'); paintArt(el, k, S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`);
+    Promise.race([Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))), sleep(4000)]).then(() => { if (el.dataset.k === k) el.classList.add('go'); }); } } // (the lamp of the picture is turned down: a dark copy of its shade comes up. Both are ready before anything moves: a picture that came late used to jump into the middle of it)
   setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? (IS_MOBILE ? 'mvTitleM' : 'mvTitle') : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }

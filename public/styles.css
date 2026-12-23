@@ -1561,8 +1561,9 @@ video.media{display:block;background:transparent}
 .an-k.armed{color:var(--rouge-text)}
 .in-desk .an-k.armed::before{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1.5px rgba(240,144,106,.55)}
 .an-bar:not(.in-desk) .an-k.armed{background:rgba(199,44,58,.24);box-shadow:inset 0 0 0 1px rgba(240,144,106,.55)}
-.an-ask{flex:1 0 100%;margin:2px 4px 0;text-align:center;font:500 var(--t-13)/1.35 var(--sans);color:var(--rouge-text)}
-.in-desk .an-ask{position:absolute;left:0;right:0;bottom:0;z-index:2;display:grid;place-items:center;min-height:44px;margin:0;padding:4px 6px;border-radius:14px;background:var(--onyx-2);font-size:var(--t-12)}   /* (it takes the place of "Готово" for these three seconds: with a row of its own the keys moved up, and the second press on the bin hit a colour) */
+.an-ask{flex:1 0 100%;margin:2px 4px 0;text-align:center;font:500 var(--t-13)/1.35 var(--sans);color:var(--rouge-text);cursor:pointer}
+.in-desk .an-ask{grid-column:1/-1;display:grid;place-items:center;min-width:0;height:44px;margin:2px 0 0;padding:0 4px;border-radius:14px;background:var(--onyx-2);font-size:var(--t-12)}   /* (it takes the place of "Готово" for these three seconds, exactly: no key moves, and none is covered. The second press at the same place has to meet the bin) */
+.in-desk .an-ask + .an-dn{display:none}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){.an-ask{display:none}}
 /* a viewer who may not draw (the presenter switched it off): a quiet chip on the share, for as long as it is so */
 .an-off{position:absolute;right:8px;bottom:0;z-index:5;display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:var(--r-pill);background:var(--chip);color:var(--ivory-2);font:500 var(--t-12)/1 var(--sans);pointer-events:none}
@@ -1620,6 +1621,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"] .dk-vk{grid-area:vk;grid-auto-flow:row;margin:0;align-self:stretch;align-content:center;border-radius:var(--r-14)}
 #grid[data-desk="bottom"] .an-bar.in-desk{grid-template-columns:repeat(auto-fill,44px);justify-content:start}  /* (as many keys per row as the card holds: the rows wrap, and the card scrolls when they still do not fit) */
 #grid[data-desk="bottom"] .an-dn{grid-column:span 3;min-width:0;padding:0 12px;white-space:nowrap}
+#grid[data-desk="bottom"] .in-desk .an-ask{grid-column:span 3}
 #grid[data-desk="bottom"] .dk-card{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 /* the faces come first: a teacher always sees the student. One other person: one tile with your own small picture in its corner; two: one over the other; three and more: a large one and small ones. The drawing keys take a fixed width (every key fits in it), the faces take the rest. */
 .dk-faces > .dk-zoom.chip-btn,#grid[data-desk="bottom"] .dk-zoom.chip-btn{position:absolute}
@@ -1678,7 +1680,7 @@ video.media{display:block;background:transparent}
   #grid[data-desk="side"] .in-desk .an-k,#grid[data-desk="side"] .in-desk .an-sw{width:34px;height:34px}
   #grid[data-desk="side"] .in-desk .an-k::before{inset:2px}
   #grid[data-desk="side"] .in-desk .an-sw::before{width:22px;height:22px}
-  #grid[data-desk="side"] .in-desk .an-dn{grid-column:1/-1;height:36px;order:4}
+  #grid[data-desk="side"] .in-desk :is(.an-dn,.an-ask){grid-column:1/-1;height:36px;order:4}
   /* nine tools leave the star alone on a row of four: undo, redo and the bin join it, the colours follow */
   #grid[data-desk="side"] .in-desk .an-acts > *{order:1}
   #grid[data-desk="side"] .in-desk .an-sep{order:2}
@@ -2686,9 +2688,12 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .twin-cat{-webkit-mask:radial-gradient(ellipse 27% 33% at 32% 64%,#000 55%,transparent);mask:radial-gradient(ellipse 27% 33% at 32% 64%,#000 55%,transparent)}
 .twin-cat .twin{animation:cat-breath 2.3s var(--ease-in-out-soft,cubic-bezier(.45,.05,.55,.95)) 1s 24 alternate!important;transform-origin:62% 92%}
 @keyframes cat-breath{to{transform:scale(1.022,1.014)}}
-.twin-lamp{-webkit-mask:radial-gradient(ellipse 34% 30% at 49% 39%,#000 62%,transparent);mask:radial-gradient(ellipse 34% 30% at 49% 39%,#000 62%,transparent);animation:lamp-off 520ms linear var(--lamp-at,720ms) both}
+/* (the lamp: exactly over the first picture, without a shift of its own, and on a layer of its own from the start. It goes down evenly, after everything else has come to rest: a flicker before it, like that of an old bulb, looked like a fault of the page) */
+.twin-lamp{--q:min(100cqw,100cqh);left:0;top:0;width:100%;height:100%;aspect-ratio:auto;translate:none;-webkit-mask:radial-gradient(ellipse 34% 30% at 49% 39%,#000 62%,transparent) center/var(--q) var(--q) no-repeat;mask:radial-gradient(ellipse 34% 30% at 49% 39%,#000 62%,transparent) center/var(--q) var(--q) no-repeat;opacity:0;will-change:opacity}
 .twin-lamp img{filter:brightness(.4) saturate(.7)}
-@keyframes lamp-off{0%{opacity:0}18%{opacity:.7}30%{opacity:.25}100%{opacity:1}}
+.go > .twin-lamp{animation:lamp-off 1100ms cubic-bezier(.45,.05,.55,.95) 900ms both}
+@keyframes lamp-off{from{opacity:0}to{opacity:1}}
+#endedArt > .scene img{opacity:0;transition:opacity 500ms var(--ease-out)}#endedArt.go > .scene img{opacity:1}   /* (its dark ground is there at once: the light of the glass behind it does not flash up first) */
 
 /* the interface steps back while somebody talks: it stays where it is, all of it, and comes back at the first touch, key or focus (calm() in app.js) */
 #call.calm :is(.topbar,.dock){opacity:.62;transition-duration:900ms}
@@ -2707,7 +2712,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 @keyframes edge-a{from{--fa:0px}to{--fa:26px}}
 @keyframes edge-b{from{--fb:36px}to{--fb:0px}}
 @supports (interpolate-size:allow-keywords){ @media (prefers-reduced-motion:no-preference){ .lobby details.adv{interpolate-size:allow-keywords} .lobby details.adv::details-content{block-size:0;overflow:clip;transition:block-size var(--ds-snap) var(--sp-snap),content-visibility var(--ds-snap) allow-discrete} .lobby details.adv[open]::details-content{block-size:auto} } }
-@media (prefers-reduced-motion:reduce){ .twin-cat,.ribbon{display:none} .twin-lamp{animation:none!important} :is(.msg,.swipe-ic){transition:none} #call.calm :is(.topbar,.dock){transition:none} }
+@media (prefers-reduced-motion:reduce){ .twin-cat,.ribbon{display:none} .twin-lamp{animation:none!important;opacity:1} :is(.msg,.swipe-ic){transition:none} #call.calm :is(.topbar,.dock){transition:none} }
 
 /* The missing strip of the Home Screen app on an iPhone (see --vgap at the top; the classes are set in app.js). These rules stand last: earlier ones of the same weight used to switch them off. */
 html.installed{height:100vh;height:100lvh;--vpaint:90px;--safe-b:max(0px,env(safe-area-inset-bottom,0px) - var(--vgap))}
