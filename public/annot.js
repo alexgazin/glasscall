@@ -49,7 +49,7 @@ export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n 
     if (!ok) { A.lostQ ||= q; env.changed?.(); } return ok;
   };
   const order = (m) => { const ok = emit(m) !== false; if (!ok) env.noNet?.(); return ok; };
-  A.hold = () => { if (A.sess) A.held = performance.now(); }; // (the page is about to open a new socket)
+  A.hold = () => { if (A.sess) A.held = performance.now(); }; // (a new socket is open, the page is about to ask for its seat)
 
   // ---------- geometry ----------
   function measure(sf) {

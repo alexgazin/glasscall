@@ -2244,9 +2244,9 @@ function iceAfterJoin(token) {
 }
 function connectWS() {
   clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); if (S.leaving || !S.room || overslept(Date.now())) return; // leaving while a retry was pending must not bring us back into the room
-  giveStop(); dropWS(); AN?.hold(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
+  giveStop(); dropWS(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws; S.wsStart = Date.now(); S.wsPingAt = 0; S.wsIn = null; S.wsBusy = S.pingN = S.pongN = 0;
-  ws.onopen = () => { if (S.ws !== ws) return; clearTimeout(S.wsOpenT); sendJoin(); wsPing(); };
+  ws.onopen = () => { if (S.ws !== ws) return; clearTimeout(S.wsOpenT); AN?.hold(); /* (from here on, not from the attempt: as long as there is no connection a timer or a poll is refused with a word, not kept for later) */ sendJoin(); wsPing(); };
   ws.onmessage = (e) => { if (S.ws !== ws) return; S.wsPingAt = 0; let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type === 'joined' && m.token) iceAfterJoin(m.token); if (S.iceGate) S.iceGate.then(() => S.ws === ws && onWS(m)); else onWS(m); };
   ws.onclose = () => { if (S.ws === ws) wsRetry(); };
   S.wsOpenT = setTimeout(() => { if (S.ws === ws && ws.readyState === 0) wsRetry(); }, Math.min(4000 + 2000 * S.wsTries, 10000)); // on a dead network a connection attempt can hang for minutes; a slow link gets more time with every try

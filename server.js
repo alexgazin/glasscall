@@ -722,7 +722,7 @@ function anOp(room, pid, m) {
   } else if (a === 'u') {
     const who = typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : null;
     if (!who) { if (id && anDel(g, key)) out({ a: 'u', id }); } // your own (the key is built from the sender's seat)
-    else if (mod && id) { const st = g.strokes.get(who + ':' + id); if (!anDel(g, who + ':' + id)) return; anKeep(an, g, st, false); anCast(room, an, g, { type: 'an', a: 'u', from: who, id, by: pid, ev: 1 }, pid); } // a moderator erases anybody's stroke; the author is told too
+    else if (mod && id) { const st = g.strokes.get(who + ':' + id); if (!anDel(g, who + ':' + id)) return; anKeep(an, g, st, false); anCast(room, an, g, { type: 'an', a: 'u', from: who, id, by: pid, ev: 1 }, m.q ? undefined : pid); } // a moderator erases anybody's stroke; the author is told too
   }
   else if (a === 'cl' || a === 'rm') { // a clear: everybody's marks (a moderator) or one's own on this page; or ('rm', a moderator) every mark of one person on all the pages. Everybody hears WHICH marks went (k lines, o texts and stickers), the sender too:
     // a line that was on its way in the same moment would otherwise stay on one page and be missing on another
@@ -759,7 +759,8 @@ function anOp(room, pid, m) {
   else if (a === 'ob') anObj(room, an, g, pid, m, mod, can, id);
   else if (a === 'od') {
     const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id;
-    const o = g.objs.get(k); if (id && g.objs.delete(k)) { ANSTAT.objDeleted++; if (who !== pid) { anKeep(an, g, o, true); anGone(an, [o], pid); } anCast(room, an, g, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid); }
+    const o = g.objs.get(k); if (id && g.objs.delete(k)) { ANSTAT.objDeleted++; if (who !== pid) { anKeep(an, g, o, true); anGone(an, [o], pid); } anCast(room, an, g, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid);
+      if (m.q && o.by !== pid) send(room.peers.get(pid)?.ws, { type: 'an', a: 'od', s: an.s, from: who, id, q: m.q, ...pgOf(an, g) }); } // (told back when somebody else had it in the hand last: their change was on its way here in the same moment and would bring it back on this one page)
   }
   else if (a === 'mu') { // a moderator switches drawing off (or on) for ONE person; the owner and the host are never muted
     if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || !room.peers.has(who) || who === an.owner || who === room.host || who === pid) return;

@@ -21,6 +21,12 @@ const comeBack = async (m) => { m.fresh(); m.seat = false; m.in.length = 0; awai
 { const [T, M, K] = await lesson(s.U, 'net-3'), ms = [T, M, K]; let lost = 0; M.A.setTool('p'); for (let i = 0; i < 6; i++) { M.cut(); await wait(30); await M.line(0.1 + i * 0.1, 0.3, 4, 4); M.connect(); await wait(20 + i * 25); await M.line(0.1 + i * 0.1, 0.6, 4, 4); } await until(() => M.settled, 4000, 20); await wait(600); await settle(ms); for (const m of ms) if (lines(m, M) !== '10 10 20 20 30 30 40 40 50 50 60 60') lost++;
   check(!lost && same(ms), 'six short breaks while drawing: nothing is lost, nothing is there twice', lines(T, M)); end(...ms); }
 
+{ const [T, M] = await lesson(s.U, 'net-4', ['T', 'M']); T.cut(); await wait(200); T.ev.length = 0; T.A.startTimer(60); T.A.startPoll(3); const told = T.ev.filter((x) => x === 'noNet').length; M.in.length = 0; await T.connect(); await wait(600);
+  check(told === 2 && !M.in.some((x) => ['tm', 'pl'].includes(x.a) && (x.d || x.o)), 'a timer and a poll without a connection are refused with a word and do not start later by themselves', `told ${told}, ` + M.in.filter((x) => ['tm', 'pl'].includes(x.a)).map((x) => JSON.stringify(x)).join()); end(T, M); }
+{ const [T, K, M] = await lesson(s.U, 'net-5'), n = (m) => m.A.objs.size; T.up = 60; T.down = 90; K.up = 70; K.down = 80; let left = 0;
+  for (let i = 0; i < 4; i++) { K.A.setTool('k'); K.A.stk = 's'; K.tap(0.2, 0.2 + i * 0.15); await until(() => n(T) === 1 && n(M) === 1, 3000, 10); K.A.setTool('t'); const drag = K.line(0.2, 0.2 + i * 0.15, 25, 25, 0.008, 0.001); await wait(350 + i * 25); const o = [...T.A.objs.values()][0]; T.A.setTool('t'); T.A.O.select(o); T.A.O.act('del'); await drag; await wait(500); left += n(T) + n(K) + n(M); }
+  check(!left, 'a sticker that the teacher takes away while the pupil is moving it is gone on every page', `${n(T)} ${n(K)} ${n(M)}`); end(T, K, M); }
+
 // ---------- one lesson after another in the same room ----------
 { const T = await member(s.U, 'next-1', 'T'), A = await member(s.U, 'next-1', 'Anna'); await board(T, T, A); await write(T, 0.2, 'a rule'); await write(A, 0.5, 'My name is Anna'); T.wsSend({ type: 'an', s: T.A.sess.s, a: 'wa', l: [['cat', 'кот'], ['dog', 'собака']] }); await settle([T, A]); await wait(300); const s1 = T.A.sess.s;
   await goAway(A, T); await comeBack(T); await comeBack(A); await board(T, T, A); check(texts(A).includes('a rule') && wordsOf(A) === 'cat dog', 'teacher and pupil come back in ten minutes: the notebook and the words are here again', texts(A) + ' / ' + wordsOf(A));

@@ -5,7 +5,7 @@ const FACE = process.env.FACE || '/tmp/claude-0/s/107279260170/scratchpad/face/f
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FACE}`, '--no-sandbox'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; }; const csp = [];
-const mk = async (n) => { const c = await b.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1200, height: 800 } }); await c.addInitScript(() => { window.__noIdle = window.__robot = true; }); const p = await c.newPage(); p.on('console', (m) => { if (/Content Security Policy|violat/i.test(m.text())) csp.push(m.text().slice(0, 140)); }); p.on('pageerror', (e) => csp.push('PAGEERR ' + e.message)); await p.goto(`http://localhost:${PORT}/r/resil`); await p.fill('#lobbyName', n); await p.waitForTimeout(1200); await p.click('#joinBtn'); await p.waitForTimeout(500); return p; };
+const mk = async (n) => { const c = await b.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1200, height: 800 } }); await c.addInitScript(() => { window.__noIdle = window.__robot = true; }); const p = await c.newPage(); p.on('console', (m) => { if (/Content Security Policy|violat/i.test(m.text()) && !/odml\.pa\.googleapis/.test(m.text())) /* (after a minute the face library would like to send its own log to its maker: it is stopped by the policy, as it should be) */ csp.push(m.text().slice(0, 140)); }); p.on('pageerror', (e) => csp.push('PAGEERR ' + e.message)); await p.goto(`http://localhost:${PORT}/r/resil`); await p.fill('#lobbyName', n); await p.waitForTimeout(1200); await p.click('#joinBtn'); await p.waitForTimeout(500); return p; };
 const flow = (p) => p.evaluate(() => [...document.querySelectorAll('.tile:not(.self) video')].map((v) => [v.videoWidth > 0, +v.currentTime.toFixed(1)]));
 try {
   const A = await mk('A'), B = await mk('B'); await A.waitForTimeout(6000);
@@ -23,7 +23,7 @@ try {
   // CSP vs effects + noise suppression
   await A.click('#bMore'); await A.click('#mFx'); await A.click('#fxTabs [data-tab="face"]'); await A.click('#fxGrid [data-id="dad"]'); await A.waitForTimeout(6000);
   check(await A.evaluate(() => window.__glass.Fx.status === 'ready' && window.__glass.Fx.running()), 'face effects load and run under the CSP'); await A.click('#fxClose');
-  await A.click('#bMore'); await A.click('#mSettings'); await A.click('#denoiseBtn'); await A.waitForTimeout(3000);
+  await A.click('#bMore'); await A.click('#mSettings'); await A.click('#denoiseBtn'); await A.waitForFunction(() => !!window.__glass.S.audioPipe, null, { timeout: 20000 }).catch(() => {});
   check(await A.evaluate(() => !!window.__glass.S.audioPipe), 'RNNoise noise suppression loads under the CSP'); await A.click('#sheetClose');
   check(csp.length === 0, 'no CSP violations / page errors' + (csp.length ? ': ' + csp.slice(0, 3).join(' | ') : ''));
 } catch (e) { console.error(e); ok = false; }
