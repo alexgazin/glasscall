@@ -470,7 +470,7 @@ function toast(o, ms) {
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
   toastFit(); box.prepend(el); pile.unshift(item);
-  while (pile.length > 3) { const old = pile.slice().reverse().find((p) => !kept(p)); if (!old) break; dismiss(old, true); }
+  while (pile.length > 3) { const old = pile.slice().reverse().find((p) => p !== item && !kept(p)); if (!old) break; dismiss(old, true); }
   layoutPile(); void el.offsetWidth; el.classList.remove('pre');
   if (!o.sticky && !document.hidden && !box.classList.contains('fan')) arm(item);
   bindSwipe(item); return item;
@@ -1462,10 +1462,10 @@ async function savePage() { // the shared page with everybody's ink as one PNG. 
 const stampName = () => { const d = new Date(), pad = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; };
 async function saveOut(blob, name) { // a finished file to the person: the share sheet on a phone, a download elsewhere
   S.lastImg = { name, size: blob.size, type: blob.type }; const img = blob.type.startsWith('image/'), W = { fail: img ? 'imgFail' : 'saveFail', open: img ? 'imgOpened' : 'fileOpened', done: img ? 'imgDownloaded' : 'fileDownloaded' }; // (lastImg: for tests)
-  let file = null; try { file = new File([blob], name, { type: blob.type }); } catch {}
+  let file = null; try { file = new File([blob], name, { type: blob.type.split(';')[0] }); } catch {}
   if (file && (IS_MOBILE || isTouch()) && navigator.canShare?.({ files: [file] })) { // a phone: the share sheet is the way to the photo album
-    try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { if (e?.name !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); return 'kept'; } // ('kept': nothing was taken, whoever shows the file keeps it on the screen)
-    return;
+    let no = ''; try { await navigator.share({ files: [file], title: 'Glass' }); } catch (e) { no = e?.name || 'Error'; } if (!no) return;
+    if (IS_IOS || no === 'AbortError') { if (no !== 'AbortError') toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); return 'kept'; } // ('kept': nothing was taken, whoever shows the file keeps it on the screen; an Android phone whose sheet refuses the file downloads it)
   }
   const url = URL.createObjectURL(blob);
   if (IS_IOS) { const w = window.open(url, '_blank'); if (w) toast({ icon: 'share', text: t(W.open), dwell: 6000 }); else toast({ kind: 'err', icon: 'alert', text: t(W.fail), dwell: 4000 }); setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
@@ -2489,7 +2489,7 @@ function addKnock(id, name) {
 function takeSnapshot(id) {
   const tl = tiles.get(id); const v = tl?.video; if (!v || !v.videoWidth) return toast({ icon: 'snap', text: t('snapNo'), dwell: 3000 });
   const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; const x = c.getContext('2d'); if (v.classList.contains('mirror')) { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(v, 0, 0);
-  const file = `glass-${tl.name.replace(/[^\p{L}\p{N}]+/gu, '_')}-${stampName()}`, phone = IS_IOS || IS_MOBILE; let shot = null; // (a phone: only the share sheet leads to the photos, and it opens for a tap of its own)
+  const file = `glass-${tl.name.replace(/[^\p{L}\p{N}]+/gu, '_')}-${stampName()}`, phone = IS_IOS; let shot = null; // (an iPhone: only the share sheet leads to the photos, and it opens for a tap of its own; Android downloads)
   c.toBlob((b) => { if (!b) return; shot = b; if (phone) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }, 'image/png');
   if (!RM.matches) tl.el.querySelector('.tile-media').animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
   const told = tl.isSelf ? '' : ' ' + t('snapTold', { name: tl.name }), save = async () => { if (!shot) await new Promise((r) => c.toBlob((b) => { shot = b; r(); }, 'image/png')); if (shot && (await saveOut(shot, file + '.png')) === 'kept') ready(''); };
@@ -3623,7 +3623,7 @@ const hhmm = (ts) => { try { return new Intl.DateTimeFormat(lang, { hour: '2-dig
 const CHAT_REACTS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 const CHAT_EMOJI = [...CHAT_REACTS, '🙏', '🎉', '😍', '🤔', '👏', '😊', '😅', '🙌', '💯', '✅', '👀', '😎', '🥳', '🤝', '😭', '😡', '💪', '🤗']; // 24, the same set for reactions and for the composer
 const chatLog = $('#chatLog'), chatIn = $('#chatInput');
-{ let h = 0; new ResizeObserver(() => { const n = chatLog.clientHeight; if (h && n && n !== h) chatLog.scrollTop += h - n; h = n; }).observe(chatLog); } // the keyboard opens, the field grows: the last messages stay in sight
+{ let h = 0, top = 0; chatLog.addEventListener('scroll', () => { top = chatLog.scrollTop; }, { passive: true }); new ResizeObserver(() => { const n = chatLog.clientHeight; if (h && n && n !== h) chatLog.scrollTop = top += h - n; h = n; }).observe(chatLog); } // the keyboard opens, the field grows: the last messages stay in sight
 const chatMsgs = new Map(); // message number -> { id, from, name, text, ts, re, rq, ed, del }
 const chatRx = new Map(); // message number -> Map(emoji -> Set(peer ids))
 const chatTyping = new Map(); // peer id -> { name, until }
@@ -3749,7 +3749,7 @@ function chatAct(act, msg, b) {
   const id = +msg.dataset.mid, m = chatMsgs.get(id); if (!m) return;
   if (act === 'reply') { closeMenus(); setCtx('reply', id); }
   else if (act === 'copy' && !m.img && !m.file) { closeMenus(true); copyText(m.text); }
-  else if (act === 'save' && m.img?.url) { closeMenus(true); const f = 'glass-' + m.id + (IMG_EXT[m.img.mime] || '.jpg'); if (m.img.b && (IS_IOS || isTouch())) saveOut(m.img.b, f); else saveUrl(m.img.url, f); } // (a phone: the share sheet. In the app on the Home Screen of an iPhone a plain download opens a page without a way back)
+  else if (act === 'save' && m.img?.url) { closeMenus(true); const f = 'glass-' + m.id + (IMG_EXT[m.img.mime] || '.jpg'); if (m.img.b && IS_IOS) saveOut(m.img.b, f); else saveUrl(m.img.url, f); } // (an iPhone: the share sheet. In the app on the Home Screen of an iPhone a plain download opens a page without a way back)
   else if (act === 'edit' && m.from === S.id && !m.img && !m.file) { closeMenus(); setCtx('edit', id); }
   else if (act === 'del' && m.from === S.id) {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t('actDelSure'); clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.sure; b.textContent = t('actDel'); }, 3500); return; } // a second tap confirms
@@ -4438,7 +4438,7 @@ if (window.visualViewport) { // the on-screen keyboard must never cover the comp
 }
 
 // ---------------- recording (local file; others are notified) ----------------
-const steady = (fn, ms) => { try { const u = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = fn; return () => { w.terminate(); URL.revokeObjectURL(u); }; } catch { const i = setInterval(fn, ms); return () => clearInterval(i); } }; // a clock that goes on in a tab behind another one (a page's own timers tick once a second there: the recording of a lesson was a slide show)
+const steady = (fn, ms) => { try { const u = URL.createObjectURL(new Blob([`let busy = 0; onmessage = () => { busy = 0; }; setInterval(() => { if (!busy) { busy = 1; postMessage(0); } }, ${ms})`], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = () => { try { fn(); } finally { w.postMessage(0); } }; return () => { w.terminate(); URL.revokeObjectURL(u); }; } catch { const i = setInterval(fn, ms); return () => clearInterval(i); } }; // a clock that goes on in a tab behind another one (a page's own timers tick once a second there: the recording of a lesson was a slide show). It waits for the page: ticks that pile up on a slow computer would leave no time for anything else
 addEventListener('beforeunload', (e) => { if (S.rec) { e.preventDefault(); e.returnValue = ''; } }); // (a reload would throw the recording away)
 function startRec() {
   const ctx = ensureAudioCtx(); const dest = ctx.createMediaStreamDestination(); const nodes = new Map();
@@ -4480,7 +4480,7 @@ function startRec() {
   const stream = new MediaStream([...cvs.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6, audioBitsPerSecond: 192000 }); const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType }), file = name + stampName().slice(0, 13) + (rec.mimeType.includes('mp4') ? '.mp4' : '.webm'); if (IS_IOS || IS_MOBILE) return void handOut('recReady', blob, file); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); toast({ icon: 'check', text: t('recSaved'), dwell: 4500 }); };
+  rec.onstop = () => { const blob = new Blob(chunks, { type: rec.mimeType }), file = name + stampName().slice(0, 13) + (rec.mimeType.includes('mp4') ? '.mp4' : '.webm'); if (IS_IOS) return void handOut('recReady', blob, file); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000); toast({ icon: 'check', text: t('recSaved'), dwell: 4500 }); };
   const timer = steady(draw, 1000 / 30); rec.start(1000);
   S.rec = { rec, timer, nodes, addAudio }; broadcastState(); updateControls();
 }
@@ -4746,14 +4746,16 @@ const guardOn = () => {
   guardDue = false; history.pushState({ gc: 'call' }, '', at);
 };
 addEventListener('click', () => { if (guardDue) guardOn(); }, true);
+const guardBack = () => { if (navigator.userActivation && !navigator.userActivation.isActive) history.forward(); else guardOn(); }; // (without a fresh tap no new entry can stand guard, but the old one is still there, one step ahead)
 addEventListener('popstate', () => {
   if (!S.live && open && open.kind !== 'pop' && !location.hash) { const at = open.at; closeOverlay(); if (location.pathname + location.search !== at) history.pushState({}, '', at); return; } // (Back closes the sheet that lies on top, and the page under it stays)
+  if (!S.live && !$('#lobby').hidden && S.room && location.pathname === roomPath(S.room).split('?')[0]) return history.back(); // (the lobby after a page that was loaded again during the call: its entry of the history was the guard, and the same lobby is not what Back means)
   if (!S.live) { const over = $('#lobby').hidden && S.doneRoom && location.pathname === roomPath(S.doneRoom).split('?')[0]; if (!$('#lobby').hidden) lobbyOff(); if (over) { history.replaceState({}, '', '/'); return startHome(); } /* (from the page after a call Back does not lead into the lobby of that call, with the camera on) */ return boot(); }
   if (!S.entered) return leave(true); // (waiting at the door, or the password: Back gives up, like "Отменить")
   if (history.state?.gc === 'call') return;
-  if (!$('#imgView').hidden) { closeViewer(); return guardOn(); } if (open) { closeOverlay(); return guardOn(); }
+  if (!$('#imgView').hidden) { closeViewer(); return guardBack(); } if (open) { closeOverlay(); return guardBack(); }
   if (S.backAsk) { S.backAsk = false; return leave(false); }
-  S.backAsk = true; toast({ text: t('backAgain'), dwell: 3000 }); const off = () => { removeEventListener('pointerdown', off, true); clearTimeout(tm); S.backAsk = false; guardOn(); }, tm = setTimeout(off, 3500); addEventListener('pointerdown', off, true);
+  S.backAsk = true; toast({ text: t('backAgain'), dwell: 3000 }); const off = () => { removeEventListener('pointerdown', off, true); clearTimeout(tm); S.backAsk = false; guardBack(); }, tm = setTimeout(off, 3500); addEventListener('pointerdown', off, true);
 });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
