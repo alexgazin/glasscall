@@ -254,7 +254,7 @@ try {
     check(!(await A.evaluate(() => { const r = document.querySelector('#deskRail'); return r.scrollHeight > r.clientHeight; })), 'the board panel does not overflow');
     await stroke(A, [[0.2, 0.3], [0.5, 0.4]]); await until(async () => (await nStrokes(B)) === 1);
     const dl = A.waitForEvent('download', { timeout: 8000 }).catch(() => null); await A.click('#deskSave'); const d = await dl; check(!!d && /glass-board/.test(d.suggestedFilename()), 'a board can be saved as an image too');
-    await A.click('#boardClose'); check(await until(async () => !(await B.evaluate(() => !!document.querySelector('#boardCard'))) && !(await A.evaluate(() => !!document.querySelector('#deskRail')))), 'closing the board removes the panel for everybody');
+    await A.click('#boardClose'); if (await A.isVisible('#ask')) await A.click('#askYes'); /* (something is drawn on it: the page asks first) */ check(await until(async () => !(await B.evaluate(() => !!document.querySelector('#boardCard'))) && !(await A.evaluate(() => !!document.querySelector('#deskRail')))), 'closing the board removes the panel for everybody');
     await close(A, B);
   }
   // ---------------------------------------------------------------- narrow windows
@@ -304,7 +304,7 @@ try {
     await arm('ok'); await save(); await until(() => T.evaluate(() => !!window.__shared)); const sh = await T.evaluate(() => window.__shared);
     check(sh && sh.n === 1 && sh.type === 'image/png' && /\.png$/.test(sh.name) && sh.size > 5000, 'touch: the page goes to the share sheet as one PNG file (' + JSON.stringify(sh) + ')'); check((await T.evaluate(() => window.__dl)) === 0 && !/сохран/i.test(await toasts()), 'no download link was used and no "saved" is claimed');
     await arm('abort'); await save(); await wait(1500); check(!/сохран|загруз|не получилось/i.test(await toasts()), 'the share sheet was closed by the person: nothing is said, nothing claimed (' + (await toasts()) + ')');
-    await arm('fail'); await save(); await wait(1200); check(/не получилось/i.test(await toasts()) && !/сохран/i.test(await toasts()), 'a failed share is said as a failure, never as "saved"');
+    await arm('fail'); await save(); await wait(1200); check((await T.evaluate(() => window.__dl)) === 1 && /загрузки браузера/.test(await toasts()) && !/сохранена|сохранено/i.test(await toasts()), 'a share sheet that refuses the file: an ordinary download in its place, never "saved" (only an iPhone, which has no downloads of that kind, says that it failed)');
     await arm('nofiles'); await save(); await wait(1500); check((await T.evaluate(() => window.__dl)) === 1 && /загрузки браузера/.test(await toasts()) && !/сохранена|сохранено/i.test(await toasts()), 'no file sharing: a download starts and the words say only that it went to the downloads');
     await T.evaluate(() => { window.__glass.S.shareEl; }); await close(A, T);
   }

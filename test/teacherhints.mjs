@@ -24,13 +24,13 @@ try {
   // the whiteboard instead: the share stops, the board opens
   await T.evaluate(() => [...document.querySelectorAll('.toast .btn')].find((b) => b.textContent === 'Доска')?.click());
   check(await until(async () => (await AN(T, (a) => a?.sess?.kind)) === 'board' && !(await T.evaluate(() => window.__glass.S.sharing))), 'the "Доска" action stops the share and opens the whiteboard'); check(await until(async () => (await AN(S, (a) => a?.sess?.kind)) === 'board'), 'the student has the board');
-  await T.click('#boardClose'); await wait(800);
+  await T.click('#boardClose'); if (await T.isVisible('#ask')) await T.click('#askYes'); /* (something is drawn on it: the page asks first) */ await wait(800);
   // the desk menu has "Доска вместо показа" while sharing; with marks it asks first
   await clearToasts(T); await T.click('#bShare'); await until(async () => (await AN(T, (a) => a?.surfaces.size)) === 1); await wait(800);
   await AN(T, (a) => a.setDrawing(true)); { const a = await pos(T, 0.1, 0.3), c = await pos(T, 0.3, 0.4); await T.mouse.move(a.x, a.y); await T.mouse.down(); await T.mouse.move(c.x, c.y, { steps: 6 }); await T.mouse.up(); } await wait(300);
   await T.click('#deskChip'); check(await T.evaluate(() => !document.querySelector('#dmBoard').hidden), 'the share menu has "Доска вместо показа"'); await clearToasts(T); await T.click('#dmBoard'); await wait(500);
   check(await hasToast(T, /пропадут/) && (await T.evaluate(() => window.__glass.S.sharing)), 'with marks on the page it asks first (and the share goes on)'); await T.evaluate(() => [...document.querySelectorAll('.toast .btn')].find((b) => b.textContent === 'Остановить')?.click());
-  check(await until(async () => (await AN(T, (a) => a?.sess?.kind)) === 'board'), 'after "Остановить" the board is open'); await T.click('#boardClose'); await wait(800);
+  check(await until(async () => (await AN(T, (a) => a?.sess?.kind)) === 'board'), 'after "Остановить" the board is open'); await T.click('#boardClose'); if (await T.isVisible('#ask')) await T.click('#askYes'); /* (something is drawn on it: the page asks first) */ await wait(800);
   // the whole screen
   await T.evaluate(() => { window.__surface = 'monitor'; localStorage.setItem('gc-shh', '9'); }); await clearToasts(T); await T.click('#bShare');
   check(await until(() => hasToast(T, /весь экран/), 4000), 'sharing the whole screen: a note that a window or a tab is better'); check(!(await hasToast(T, /окно или вкладку, а не/)), 'the start hint is not repeated after the fourth time');

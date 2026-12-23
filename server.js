@@ -601,7 +601,7 @@ function anPageOp(room, an, pid, m) { // 'pt' turn, 'pa' add, 'pd' delete, 'pu' 
   if (m.a === 'pa') {
     const bg = m.bg === undefined || m.bg === null ? null : cleanBg(m.bg); if (m.bg && !bg) return no('bad'); const c = anCur(an);
     if (bg) { let sum = bg.n; for (const g of an.pages) sum += g.bg?.n || 0; if (sum > AN_BG_ROOM) return no('size'); }
-    if (bg && m.fill === true && !c.bg && !c.strokes.size && !c.objs.size) { c.bg = bg; return anPagesOut(room, an, r, true); } // an empty page takes the picture itself
+    if (bg && m.fill === true && !c.bg && !c.strokes.size && !c.objs.size) { c.bg = bg; c.sn = false; return anPagesOut(room, an, r, true); } // an empty page takes the picture itself (nobody has seen it yet, whoever has seen the empty page)
     if (an.pages.length >= AN_PAGES) return no('full'); const at = an.pages.findIndex((g) => g.id === m.at), g = anPage(++an.pq); g.bg = bg; an.pages.splice(at < 0 ? an.pages.length : at + 1, 0, g);
     if (m.go !== false) an.cur = g.id; return anPagesOut(room, an, r, m.go !== false);
   }
@@ -641,7 +641,7 @@ function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, '
   if (!mod) return; if (!take(me, 'anwd', 30, 10000)) return no('busy');
   if (m.a === 'wa') {
     if (!Array.isArray(m.l) || !m.l.length || m.l.length > WD_BATCH) return no('bad'); const w0 = (room.words ||= { list: [], q: clockNo(), g: null }), have = new Set(w0.list.map((o) => wdKey(o.w, o.t))), add = [], seen = guestsOf(room).length ? 0 : w0.sq ?? w0.kept ?? 0; let full = false, dup = 0;
-    for (const x of m.l) { if (!Array.isArray(x)) continue; const w = wdClean(x[0], WD_W), t = wdClean(x[1], WD_T); if (!w || !t) continue; if (have.has(wdKey(w, t))) { const i = w0.list.findIndex((o) => o.id <= seen && wdKey(o.w, o.t) === wdKey(w, t)); if (i < 0) { dup++; continue; } all({ a: 'wx', id: w0.list.splice(i, 1)[0].id }); } /* (a word of the lesson before, given again while nobody is here: it is meant for the next pupil) */ if (w0.list.length >= WD_MAX) { full = true; break; } const o = { id: ++w0.q, w, t }; have.add(wdKey(w, t)); w0.list.push(o); add.push(o); }
+    for (const x of m.l) { if (!Array.isArray(x)) continue; const w = wdClean(x[0], WD_W), t = wdClean(x[1], WD_T); if (!w || !t) continue; if (have.has(wdKey(w, t))) { const i = w0.list.findIndex((o) => o.id <= seen && wdKey(o.w, o.t) === wdKey(w, t)); if (i < 0) { dup++; continue; } broadcast(room, { type: 'an', s: an.s, a: 'wx', id: w0.list.splice(i, 1)[0].id }); } /* (a word of the lesson before, given again while nobody is here: it is meant for the next pupil. Without r: only the words that are added answer what was sent) */ if (w0.list.length >= WD_MAX) { full = true; break; } const o = { id: ++w0.q, w, t }; have.add(wdKey(w, t)); w0.list.push(o); add.push(o); }
     if (add.length) { all({ a: 'wa', l: add.map(wdOut) }); seenBy(room); } if (full) no('full'); else if (!add.length) no(dup ? 'dup' : 'bad'); return;
   }
   if (!W) return m.a === 'wg' ? undefined : no('gone');
@@ -827,7 +827,7 @@ function removePeer(roomId, pid, keepRoom, back, end, bye) { // (back: the same 
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid, true);
   if (isGuest(room, p)) seenOut(room, p); clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger. Whoever went by themselves has a minute or two, for a wrong tap: the next lesson behind the same link is not theirs.
-  if (end && p.token === room.creatorTok && ![...room.peers.values()].some((o) => o.cr2)) room.recent.clear(); // (the one whose room it is has hung up, and not only in one of two tabs: the lesson is over, a phone that wakes up later knocks like anybody else)
+  if (end && p.token === room.creatorTok && ![...room.peers.values()].some((o) => o.cr2 && !o.gone)) room.recent.clear(); // (the one whose room it is has hung up, and not only in one of two tabs: the lesson is over, a phone that wakes up later knocks like anybody else)
   if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + (end ? END_MS : bye ? BYE_MS : RECENT_MS), end }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, end ? { type: 'peer-left', id: pid, end: 1 } : { type: 'peer-left', id: pid });

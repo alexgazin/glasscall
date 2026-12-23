@@ -35,7 +35,7 @@ try {
   await P.click('#stopShare'); await wait(900); await P.click('#bMore'); await P.click('#mBoard'); await wait(1200);
   await draw(P, [[0.08, 0.3], [0.2, 0.2], [0.3, 0.3], [0.4, 0.2], [0.5, 0.3]], 'p'); await P.click('.an-bar [data-act="c:#14100d"]').catch(() => {}); await V.click('#boardCard .an-fab'); await wait(400); await draw(V, [[0.1, 0.6], [0.45, 0.6]], 'p'); await wait(500);
   await shot(P, 'desktop-board-owner'); await shot(V, 'phone-board-guest'); await shot(D, 'desktop-board-guest');
-  await P.click('#boardClose'); await wait(600);
+  await P.click('#boardClose'); if (await P.isVisible('#ask')) await P.click('#askYes'); /* (something is drawn on it: the page asks first) */ await wait(600);
   // a whole screen: the preview stays small
   await P.evaluate(() => { window.__surface = 'monitor'; }); await P.click('#bShare'); await wait(2000); await shot(P, 'desktop-presenter-monitor-small'); await P.click('#pvToggle'); await wait(500); await shot(P, 'desktop-presenter-preview-hidden'); await P.click('#stopShare');
   for (const p of [P, V, D]) await p.dblclick('#bLeave').catch(() => {});

@@ -165,7 +165,7 @@ try {
   const LBd = await boxes(A); check(layoutOk(LBd), 'board: faces stay in the strip, toolbar below the paper');
   const LBc = await boxes(C); if (!layoutOk(LBc, true)) console.log('LBc', JSON.stringify(LBc)); check(layoutOk(LBc, true), 'board on a phone: same');
   await A.screenshot({ path: SH + 'test-board.png' });
-  await A.click('#boardClose'); check(await until(async () => (await sess(B)) === null && (await sess(D)) === null) && !(await B.isVisible('#boardCard')), 'closing the board closes it for everybody');
+  await A.click('#boardClose'); if (await A.isVisible('#ask')) await A.click('#askYes'); /* (something is drawn on it: the page asks first) */ check(await until(async () => (await sess(B)) === null && (await sess(D)) === null) && !(await B.isVisible('#boardCard')), 'closing the board closes it for everybody');
   // (changed on purpose, round 2: only the host opens a board; a guest may once the host allows it, and not within 20 s after the host closed one)
   await B.click('#bMore'); check(!(await B.isVisible('#mBoard')), 'a guest has no board row while the host has not allowed it'); await B.keyboard.press('Escape');
   await A.click('#bMore'); await A.click('#mProtect'); await A.click('#protBoard'); await A.click('#protSave'); await A.waitForTimeout(21500);
