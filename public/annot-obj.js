@@ -14,7 +14,7 @@ const rad = (d) => (d * Math.PI) / 180;
 
 export function installObjects(A, X) {
   const { env, tr, ico, toPx, V, measure, dirty, emit, me, clampI, rid, haloOf, phoneQ, coarse, key, bars } = X;
-  const O = (A.O = {}); A.objs = new Map(); A.sel = ''; A.edit = null; A.stk = 's'; A.og = null; A.og2 = null; A.pendO = new Set(); A.pendDelO = new Set();
+  const O = (A.O = {}); A.objs = new Map(); A.sel = ''; A.edit = null; A.stk = 's'; A.og = null; A.og2 = null;
   const mctx = document.createElement('canvas').getContext('2d'); let fontReady = 0, signsP = null; // (how many times the letters have changed: the lines are broken again after it)
   try { document.fonts?.load('600 20px "Onest"', 'Аa').then(() => fresh()).catch(() => {}); } catch {}
   const fresh = () => { fontReady++; for (const o of A.objs.values()) o._l = null; dirty(); };
@@ -62,7 +62,7 @@ export function installObjects(A, X) {
   const lpx = (sf, e) => { const bb = sf.box.getBoundingClientRect(), v = V(sf); return [(e.clientX - bb.left - v.x) / v.k, (e.clientY - bb.top - v.y) / v.k]; };
   const unit = (sf, px) => [clampI(((px[0] - sf.rect.x) / sf.rect.w) * MAXC), clampI(((px[1] - sf.rect.y) / sf.rect.h) * MAXC)];
   const hitObj = (sf, o, p, tol = 0) => { const b = box(sf, o), l = toLocal(b, o, p); return Math.abs(l[0]) <= b.W / 2 + tol && Math.abs(l[1]) <= b.H / 2 + tol; };
-  const topHit = (sf, p) => { const tol = (coarse.matches ? 10 : 5) / V(sf).k; let r = null; for (const o of A.objs.values()) if (hitObj(sf, o, p, tol)) r = o; return r; }; // (the last drawn is the one on top)
+  const topHit = (sf, p) => { const tol = (coarse.matches ? 10 : 5) / V(sf).k; let r = null; for (const o of A.objs.values()) if ((A.tool !== 'k' || o.k === 's') && hitObj(sf, o, p, tol)) r = o; return r; }; // (the last drawn is the one on top; with a sticker in the hand a word is no obstacle: the tick goes on the answer)
   O.hit = (sf, p) => { for (const o of [...A.objs.values()].reverse()) if (hitObj(sf, o, p, 4)) return o; return null; };
 
   // ---------- drawing ----------
@@ -107,10 +107,11 @@ export function installObjects(A, X) {
   }
 
   // ---------- messages ----------
-  const wire = (o) => ({ a: 'ob', id: o.id, ...(o.pg ? { pg: o.pg } : {}), k: o.k, x: Math.round(o.x), y: Math.round(o.y), w: Math.round(o.w), r: ((Math.round(o.r) % 360) + 360) % 360, c: o.c, ...(o.k === 't' ? { t: o.t, fs: Math.round(o.fs) } : { st: o.st }), ...(o.from !== mineId() ? { who: o.from } : {}) });
+  // (n: this one is new, or brought back on purpose; without it the server refuses what somebody else has just deleted)
+  const wire = (o) => ({ a: 'ob', id: o.id, ...(o._sent || o.from !== mineId() ? {} : { n: 1 }), ...(o.pg ? { pg: o.pg } : {}), k: o.k, x: Math.round(o.x), y: Math.round(o.y), w: Math.round(o.w), r: ((Math.round(o.r) % 360) + 360) % 360, c: o.c, ...(o.k === 't' ? { t: o.t, fs: Math.round(o.fs) } : { st: o.st }), ...(o.from !== mineId() ? { who: o.from } : {}) });
   function send(o, force) { // a drag sends ~14 a second; the last position always goes
     const now = performance.now(); if (!force && now - (o._tx || 0) < 70) { clearTimeout(o._tt); o._tt = setTimeout(() => { if ([...A.pgs.values()].some((p) => p.objs.get(key(o.from, o.id)) === o)) send(o, true); }, 80); return; } // (not when it was deleted or replaced meanwhile)
-    clearTimeout(o._tt); o._tx = now; if (o.k === 't' && !String(o.t || '').trim()) return; const q = wire(o); o.x = q.x; o.y = q.y; o.w = q.w; o.r = q.r; if (o.fs != null) o.fs = q.fs; /* (what is kept here is what went out: the same numbers everywhere) */ if (emit(q)) { o._sent = true; o._w = sigOf(o); }
+    clearTimeout(o._tt); o._tx = now; if (o.k === 't' && !String(o.t || '').trim()) return; const q = wire(o); o.x = q.x; o.y = q.y; o.w = q.w; o.r = q.r; if (o.fs != null) o.fs = q.fs; /* (what is kept here is what went out: the same numbers everywhere) */ if (emit(q)) { o._sent = true; o._w = sigOf(o); } o._q = A.sq;
   }
   O.send = send;
   function put(from, m, own) { // an object arrived (or was created here): kept as it came
@@ -125,14 +126,20 @@ export function installObjects(A, X) {
   const gone = (k) => { if (A.sel === k) A.sel = ''; if (A.edit && key(A.edit.o.from, A.edit.o.id) === k) closeEdit(true, true); if (A.og?.o && key(A.og.o.from, A.og.o.id) === k) A.og = null; if (A.og2?.o && A.og2.o === A.objs.get(k)) A.og2 = null; A.objs.delete(k); };
   O.onMsg = (m) => { // true: handled here
     const me0 = mineId();
+    if (m.a === 'ob' && m.q) { const o = A.objs.get(key(m.from, m.id)); if (o && o._q === m.q && !isHand(o)) { put(m.from, m, false); dirty(); } return true; } // our own last change, told back: somebody else changed the same thing in the same moment, and this is what everybody has now
     if (m.a === 'ob') { if (m.from === me0 && !m.by) return true; const had = A.objs.has(key(m.from, m.id)); const o = put(m.from, m, false); if (!had) env.objNew?.(m.from, o); dirty(); return true; }
     if (m.a === 'od') { gone(key(m.from, m.id)); A.mine = A.mine.filter((i) => i !== 'o:' + m.id || m.from !== me0); dirty(); bars(); if (m.ev && m.from === me0) env.evicted?.(); return true; }
-    if (m.a === 'obulk') { for (const o of m.objs || []) { const k = key(o.from, o.id), own = o.from === me0; if (A.snap) { (A.snap.seenO ||= new Map()).set(k, o); if (own && A.objs.has(k)) continue; } put(o.from, o, false); if (own && !A.mine.includes('o:' + o.id)) A.mine.push('o:' + o.id); } dirty(); bars(); return true; }
-    if (m.a === 'orej') { const k = key(me0, m.id); if (A.objs.has(k)) { gone(k); A.mine = A.mine.filter((i) => i !== 'o:' + m.id); A.pendO.delete(m.id); emit({ a: 'od', id: m.id }); dirty(); bars(); } return true; }
-    if (m.a === 'rm') { for (const [k, o] of [...A.objs]) if (o.from === m.who) gone(k); if (m.who === me0) A.mine = A.mine.filter((i) => String(i).startsWith('o:') ? false : true); dirty(); bars(); return false; } // (the engine removes the strokes: it carries on)
+    if (m.a === 'obulk') { for (const o of m.objs || []) { const k = key(o.from, o.id), own = o.from === me0; if (A.snap) { A.snap.seenO.set(k, o); if (own && (A.objs.has(k) || (A.tq.get('o:' + o.id) || 0) > A.snap.aq)) continue; } put(o.from, o, false); if (own && !A.mine.includes('o:' + o.id)) A.mine.push('o:' + o.id); } if (A.snap) { clearTimeout(A.snap.t); A.snap.t = setTimeout(X.finishSnap, 2500); } dirty(); bars(); return true; }
+    if (m.a === 'orej') { const k = key(me0, m.id); if (A.objs.has(k)) { gone(k); A.mine = A.mine.filter((i) => i !== 'o:' + m.id); emit({ a: 'od', id: m.id }); syncUI(); dirty(); bars(); } return true; }
+    if (m.a === 'rm') { const K = m.o ? X.keysOf(m.o) : null; for (const [k, o] of [...A.objs]) if (K ? K.has(k) : o.from === m.who) gone(k); syncUI(); dirty(); bars(); return false; } // (the engine removes the strokes: it carries on)
     return false;
   };
-  O.onClear = (all, from) => { for (const [k, o] of [...A.objs]) if (all || o.from === from) gone(k); };
+  O.onClear = (all, from, keys, before) => { // keys: exactly these; before: a clear that is given again: what was made after it stays. Words that are being written here at this moment outlive somebody's clear, like a line in the hand: they go out when they are finished
+    let n = 0; for (const [k, o] of [...A.objs]) {
+      if (keys ? !keys.has(k) : !(all || o.from === from)) continue; if (before && o.from === mineId() && ((A.tq.get('o:' + o.id) || 0) > before || !o._sent)) continue;
+      const E = A.edit; if (keys && E?.o === o && o.from === mineId() && cleanText(E.ta.value).trim() && (E.isNew || cleanText(E.ta.value) !== E.base)) { o._sent = false; o._w = ''; E.isNew = true; continue; } gone(k); n++;
+    } if (n) syncUI(); return n;
+  };
 
   // ---------- creating, selecting, deleting ----------
   function select(o) { const k = o ? key(o.from, o.id) : ''; if (A.sel === k) return; A.sel = k; if (o) env.live?.(tr(o.k === 't' ? 'anSelText' : 'anSelStick', { t: (o.t || '').slice(0, 40), n: tr(STICKERS[o.st]?.n || 'anStickStar') })); syncUI(); dirty(); }
@@ -158,15 +165,14 @@ export function installObjects(A, X) {
   O.eraseAt = (sf, p) => { const o = O.hit(sf, p); if (o && canMod(o)) { const c = { ...o, _l: null }, at = o.from === mineId() ? A.mine.indexOf('o:' + o.id) : -1; O.remove(o); return { o: c, at, ...(o.from === mineId() ? {} : { who: o.from }) }; } return false; }; // (returns a copy of what was taken, whose it was and where it stood in the undo list, so the sweep can be undone)
   O.geom = (sf, o) => { measure(sf); const { b, h } = handles(sf, o), v = V(sf), bb = sf.box.getBoundingClientRect(), scr = (q) => [bb.left + q[0] * v.k + v.x, bb.top + q[1] * v.k + v.y]; return { centre: scr([b.cx, b.cy]), W: b.W * v.k, H: b.H * v.k, handles: h.map((q) => ({ n: q.n, s: q.s, p: scr(fromLocal(b, o, q.l)) })) }; }; // (where everything is on the screen: for tests and for the keyboard helpers)
   O.count = (own) => { let n = 0; for (const o of A.objs.values()) if (!own || o.from === mineId()) n++; return n; };
-  O.wipe = () => { closeEdit(true, true); A.objs.clear(); A.sel = ''; A.og = A.og2 = null; A.pendO.clear(); A.pendDelO.clear(); syncUI(); };
-  O.resend = (o) => { emit({ a: 'od', id: o.id }); send(o, true); };
-  O.unsent = (m) => { if (m.a === 'ob') { if (A.pendO.size < 120) A.pendO.add(m.id); } else if (m.a === 'od' && !m.who) { A.pendO.delete(m.id); if (A.pendDelO.size < 200) A.pendDelO.add(m.id); } };
-  O.finishSnap = (sn) => { // the picture the server holds is complete: what was made while away goes again
-    const meId = mineId(), now = performance.now(), seen = sn.seenO || new Map();
-    for (const id of A.pendDelO) { const k = key(meId, id); if (seen.has(k)) emit({ a: 'od', id }); for (const p of A.pgs.values()) p.objs.delete(k); } A.pendDelO.clear();
-    A.eachPage(() => { for (const [k, o] of [...A.objs]) { const srv = seen.get(k); if (o.from !== meId) { if (!srv && sn.kept?.has(o)) gone(k); continue; } // (kept only because it was in the hand here: it was deleted meanwhile)
-      if (!srv) { if (A.pendO.has(o.id) || !o._sent || now - (o._tx || 0) < 4000) send(o, true); else gone(k); } else if (sigOf(srv) !== sigOf(o)) { if (A.pendO.has(o.id) || now - (o._tx || 0) < 4000) send(o, true); else put(meId, srv, false); } } }); // (a text of yours that the teacher moved or corrected during the gap: theirs is what everybody sees)
-    A.pendO.clear();
+  O.wipe = () => { closeEdit(true, true); A.objs.clear(); A.sel = ''; A.og = A.og2 = null; syncUI(); };
+  O.again = (k, m) => { // a moderator's change of somebody else's text or sticker that was lost on the way
+    if (m.a === 'od') { gone(k); emit(m); return; } const o = put(m.who, m, true); if (!isHand(o)) send(o, true); };
+  O.finishSnap = (sn, todo) => { // the picture the server holds is complete (see the engine: todo = what is done again, by number)
+    const meId = mineId(), q = (id) => A.tq.get('o:' + id) || 0;
+    A.eachPage((p) => { for (const [k, o] of [...A.objs]) { const srv = sn.seenO.get(k); if (o.from !== meId) { if (!srv && sn.kept.has(o)) gone(k); continue; } // (kept only because it was in the hand here: it was deleted meanwhile)
+      if (q(o.id) > sn.aq) todo.push([q(o.id), () => A.inPage(p.id, () => { if (A.objs.get(k) === o) send(o, true); })]); else if (!srv) { if (o._sent) gone(k); } else if (!isHand(o) && sigOf(srv) !== sigOf(o)) put(meId, srv, false); } }); // (a text of yours that the teacher moved or corrected during the gap: theirs is what everybody sees)
+    for (const [i, n] of A.tq) if (n > sn.aq && i.startsWith('o:')) { const id = i.slice(2), k = key(meId, id); if (sn.seenO.has(k) && ![...A.pgs.values()].some((p) => p.objs.has(k))) todo.push([n, () => emit({ a: 'od', id })]); }
   };
 
   // ---------- pointer: tools T (text) and K (stickers) are the ones that touch objects ----------
@@ -218,9 +224,10 @@ export function installObjects(A, X) {
 
   // ---------- the text editor: a real textarea ----------
   const docked = () => phoneQ.matches || coarse.matches;
-  const cleanText = (v) => { let s = String(v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ''); s = [...s].slice(0, TEXT_MAX).join(''); s = s.split('\n').slice(0, LINES_MAX).join('\n'); return s; };
+  const cleanText = (v) => { let s = String(v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ''); s = [...s].slice(0, TEXT_MAX).join(''); s = s.split('\n').slice(0, LINES_MAX).join('\n'); return s; };
   function openEdit(sf, o, isNew) {
-    closeEdit(false); const ta = document.createElement('textarea'), dock = docked(); ta.className = 'an-ta' + (dock ? ' docked' : ''); ta.value = o.t || ''; ta.rows = 1; ta.setAttribute('aria-label', tr('anTextAria')); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('spellcheck', 'false'); ta.setAttribute('enterkeyhint', 'enter'); ta.setAttribute('inputmode', 'text'); ta.maxLength = TEXT_MAX; ta.placeholder = tr('anTextPh'); ta.lang = document.documentElement.lang || 'ru';
+    closeEdit(false); if (o.auto === undefined) { const w = (o.w / MAXC) * sf.rect.w, n = Math.max((MIN_W / MAXC) * sf.rect.w, Math.min(0.7 * sf.rect.w, natural(sf, o))); o.auto = Math.abs(w - n) <= Math.max(12, w * 0.04); } // (that is not said on the wire: a box as wide as its words was not stretched by anybody)
+    const ta = document.createElement('textarea'), dock = docked(); ta.className = 'an-ta' + (dock ? ' docked' : ''); ta.value = o.t || ''; ta.rows = 1; ta.setAttribute('aria-label', tr('anTextAria')); ta.setAttribute('autocomplete', 'off'); ta.setAttribute('spellcheck', 'false'); ta.setAttribute('enterkeyhint', 'enter'); ta.setAttribute('inputmode', 'text'); ta.maxLength = TEXT_MAX; ta.placeholder = tr('anTextPh'); ta.lang = document.documentElement.lang || 'ru';
     const E = (A.edit = { sf, o, ta, isNew, inPlace: !dock, orig: { ...state(o), t: o.t || '' }, base: o.t || '', tm: 0, left: 0, top: 0, bar: null }); o._l = null;
     if (dock) { const bar = document.createElement('div'); bar.className = 'an-ted'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', tr('anTextEdit'));
       bar.innerHTML = `<button type="button" class="an-k an-ted-x" data-ed="del" aria-label="${tr('anTextDel')}">${ico('trash')}</button>`; bar.appendChild(ta); bar.insertAdjacentHTML('beforeend', `<button type="button" class="an-k an-dn an-ted-ok" data-ed="ok" aria-label="${tr('anDone')}">${ico('done')}</button>`);
@@ -234,12 +241,12 @@ export function installObjects(A, X) {
   function placeEdit(E) { // the textarea sits exactly over the object (same size, same turn), also while the picture is zoomed
     const sf = E.sf, o = E.o; measure(sf); sf.box.scrollTop = 0; sf.box.scrollLeft = 0; { const p = E.R, q = sf.rect; if (p && (p.x !== q.x || p.y !== q.y || p.w !== q.w || p.h !== q.h)) { const X = (x) => q.x + ((x - p.x) / p.w) * q.w, Y = (y) => q.y + ((y - p.y) / p.h) * q.h; E.left = X(E.left); E.top = Y(E.top); E.cx = X(E.cx); E.cy = Y(E.cy); } E.R = { x: q.x, y: q.y, w: q.w, h: q.h }; } /* (the window, the chat or a panel has changed the size of the picture under the open field: the words stay at their place of the page) */ const L = lay(sf, { ...o, t: E.ta.value || ' ' }), v = V(sf), k = v.k; if (o.auto) { const need = Math.min(0.7 * sf.rect.w, natural(sf, { ...o, t: E.ta.value || ' ' })); if (Math.abs(need - L.W) > 1) { o.w = Math.max(MIN_W, Math.round((Math.max(need, (MIN_W / MAXC) * sf.rect.w) / sf.rect.w) * MAXC)); o._l = null; } }
     const L2 = lay(sf, { ...o, t: E.ta.value || ' ' }), W = L2.W, H = L2.H, ta = E.ta, R = sf.rect;
-    if (o.auto) { E.left = Math.max(R.x, Math.min(R.x + R.w - W, E.left)); E.top = Math.max(R.y, Math.min(R.y + R.h - H, E.top)); } // (typing near the right or bottom edge pushes the box back in, it never grows out of the picture)
+    const free = o.auto && !o.r; if (free) { E.left = Math.max(R.x, Math.min(R.x + R.w - W, E.left)); E.top = Math.max(R.y, Math.min(R.y + R.h - H, E.top)); } // (typing near the right or bottom edge pushes the box back in, it never grows out of the picture)
     else if (!o.r) { E.cx = Math.max(R.x + Math.min(W, R.w) / 2, Math.min(R.x + R.w - Math.min(W, R.w) / 2, E.cx)); E.cy = Math.max(R.y + Math.min(H, R.h) / 2, Math.min(R.y + R.h - Math.min(H, R.h) / 2, E.cy)); }
-    const cx = o.auto ? E.left + W / 2 : E.cx, cy = o.auto ? E.top + H / 2 : E.cy;
+    const cx = free ? E.left + W / 2 : E.cx, cy = free ? E.top + H / 2 : E.cy; // (a text that was turned grows around its middle)
     ta.style.width = W * k + 'px'; ta.style.height = H * k + 'px'; ta.style.fontSize = L2.fs * k + 'px'; ta.style.lineHeight = L2.lh * k + 'px'; ta.style.padding = L2.pad * k + 'px'; ta.style.color = o.c; ta.style.caretColor = o.c; ta.style.setProperty('--hl', haloOf(o.c));
     const sx = cx * k + v.x, sy = cy * k + v.y; ta.style.transform = `translate(${(sx - (W * k) / 2).toFixed(1)}px,${(sy - (H * k) / 2).toFixed(1)}px) rotate(${o.r}deg)`;
-    if (o.auto || !o.r) { const u = unit(sf, [cx, cy]); o.x = u[0]; o.y = u[1]; }
+    if (!o.r) { const u = unit(sf, [cx, cy]); o.x = u[0]; o.y = u[1]; }
   }
   function onInput(E, init) {
     const ta = E.ta, o = E.o, v = cleanText(ta.value); if (v !== ta.value) { const p = ta.selectionStart; ta.value = v; try { ta.setSelectionRange(Math.min(p, v.length), Math.min(p, v.length)); } catch {} }
@@ -294,16 +301,16 @@ export function installObjects(A, X) {
   O.sync = syncUI;
   const stepU = (e) => (e.shiftKey ? 250 : 50);
   O.key = (e) => { // true: handled. Only while drawing.
-    if (!A.drawing) return false; const o = A.objs.get(A.sel), tool = A.tool === 't' || A.tool === 'k';
+    if (!A.drawing) return false; const o = A.objs.get(A.sel), tool = A.tool === 't' || A.tool === 'k', at = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.' }[e.code] || e.key; // (by the place on the keyboard: a Russian layout has letters there)
     if (o && e.key === 'Escape') { O.deselect(); return true; } // (the first Escape lets go of the object, the next one leaves drawing)
     if (o && canMod(o)) {
       const was = state(o); if (e.key === 'Delete' || e.key === 'Backspace') { takeOut(o); return true; }
       if (e.key === 'Enter' && o.k === 't') { O.edit(o); return true; }
       if (e.key.startsWith('Arrow')) { const d = stepU(e); if (e.key === 'ArrowLeft') o.x -= d; else if (e.key === 'ArrowRight') o.x += d; else if (e.key === 'ArrowUp') o.y -= d; else o.y += d; o.x = Math.max(0, Math.min(MAXC, o.x)); o.y = Math.max(0, Math.min(MAXC, o.y)); send(o, false); note(o, was, 'm'); dirty(); return true; }
       if (e.key === '+' || e.key === '=') { sizeBy(o, 1.12); send(o, true); note(o, was, 's'); dirty(); return true; } if (e.key === '-' || e.key === '_') { sizeBy(o, 1 / 1.12); send(o, true); note(o, was, 's'); dirty(); return true; }
-      if (e.key === '[') { o.r = (o.r + 345) % 360; send(o, true); note(o, was, 'r'); dirty(); return true; } if (e.key === ']') { o.r = (o.r + 15) % 360; send(o, true); note(o, was, 'r'); dirty(); return true; }
+      if (at === '[') { o.r = (o.r + 345) % 360; send(o, true); note(o, was, 'r'); dirty(); return true; } if (at === ']') { o.r = (o.r + 15) % 360; send(o, true); note(o, was, 'r'); dirty(); return true; }
     }
-    if (tool && (e.key === ',' || e.key === '.')) { const all = [...A.objs.keys()]; if (!all.length) return false; let i = all.indexOf(A.sel); i = e.key === '.' ? (i + 1) % all.length : (i <= 0 ? all.length - 1 : i - 1); select(A.objs.get(all[i])); return true; }
+    if (tool && (at === ',' || at === '.')) { const all = [...A.objs.keys()]; if (!all.length) return false; let i = all.indexOf(A.sel); i = at === '.' ? (i + 1) % all.length : (i <= 0 ? all.length - 1 : i - 1); select(A.objs.get(all[i])); return true; }
     if (tool && e.key === 'Enter' && !o) { const sf = [...A.surfaces][0]; if (!sf) return false; measure(sf); const c = [5000, 5000]; if (A.tool === 'k') placeSticker(sf, c); else { const n = create(sf, 't', [3500, 4500]); if (n) { select(n); A.mine.push('o:' + n.id); openEdit(sf, n, true); } } return true; }
     return false;
   };

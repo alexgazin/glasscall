@@ -343,6 +343,9 @@ const broadcast = (room, msg, except) => { // one serialisation for everybody; a
   for (const [id, p] of room.peers) if (id !== except && !p.gone && p.ws?.readyState === 1 && !(big && p.ws.bufferedAmount > 2 * IMG_MAX)) p.ws.send(s);
 };
 // n = seat number (a peer id that comes back with another n is a new page: its old connections are gone), v = protocol level of that client, away = its socket is gone for the moment
+const colOf = (room, pid) => { // the number that gives a person their own colour on the board: the lowest one nobody else here has; whoever comes back (a page loaded again, a break) gets theirs again if it is still free
+  const used = new Set([...room.peers].filter(([k]) => k !== pid).map(([, p]) => p.c)), l = (room.cols ||= new Map()); let c = l.get(pid); if (c === undefined || used.has(c)) for (c = 0; used.has(c);) c++; l.delete(pid); l.set(pid, c); if (l.size > 100) l.delete(l.keys().next().value); return c;
+};
 const roster = (room, except) => [...room.peers].filter(([k]) => k !== except).map(([k, p]) => ({ id: k, name: p.name, sfu: p.sfu || null, state: p.state || null, n: p.n, v: p.v, away: !!p.away }));
 const liveCount = (room) => { let n = 0; for (const p of room.peers.values()) if (!p.soft) n++; return n; };
 const sfuFlip = (room) => { if (!SFU_ON || room.sfu || room.sfuBroken > Date.now() || liveCount(room) < SFU_AT) return false; room.sfu = true; return true; }; // big room -> SFU (sfuBroken = until when not to try again)
@@ -439,39 +442,47 @@ function cleanState(s) { // peers relay each other's state: only booleans and sm
 // Coordinates are integers 0..10000 relative to the SHARED FRAME (not to anybody's tile). A stroke = { from, id, t: tool, c: '#rrggbb', w: width in 1/10000 of the frame width, p: [x0, y0, x1, y1, ...] absolute, done }.
 // 'p' messages carry integer DELTAS from the previous point; shapes (o ellipse, r rectangle, a arrow, n line) have exactly two points. Who sent a message is the seat that sent it, never a field of the message.
 // Authority: the OWNER (the presenter, or who opened the board) and the HOST of the room (creator-bound, see 'join') are moderators: they switch drawing on and off for everybody, clear everything, close a board and erase anybody's stroke.
-const AN_STROKE_PTS = 2000, AN_STROKES = 300, AN_TOTAL_PTS = 60000, AN_MAXC = 10000, AN_TOOLS = 'phorna'; // p pen, h highlighter, o ellipse, r rectangle, a arrow, n line (the laser pointer is only relayed, never kept)
-const AN_AUTHOR_STROKES = 80, AN_AUTHOR_PTS = 12000; // what ONE person may keep: past that the oldest of their OWN go, never somebody else's
-const AN_OBJ_AUTHOR = 20, AN_OBJ_ROOM = 80, AN_TEXT_MAX = 200, AN_TEXT_LINES = 8, AN_TIMER_MAX = 3600, AN_POLL_MAX = 4; // text and stickers ("objects"): what one person keeps, what a room keeps, how long a text is; a timer up to an hour; a poll of 2..4 answers
+const AN_STROKE_PTS = 2000, AN_MAXC = 10000, AN_TOOLS = 'phorna'; // p pen, h highlighter, o ellipse, r rectangle, a arrow, n line (the laser pointer is only relayed, never kept)
+// What one page holds and what ONE person may keep on it (n lines, p points): past that the oldest of their OWN go, never somebody else's. o / lead = texts and stickers of one person / of the leader, objs = of the whole page: the next one is refused, with a word of explanation.
+// A board is written on by hand for a whole lesson (a word is about five lines of the pen); over a shared screen there are marks, and the picture under them changes.
+const AN_BOARD = { n: 400, p: 50000, strokes: 800, pts: 150000, o: 40, lead: 100, objs: 120 }, AN_SHARE = { n: 160, p: 24000, strokes: 400, pts: 80000, o: 30, lead: 60, objs: 80 }, anLim = (an) => (an.kind === 'board' ? AN_BOARD : AN_SHARE);
+const AN_TEXT_MAX = 200, AN_TEXT_LINES = 8, AN_TIMER_MAX = 3600, AN_POLL_MAX = 4; // how long a text is; a timer up to an hour; a poll of 2..4 answers
 const ANSTAT = { sessions: 0, strokes: 0, objects: 0, texts: 0, stickers: 0, objEdits: 0, objDeleted: 0, objEvicted: 0, objRejected: 0, objLimited: 0, rejected: 0, evicted: 0, mutes: 0, removes: 0, timers: 0, polls: 0, votes: 0 }; // counters since the start of the server (numbers only: nothing a person wrote or drew), shown by GET /admin/annot
 // The board is a notebook: up to AN_PAGES pages, each with its own ink (the limits above hold per page) and, if it came from a PDF or a picture, a background. The server knows only the DESCRIPTION of a background (the SHA-256 of its bytes, size, dimensions,
 // type); the bytes go from page to page (peer to peer, or in small chunks relayed through here, see 'pg'), they are never kept here. Limits for a whole notebook: AN_BOOK_*; for all rooms together: AN_ALL_PTS (one point costs ~16 bytes).
-const AN_PAGES = 30, AN_BOOK_PTS = 240000, AN_BOOK_STROKES = 1500, AN_BOOK_OBJS = 300, AN_ALL_PTS = Number(process.env.AN_ALL_PTS) || 2e6, AN_BG_MAX = 1.5 * 1024 * 1024, AN_BG_ROOM = 45 * 1024 * 1024;
+const AN_PAGES = 30, AN_BOOK_PTS = 400000, AN_BOOK_STROKES = 4000, AN_BOOK_OBJS = 600, AN_ALL_PTS = Number(process.env.AN_ALL_PTS) || 2e6, AN_BG_MAX = 1.5 * 1024 * 1024, AN_BG_ROOM = 45 * 1024 * 1024;
 const PG_V = 6; // the protocol level of a page that knows notebooks. An older one is always shown the leader's page: a turn reaches it as "cleared" and the ink of the new page
 const AN_CLAIM_MS = 5000, AN_UNDO_MS = 12000, AN_RS_MS = 60000; // a change of presenter by a claim at most once per 5 s; a page can be taken back for 12 s, a clear for a minute (its notice stays while the mouse rests on it)
+const AN_UNDOS = 8, AN_UNDO_PTS = 200000; // every clear can be taken back by itself: the last few are kept
 const AN_LATE_MS = 5000, AN_BIN = 120, AN_BIN_PTS = 20000; // a text that was being written when drawing was switched off is still taken (once, for 5 s); what a moderator's eraser took from others is kept, bounded, so that "Отменить" can give it back
 const anPage = (id) => ({ id, bg: null, strokes: new Map(), objs: new Map(), pts: 0, by: new Map(), warned: new Set() });
 const anGet = (an, id) => an.pages.find((g) => g.id === id) || null, anCur = (an) => anGet(an, an.cur) || an.pages[0];
 const anAr = (an) => { const b = anCur(an)?.bg; return b ? Math.max(30, Math.min(400, Math.round((100 * b.w) / b.ht))) : an.ar; }; // the shape of the page everybody is on (x100)
-const anInfo = (an) => ({ type: 'an', a: 'sess', s: an.s, kind: an.kind, owner: an.owner, allow: an.allow, ...(anAr(an) ? { ar: anAr(an) } : {}), ...(an.kind === 'board' ? { pages: an.pages.map((g) => [g.id, ...(g.bg ? [g.bg] : [])]), cur: an.cur, bar: an.ar } : {}), ...(an.mu.size ? { mu: [...an.mu] } : {}) });
+const anMu = (an) => [...an.mu].filter((x) => x !== an.owner); // whose drawing the leader has switched off; it does not hold on a picture of their own
+const anInfo = (an) => ({ type: 'an', a: 'sess', s: an.s, kind: an.kind, owner: an.owner, allow: an.allow, ...(anAr(an) ? { ar: anAr(an) } : {}), ...(an.kind === 'board' ? { pages: an.pages.map((g) => [g.id, ...(g.bg ? [g.bg] : [])]), cur: an.cur, bar: an.ar } : {}), ...(anMu(an).length ? { mu: anMu(an) } : {}) });
 function anStart(room, kind, owner, ar) {
   if (!ANNOT_ON) return; room.anAt = Date.now(); room.anLast = owner; if (room.an) anStash(room); play.lessonStarts(room); watch.lessonStarts(room); // (a share or a board that starts ends a game; the page of whoever starts it has asked them first)
-  const bk = kind === 'board' && room.book && (owner === room.host || owner === room.book.owner) ? room.book : null; if (bk) room.book = null;
-  const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: true, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undel: null, mu: new Set(), timer: null, poll: null, ar: bk ? bk.ar : ar || 0, undo: null }; ANSTAT.sessions++;
-  if (bk) for (const [, p] of room.peers) anSend(p.ws, room); else { broadcast(room, anInfo(an)); for (const [id, p] of room.peers) wdSend(room, p.ws, id); }
+  // What the leader has decided for the lesson goes on from the board to the screen and back: who may draw (as long as the room lives), a timer that is still running, a poll that is open.
+  const bk = kind === 'board' ? bookTake(room, owner) : null, ls = (room.ls ||= { allow: true, mu: new Set(), timer: null }), poll = room.an?.poll || null;
+  // aq: per person the number of the last message of theirs that was taken (they number them), so that after a gap a page knows exactly what was lost with its socket; gap: whose messages are not taken any more until their page has asked for the picture (see anDrop); undos: what the last clears took away; given: which of them were taken back; gone: texts and stickers that somebody else has deleted a moment ago
+  const an = room.an = { kind, s: (room.anq = (room.anq || 0) + 1), owner, allow: ls.allow, pages: bk ? bk.pages : [anPage(1)], cur: bk ? bk.cur : 1, pq: bk ? bk.pq : 1, undel: null, mu: ls.mu, timer: anLeft(ls) > 0 ? ls.timer : null, poll, ar: bk ? bk.ar : ar || 0, cr: isCreatorSeat(room, room.peers.get(owner)), undos: [], given: new Set(), aq: new Map(), gap: new Set(), gone: new Map() }; ANSTAT.sessions++;
+  if (bk) for (const [, p] of room.peers) anSend(p.ws, room); else { broadcast(room, anInfo(an)); for (const [id, p] of room.peers) { anExtras(room, p.ws, id); wdSend(room, p.ws, id); } }
 }
 // A notebook is work: when a share takes its place, or its leader's page reloads or drops out, the pages wait in the room's memory (only the ink and the descriptions) and the board opens with them again. Closing the board throws them away.
-function anStash(room) { const an = room.an; if (an?.kind === 'board' && (an.pages.length > 1 || an.pages[0].bg || an.pages[0].strokes.size || an.pages[0].objs.size)) room.book = { pages: an.pages, cur: an.cur, pq: an.pq, ar: an.ar, owner: an.owner }; }
-function anEnd(room) { if (!room.an) return; clearTimeout(room.an.timer?.t); room.an = null; if (room.words) room.words.g = null; broadcast(room, { type: 'an', a: 'off' }); }
+// Everybody has a notebook of their own (a pupil who opens a board does not lose the teacher's); the creator of the room, who has none waiting under this seat, gets the one of theirs from another device, or one whose owner has left.
+function anStash(room) { const an = room.an; if (an?.kind === 'board' && (an.pages.length > 1 || an.pages[0].bg || an.pages[0].strokes.size || an.pages[0].objs.size)) room.books = [...(room.books || []).filter((b) => b.owner !== an.owner), { pages: an.pages, cur: an.cur, pq: an.pq, ar: an.ar, owner: an.owner, cr: an.cr }].slice(-4); }
+function bookTake(room, pid) { const l = room.books || []; let i = l.findIndex((b) => b.owner === pid); if (i < 0 && room.host === pid && isCreatorSeat(room, room.peers.get(pid))) i = l.findLastIndex((b) => b.cr || !room.peers.has(b.owner)); return i < 0 ? null : l.splice(i, 1)[0]; }
+function anEnd(room) { if (!room.an) return; room.an = null; if (room.words) room.words.g = null; broadcast(room, { type: 'an', a: 'off' }); }
 function anOwn(room, owner) { const an = room.an; if (!an || an.owner === owner) return; an.owner = owner; room.anAt = Date.now(); room.anLast = owner; broadcast(room, anInfo(an)); } // the ink stays, the authority moves
 function setAnnot(on) { // the kill switch: read by every message; flipping it ends every session at once (and tells every page what it may show)
   ANNOT_ON = !!on;
-  if (!ANNOT_ON) for (const w of left.values()) w.book = null;
-  for (const room of rooms.values()) { clearTimeout(room.anT); if (!ANNOT_ON) { anEnd(room); room.book = room.back = null; } broadcast(room, { type: 'caps', annot: ANNOT_ON }); if (ANNOT_ON) anSync(room); }
+  if (!ANNOT_ON) for (const w of left.values()) w.books = null;
+  for (const room of rooms.values()) { clearTimeout(room.anT); if (!ANNOT_ON) { anEnd(room); room.books = room.back = null; } broadcast(room, { type: 'caps', annot: ANNOT_ON }); if (ANNOT_ON) anSync(room); }
 }
 function anSync(room) { // who may hold the drawing session. A seat that merely CLAIMS to share (state.sharing is a self-declared flag) never replaces an open board, never takes a session away from its owner and never
   // changes it more than once in 5 s; the host, sharing, takes the session over (the ink stays). A share that was started "instead of" the one on screen (the page asked: "yours will replace it for everybody") does take its place, also that of a board: the board waits and comes back when that share ends.
   clearTimeout(room.anT); room.anT = null;
-  if (!ANNOT_ON) { if (room.an) anEnd(room); return; }
+  if (!ANNOT_ON) { if (room.an) anEnd(room); return; } if (room.an?.poll) pollOut(room, room.an); // (somebody who had answered has left, or somebody else leads now)
   const now = Date.now(), claim = [...room.peers].filter(([, p]) => p.state?.sharing).map(([id]) => id), hostSharing = claim.includes(room.host), over = claim.includes(room.over) ? room.over : (room.over = null), top = over || (hostSharing ? room.host : null);
   const flipOk = (cand) => cand === room.host || take(room, 'anclaim', 3, 15000); // the host is who they are; any other seat may start / take over a session 3 times in 15 s (an honest hand-over is one), then every 5 s at most
   const later = () => { room.anT = setTimeout(() => anSync(room), AN_CLAIM_MS / 2 + 100); room.anT.unref?.(); };
@@ -497,44 +508,47 @@ function anChunks(an, list, pg) { // strokes as messages well under the frame li
 }
 const anObjOut = (o) => ({ from: o.from, id: o.id, k: o.k, x: o.x, y: o.y, w: o.w, r: o.r, c: o.c, ...(o.k === 't' ? { t: o.t, fs: o.fs } : { st: o.st }) });
 function anObjChunks(an, list, pg) { const out = []; let chunk = []; for (const o of list) { chunk.push(anObjOut(o)); if (chunk.length >= 30) { out.push({ type: 'an', a: 'obulk', s: an.s, ...pgOf(an, pg), objs: chunk }); chunk = []; } } if (chunk.length) out.push({ type: 'an', a: 'obulk', s: an.s, ...pgOf(an, pg), objs: chunk }); return out; }
-const anCounts = (an) => { const c = Array(an.poll.o).fill(0); for (const v of an.poll.votes.values()) c[v]++; return c; };
+function anCounts(room, an) { const c = Array(an.poll.o).fill(0); let n = 0; for (const [id, v] of an.poll.votes) if (room.peers.has(id)) { c[v]++; n++; } return { c, n }; } // (only of those who are here: "2 of 2" would be wrong when one of them has left)
+function pollOut(room, an, force) { const r = anCounts(room, an), sig = room.host + '|' + r.c + '|' + r.n; if (!force && an.poll.sig === sig) return; an.poll.sig = sig; for (const [id, p] of room.peers) if (anIsMod(room, an, id)) send(p.ws, { type: 'an', a: 'pc', s: an.s, ...r }); }
 const anIsMod = (room, an, pid) => room.host === pid; // only the host moderates (drawing switch, mute, clear, timer, poll). Whoever opened a board, and whoever presents, draws and presents (the opener may also close their own board) but never moderates
 const hasCreator = (room) => !!(room.creatorTok || room.ctHash); // a room has a creator from its first seat on; one that has none (never the case for a live room) keeps the old rules
 const isCreatorSeat = (room, p) => (room.creatorTok ? !!p && p.token === room.creatorTok : !room.ctHash); // the creator's own seat (a stand-in host is not it)
 const BOARD_COOL_MS = Number(process.env.BOARD_COOL_MS) || 20000; // after the host closes a board nobody else may open one for this long
 function anLeft(an) { return an.timer ? Math.max(0, Math.round((an.timer.end - Date.now()) / 1000)) : 0; }
+function anExtras(room, ws, pid) { // the timer that runs and the poll that is open, for one page
+  const an = room.an; if (an.timer && anLeft(an) > 0) send(ws, { type: 'an', a: 'tm', s: an.s, d: an.timer.d, rem: anLeft(an) });
+  if (an.poll) { send(ws, { type: 'an', a: 'pl', s: an.s, o: an.poll.o, q: an.poll.q }); if (pid && anIsMod(room, an, pid)) send(ws, { type: 'an', a: 'pc', s: an.s, ...anCounts(room, an) }); else if (pid && an.poll.votes.has(pid)) send(ws, { type: 'an', a: 'pm', s: an.s, v: an.poll.votes.get(pid) }); }
+}
 function anSend(ws, room) { // everything a (re)joining member needs: the session, then the strokes in chunks, then a mark that the picture is complete
   const an = room.an; if (!an) return send(ws, { type: 'an', a: 'off', snap: 1 });
   const pid = [...room.peers].find(([, p]) => p.ws === ws)?.[0], old = an.kind === 'board' && !(room.peers.get(pid)?.v >= PG_V), cur = anCur(an);
-  send(ws, { ...anInfo(an), snap: 1 });
+  an.gap.delete(pid); send(ws, { ...anInfo(an), snap: 1, aq: an.aq.get(pid) || 0 });
   for (const g of old ? [cur] : [cur, ...an.pages.filter((x) => x !== cur)]) { for (const m of anChunks(an, g.strokes.values(), g)) send(ws, m); for (const m of anObjChunks(an, g.objs.values(), g)) send(ws, m); } // the page everybody is on comes first
   if (old) for (const m of anObjChunks(an, anOldNote(an), cur)) send(ws, m);
-  if (an.timer && anLeft(an) > 0) send(ws, { type: 'an', a: 'tm', s: an.s, d: an.timer.d, rem: anLeft(an) });
-  if (an.poll) { send(ws, { type: 'an', a: 'pl', s: an.s, o: an.poll.o, q: an.poll.q }); if (pid && anIsMod(room, an, pid)) send(ws, { type: 'an', a: 'pc', s: an.s, c: anCounts(an), n: an.poll.votes.size }); else if (pid && an.poll.votes.has(pid)) send(ws, { type: 'an', a: 'pm', s: an.s, v: an.poll.votes.get(pid) }); }
-  wdSend(room, ws, pid, true); send(ws, { type: 'an', a: 'snapEnd', s: an.s });
+  anExtras(room, ws, pid); wdSend(room, ws, pid, true); send(ws, { type: 'an', a: 'snapEnd', s: an.s });
 }
 const anBy = (an, who) => { let b = an.by.get(who); if (!b) an.by.set(who, (b = { n: 0, pts: 0 })); return b; };
 const anAdd = (an, who, dn, dp) => { an.pts += dp; const b = anBy(an, who); b.n += dn; b.pts += dp; if (b.n <= 0 && b.pts <= 0) an.by.delete(who); };
 function anDel(g, key) { const st = g.strokes.get(key); if (!st) return null; g.strokes.delete(key); anAdd(g, st.from, -1, -st.p.length / 2); return st; } // (g = one page)
 function anEvict(room, an, g, key) { const st = anDel(g, key); if (st) ANSTAT.evicted++; if (st) anCast(room, an, g, { type: 'an', a: 'u', from: st.from, id: st.id, ev: 1 }); return st; } // everybody is told, the author too (ev: it is the server's doing, not an echo)
 function anMakeRoom(room, an, g, pid, nStr, nPts, keep) { // room for nStr more strokes and nPts more points by pid on this page: first out of THEIR OWN oldest, then (page caps) out of whoever holds most, moderators last
-  const own = (k) => g.strokes.get(k).from === pid && k !== keep;
-  for (let i = 0; (anBy(g, pid).n + nStr > AN_AUTHOR_STROKES || anBy(g, pid).pts + nPts > AN_AUTHOR_PTS); i++) { const k = [...g.strokes.keys()].find(own); if (k === undefined || i > 400) return false; anEvict(room, an, g, k); }
-  for (let i = 0; g.strokes.size + nStr > AN_STROKES || g.pts + nPts > AN_TOTAL_PTS; i++) {
+  const own = (k) => g.strokes.get(k).from === pid && k !== keep, L = anLim(an);
+  for (let i = 0; (anBy(g, pid).n + nStr > L.n || anBy(g, pid).pts + nPts > L.p); i++) { const k = [...g.strokes.keys()].find(own); if (k === undefined || i > 900) return false; anEvict(room, an, g, k); }
+  for (let i = 0; g.strokes.size + nStr > L.strokes || g.pts + nPts > L.pts; i++) {
     const isMod = (w) => w === an.owner || w === room.host; let vic = null;
     for (const [w, b] of g.by) { if (!b.n) continue; const sc = (isMod(w) && w !== pid ? 0 : 1e6) + b.n * 100 + b.pts / 100; if (!vic || sc > vic[1]) vic = [w, sc]; }
-    const k = vic && [...g.strokes.keys()].find((x) => g.strokes.get(x).from === vic[0] && x !== keep); if (k === undefined || i > 400) return false; anEvict(room, an, g, k);
+    const k = vic && [...g.strokes.keys()].find((x) => g.strokes.get(x).from === vic[0] && x !== keep); if (k === undefined || i > 900) return false; anEvict(room, an, g, k);
   }
   return true;
 }
-let anAllN = 0, anAllAt = 0; const anAll = () => { const now = Date.now(); if (now - anAllAt > 1000) { anAllAt = now; anAllN = 0; for (const r of [...rooms.values(), ...left.values()]) for (const g of [...(r.an?.pages || []), ...(r.book?.pages || [])]) anAllN += g.pts; } return anAllN; };
+let anAllN = 0, anAllAt = 0; const anAll = () => { const now = Date.now(); if (now - anAllAt > 1000) { anAllAt = now; anAllN = 0; for (const r of [...rooms.values(), ...left.values()]) { for (const g of [...(r.an?.pages || []), ...(r.books || []).flatMap((b) => b.pages)]) anAllN += g.pts; for (const u of r.an?.undos || []) anAllN += u.n || 0; } } return anAllN; };
 function anFull(room, an, pid, nStr, nPts, nObj) { // the whole notebook is full (never the case on a one-page board: the page limits come first). Nothing is evicted from pages nobody is looking at: new ink is refused, and the leader keeps a reserve of 15 %
-  if (an.pages.length < 2) return false; const k = anLead(room, an, pid) ? 1 : 0.85; let s = nStr, p = nPts, o = nObj || 0; for (const g of an.pages) { s += g.strokes.size; p += g.pts; o += g.objs.size; }
-  if (s <= AN_BOOK_STROKES * k && p <= AN_BOOK_PTS * k && o <= AN_BOOK_OBJS * k && !(p > AN_TOTAL_PTS && anAll() > AN_ALL_PTS)) return false;
+  const k = anLead(room, an, pid) ? 1 : 0.85; let s = nStr, p = nPts, o = nObj || 0; for (const g of an.pages) { s += g.strokes.size; p += g.pts; o += g.objs.size; }
+  if ((an.pages.length < 2 || (s <= AN_BOOK_STROKES * k && p <= AN_BOOK_PTS * k && o <= AN_BOOK_OBJS * k)) && !(p > 40000 && anAll() > AN_ALL_PTS)) return false; // (the second: the memory for all rooms together; a room that holds little goes on all the same)
   const me = room.peers.get(pid); if (me && take(me, 'anfull', 1, 10000)) send(me.ws, { type: 'an', a: 'warn', s: an.s, k: 'full' }); return true;
 }
 function anWarn(room, an, g, pid) { // ~80% of the personal quota: told once, to the author only
-  const b = g.by.get(pid); if (!b || g.warned.has(pid) || (b.n < AN_AUTHOR_STROKES * 0.8 && b.pts < AN_AUTHOR_PTS * 0.8)) return; g.warned.add(pid); send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'quota' });
+  const b = g.by.get(pid); if (!b || g.warned.has(pid) || (b.n < anLim(an).n * 0.8 && b.pts < anLim(an).p * 0.8)) return; g.warned.add(pid); send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'quota' });
 }
 const anLead = (room, an, pid) => room.host === pid || an.owner === pid; // who turns, adds and deletes pages: the host, and whoever opened the board
 function anPagesOut(room, an, r, turned) { // the list of pages (and who is where) to everybody; an older page is given the new page's ink as if the board had been cleared and drawn again
@@ -600,46 +614,66 @@ function wdOp(room, an, pid, m, mod) { // 'wa' add (a batch), 'we' change one, '
 }
 const AN_OBJ_COLOR = /^#[0-9a-f]{6}$/;
 function anCleanText(v) { // what a text may hold: printable characters, line breaks, at most 200 characters and 8 lines (the invisible direction marks that can disguise a line are dropped)
-  let s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, '');
+  let s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffc]/g, ''); // (the joiners U+200C and U+200D stay: an emoji of several signs, Persian and Hindi words are made with them)
   s = [...s].slice(0, AN_TEXT_MAX).join(''); s = s.split('\n').slice(0, AN_TEXT_LINES).join('\n'); return s.replace(/\s+$/, '');
 }
 function anObj(room, an, g, pid, m, mod, can, id) { // a text or a sticker: create it, or change it (move, resize, turn, recolour, new words): the whole object each time, so a lost message never leaves it half
   if (!id) return; const peer = room.peers.get(pid); if (!peer) return; const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id, old = g.objs.get(k);
   const rejO = () => { ANSTAT.objRejected++; send(peer.ws, old ? { type: 'an', a: 'ob', s: an.s, ...anObjOut(old), ...pgOf(an, g), by: pid } : { type: 'an', a: 'orej', s: an.s, id }); }; // (a refused CHANGE puts the page back to what everybody has; only something new disappears)
   if (!can) { const L = an.late; if (m.k !== 't' || who !== pid || !L || Date.now() - L.at > AN_LATE_MS || L.used.has(pid)) return rejO(); L.used.add(pid); } // (the pupil's answer was still in the hand when the teacher switched drawing off: it is not lost)
-  if (!take(peer, 'anob', 40, 1000)) { ANSTAT.objLimited++; return; } // 40 at once, 40 a second: a drag is ~15 a second
+  if (!take(peer, 'anob', 120, 3000)) { ANSTAT.objLimited++; if (m.q) { an.aq.set(pid, m.q - 1); anDrop(room, pid, m); } return; } // 120 at once, 40 a second: a drag is ~15 a second
   const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, kind = m.k === 't' || m.k === 's' ? m.k : '';
   if (!kind || (old && old.k !== kind) || !int(m.x, 0, AN_MAXC) || !int(m.y, 0, AN_MAXC) || !int(m.w, 40, AN_MAXC) || !int(m.r, 0, 359) || typeof m.c !== 'string' || !AN_OBJ_COLOR.test(m.c)) return rejO();
   const o = { from: who, id, k: kind, x: m.x, y: m.y, w: m.w, r: m.r, c: m.c, mt: Date.now() };
   if (kind === 't') { const text = anCleanText(m.t); if (!text.trim() || !int(m.fs, 40, 2000)) return rejO(); o.t = text; o.fs = m.fs; }
   else { if (typeof m.st !== 'string' || m.st.length !== 1 || !'sck'.includes(m.st)) return rejO(); o.st = m.st; }
+  if (!old && who !== pid) return; // (its author has taken it away while the moderator was changing it)
+  if (!old && m.q && m.n !== 1 && Date.now() - (an.gone.get(k) || 0) < AN_LATE_MS) return rejO(); // somebody else deleted it while it was still being moved: this message was on its way (a new one, or one that is brought back on purpose, says so: n)
   if (!old && anFull(room, an, pid, 0, 0, 1)) return rejO();
-  if (!old) { // room for one more: first out of THEIR OWN oldest, then (a full room) out of whoever holds most
-    const own = [...g.objs.values()].filter((x) => x.from === who); if (own.length >= AN_OBJ_AUTHOR) { const v = own[0]; g.objs.delete(v.from + ':' + v.id); ANSTAT.objEvicted++; anCast(room, an, g, { type: 'an', a: 'od', from: v.from, id: v.id, ev: 1 }); }
-    if (g.objs.size >= AN_OBJ_ROOM) { const cnt = new Map(); for (const x of g.objs.values()) cnt.set(x.from, (cnt.get(x.from) || 0) + 1); let top = null; for (const [w2, n] of cnt) if (!top || n > top[1]) top = [w2, n]; const v = top && [...g.objs.values()].find((x) => x.from === top[0]); if (!v) return rejO(); g.objs.delete(v.from + ':' + v.id); ANSTAT.objEvicted++; anCast(room, an, g, { type: 'an', a: 'od', from: v.from, id: v.id, ev: 1 }); }
+  if (!old) { // nothing old is thrown away for a new one: it is refused, and its author is told why. The leader keeps a reserve on every page
+    const L = anLim(an), lead = anLead(room, an, pid); let own = 0; for (const x of g.objs.values()) if (x.from === who) own++;
+    if (own >= (lead ? L.lead : L.o) || g.objs.size >= L.objs - (lead ? 0 : 20)) { if (take(peer, 'anof', 1, 4000)) send(peer.ws, { type: 'an', a: 'warn', s: an.s, k: 'objs' }); return rejO(); }
     ANSTAT.objects++; if (kind === 't') ANSTAT.texts++; else ANSTAT.stickers++;
   } else ANSTAT.objEdits++;
-  g.objs.set(k, o); anCast(room, an, g, { type: 'an', a: 'ob', ...anObjOut(o), ...(who !== pid ? { by: pid } : {}) }, pid);
+  o.by = pid; o.mx = old ? (old.by !== pid ? o.mt : old.mx || 0) : 0; g.objs.set(k, o); anCast(room, an, g, { type: 'an', a: 'ob', ...anObjOut(o), ...(who !== pid ? { by: pid } : {}) }, pid);
+  if (m.q && o.mt - o.mx < 4000) send(peer.ws, { type: 'an', a: 'ob', s: an.s, ...anObjOut(o), ...pgOf(an, g), by: pid, q: m.q }); // two people change the same thing in the same moment: whoever was last is told too, or their page would stay with what it heard from the other one
+}
+const anKeys = (list) => { const by = new Map(); for (const x of list) { let l = by.get(x.from); if (!l) by.set(x.from, (l = [x.from])); l.push(x.id); } return [...by.values()]; }; // [[whose, id, id, …], …]
+function anGone(an, list, by) { const now = Date.now(); for (const o of list) if (o.from !== by) an.gone.set(o.from + ':' + o.id, now); for (const [k, at] of an.gone) { if (an.gone.size <= 300 && now - at < AN_LATE_MS) break; an.gone.delete(k); } }
+function anUndoKeep(an, u) { // what a clear took away, to be given back once ('rs')
+  const pts = (x) => x.pages.reduce((a, e) => a + e.st.reduce((b, st) => b + st.p.length / 2, 0), 0); an.undos.push(u); let sum = 0; for (const x of an.undos) sum += x.n ??= pts(x);
+  const max = anAll() > AN_ALL_PTS ? AN_UNDO_PTS / 10 : AN_UNDO_PTS; while (an.undos.length > AN_UNDOS || (sum > max && an.undos.length > 1)) sum -= an.undos.shift().n;
+  setTimeout(() => { an.undos = an.undos.filter((x) => x !== u); }, AN_RS_MS + 1000).unref?.();
+}
+function anDrop(room, pid, m) { // too much at once: this one is not taken, nor is anything after it (their order matters), and the page is told. It asks for the picture ('sync') and sends again whatever has a number above the last one that was taken
+  const an = room?.an, me = room?.peers.get(pid); if (!m.q || !an || !me || m.s !== an.s || an.gap.has(pid)) return; an.gap.add(pid); send(me.ws, { type: 'an', a: 'slow', s: an.s });
 }
 function anKeep(an, g, it, obj) { // see AN_BIN: the oldest go first
   const b = (an.bin ||= []); b.push({ k: it.from + ':' + it.id, obj, pg: g.id, it }); let n = 0; for (const e of b) n += e.obj ? 1 : e.it.p.length / 2; while (b.length > AN_BIN || (n > AN_BIN_PTS && b.length > 1)) { const e = b.shift(); n -= e.obj ? 1 : e.it.p.length / 2; }
 }
 function anOp(room, pid, m) {
-  const an = room.an; if (!ANNOT_ON || !an || m.s !== an.s) return;
-  const a = m.a, mod = anIsMod(room, an, pid), can = mod || (an.allow && !an.mu.has(pid)), id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
+  const an = room.an; if (!ANNOT_ON || !an || m.s !== an.s) return; if (Number.isSafeInteger(m.q)) { if (an.gap.has(pid)) return; an.aq.set(pid, m.q); }
+  const a = m.a, mod = anIsMod(room, an, pid), can = mod || (an.allow && (pid === an.owner || !an.mu.has(pid))), id = typeof m.id === 'string' && /^[a-z0-9]{1,12}$/.test(m.id) ? m.id : '', key = pid + ':' + id;
   const pt = (v) => Number.isInteger(v) && v >= 0 && v <= AN_MAXC;
   if (a === 'wa' || a === 'we' || a === 'wx' || a === 'wg' || a === 'wf') return wdOp(room, an, pid, m, mod);
   if (a === 'pt' || a === 'pa' || a === 'pd' || a === 'pu') return anPageOp(room, an, pid, m);
+  if (a === 'sync') { const me = room.peers.get(pid); if (me && take(me, 'ansync', 4, 20000)) anSend(me.ws, room); return; }
   let g = an.kind === 'board' && Number.isInteger(m.pg) ? anGet(an, m.pg) : anCur(an); // the page this belongs to; a message without one (a share, an older page) means the page everybody is on
-  if (id && 'pgeu'.includes(a) || a === 'od' || a === 'ob') { const w = mod && typeof m.who === 'string' && m.who ? m.who.slice(0, 40) + ':' + id : key, f = a === 'od' || a === 'ob' ? 'objs' : 'strokes'; if (!g?.[f].has(w)) g = an.pages.find((x) => x[f].has(w)) || g; } // (a stroke that was begun before the page was turned goes on where it was begun)
+  if (id && 'pgeuw'.includes(a) || a === 'od' || a === 'ob') { const w = mod && typeof m.who === 'string' && m.who ? m.who.slice(0, 40) + ':' + id : key, f = a === 'od' || a === 'ob' ? 'objs' : 'strokes'; if (!g?.[f].has(w)) g = an.pages.find((x) => x[f].has(w)) || g; } // (a stroke that was begun before the page was turned goes on where it was begun)
   const out = (o) => anCast(room, an, g, { type: 'an', from: pid, ...o }, pid);
   const rej = () => { ANSTAT.rejected++; if (id) send(room.peers.get(pid)?.ws, { type: 'an', a: 'rej', s: an.s, id, ...(g ? pgOf(an, g) : {}) }); }; // "that was not taken": the author drops it too instead of seeing what nobody else sees
-  if (!g) return a === 'b' ? rej() : a === 'ob' && id ? send(room.peers.get(pid)?.ws, { type: 'an', a: 'orej', s: an.s, id }) : undefined; // the page is gone
+  if (!g) return a === 'b' || a === 'w' ? rej() : a === 'ob' && id ? send(room.peers.get(pid)?.ws, { type: 'an', a: 'orej', s: an.s, id }) : undefined; // the page is gone
   if (a === 'b') {
     if (!id || g.strokes.has(key) || !Array.isArray(m.p) || m.p.length !== 2 || !m.p.every(pt)) return; if (!can) return rej();
     const t = String(m.t || ''), c = typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? m.c : null, w = Number.isInteger(m.w) ? Math.max(1, Math.min(600, m.w)) : 0; if (t.length !== 1 || !AN_TOOLS.includes(t) || !c || !w) return;
     if (anFull(room, an, pid, 1, 1) || !anMakeRoom(room, an, g, pid, 1, 1)) return rej();
     g.strokes.set(key, { from: pid, id, t, c, w, p: [m.p[0], m.p[1]], done: false }); ANSTAT.strokes++; anAdd(g, pid, 1, 1); out({ a: 'b', id, t, c, w, p: m.p }); anWarn(room, an, g, pid);
+  } else if (a === 'w') { // a whole line in one message (after a gap, an undo, a line that outlived a clear): it takes the place of whatever is here of it. The first point, then the steps from point to point
+    const t = String(m.t || ''), shape = !'ph'.includes(t), c = typeof m.c === 'string' && /^#[0-9a-f]{6}$/.test(m.c) ? m.c : null, w = Number.isInteger(m.w) ? Math.max(1, Math.min(600, m.w)) : 0, d = m.p;
+    if (!id || t.length !== 1 || !AN_TOOLS.includes(t) || !c || !w || !Array.isArray(d) || d.length < 2 || d.length % 2 || d.length > (shape ? 4 : 2 * AN_STROKE_PTS)) return; if (!can) return rej();
+    const p = []; let x = 0, y = 0; for (let i = 0; i < d.length; i += 2) { if (!Number.isInteger(d[i]) || !Number.isInteger(d[i + 1])) return; x += d[i]; y += d[i + 1]; if (!pt(x) || !pt(y)) return; p.push(x, y); }
+    const had = anDel(g, key); if (anFull(room, an, pid, 1, p.length / 2) || !anMakeRoom(room, an, g, pid, 1, p.length / 2)) { if (had) out({ a: 'u', id }); return rej(); }
+    const st = { from: pid, id, t, c, w, p, done: m.d === 1 }; g.strokes.set(key, st); if (!had) ANSTAT.strokes++; anAdd(g, pid, 1, p.length / 2); out({ a: 'bulk', s: an.s, nw: 1, strokes: [{ from: pid, id, t, c, w, p, ...(st.done ? { d: 1 } : {}) }] }); anWarn(room, an, g, pid);
   } else if (a === 'p') {
     const st = g.strokes.get(key); if (!st || st.done || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 160 || m.p.length % 2) return; if (!can) return rej();
     if (st.t !== 'p' && st.t !== 'h') return;
@@ -658,22 +692,32 @@ function anOp(room, pid, m) {
     if (!who) { if (id && anDel(g, key)) out({ a: 'u', id }); } // your own (the key is built from the sender's seat)
     else if (mod && id) { const st = g.strokes.get(who + ':' + id); if (!anDel(g, who + ':' + id)) return; anKeep(an, g, st, false); anCast(room, an, g, { type: 'an', a: 'u', from: who, id, by: pid, ev: 1 }, pid); } // a moderator erases anybody's stroke; the author is told too
   }
-  else if (a === 'cl') {
-    const all = m.all === true && mod, gone = [];
-    const gobj = [];
-    if (all) { for (const st of g.strokes.values()) gone.push(st); for (const o of g.objs.values()) gobj.push(o); g.strokes.clear(); g.objs.clear(); g.pts = 0; g.by.clear(); g.warned.clear(); out({ a: 'cl', all: 1 }); }
-    else { for (const [k, st] of [...g.strokes]) if (st.from === pid) { gone.push(st); anDel(g, k); } for (const [k, o] of [...g.objs]) if (o.from === pid) { gobj.push(o); g.objs.delete(k); } g.warned.delete(pid); out({ a: 'cl' }); }
-    if (gone.length || gobj.length) an.undo = { by: pid, at: Date.now(), pg: g.id, strokes: gone, objs: gobj };
-  } else if (a === 'rs') { // take the last clear back (only who made it, within AN_UNDO_MS): the strokes come again, with their own authors, to everybody
-    const u = an.undo, late = () => send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'late' }); if (!u || u.by !== pid || Date.now() - u.at > AN_RS_MS) return late(); an.undo = null; const back = []; g = anGet(an, u.pg); if (!g) return late();
-    for (const st of u.strokes) { const k = st.from + ':' + st.id; if (g.strokes.has(k) || g.strokes.size >= AN_STROKES || g.pts + st.p.length / 2 > AN_TOTAL_PTS) continue; g.strokes.set(k, st); anAdd(g, st.from, 1, st.p.length / 2); back.push(st); }
-    for (const msg of anChunks(an, back, g)) anCast(room, an, g, msg);
-    const bo = []; for (const o of u.objs || []) { const k = o.from + ':' + o.id; if (g.objs.has(k) || g.objs.size >= AN_OBJ_ROOM) continue; g.objs.set(k, o); bo.push(o); } for (const msg of anObjChunks(an, bo, g)) anCast(room, an, g, msg);
+  else if (a === 'cl' || a === 'rm') { // a clear: everybody's marks (a moderator) or one's own on this page; or ('rm', a moderator) every mark of one person on all the pages. Everybody hears WHICH marks went (k lines, o texts and stickers), the sender too:
+    // a line that was on its way in the same moment would otherwise stay on one page and be missing on another
+    const who = a === 'rm' ? (typeof m.who === 'string' ? m.who.slice(0, 40) : '') : m.all === true && mod ? null : pid; if (a === 'rm' && (!mod || !who || who === pid)) return; if (a === 'rm') ANSTAT.removes++;
+    const u = { u: typeof m.u === 'string' ? m.u.slice(0, 12) : '', by: pid, at: Date.now(), pages: [] };
+    for (const q of a === 'rm' ? an.pages : [g]) {
+      const st = [], ob = []; for (const [k, x] of [...q.strokes]) if (who === null || x.from === who) { st.push(x); anDel(q, k); } for (const [k, x] of [...q.objs]) if (who === null || x.from === who) { ob.push(x); q.objs.delete(k); }
+      if (who === null) q.warned.clear(); else q.warned.delete(who); if (st.length || ob.length) u.pages.push({ pg: q.id, st, ob }); else if (a === 'rm' && q !== g) continue; anGone(an, ob, pid);
+      anCast(room, an, q, { type: 'an', a, from: pid, ...(a === 'rm' ? { who } : who === null ? { all: 1 } : {}), k: anKeys(st), o: anKeys(ob) }, m.q ? undefined : pid);
+    }
+    if (u.pages.length) anUndoKeep(an, u);
+  } else if (a === 'rs') { // take a clear back (only who made it, within AN_RS_MS): the marks come again, with their own authors, to everybody
+    const now = Date.now(); an.undos = an.undos.filter((x) => now - x.at <= AN_RS_MS); let i = an.undos.length - 1; while (i >= 0 && !(an.undos[i].by === pid && (!m.u || an.undos[i].u === m.u))) i--;
+    const u = i >= 0 ? an.undos.splice(i, 1)[0] : null, L = anLim(an); let any = false;
+    for (const e of u?.pages || []) {
+      const q = anGet(an, e.pg); if (!q) continue; any = true; const back = [], bo = [];
+      for (const st of e.st) { const k = st.from + ':' + st.id; if (q.strokes.has(k) || q.strokes.size >= L.strokes || q.pts + st.p.length / 2 > L.pts) continue; st.done = true; q.strokes.set(k, st); anAdd(q, st.from, 1, st.p.length / 2); back.push(st); }
+      for (const o of e.ob) { const k = o.from + ':' + o.id; if (q.objs.has(k) || q.objs.size >= L.objs) continue; an.gone.delete(k); q.objs.set(k, o); bo.push(o); }
+      for (const msg of [...anChunks(an, back, q), ...anObjChunks(an, bo, q)]) anCast(room, an, q, msg);
+    }
+    if (any && u.u) { an.given.add(u.u); if (an.given.size > 30) an.given.delete(an.given.values().next().value); }
+    if (!any && !an.given.has(m.u)) send(room.peers.get(pid)?.ws, { type: 'an', a: 'warn', s: an.s, k: 'late' }); // (asked twice: it is back already)
   } else if (a === 'rv') { // a moderator takes back what their eraser (or the bin) took from others: under its author's name, to everybody
     if (!mod || !Array.isArray(m.l) || !an.bin) return; const back = [], bo = [];
     for (const x of m.l.slice(0, AN_BIN)) {
       if (!Array.isArray(x)) continue; const k = x[0] + ':' + x[1], obj = x[2] === 1, i = an.bin.findIndex((e) => e.k === k && e.obj === obj && e.pg === g.id); if (i < 0) continue; const [{ it }] = an.bin.splice(i, 1);
-      if (obj) { if (g.objs.has(k) || g.objs.size >= AN_OBJ_ROOM) continue; g.objs.set(k, it); bo.push(it); } else { if (g.strokes.has(k) || g.strokes.size >= AN_STROKES || g.pts + it.p.length / 2 > AN_TOTAL_PTS) continue; it.done = true; g.strokes.set(k, it); anAdd(g, it.from, 1, it.p.length / 2); back.push(it); }
+      if (obj) { if (g.objs.has(k) || g.objs.size >= anLim(an).objs) continue; an.gone.delete(k); g.objs.set(k, it); bo.push(it); } else { if (g.strokes.has(k) || g.strokes.size >= anLim(an).strokes || g.pts + it.p.length / 2 > anLim(an).pts) continue; it.done = true; g.strokes.set(k, it); anAdd(g, it.from, 1, it.p.length / 2); back.push(it); }
     }
     for (const msg of anChunks(an, back, g)) anCast(room, an, g, msg); for (const msg of anObjChunks(an, bo, g)) anCast(room, an, g, msg);
   } else if (a === 'see') { // "Показать всем это место": the leader's part of the page, once; each page goes there by itself and is free to leave
@@ -682,34 +726,28 @@ function anOp(room, pid, m) {
   else if (a === 'ob') anObj(room, an, g, pid, m, mod, can, id);
   else if (a === 'od') {
     const who = mod && typeof m.who === 'string' && m.who && m.who !== pid ? m.who.slice(0, 40) : pid, k = who + ':' + id;
-    const o = g.objs.get(k); if (id && g.objs.delete(k)) { ANSTAT.objDeleted++; if (who !== pid) anKeep(an, g, o, true); anCast(room, an, g, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid); }
-  }
-  else if (a === 'rm') { // a moderator takes away every mark of one person (lines, texts, stickers); it can be taken back for a few seconds like a clear
-    if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || who === pid) return; const gone = [], gobj = [];
-    for (const [k, st] of [...g.strokes]) if (st.from === who) { gone.push(st); anDel(g, k); } for (const [k, o] of [...g.objs]) if (o.from === who) { gobj.push(o); g.objs.delete(k); } g.warned.delete(who);
-    ANSTAT.removes++; anCast(room, an, g, { type: 'an', a: 'rm', from: pid, who }, pid); if (gone.length || gobj.length) an.undo = { by: pid, at: Date.now(), pg: g.id, strokes: gone, objs: gobj };
+    const o = g.objs.get(k); if (id && g.objs.delete(k)) { ANSTAT.objDeleted++; if (who !== pid) { anKeep(an, g, o, true); anGone(an, [o], pid); } anCast(room, an, g, { type: 'an', a: 'od', from: who, id, ...(who !== pid ? { by: pid } : {}) }, pid); }
   }
   else if (a === 'mu') { // a moderator switches drawing off (or on) for ONE person; the owner and the host are never muted
     if (!mod) return; const who = typeof m.who === 'string' ? m.who.slice(0, 40) : ''; if (!who || !room.peers.has(who) || who === an.owner || who === room.host || who === pid) return;
     const on = m.on !== false && !!m.on; if (on === an.mu.has(who)) return; if (on) { if (an.mu.size >= 40) return; an.mu.add(who); ANSTAT.mutes++; an.late = { at: Date.now(), used: new Set() }; } else an.mu.delete(who); broadcast(room, anInfo(an));
   }
   else if (a === 'tm') { // the exercise timer: only a moderator; every page counts down by itself from the seconds left
-    if (!mod) return; const d = Number.isInteger(m.d) ? m.d : 0; clearTimeout(an.timer?.t);
-    if (d >= 5 && d <= AN_TIMER_MAX) { const t = setTimeout(() => { if (room.an === an && an.timer?.t === t) an.timer = null; }, d * 1000 + 500); t.unref?.(); an.timer = { d, end: Date.now() + d * 1000, t }; ANSTAT.timers++; broadcast(room, { type: 'an', a: 'tm', s: an.s, d, rem: d }); }
-    else { an.timer = null; broadcast(room, { type: 'an', a: 'tm', s: an.s, d: 0, rem: 0 }); }
+    if (!mod) return; const d = Number.isInteger(m.d) ? m.d : 0, on = d >= 5 && d <= AN_TIMER_MAX; if (on) ANSTAT.timers++;
+    an.timer = room.ls.timer = on ? { d, end: Date.now() + d * 1000 } : null; broadcast(room, { type: 'an', a: 'tm', s: an.s, d: on ? d : 0, rem: on ? d : 0 });
   }
   else if (a === 'pl') { // a quick poll: 2..4 answers (А Б В Г); only a moderator starts or ends it
     if (!mod) return; const o = Number.isInteger(m.o) ? m.o : 0;
-    if (o >= 2 && o <= AN_POLL_MAX) { an.poll = { o, q: (an.pq = (an.pq || 0) + 1), votes: new Map() }; ANSTAT.polls++; broadcast(room, { type: 'an', a: 'pl', s: an.s, o, q: an.poll.q }); for (const [id2, p] of room.peers) if (anIsMod(room, an, id2)) send(p.ws, { type: 'an', a: 'pc', s: an.s, c: anCounts(an), n: 0 }); }
-    else if (an.poll) { const c = anCounts(an), n = an.poll.votes.size; an.poll = null; for (const [id2, p] of room.peers) send(p.ws, { type: 'an', a: 'pl', s: an.s, o: 0, ...(anIsMod(room, an, id2) ? { c, n } : {}) }); }
+    if (o >= 2 && o <= AN_POLL_MAX) { an.poll = { o, q: (room.plq = (room.plq || 0) + 1), votes: new Map() }; ANSTAT.polls++; broadcast(room, { type: 'an', a: 'pl', s: an.s, o, q: an.poll.q }); pollOut(room, an, true); }
+    else if (an.poll) { const { c, n } = anCounts(room, an); an.poll = null; for (const [id2, p] of room.peers) send(p.ws, { type: 'an', a: 'pl', s: an.s, o: 0, ...(anIsMod(room, an, id2) ? { c, n } : {}) }); }
   }
   else if (a === 'pv') {
-    const pl = an.poll; if (!pl || mod || !Number.isInteger(m.v) || m.v < 0 || m.v >= pl.o) return; if (!take(room.peers.get(pid) || {}, 'anpv', 6, 10000)) return;
-    if (!pl.votes.has(pid)) ANSTAT.votes++; pl.votes.set(pid, m.v); send(room.peers.get(pid)?.ws, { type: 'an', a: 'pm', s: an.s, v: m.v }); const c = anCounts(an);
-    for (const [id2, p] of room.peers) if (anIsMod(room, an, id2)) send(p.ws, { type: 'an', a: 'pc', s: an.s, c, n: pl.votes.size });
+    const pl = an.poll; if (!pl || mod || !Number.isInteger(m.v) || m.v < 0 || m.v >= pl.o) return; const me = room.peers.get(pid), own = () => send(me?.ws, { type: 'an', a: 'pm', s: an.s, v: pl.votes.get(pid) ?? -1 });
+    if (m.n !== undefined && m.n !== pl.q || !take(me || {}, 'anpv', 10, 10000)) return own(); // (an answer to the question before this one, or too many changes of mind: the page shows what is really counted)
+    if (!pl.votes.has(pid)) ANSTAT.votes++; pl.votes.set(pid, m.v); own(); pollOut(room, an, true);
   }
-  else if (a === 'perm') { if (!mod) return; const was = an.allow; an.allow = m.allow !== false && !!m.allow; if (was && !an.allow) an.late = { at: Date.now(), used: new Set() }; broadcast(room, anInfo(an)); }
-  else if (a === 'close') { if ((mod || an.owner === pid) && an.kind === 'board') { if (mod) room.boardClosedAt = Date.now(); anEnd(room); room.book = null; } }
+  else if (a === 'perm') { if (!mod) return; const was = an.allow; an.allow = room.ls.allow = m.allow !== false && !!m.allow; if (was && !an.allow) an.late = { at: Date.now(), used: new Set() }; broadcast(room, anInfo(an)); }
+  else if (a === 'close') { if ((mod || an.owner === pid) && an.kind === 'board') { if (mod) room.boardClosedAt = Date.now(); anEnd(room); } }
 }
 
 // The creator may have the room open twice (a second tab, to have a look): the page that came later leads. When that one is closed, the rights go back to the page that is still here.
@@ -732,11 +770,11 @@ function takeKnocks(rid, room) { const h = held.get(rid); if (!h) return; clearT
 // In memory only, and only for somebody who was in that call (known by the token of their seat).
 const left = new Map(), WORK_MS = Number(process.env.WORK_MS) || RECENT_MS, WORK_CHAT_MS = 60e3;
 function workKeep(rid, room) {
-  left.delete(rid); const words = room.words?.list.length ? { ...room.words, g: null } : null, hist = room.hist?.length ? room.hist : null; if (!room.book && !words && !hist) return;
-  left.set(rid, { book: room.book || null, words, wq: room.wq, hist, cid: room.cid || 0, who: new Set(seatsOf(room).map(([h]) => h)), at: Date.now() }); if (left.size > 200) left.delete(left.keys().next().value);
+  left.delete(rid); const words = room.words?.list.length ? { ...room.words, g: null } : null, hist = room.hist?.length ? room.hist : null; if (!room.books?.length && !words && !hist) return;
+  left.set(rid, { books: room.books || null, words, wq: room.wq, hist, cid: room.cid || 0, who: new Set(seatsOf(room).map(([h]) => h)), at: Date.now() }); if (left.size > 200) left.delete(left.keys().next().value);
 }
 function workTake(rid, room) {
-  const w = left.get(rid); if (!w) return; left.delete(rid); const age = Date.now() - w.at; if (age > WORK_MS) return; room.book ||= w.book; if (!room.words?.list.length && w.words) { room.words = w.words; room.wq = w.wq; }
+  const w = left.get(rid); if (!w) return; left.delete(rid); const age = Date.now() - w.at; if (age > WORK_MS) return; if (!room.books?.length) room.books = w.books; if (!room.words?.list.length && w.words) { room.words = w.words; room.wq = w.wq; }
   if (w.hist && age < WORK_CHAT_MS) { room.hist = [...w.hist, ...(room.hist || [])].slice(-HIST_MAX); room.cid = Math.max(room.cid || 0, w.cid); }
 }
 setInterval(() => { const now = Date.now(); for (const [k, w] of left) if (now - w.at > WORK_MS) left.delete(k); else if (now - w.at > WORK_CHAT_MS) w.hist = null; }, 15000).unref();
@@ -820,10 +858,10 @@ wss.on('connection', (ws, req) => {
         moveDrop(id, sid); clearTimeout(old.graceT); const cr = !!old.token && old.token === room.creatorTok, newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
         peerIndex.delete(old.token); sfuBuckets.delete(old.token); room.recent.delete(tokHash(old.token)); (room.mvd ||= new Map()).set(tokHash(old.token), sid); if (room.mvd.size > 20) room.mvd.delete(room.mvd.keys().next().value);
         for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== sid);
-        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, cr2: !!old.cr2 }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) { (room.crOld ||= new Set()).add(tokHash(old.token)); if (room.crOld.size > 5) room.crOld.delete(room.crOld.values().next().value); room.creatorTok = newToken; } tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
+        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, c: old.c, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, cr2: !!old.cr2 }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) { (room.crOld ||= new Set()).add(tokHash(old.token)); if (room.crOld.size > 5) room.crOld.delete(room.crOld.values().next().value); room.creatorTok = newToken; } tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
         const back = moveNew(id, sid, MOVE_BACK_MS, true), lead = cr && room.host !== sid; if (lead) room.host = sid; // (the host role had gone to somebody else while the first device was away: the creator has it again)
         if (old.ws) { old.ws.detach?.(); send(old.ws, { type: 'moved', back }); const w = old.ws; setTimeout(() => { try { w.close(4004, 'moved'); } catch {} }, 1500).unref?.(); }
-        send(ws, { type: 'joined', moved: true, id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
+        send(ws, { type: 'joined', moved: true, id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
         sendHist(ws, room, m); anSend(ws, room);
         broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1 }, sid); if (lead) broadcast(room, { type: 'host', id: sid }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
         play.sync(room, ws, sid, true); watch.sync(room, ws, sid, true); if (room.host === sid) knocks(room, ws); anSync(room); fixHost(room); return;
@@ -837,7 +875,7 @@ wss.on('connection', (ws, req) => {
           crBack(room, pid); const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
           const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
           fixHost(room); // someone else who was gone for a while counts again
-          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
           for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
           if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
           if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -886,7 +924,7 @@ wss.on('connection', (ws, req) => {
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
       ws.pend?.delete(pid);
       const peers = roster(room), newToken = approved && typeof m.tk === 'string' ? m.tk : crypto.randomBytes(18).toString('hex'), n = ++room.seq; // (tk is set only here, when somebody knocks)
-      room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, prev: token ? tokHash(token) : '', cr2: !!existing?.cr2 }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id); takeKnocks(id, room);
+      const c = colOf(room, pid); room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, c, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, prev: token ? tokHash(token) : '', cr2: !!existing?.cr2 }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id); takeKnocks(id, room);
       if (!room.peers.has(room.host)) room.host = pid; room.last = Date.now();
       if (left.has(id) && (isCreator || token && left.get(id).who.has(tokHash(token)))) workTake(id, room);
       let reclaim = false; tombDirty = true;
@@ -895,7 +933,7 @@ wss.on('connection', (ws, req) => {
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       if (m.resume !== true) filesGone(room, pid);
-      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
+      send(ws, { type: 'joined', peers, host: room.host, sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
       sendHist(ws, room, m); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v, ...(m.resume === true ? {} : { np: 1 }) }, pid); if (peers.length) calls.joined(id);
@@ -1056,7 +1094,7 @@ wss.on('connection', (ws, req) => {
       const cost = 1 + raw.length / 2048;
       if (ws.sig < (isObj(m.data) && m.data.description ? -100 : cost)) return drop('a signal'); ws.sig -= cost;
     } else if (m.type === 'typing') { if (nowT - (ws.typeAt || 0) < 1500) return; ws.typeAt = nowT; } // typing hints: one per 1.5 s per socket, and never from the chat bucket below
-    else if (m.type === 'an') { if (!take(ws, 'an', 120, 1000) || !take(room_of(), 'an', 600, 1000)) return; } // drawing has a bucket of its own (120 a second per socket, 600 per room): chat can not starve it and it can not starve chat
+    else if (m.type === 'an') { const n = m.a === 'w' && Array.isArray(m.p) ? 1 + Math.min(4000, m.p.length) / 320 : 1; if (!take(ws, 'an', 400, 3300, n) || !take(room_of(), 'an', 2000, 3300, n)) return anDrop(rooms.get(roomId), peerId, m); } // drawing has a bucket of its own (120 a second per socket, 600 per room; three seconds of it may come at once, as they do from a phone whose line has stood still): chat can not starve it and it can not starve chat. A whole line costs by its length
     else if (m.type === 'pg') { if (!take(ws, 'pg', 80, 1000)) return; }
     else if (m.type === 'gm') { if (!take(ws, 'gm', 80, 1000)) return; } // (a line that is being drawn: ~30 a second)
     else if (m.type === 'gp') { if (!take(ws, 'gp', 60, 1500)) return; }

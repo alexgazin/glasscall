@@ -3,7 +3,7 @@
 // and a quick poll А / Б / В (everybody answers with one tap; the leader sees the counts, an answerer sees only their own choice).
 export const POLL_LETTERS = ['А', 'Б', 'В', 'Г'];
 export function installLesson(A, X) {
-  const { env, dirty } = X;
+  const { env, dirty, emit, order } = X; // (order: says so when there is no connection)
   A.tm = null; A.pl = null; // tm = { d, end (performance.now), done }; pl = { o, q, v: my answer or -1, c: counts (the leader), n }
   let tick = 0;
   const pulse = () => { env.lesson?.(); };
@@ -16,11 +16,11 @@ export function installLesson(A, X) {
     }, 250);
   };
   A.tmLeft = () => (A.tm ? Math.max(0, Math.ceil((A.tm.end - performance.now()) / 1000)) : 0);
-  A.startTimer = (sec) => { if (A.isMod() && A.sess) env.send({ type: 'an', s: A.sess.s, a: 'tm', d: Math.max(5, Math.min(3600, Math.round(sec))) }); };
-  A.stopTimer = () => { if (A.isMod() && A.sess) env.send({ type: 'an', s: A.sess.s, a: 'tm', d: 0 }); };
-  A.startPoll = (n = 3) => { if (A.isMod() && A.sess) env.send({ type: 'an', s: A.sess.s, a: 'pl', o: Math.max(2, Math.min(4, n)) }); };
-  A.endPoll = () => { if (A.isMod() && A.sess) env.send({ type: 'an', s: A.sess.s, a: 'pl', o: 0 }); };
-  A.vote = (v) => { if (!A.sess || !A.pl || A.isMod()) return false; A.pl.v = v; pulse(); return env.send({ type: 'an', s: A.sess.s, a: 'pv', v }); }; // (shown at once; the server's 'pm' confirms)
+  A.startTimer = (sec) => { if (A.isMod() && A.sess) order({ a: 'tm', d: Math.max(5, Math.min(3600, Math.round(sec))) }); };
+  A.stopTimer = () => { if (A.isMod() && A.sess) order({ a: 'tm', d: 0 }); };
+  A.startPoll = (n = 3) => { if (A.isMod() && A.sess) order({ a: 'pl', o: Math.max(2, Math.min(4, n)) }); };
+  A.endPoll = () => { if (A.isMod() && A.sess) order({ a: 'pl', o: 0 }); };
+  A.vote = (v) => { if (!A.sess || !A.pl || A.isMod()) return false; A.pl.v = v; pulse(); return emit({ a: 'pv', v, n: A.pl.q }); }; // (shown at once; the server's 'pm' confirms. n: the question this is an answer to)
   A.lessonWipe = () => { A.tm = null; A.pl = null; clearInterval(tick); tick = 0; pulse(); };
   A.onLessonMsg = (m) => {
     if (/^w[aceglrx]$/.test(m.a)) { env.words?.(m); return true; } // the words of the lesson and the cards (public/words.js)

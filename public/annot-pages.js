@@ -55,7 +55,8 @@ export function installPages(A, X) {
     if (m.kind !== 'board') return; const list = (Array.isArray(m.pages) && m.pages.length ? m.pages : [[1]]).slice(0, 60), order = [], ids = new Set(), had = new Set(A.pgs.keys()); A.sess.bar = m.bar || m.ar || 160;
     for (const e of list) { const id = e?.[0]; if (!Number.isInteger(id) || id < 1 || ids.has(id)) continue; ids.add(id); const p = A.pgs.get(id) || mk(id); p.bg = validBg(e[1]); A.pgs.set(id, p); order.push(p); }
     if (!order.length) return; A.order = order; const lead = ids.has(m.cur) ? m.cur : order[0].id;
-    if (A.turning && !m.fix && !m.snap && performance.now() < A.turning.till && lead !== A.turning.id && ids.has(A.turning.id)) { /* an answer to a turn before the last one: the last one is on its way */ } else { A.turning = null; if (A.lead !== lead) A.look = 0; A.lead = lead; }
+    if (A.turnLost && ids.has(A.turnLost)) { A.lead = A.turnLost; A.turning = { id: A.lead, till: performance.now() + 5000 }; A.turnLost = 0; } /* (a turn that was lost with the socket: it goes again in a moment, the page stays where the leader has turned it) */
+    else if (A.turning && !m.fix && !m.snap && performance.now() < A.turning.till && lead !== A.turning.id && ids.has(A.turning.id)) { /* an answer to a turn before the last one: the last one is on its way */ } else { A.turning = null; if (A.lead !== lead) A.look = 0; A.lead = lead; }
     if (A.look && !ids.has(A.look)) A.look = 0; const want = A.look || A.lead;
     if (!ids.has(A.pg)) { if (A.cur) A.dropStroke(); if (A.edit) A.O.closeEdit(true, true); A.sel = ''; const first = A.pg === 0; load(A.pgs.get(want)); if (!first) env.pageShown?.(); } else if (want !== A.pg) A.show(want);
     for (const id of [...A.pgs.keys()]) if (!ids.has(id)) A.pgs.delete(id);
