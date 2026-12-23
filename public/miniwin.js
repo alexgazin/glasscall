@@ -14,7 +14,7 @@ export function createMini(x) { // x: what the page lends, see togglePip in app.
     d.addEventListener('click', (e) => { const a = e.target.closest?.('[data-m]')?.dataset.m; if (a) act(a); }); d.addEventListener('keydown', keys); w.addEventListener('pagehide', gone, { once: true }); w.addEventListener('resize', fit); sync(); tick = w.setInterval(sync, 500);
   }
   function keys(e) { // the same letters as in the call
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const a = { KeyM: 'mic', KeyV: 'cam' }[e.code] || (e.code === 'KeyL' && e.shiftKey ? 'leave' : e.code === 'Escape' ? 'back' : ''); if (a) { e.preventDefault(); act(a); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return; const a = { KeyM: 'mic', KeyV: 'cam' }[e.code] || (e.code === 'KeyL' && e.shiftKey ? 'leave' : e.code === 'Escape' ? 'back' : ''); if (a) { e.preventDefault(); if (!e.repeat) act(a); return; }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const l = [...d.querySelectorAll('.mw-bar button')], i = l.indexOf(d.activeElement); if (i >= 0) { e.preventDefault(); l[(i + (e.key === 'ArrowRight' ? 1 : l.length - 1)) % l.length].focus(); } }
   }
   function act(a) { if (a === 'back') { try { window.focus(); } catch { /* the browser decides */ } close(); return; } if (a === 'leave') { x.leave(); return; } x.press(a); w?.setTimeout(sync, 60); }

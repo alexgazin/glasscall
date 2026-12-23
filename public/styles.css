@@ -1205,7 +1205,15 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 }
 @media (max-height:350px) and (min-width:480px) and (orientation:landscape){ .home-body .lede{display:none} .display{font-size:2rem} }
 /* a narrow desktop window (400% zoom is 320 px wide): the keys of the dock shrink so every one stays on the screen */
+@media (min-width:700px) and (max-width:799.98px){ :root{--panel-w:min(380px,calc(100vw - var(--dock-w,372px) - 36px))} } /* (half of a laptop's screen: the panel leaves the dock its place) */
+@media (min-width:700px) and (max-width:799.98px) and (hover:hover) and (pointer:fine){ .call.has-panel .dock:not(.dock-mini){--key:38px} }
 @media (hover:hover) and (pointer:fine) and (max-width:419.98px){ .dock:not(.dock-mini){--key:32px;max-width:calc(100vw - 8px)} .dock:not(.dock-mini) .dock-group{gap:2px} .dock:not(.dock-mini) .dock-sep{margin:0 1px} .dock:not(.dock-mini) .key-leave{width:44px;margin-left:6px} }
+/* a phone with the page enlarged to 150% (240 to 290 px are left): smaller keys, rows that wrap, pages that scroll */
+@media (max-width:299.98px){
+  .dock:not(.dock-mini){--key:34px;max-width:calc(100vw - 8px)} .dock:not(.dock-mini) .dock-group{gap:2px} .dock:not(.dock-mini) .dock-sep{margin:0 1px} .dock:not(.dock-mini) .key-leave{width:44px;margin-left:4px}
+  .pair{flex-wrap:wrap}.pair .btn{flex:1 1 100%} .home-form,.home-form .input-line,.field{min-width:0;max-width:100%}
+  #home,#ended{overflow-y:auto} .ended-body{position:relative;inset:auto;margin:0 12px;padding:64px 0 24px;min-height:100%}
+}
 /* a phone on its side: the dock stands on the right edge, under the thumb; the tiles keep a band for it */
 @media (hover:none) and (pointer:coarse) and (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .dock:not(.dock-mini){left:auto;right:max(10px,var(--safe-r));bottom:50%;transform:translateY(50%);flex-direction:column;width:var(--dock-h);height:auto}
@@ -1464,8 +1472,8 @@ video.media{display:block;background:transparent}
 .dk-key > *{position:relative}
 .dk-key:active{scale:.96}
 .dk-key[hidden]{display:none}
-.dk-key[aria-pressed="true"]{color:var(--champagne)}
-.dk-key[aria-pressed="true"]::before{background:var(--champagne-tint);box-shadow:inset 0 0 0 1.5px var(--champagne-line)}
+.dk-key[aria-pressed="true"],.dk-key.on{color:var(--champagne)}
+.dk-key[aria-pressed="true"]::before,.dk-key.on::before{background:var(--champagne-tint);box-shadow:inset 0 0 0 1.5px var(--champagne-line)}
 .dk-key.is-swapped{color:var(--champagne)}
 @media (hover:hover) and (pointer:fine){.dk-key:hover::before{background:linear-gradient(rgba(241,235,222,.17),rgba(241,235,222,.11))}}
 .dk-stop{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:40px;flex:none;border-radius:var(--r-pill);background:var(--onyx-3);box-shadow:var(--edge),var(--toplight);font:500 var(--t-13)/1 var(--sans);color:var(--ivory);white-space:nowrap;transition:background-color var(--d-hover-out),scale var(--d-press) var(--ease-out)}
@@ -2319,7 +2327,7 @@ body:is([data-amb="home"],[data-amb="alone"],[data-amb="ended"]) .ambient.no-gl:
 /* the lesson panel, the drawing tools, the film */
 .dk-key::before{background:var(--k-face);box-shadow:var(--k-ring)}
 .dk-key:active::before{box-shadow:var(--k-press)}
-.dk-key[aria-pressed="true"]{color:#fbe9c6}.dk-key[aria-pressed="true"]::before{background:var(--k-lit);box-shadow:var(--k-lit-ring)}
+.dk-key[aria-pressed="true"],.dk-key.on{color:#fbe9c6}.dk-key[aria-pressed="true"]::before,.dk-key.on::before{background:var(--k-lit);box-shadow:var(--k-lit-ring)}
 .dk-chip:not(.is-pz),.dk-stop,.an-fab{background:var(--lac);box-shadow:var(--hair),var(--toplight)}
 .dk-chip:not(.is-pz):active,.dk-stop:active,.an-fab:active{background:var(--lac);box-shadow:var(--k-press)}
 .an-k{background:var(--k-face);box-shadow:var(--k-ring)}
@@ -2578,7 +2586,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .zs-h .zs-mark b{top:15px}
 .fm-r::-webkit-slider-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 0 0 2.5px rgba(12,9,6,.55)}
 .fm-r::-moz-range-thumb{background:radial-gradient(circle at 50% 20%,#fffaf0,#dccfb6);box-shadow:0 0 0 1px #8a5d1c,0 0 0 2.5px rgba(12,9,6,.55)}
-@media (forced-colors:active){ .dk-dot,.dk-ink-dot,.zs-mark::before{forced-color-adjust:none} }
+@media (forced-colors:active){ .dk-dot,.dk-ink-dot,.zs-mark::before,.an-sw::before{forced-color-adjust:none} .an-sw::before{outline:1px solid ButtonText} .an-sw[aria-pressed="true"]::before{outline:3px solid Highlight;outline-offset:2px} .seg > button[aria-checked="true"]{outline:2px solid Highlight;outline-offset:-2px} }
 
 /* ────────────────────────────────────────────────────────────────────────────────────────────────
    MOVEMENT (public/motion.js). One spring in four strengths: snap (keys, small thumbs), sheet (panels, sheets, tiles), pop (what a finger let go), soft (long ways).
