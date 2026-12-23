@@ -111,7 +111,7 @@ export function installPages(A, X) {
   function pump() {
     clearTimeout(timer); if (!isBook()) return; for (const p of A.order) if (p.bg && keep(p)) { const e = ent(p.bg); if (e.blob && !e.img) decode(e); } P.letGo();
     const w = nextWanted(); if (job) { const v = P.entry(A.page()); if (v && !v.blob && job.e !== v) { job.dead = true; job.stop?.(); } return; } // (another page is on the screen now: its picture goes first)
-    if (!w) { let soon = Infinity; for (const p of A.order) { const e = p.bg && ent(p.bg); if (e && !e.blob) soon = Math.min(soon, e.next); } if (soon < Infinity) timer = setTimeout(pump, Math.max(200, soon - performance.now())); return; }
+    if (!w) { const bg = A.order.filter((p) => p.bg); if (bg.length && bg.every((p) => ent(p.bg).blob)) env.allHere?.(bg[0].bg.h); let soon = Infinity; for (const p of A.order) { const e = p.bg && ent(p.bg); if (e && !e.blob) soon = Math.min(soon, e.next); } if (soon < Infinity) timer = setTimeout(pump, Math.max(200, soon - performance.now())); return; }
     run(w);
   }
   P.again = (id) => { if (id) bad.delete(id); for (const e of store.values()) if (!e.blob) { e.tries = 0; e.next = 0; if (e.st === 'err') e.st = 'wait'; } pump(); }; // somebody has come (back): whoever could not give a picture before may have it now
@@ -128,7 +128,7 @@ export function installPages(A, X) {
   function sources() { const all = env.pagePeers(), first = [A.sess?.owner, env.hostId?.()], a = all.filter((x) => first.includes(x)).sort((x, y) => first.indexOf(x) - first.indexOf(y)), b = all.filter((x) => !first.includes(x)); for (let i = b.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } return a.concat(b); }
   async function fetchBg(e, J) {
     for (const who of sources()) {
-      if (J.dead) return null; let u = null; if (!env.relayOnly?.() && !(bad.get(who) > performance.now())) u = await viaLink(who, e, J); if (J.dead) return null; if (u === 'no') continue;
+      if (J.dead) return null; let u = null; if (who !== '~' && !env.relayOnly?.() && !(bad.get(who) > performance.now())) u = await viaLink(who, e, J); if (J.dead) return null; if (u === 'no') continue;
       if (!u) u = await viaRelay(who, e, J); if (!u || u === 'no' || J.dead) continue; const b = await check(e, u); if (b) return b; // (somebody who answers with something else is not believed: the next one is asked)
     } return null;
   }
@@ -178,7 +178,12 @@ export function installPages(A, X) {
   };
 
   // ---------- way 2: pieces through the server ----------
-  const asks = Object.create(null); let rly = null; // { peer, e, parts, need: Set, wake, no }
+  function answers(blobOf, send) { // gives out pieces of a picture to whoever asks
+    const asks = Object.create(null), f = async (from, x) => { const now = Date.now(), k = (asks[from] ||= { n: 60, t: now }); k.n = Math.min(60, k.n + (now - k.t) / 150); k.t = now; if (k.n < 1) return; k.n--; /* (one person cannot keep this page busy with questions) */ const b = blobOf(x.h); if (!b) return void send(from, { t: 'rn', h: x.h }); for (let i = x.i; i < x.i + Math.min(8, x.c) && i * RC < b.size; i++) { const u = new Uint8Array(await b.slice(i * RC, (i + 1) * RC).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192)); send(from, { t: 'rc', h: x.h, i, d: btoa(s) }); } };
+    f.reset = () => { for (const k of Object.keys(asks)) delete asks[k]; }; return f;
+  }
+  const answer = answers((h) => (used().has(h) ? P.blob(h) : null), env.relay); let rly = null; // { peer, e, parts, need: Set, wake, no }
+  P.giver = (send) => { const own = new Map(); for (const h of used()) { const b = P.blob(h); if (b) own.set(h, b); } if (!own.size) return null; const f = answers((h) => own.get(h), send); return (from, x) => { if (x?.t === 'rq' && HEX.test(x.h) && Number.isInteger(x.i) && Number.isInteger(x.c)) f(from, x).catch(() => {}); }; }; // (the call goes on from another device: what this page holds outlives its lesson for a while, see onMoved)
   async function viaRelay(peer, e, J) {
     const N = Math.ceil(e.n / RC), u = new Uint8Array(e.n), need = new Set(Array.from({ length: N }, (_, i) => i)), R = (rly = { peer, e, u, need, wake: null, no: false }); let miss = 0; P.relayN = (P.relayN || 0) + 1; J.stop = () => R.wake?.();
     while (need.size && !J.dead && !R.no) {
@@ -190,7 +195,7 @@ export function installPages(A, X) {
   }
   P.onRelay = async (from, x) => {
     if (!x || !isBook() || !HEX.test(x.h)) return;
-    if (x.t === 'rq') { const now = Date.now(), k = (asks[from] ||= { n: 60, t: now }); k.n = Math.min(60, k.n + (now - k.t) / 150); k.t = now; if (k.n < 1) return; k.n--; /* (one person cannot keep this page busy with questions) */ const b = used().has(x.h) ? P.blob(x.h) : null; if (!b) return void env.relay(from, { t: 'rn', h: x.h }); for (let i = x.i; i < x.i + Math.min(8, x.c) && i * RC < b.size; i++) { const u = new Uint8Array(await b.slice(i * RC, (i + 1) * RC).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192)); env.relay(from, { t: 'rc', h: x.h, i, d: btoa(s) }); } return; }
+    if (x.t === 'rq') return answer(from, x);
     const R = rly; if (!R || R.peer !== from || R.e.h !== x.h) return; if (x.t === 'rn') { R.no = true; return R.wake?.(); }
     if (x.t !== 'rc' || !R.need.has(x.i)) return; let s; try { s = atob(x.d); } catch { return; } if (s.length !== Math.min(RC, R.e.n - x.i * RC)) return; for (let k = 0; k < s.length; k++) R.u[x.i * RC + k] = s.charCodeAt(k); R.need.delete(x.i); got(R.e, R.e.n - R.need.size * RC); R.wake?.();
   };
@@ -202,7 +207,7 @@ export function installPages(A, X) {
   let purged = false; async function cachePurge() { if (purged) return; purged = true; try { if (!(await caches.has(CACHE))) return; const c = await cs(); for (const q of await c.keys()) { const r = await c.match(q); if (!(Date.now() - Number(r?.headers.get('x-at')) < CACHE_MS)) await c.delete(q); } } catch {} }
   P.forget = () => { try { caches.delete(CACHE).catch(() => {}); } catch {} };
 
-  P.stop = (all) => { for (const k of Object.keys(asks)) delete asks[k]; clearTimeout(timer); if (job) { job.dead = true; job.stop?.(); } for (const L of [...outL.values()]) closeL(outL, L); for (const L of [...inL.values()]) closeL(inL, L); if (all) { for (const e of store.values()) drop(e); store.clear(); bad.clear(); } };
+  P.stop = (all) => { answer.reset(); clearTimeout(timer); if (job) { job.dead = true; job.stop?.(); } for (const L of [...outL.values()]) closeL(outL, L); for (const L of [...inL.values()]) closeL(inL, L); if (all) { for (const e of store.values()) drop(e); store.clear(); bad.clear(); } };
   P.peerGone = (id) => { for (const m of [outL, inL]) { const L = m.get(id); if (L) closeL(m, L); } bad.delete(id); };
   A.pageKey = (e) => { if (!isBook() || A.order.length < 2 || (e.key !== 'PageDown' && e.key !== 'PageUp')) return false; A.step(e.key === 'PageDown' ? 1 : -1); return true; };
   P.reset();

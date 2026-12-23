@@ -91,7 +91,7 @@ const I18N = {
     tipMicOff: 'Выключить микрофон', tipMicOn: 'Включить микрофон', tipCamOff: 'Выключить камеру', tipCamOn: 'Включить камеру',
     flip: 'Сменить камеру', flipFront: 'Сменить камеру: сейчас фронтальная', flipBack: 'Сменить камеру: сейчас основная', flipNeedCam: 'Сменить камеру: сначала включите камеру',
     share: 'Показать экран', shareStop: 'Остановить показ', reactions: 'Реакции', chat: 'Чат', moreBtn: 'Ещё', leave: 'Выйти из~звонка',
-    mvJoin: 'Продолжить здесь', mvNet: 'Нет связи с~сервером, код ещё не~проверен. Проверьте интернет и~попробуйте ещё раз.', mvHint: 'Звонок перейдёт на~это устройство, а~на~компьютере закончится. Остальные не~заметят.', mvHintBack: 'Звонок вернётся сюда, а~на~телефоне закончится.', mvOld: 'Этот код больше не~действует. Покажите на~компьютере новый или войдите как обычно.', mvTitle: 'Звонок теперь на~телефоне', mvTitleM: 'Звонок теперь на~другом устройстве', mvHintBackM: 'Звонок вернётся сюда, а~на~другом устройстве закончится.', mvLede: 'Продолжайте там. Микрофон и~камера здесь выключены.', mvBack: 'Вернуть звонок сюда', mvGone: 'Тот звонок уже закончился. Можно войти как обычно.',
+    mvJoin: 'Продолжить здесь', mvNet: 'Нет связи с~сервером, код ещё не~проверен. Проверьте интернет и~попробуйте ещё раз.', mvHint: 'Звонок перейдёт на~это устройство, а~на~компьютере закончится. Остальные не~заметят.', mvHintBack: 'Звонок вернётся сюда, а~на~телефоне закончится.', mvOld: 'Этот код больше не~действует. Покажите на~компьютере новый или войдите как обычно.', mvTitle: 'Звонок теперь на~телефоне', mvTitleM: 'Звонок теперь на~другом устройстве', mvHintBackM: 'Звонок вернётся сюда, а~на~другом устройстве закончится.', mvLede: 'Продолжайте там. Микрофон и~камера здесь выключены.', mvPages: 'Страницы урока ещё передаются туда: пока не~закрывайте эту вкладку.', mvBack: 'Вернуть звонок сюда', mvGone: 'Тот звонок уже закончился. Можно войти как обычно.',
     invite: 'Пригласить', inviteTip: 'Скопировать ссылку на~звонок', copied: 'Скопировано', hideUi: 'Скрыть панели',
     timerAria: 'Длительность звонка', recOn: 'Запись', weak: 'Слабая связь',
     people_one: '{n} участник', people_few: '{n} участника', people_many: '{n} участников', people_other: '{n} участника',
@@ -263,7 +263,7 @@ const I18N = {
     tipMicOff: 'Turn microphone off', tipMicOn: 'Turn microphone on', tipCamOff: 'Turn camera off', tipCamOn: 'Turn camera on',
     flip: 'Switch camera', flipFront: 'Switch camera: front camera now', flipBack: 'Switch camera: back camera now', flipNeedCam: 'Switch camera: turn the camera on first',
     share: 'Share screen', shareStop: 'Stop sharing', reactions: 'Reactions', chat: 'Chat', moreBtn: 'More', leave: 'Leave the call',
-    mvJoin: 'Continue here', mvNet: 'No connection to the server, the code is not checked yet. Check the internet and try again.', mvHint: 'The call moves to this device and ends on the computer. The others will not notice.', mvHintBack: 'The call comes back here and ends on the phone.', mvOld: 'This code no longer works. Show a new one on the computer, or join as usual.', mvTitle: 'The call is on your phone now', mvTitleM: 'The call is on your other device now', mvHintBackM: 'The call comes back here and ends on the other device.', mvLede: 'Go on there. The microphone and the camera here are off.', mvBack: 'Bring the call back here', mvGone: 'That call has already ended. You can join as usual.',
+    mvJoin: 'Continue here', mvNet: 'No connection to the server, the code is not checked yet. Check the internet and try again.', mvHint: 'The call moves to this device and ends on the computer. The others will not notice.', mvHintBack: 'The call comes back here and ends on the phone.', mvOld: 'This code no longer works. Show a new one on the computer, or join as usual.', mvTitle: 'The call is on your phone now', mvTitleM: 'The call is on your other device now', mvHintBackM: 'The call comes back here and ends on the other device.', mvLede: 'Go on there. The microphone and the camera here are off.', mvPages: 'The lesson pages are still on their way there: keep this tab open for now.', mvBack: 'Bring the call back here', mvGone: 'That call has already ended. You can join as usual.',
     invite: 'Invite', inviteTip: 'Copy the link to this call', copied: 'Copied', hideUi: 'Hide panels',
     timerAria: 'Call duration', recOn: 'Recording', weak: 'Weak connection',
     people_one: '{n} person', people_other: '{n} people',
@@ -1637,7 +1637,7 @@ function annotCaps(on) { // the kill switch (server flag): off = no drawing, no 
 function anLoad() {
   if (!S.annotOn) return Promise.resolve(null);
   return anP ||= part('/annot.js?v=12').then((m) => {
-    AN = m.createAnnot({ others: () => peers.size, placeShown: (who) => { if (!pile.some((p) => p.o.place)) toast({ icon: 'eye', text: t('anSeeGot', { name: dispName(who) || '…' }), dwell: 3500, place: true }); }, send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0, c: S.seatC }), noNet: anNoNet, nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, words: wordsMsg, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id), relayOnly: () => !!window.__pgRelay, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: (id) => BK?.deleted(id), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
+    AN = m.createAnnot({ others: () => peers.size, placeShown: (who) => { if (!pile.some((p) => p.o.place)) toast({ icon: 'eye', text: t('anSeeGot', { name: dispName(who) || '…' }), dwell: 3500, place: true }); }, send: (msg) => wsSend(msg), me: () => ({ id: S.id, n: S.seatN || 0, c: S.seatC }), noNet: anNoNet, nameOf: dispName, hostId: () => S.hostId, t, session: anSession, afterDone: () => layout(), remoteInk: anInk, pageChanged: anPage, markDone: anMark, wiped: marksReset, changed: () => { if (AN?.drawing || !AN?.sess) anHintDrop(); if (deskMode) deskSync(); if (AN?.sess?.kind === 'board') bookSync(); }, live: (x) => live(x), chime: anChime, lesson: anLesson, removed: anRemoved, objNew: anObjNew, cleared: anCleared, warn: anWarn, words: wordsMsg, evicted: anEvicted, signal: (to, data) => wsSend({ type: 'signal', to, data }), relay: (to, x) => wsSend({ type: 'pg', to, x }), newPc, freshIce, pagePeers: () => [...peers.values()].filter((p) => p.v >= 6 && !p.away && !p.gone).map((p) => p.id).concat(S.pgSrc ? ['~'] : []), allHere: (h) => { if (!S.pgSrc) return; S.pgSrc = false; wsSend({ type: 'pg', to: '~', x: { t: 'ok', h } }); }, /* ('~': the device this call was on before, see onMoved) */ relayOnly: () => !!window.__pgRelay, book: bookSync, pageShown: () => { layout(); bookSync(); }, pageDeleted: (id) => BK?.deleted(id), pageFail: (w) => BK?.fail(w), stroke: (on) => { if (AN?.sess?.kind === 'board') bookSync(); if (on && S.deskTight) { clearTimeout(idleTimer); setIdle(true); } } }); // (a pen that touches the picture sends the dock away when the picture fills the window)
     for (const q of anQ.splice(0)) AN.onMsg(q); layout(); return AN;
   }).catch((e) => { console.warn('annot', e); anP = null; staleProbe('/annot.js?v=12'); return null; }); // (the usual reason: this page is an older build and the server will not give it the new module)
 }
@@ -2206,7 +2206,7 @@ const PROTO = 8; // 8 = one video for the call ('wt'). 7 = the group photo and t
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 const browserId = () => { try { let b = localStorage.getItem('gc-bt'); if (!/^[\w-]{16,64}$/.test(b || '')) { b = (crypto.randomUUID ? crypto.randomUUID() : uid()).replace(/[^\w-]/g, '').slice(0, 48).padEnd(16, '0'); localStorage.setItem('gc-bt', b); } return b; } catch { return ''; } }; // the browser's own random id: a ban from a room is tied to it (and to the seat token)
-function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, bt: browserId(), v: PROTO, rx: 1, px: 1, resume: S.seat, ...(S.move && !S.seat ? { move: S.move.c } : {}), own: myRooms().find((r) => r.c === S.room)?.k }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
+function sendJoin() { wsSend({ type: 'join', room: S.room, id: S.id, name: S.name, pass: S.pass, token: S.token, bt: browserId(), v: PROTO, rx: 1, px: 1, sr: 1, resume: S.seat, ...(S.move && !S.seat ? { move: S.move.c } : {}), own: myRooms().find((r) => r.c === S.room)?.k }); } // resume = this tab already sits in the room and its media connections live on, however the socket was lost
 function dropWS() { const ws = S.ws; S.ws = null; if (!ws) return; ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch {} }
 // The relay credentials (TURN) are handed only to someone who sits in a room: the seat token from 'joined' is the key. The first 'joined' waits for them at most 1.5 s (the messages behind it queue), after that the call
 // starts with STUN only and the connections that are still trying get the relay when it arrives (upgradeIce).
@@ -2216,7 +2216,7 @@ function iceAfterJoin(token) {
 }
 function connectWS() {
   clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); if (S.leaving || !S.room) return; // leaving while a retry was pending must not bring us back into the room
-  dropWS(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
+  giveStop(); dropWS(); // never two sockets: the server gives the seat to the newer one, and they would evict each other for ever
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`); S.ws = ws; S.wsStart = Date.now(); S.wsPingAt = 0; S.wsIn = null; S.wsBusy = S.pingN = S.pongN = 0;
   ws.onopen = () => { if (S.ws !== ws) return; clearTimeout(S.wsOpenT); sendJoin(); wsPing(); };
   ws.onmessage = (e) => { if (S.ws !== ws) return; S.wsPingAt = 0; let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type === 'joined' && m.token) iceAfterJoin(m.token); if (S.iceGate) S.iceGate.then(() => S.ws === ws && onWS(m)); else onWS(m); };
@@ -2263,7 +2263,7 @@ const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // wha
 function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; S.pongN++; if (outbox.size) outHeard(); if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
-    if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
+    S.pgSrc = !!m.src; if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
     S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; S.seatC = Number.isInteger(m.c) ? m.c : undefined; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     { const kn = pile.filter((p) => p.o.knock); if (kn.length) { for (const p of kn) p.old = true; setTimeout(() => kn.forEach((p) => p.old && dismiss(p, true)), 1500); } } // (who gave up while this page had no connection: the server names those who still wait)
     if (!S.seat) chatTake(); S.chatBack = S.seat; S.wsIn = S.ws; outFlush(); setTimeout(picLoad, 0); // (chatBack: this page was in the room already, so what the history adds was said while it was away)
@@ -2288,6 +2288,7 @@ function onWS(m) {
   } else if (m.type === 'an') onAn(m);
   else if (m.type === 'caps') annotCaps(m.annot !== false);
   else if (m.type === 'peer-joined') {
+    if (m.src) S.pgSrc = true;
     const pin = S.pin, old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
     const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; if (pin === m.id) pinBack(pin); refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); AN?.P.again(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
@@ -3295,11 +3296,19 @@ function showEnded(ms, names) {
   setAmbient('ended'); document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? (IS_MOBILE ? 'mvTitleM' : 'mvTitle') : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
-  { const rm = t(myRooms().some((r) => r.c === S.doneRoom) ? 'endedRoomOwn' : 'endedRoom'); $('#endedLede').textContent = S.movedTo ? t('mvLede') : names.length ? t('endedTalk', { dur, names: listNames(names) }) + ' ' + rm : rm; }
+  { const rm = t(myRooms().some((r) => r.c === S.doneRoom) ? 'endedRoomOwn' : 'endedRoom'); $('#endedLede').textContent = S.movedTo ? t('mvLede') + (giver ? ' ' + t('mvPages') : '') : names.length ? t('endedTalk', { dur, names: listNames(names) }) + ' ' + rm : rm; }
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing
   if (!RM.matches) $('.ended-body').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: 0.22 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE_OUT });
 }
+// The pages of a lesson prepared alone exist in this browser only. When the call goes on from another device, this page stays on the line and hands the pictures over until the other one has them all (or for ten minutes).
+let giver = null;
+function giveStop() { const g = giver; giver = null; if (!g) return; g.onmessage = g.onclose = null; try { g.close(); } catch {} if (S.movedTo && !$('#ended').hidden) $('#endedLede').textContent = t('mvLede'); }
+function giveStart() {
+  const ws = S.ws, give = ws && AN?.P?.giver((to, x) => { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'pg', to, x })); }); if (!give) return;
+  S.ws = null; giver = ws; ws.onopen = ws.onerror = null; ws.onclose = giveStop; ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.type === 'pg') give(String(m.from), m.x); };
+}
 function onMoved(m) { // this seat goes on from another device: a quiet end here, with a way back (also the answer to "that was not me")
+  if (m.src) giveStart();
   S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} S.movedTo = m.back ? { c: m.back, room: S.room } : { room: S.room };
   if (S.entered) leave(false); else leave(true);
 }
@@ -3550,7 +3559,7 @@ addEventListener('keydown', (e) => { // shortcuts are bound to the physical key,
   if ($('dialog[open]')) return; // (a question has every key to itself)
   if (AN && !S.simple && document.body.dataset.view === 'call' && !keyTaken(e) && AN.key(e)) { e.preventDefault(); return; } // drawing: D, Esc, Ctrl+Z and the tool letters
   if (e.key === 'Tab' && !e.shiftKey && AN?.sess && !AN.drawing && document.body.dataset.view === 'call' && (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'call')) { const f = $('.an-fab'); if (f && f.offsetParent) { e.preventDefault(); f.focus(); return; } } // while a share is on and drawing is allowed, the first Tab lands on "Рисовать"
-  if (e.key === 'Escape') { if (!open && (GM?.esc() || FM?.esc())) { e.preventDefault(); return; } if (chatEsc()) { e.preventDefault(); return; } if (ownFull && !open) return fullOff(); if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
+  if (e.key === 'Escape') { if ((!open || document.activeElement?.closest?.('#gmAsk, #fmAsk')) && (GM?.esc() || FM?.esc())) { e.preventDefault(); return; } if (chatEsc()) { e.preventDefault(); return; } if (ownFull && !open) return fullOff(); if (open) { open.byKey = true; closeOverlay(); } hideTip(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input:not([type="range"]), textarea, select')) return; // (a slider takes the arrows only)
   if (GM?.key(e)) { e.preventDefault(); return; } // ("Угадай слово" from a keyboard: a letter is a letter)
   if (e.repeat) return; const view = document.body.dataset.view, inCall = view === 'call', fine = !isTouch(), click = (id) => $(id).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));

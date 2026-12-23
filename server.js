@@ -592,8 +592,12 @@ function anPageOp(room, an, pid, m) { // 'pt' turn, 'pa' add, 'pd' delete, 'pu' 
   if (m.a === 'pu') { const u = m.id === undefined ? an.undels.at(-1) : an.undels.find((x) => x.g.id === m.id); if (!u || Date.now() - u.at > AN_UNDO_MS) return no('late'); if (an.pages.length >= AN_PAGES) return no('full'); an.undels = an.undels.filter((x) => x !== u); an.pages.splice(Math.min(u.i, an.pages.length), 0, u.g); an.cur = u.g.id; anPagesOut(room, an, r, false);
     for (const x of [...anChunks(an, u.g.strokes.values(), u.g), ...anObjChunks(an, u.g.objs.values(), u.g)]) for (const [, p] of room.peers) if (p.v >= PG_V && !p.gone) send(p.ws, x); anPagesOut(room, an, '', true); }
 }
+// "Продолжить на телефоне": the pages a teacher has prepared alone exist in one browser only, the one the call has just left. That page stays on the line for a while (room.src, asked as '~') and answers questions about pictures, nothing else.
+const SRC_MS = 10 * 60000;
+function srcEnd(room, w = room?.src) { if (!w) return; if (room?.src === w) room.src = room.srcFor = null; w.srcOf = null; try { w.close(4004, 'moved'); } catch {} }
 function pgRelay(room, me, pid, ws, m) { // the way round when two pages cannot connect directly: one asks for pieces of a background (rq), the other answers (rc) or has none (rn). Only what a page of the open notebook is made of, nothing is kept
-  const x = m.x, t = room.peers.get(String(m.to || '')), an = room.an; if (!isObj(x) || !t || t === me || t.gone || !(t.v >= PG_V) || an?.kind !== 'board' || !an.pages.some((g) => g.bg?.h === x.h)) return; let o = null;
+  if (!room) return; const x = m.x, left = me && m.to === '~'; if (left && isObj(x)) { if (x.t === 'ok') { if (pid === room.srcFor) srcEnd(room); return; } if (!room.src) { if (x.t === 'rq' && typeof x.h === 'string') send(ws, { type: 'pg', from: '~', x: { t: 'rn', h: x.h.slice(0, 64) } }); return; } if (x.t !== 'rq') return; } // (ok: the device the call went to has every picture now)
+  const t = left ? { ws: room.src, v: PG_V } : room.peers.get(String(m.to || '')), an = room.an; if (!isObj(x) || !t || t === me || t.gone || !(t.v >= PG_V) || an?.kind !== 'board' || !an.pages.some((g) => g.bg?.h === x.h)) return; let o = null;
   if (x.t === 'rq' && Number.isInteger(x.i) && x.i >= 0 && x.i < 200 && Number.isInteger(x.c) && x.c >= 1 && x.c <= 8) o = { t: 'rq', h: x.h, i: x.i, c: x.c };
   else if (x.t === 'rn') o = { t: 'rn', h: x.h };
   else if (x.t === 'rc' && Number.isInteger(x.i) && x.i >= 0 && x.i < 200 && typeof x.d === 'string' && x.d.length <= 24000 && /^[A-Za-z0-9+/]+={0,2}$/.test(x.d)) { if (!take(ws, 'pgb', 40, 1600) || !take(room, 'pgb', 80, 2000) || t.ws?.bufferedAmount > 1.5e6) return; o = { t: 'rc', h: x.h, i: x.i, d: x.d }; } // ~450 KB/s per sender, ~700 KB/s per room; what is dropped is asked for again
@@ -800,7 +804,7 @@ function removePeer(roomId, pid, keepRoom, back) { // (back: the same page comes
   broadcast(room, { type: 'peer-left', id: pid });
   if (room.peers.size && !back && p.token === room.creatorTok) crBack(room);
   if (room.peers.size) { anSync(room); sfuShrink(room); fixHost(room); watch.gone(room, pid); return play.gone(room, pid); }
-  play.drop(room); watch.drop(room); clearTimeout(room.anT); anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; workKeep(roomId, room); calls.left(roomId); tombSave(roomId, room);
+  srcEnd(room); play.drop(room); watch.drop(room); clearTimeout(room.anT); anStash(room); room.an = null; rooms.delete(roomId); if (keepRoom) return; workKeep(roomId, room); calls.left(roomId); tombSave(roomId, room);
   if (room.approve && room.pending.size) return void holdKnocks(roomId, room.pending);
   const guarded = room.approve || room.locked || room.hash || room.allowed; // a protected room never lets a waiting stranger in just because everyone stepped away
   for (const [kid, k] of [...room.pending]) { room.pending.delete(kid); k.ws.pend?.delete(kid); if (k.ws.readyState !== 1) continue; if (guarded) send(k.ws, { type: 'denied', reason: 'locked' }); else k.ws.joinNow(k.m); } // nobody is left to answer the knock
@@ -827,7 +831,7 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => (ws.isAlive = true));
   let roomId = null, peerId = null; ws.detach = () => { roomId = peerId = null; }; // (its seat has gone to another device: whatever this socket still says is about nobody)
 
-  const leave = () => { calls.unline(ws); // socket gone: keep the seat for a while instead of tearing the call down
+  const leave = () => { calls.unline(ws); if (ws.srcOf) srcEnd(rooms.get(ws.srcOf), ws); // socket gone: keep the seat for a while instead of tearing the call down
     if (ws.pend) { for (const [kid, rid] of ws.pend) { const hd = held.get(rid); if (hd?.pending.get(kid)?.ws === ws) hd.pending.delete(kid); const r = rooms.get(rid); if (r?.pending.get(kid)?.ws === ws) { r.pending.delete(kid); const h = knockSeat(r); if (h) send(h.ws, { type: 'knock-cancel', id: kid }); } } ws.pend.clear(); } // every knock this socket still had waiting
     if (!roomId) return; const room = rooms.get(roomId); const me = room?.peers.get(peerId); const rid = roomId, pid = peerId;
     if (me && me.ws === ws && !me.gone) { me.gone = true; me.goneAt = Date.now(); me.graceT = setTimeout(grace, ws.dead ? 0 : AWAY_MS, rid, pid, 0); } // a socket the ping check gave up on has been silent for 10 s already
@@ -839,6 +843,7 @@ wss.on('connection', (ws, req) => {
   const handle = (m, approved = false, pre = null) => { // `approved` comes only from the host's admit action, never from the wire
     if (m.type === 'ping') return send(ws, { type: 'pong' }); // app-level heartbeat (browsers hide protocol pings from the page); answered before 'join' too
     if (m.type === 'line' || m.type === 'line-st' || m.type === 'line-got') return calls.line(ws, m); // an open page of somebody who can be called (a socket of its own)
+    if (ws.srcOf) { if (m.type === 'pg' && m.x?.t !== 'rq') pgRelay(rooms.get(ws.srcOf), null, '~', ws, m); return; } // (its call went on from another device: it only hands over pictures of pages)
     if (m.type === 'join') {
       if (roomId || ws.joining) return;
       const id = cleanRoom(m.room); const pid = /^[\w-]{1,36}$/.test(String(m.id ?? '')) && m.id !== 'self' && !(m.id in {}) ? String(m.id) : ''; /* ('self' is what every page calls its own tile) */ const name = cleanNick(m.name) || 'Guest';
@@ -871,12 +876,12 @@ wss.on('connection', (ws, req) => {
         moveDrop(id, sid); clearTimeout(old.graceT); const cr = !!old.token && old.token === room.creatorTok, newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
         peerIndex.delete(old.token); sfuBuckets.delete(old.token); room.recent.delete(tokHash(old.token)); (room.mvd ||= new Map()).set(tokHash(old.token), sid); if (room.mvd.size > 20) room.mvd.delete(room.mvd.keys().next().value);
         for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== sid);
-        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, c: old.c, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, cr2: !!old.cr2 }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) { (room.crOld ||= new Set()).add(tokHash(old.token)); if (room.crOld.size > 5) room.crOld.delete(room.crOld.values().next().value); room.creatorTok = newToken; } tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
+        room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, c: old.c, v, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1, ip, bt, cr2: !!old.cr2 }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) { (room.crOld ||= new Set()).add(tokHash(old.token)); if (room.crOld.size > 5) room.crOld.delete(room.crOld.values().next().value); room.creatorTok = newToken; } tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
         const back = moveNew(id, sid, MOVE_BACK_MS, true), lead = cr && room.host !== sid; if (lead) room.host = sid; // (the host role had gone to somebody else while the first device was away: the creator has it again)
-        if (old.ws) { old.ws.detach?.(); send(old.ws, { type: 'moved', back }); const w = old.ws; setTimeout(() => { try { w.close(4004, 'moved'); } catch {} }, 1500).unref?.(); }
-        send(ws, { type: 'joined', moved: true, id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
+        if (old.ws) { const w = old.ws, stay = !!old.sr && !!room.an?.pages?.some((g) => g.bg); w.detach?.(); send(w, { type: 'moved', back, ...(stay ? { src: 1 } : {}) }); if (stay) { srcEnd(room); room.src = w; room.srcFor = sid; w.srcOf = id; } setTimeout(() => srcEnd(room, w), stay ? SRC_MS : 1500).unref?.(); }
+        send(ws, { type: 'joined', moved: true, ...(room.src ? { src: 1 } : {}), id: sid, name: old.name, peers: roster(room, sid), host: room.host, sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
         sendHist(ws, room, m, sid); anSend(ws, room);
-        broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1 }, sid); if (lead) broadcast(room, { type: 'host', id: sid }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
+        broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1, ...(room.src ? { src: 1 } : {}) }, sid); if (lead) broadcast(room, { type: 'host', id: sid }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
         play.sync(room, ws, sid, true); watch.sync(room, ws, sid, true); if (room.host === sid) knocks(room, ws); anSync(room); fixHost(room); return;
       }
       if (existing) {
@@ -885,7 +890,7 @@ wss.on('connection', (ws, req) => {
         trusted = true;
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
           clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.terminate(); } catch {}
-          crBack(room, pid); const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
+          crBack(room, pid); const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
           const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
           fixHost(room); // someone else who was gone for a while counts again
           send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m, pid); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
@@ -937,7 +942,7 @@ wss.on('connection', (ws, req) => {
       if (rooms.size >= 500 && !rooms.has(id)) return send(ws, { type: 'denied', reason: 'too-many' });
       ws.pend?.delete(pid);
       const peers = roster(room), newToken = approved && typeof m.tk === 'string' ? m.tk : crypto.randomBytes(18).toString('hex'), n = ++room.seq; // (tk is set only here, when somebody knocks)
-      const c = colOf(room, pid); room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, c, v, rx1: m.rx === 1, px: m.px === 1, ip, bt, prev: token ? tokHash(token) : '', cr2: !!existing?.cr2 }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id); takeKnocks(id, room);
+      const c = colOf(room, pid); room.peers.set(pid, { ws, name, token: newToken, sfu: null, state: null, gone: false, n, c, v, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1, ip, bt, prev: token ? tokHash(token) : '', cr2: !!existing?.cr2 }); rooms.set(id, room); tombs.delete(id); roomId = id; peerId = pid; peerIndex.set(newToken, id); takeKnocks(id, room);
       if (!room.peers.has(room.host)) room.host = pid; room.last = Date.now();
       if (left.has(id) && (isCreator || token && left.get(id).who.has(tokHash(token)))) workTake(id, room);
       let reclaim = false; tombDirty = true;
