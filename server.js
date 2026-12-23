@@ -1077,8 +1077,9 @@ wss.on('connection', (ws, req) => {
     } else if (m.type === 'mod') { // host-only moderation. 'mute' / 'muteall' are polite requests: the page of that person switches its own microphone off (the media never pass through here, so nothing can force it).
       if (room.host !== peerId) return send(ws, { type: 'mod-denied', what: 'host' });
       const a = String(m.a || ''), target = room.peers.get(String(m.id || ''));
-      if (a === 'muteall') { if (hasCreator(room) && !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'muteall' }); for (const [id, p] of room.peers) if (id !== peerId && !p.gone) send(p.ws, { type: 'mod', a: 'mute', from: peerId, name: me.name, all: 1 }); }
-      else if (a === 'mute') { if (target && target !== me && !target.gone) send(target.ws, { type: 'mod', a: 'mute', from: peerId, name: me.name }); }
+      const hush = (p, msg) => { if (!p.gone) return send(p.ws, msg); const q = (p.q ||= []); if (!q.some((e) => e.mod)) q.push({ from: '', mod: 1, s: JSON.stringify(msg) }); }; // (their connection dropped for a moment: they hear it when they are back, once)
+      if (a === 'muteall') { if (hasCreator(room) && !isCreatorSeat(room, me)) return send(ws, { type: 'mod-denied', what: 'muteall' }); for (const [id, p] of room.peers) if (id !== peerId) hush(p, { type: 'mod', a: 'mute', from: peerId, name: me.name, all: 1 }); }
+      else if (a === 'mute') { if (target && target !== me) hush(target, { type: 'mod', a: 'mute', from: peerId, name: me.name }); }
       else if (a === 'give') { // the creator hands the room over (to the person who will lead): they become the creator and the host; the old creator keeps an ordinary seat
         if (!isCreatorSeat(room, me) || !room.creatorTok) return send(ws, { type: 'mod-denied', what: 'protect' });
         const tid = String(m.id || ''); if (!target || target === me || target.gone || target.soft) return;

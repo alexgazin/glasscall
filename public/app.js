@@ -2364,7 +2364,7 @@ function takeTrack(peer, tile, tr) {
   if (tr.kind === 'audio') { unrouteSpatial(tile); routeSpatial(tile); S.rec?.addAudio(tr); tile.stopLevel?.(); tile.stopLevel = makeLevel(new MediaStream([tr]), (l) => speakLevel(tile, l)); }
   playTile(tile);
 }
-const spkSet = () => { const d = S.devices.spk || ''; for (const tl of tiles.values()) for (const el of [tl.video, ...tl.el.querySelectorAll('audio')]) if (!tl.isSelf && el.setSinkId) el.setSinkId(d).catch(() => {}); S.audioCtx?.setSinkId?.(d)?.catch?.(() => {}); }; // voices, the sound of a shared window, spatial sound: all to the speaker that was chosen
+const spkSet = () => { const d = S.devices.spk || ''; for (const tl of tiles.values()) for (const el of [tl.video, ...tl.el.querySelectorAll('audio')]) if (!tl.isSelf && el.setSinkId) el.setSinkId(d).catch(() => {}); S.audioCtx?.setSinkId?.(d)?.catch?.(() => {}); FM?.sound?.(); }; // voices, the sound of a shared window, spatial sound, a film: all to the speaker that was chosen
 function shareSound(tile, tr) { tile.el.querySelectorAll('audio').forEach((a) => a.remove()); const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([tr]); if (S.devices.spk && a.setSinkId) a.setSinkId(S.devices.spk).catch(() => {}); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(tr); } // screen-share sound plays next to the voice
 function onSfuTrack(e, { owner, name }) {
   const peer = peers.get(owner), tile = tiles.get(owner); if (!peer || !tile) return;
@@ -3290,6 +3290,8 @@ function resetLifecycle() { cancelReacquire('cam'); cancelReacquire('mic'); clea
 navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
   if (!S.live) { if ($('#lobby').hidden) return; const ds = await enumerate(); for (const [k, kd, tr, on, why] of [['mic', 'audioinput', S.audioTrack, S.micOn, noDev.audio], ['cam', 'videoinput', S.videoTrack, S.camOn, noDev.video]]) if (on && !tr && why === 'None' && !opening[k] && ds.some((d) => d.kind === kd)) await openDev(k); if (!S.live && !$('#lobby').hidden) { mediaHint(); rebuildLobbyDevices(); } return; } // (a headset or a camera plugged in in the lobby: in the lists at once, in use when there was none)
   const devs = await enumerate(); if (!devs.length || !S.live) return;
+  { const outs = devs.filter((d) => d.kind === 'audiooutput').map((d) => d.deviceId).filter(Boolean), cur = S.devices.spk; let own = ''; try { own = localStorage.getItem('gc-spk'); } catch {} // the chosen headphones were unplugged: a browser goes on playing into nothing. The sound comes from the usual speaker, and goes back when they are there again
+    if (cur && outs.length && !outs.includes(cur)) { S.devices.spk = ''; spkSet(); } else if (!cur && own && outs.includes(own)) { S.devices.spk = own; spkSet(); } }
   for (const [kind, kd] of [['mic', 'audioinput'], ['cam', 'videoinput']]) {
     const ids = devs.filter((d) => d.kind === kd).map((d) => d.deviceId).filter(Boolean); if (!ids.length) continue; // labels and ids hidden: nothing to compare
     if (S.devices[kind] && !ids.includes(S.devices[kind])) S.devices[kind] = ''; // (the saved choice stays for next time)
@@ -3386,8 +3388,9 @@ $('#bCam').onclick = async (e) => {
     live(t(S.videoTrack ? 'liveCamOn' : 'liveCamOff')); refreshTip();
   } finally { camBusy = false; }
 };
-async function flipCamera() {
-  if (!S.videoTrack) return; S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#bFlip')); zoomReset(); // the other lens has its own field of view: zoom starts again from 1x
+async function flipCamera() { if (!S.videoTrack || camBusy) return; camBusy = true; try { await flipCam(); } finally { camBusy = false; } } // (one thing at a time: the camera key pressed while the other lens opens would start a third one)
+async function flipCam() {
+  S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#bFlip')); zoomReset(); // the other lens has its own field of view: zoom starts again from 1x
   if (!(await startVideo())) { // the other camera cannot be opened (another app has it): back to the one that worked; when that is gone too, the others are told instead of looking at a picture that stands still
     if (!S.live) return; S.facing = S.facing === 'user' ? 'environment' : 'user'; turnFlip($('#bFlip')); const ok = !!(await startVideo()); if (!S.live) return; await setOutgoingVideo(ok ? S.videoTrack : null); syncFlip(); if (ok) toast({ kind: 'err', icon: 'alert', text: t('flipNo'), dwell: 5000 }); else camFail(); return;
   }
