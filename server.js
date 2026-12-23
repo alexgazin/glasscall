@@ -442,7 +442,7 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const nums = (a, n) => (Array.isArray(a) && a.length >= 2 && a.length <= n && a.every((x) => typeof x === 'number' && Number.isFinite(x)) ? a.map((x) => Math.round(x)) : null);
 function cleanState(s) { // peers relay each other's state: only booleans and small numeric arrays get through (it is rendered in the UI)
   const o = {}; if (!isObj(s)) return o;
-  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv', 'pz', 'ov']) if (typeof s[k] === 'boolean') o[k] = s[k]; // ov = this share was started "instead of" somebody else's (the page asks first), cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track, pz = the share is paused: the picture stands still on purpose
+  for (const k of ['mic', 'cam', 'sharing', 'hand', 'rec', 'cm', 'sv', 'pz', 'ov', 'nm', 'ns']) if (typeof s[k] === 'boolean') o[k] = s[k]; // nm = there is no microphone at all, ns = the shared window has no sound (nobody needs to ask the group server for them), ov = this share was started "instead of" somebody else's (the page asks first), cm = the camera really is on (protocol 5: the screen has its own line, so 'cam' no longer tells), sv = the screen picture travels as its own SFU track, pz = the share is paused: the picture stands still on purpose
   const cr = nums(s.camRes, 3); if (cr) o.camRes = cr; if (Number.isInteger(s.tz) && s.tz >= -720 && s.tz <= 840) o.tz = s.tz; // (minutes ahead of UTC: the local time in the menu of a tile)
   if (Array.isArray(s.out) && s.out.length === 3 && typeof s.out[0] === 'number' && typeof s.out[1] === 'number' && ['none', 'cpu', 'bandwidth', 'other', 'net'].includes(s.out[2])) o.out = [Math.round(s.out[0]), Math.round(s.out[1]), s.out[2]];
   return o;
@@ -1037,8 +1037,11 @@ wss.on('connection', (ws, req) => {
     } else if (m.type === 'sfu-publish' && room.sfu) { // this peer's SFU session + track names, for everyone to pull
       const sid = String(m.sessionId || '').slice(0, 64); if (!/^[A-Za-z0-9]{16,64}$/.test(sid) || !me.sfuOwn?.has(sid)) return; // only a session this seat made itself can be announced as its own
       me.sfu = { sessionId: sid, tracks: { mic: 'mic', cam: 'cam', share: 'share', sharev: 'sharev' } }; broadcast(room, { type: 'sfu-peer', id: peerId, ...me.sfu }, peerId);
-    } else if (m.type === 'sfu-fail' && room.sfu) { // someone cannot reach the SFU (e.g. UDP blocked): fall back to direct connections for the room
-      room.sfuBroken = Date.now() + SFU_RETRY_MS; sfuOff(room);
+    } else if (m.type === 'sfu-fail' && room.sfu) { // someone cannot reach the SFU (e.g. UDP blocked): a small room falls back to direct connections. A class leaves it only when several say so: direct connections would not reach the one person with a closed network either
+      const now = Date.now(), n = liveCount(room), f = (room.sfuF ||= new Map()); f.set(peerId, now); for (const [k, at] of f) if (now - at > 120000 || !room.peers.has(k)) f.delete(k);
+      if (n > 4 && f.size < Math.max(2, Math.ceil(n / 4))) return void send(ws, { type: 'sfu-alone' });
+      room.sfuF = null; room.sfuBroken = now + SFU_RETRY_MS; sfuOff(room); clearTimeout(room.sfuT); const id = roomId, again = SFU_RETRY_MS * Math.min(8, 2 ** (room.sfuN || 0)) + 500; room.sfuN = (room.sfuN || 0) + 1;
+      room.sfuT = setTimeout(() => { if (rooms.get(id) === room && liveCount(room) > MAX_PEERS - 2 && sfuFlip(room)) broadcast(room, { type: 'sfu-mode', on: true }); }, again); room.sfuT.unref?.(); /* a big class does not stay on direct connections for the rest of the lesson; each further try waits twice as long */
     } else if (m.type === 'cap') { // live captions: only the speaker's own words, short and clean
       const text = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 220); if (text) broadcast(room, { type: 'cap', from: peerId, name: me.name, text, final: !!m.final }, peerId);
     } else if (m.type === 'snap') { // someone took a snapshot of target's video: tell the target (FaceTime does too)

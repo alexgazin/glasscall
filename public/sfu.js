@@ -40,7 +40,7 @@ export class Sfu {
         if (n === 'sharev' && !screen) { try { return pc.addTransceiver(src, { direction: 'sendonly', sendEncodings: [{ active: false }] }); } catch {} } // (the same for the idle screen picture: no share of the bitrate estimate until someone presents)
         return pc.addTransceiver(src, { direction: 'sendonly' });
       });
-      this.senders = { mic: trs[0].sender, cam: trs[1].sender, share: trs[2].sender, sharev: trs[3].sender }; this.note('mic', audio); this.note('cam', video); this.note('share', shareAudio);
+      this.senders = { mic: trs[0].sender, cam: trs[1].sender, share: trs[2].sender, sharev: trs[3].sender }; this.note('mic', audio); this.note('cam', video); this.note('share', shareAudio); this.note('sharev', screen);
       try { // CF speaks H.264 and VP8. H.264: packetization-mode 1 first, then High > Main > Baseline and the higher level first (the same order as in direct calls)
         const caps = RTCRtpSender.getCapabilities('video'); const h264 = (c) => { const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || ''; return (/packetization-mode=1/.test(f) ? 0 : 0.5) + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 0.1 : 0.2) + (1 - Math.min(parseInt(prof.slice(4), 16) || 0, 255) / 256) * 0.09; };
         const rank = (c) => (c.mimeType === 'video/H264' ? h264(c) : c.mimeType === 'video/VP8' ? 2 : /rtx|red|ulpfec/.test(c.mimeType) ? 3 : 9);
@@ -69,9 +69,9 @@ export class Sfu {
   // switch which simulcast layer of someone's camera we receive (no renegotiation needed)
   setLayer(owner, rid) {
     const mid = this.camMid.get(owner); if (!mid || this.layer.get(owner) === rid || this.closed) return;
-    this.layer.set(owner, rid);
-    const put = () => this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid } }] });
-    return this.queue(async () => { try { await put(); } catch (e) { if (!e.lost || this.closed) throw e; await put(); } }).catch(() => { this.layer.delete(owner); }); // the one call that may simply be repeated: asking twice for the same layer changes nothing
+    const was = this.layer.get(owner); this.layer.set(owner, rid);
+    const put = () => this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid, priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' } }] });
+    return this.queue(async () => { try { await put(); } catch (e) { if (!e.lost || this.closed) throw e; await put(); } }).catch(() => { if (this.layer.get(owner) !== rid) return; if (was) this.layer.set(owner, was); else this.layer.delete(owner); }); // (refused: what they really send is still the old one, so it is asked for again.) The one call that may simply be repeated: asking twice for the same layer changes nothing
   }
   // Our encoders are set up from the description we RECEIVE, every time one arrives (each pull brings a new one that covers our own three lines too): always tuned the same way, so nothing restarts in between.
   async setRemote(d) { let sdp = d.sdp; try { if (this.tuneIn) sdp = this.tuneIn(d.sdp); } catch {} try { await this.pc.setRemoteDescription({ type: d.type, sdp }); } catch (e) { if (sdp === d.sdp) throw e; await this.pc.setRemoteDescription(d); } }
@@ -83,15 +83,15 @@ export class Sfu {
     this.camMid.delete(owner); this.layer.delete(owner); const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
     return this.queue(async () => { const res = await this.api(`/sessions/${this.sessionId}/tracks/close`, 'PUT', { tracks: mids.map((mid) => ({ mid })), force: true }); if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription); }).catch(() => {});
   }
-  // The SFU forgets a published track that brought no packets for 30 s, and packets that come later lead nowhere. So we remember since when each of our three tracks has been silent
-  // (no track, or muted by the system); when media comes back after more than 25 s the owner is told (onStale) and publishes everything again in a new session.
+  // The SFU forgets a published track that brought no packets for 30 s, and packets that come later lead nowhere. So we remember since when each of our four tracks has been silent
+  // (no track, or muted by the system, or a canvas that stands still in a hidden tab: app.js says so with mark()); when media comes back after more than 25 s the owner is told (onStale) and publishes everything again in a new session.
   note(kind, tr) {
     const w = this.live[kind], fn = () => this.mark(kind, !tr.muted); if (w?.tr) { try { w.tr.removeEventListener('mute', w.fn); w.tr.removeEventListener('unmute', w.fn); } catch {} }
     const live = tr && typeof tr === 'object' ? tr : null; this.live[kind] = { tr: live, fn, since: w ? w.since : 0 }; if (live) { try { live.addEventListener('mute', fn); live.addEventListener('unmute', fn); } catch {} }
     return this.mark(kind, !!live && !live.muted);
   }
   mark(kind, on) { const w = this.live[kind], now = Date.now(); if (!w) return false; if (!on) { w.since = w.since || now; return false; } const stale = !!w.since && now - w.since > (window.__sfuQuiet || 25000); w.since = 0; if (stale && !this.closed) this.onStale?.(kind); return stale; }
-  replace(kind, track) { if (kind !== 'sharev' && this.senders[kind] && this.note(kind, track)) return; return this.senders[kind]?.replaceTrack(track).catch(() => {}); } // (stale: the new session takes the track itself)
+  replace(kind, track) { const s = this.senders[kind]; if (s && this.note(kind, track)) return; return s && Promise.race([s.replaceTrack(track).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); } // (stale: the new session takes the track itself. The clock: WebKit never answers for a connection that closes meanwhile)
   async rxBytes() { // everything that has reached us from the SFU so far (null = cannot tell)
     try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
   }

@@ -1131,7 +1131,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   @media (display-mode:standalone),(display-mode:fullscreen){ .panel,.pop.sheetable{box-shadow:var(--toplight),0 var(--vpaint) 0 0 var(--onyx-1),0 -20px 60px -20px rgba(6,4,2,.9)} }
   .panel[data-open="false"],.pop.sheetable[data-open="false"]{transition-duration:var(--d-sheet-out);transform:translateY(100%);opacity:1}
   .panel.dragging,.pop.sheetable.dragging{transition:none}
-  #chat{height:calc(72dvh - var(--kb))}.kbd body:not(.on-stage) #chat{height:calc(100dvh - var(--kb) - max(52px,var(--safe-t) + 8px));max-height:none} /* (with the keyboard open some messages still have a place) */#fxWrap{height:82dvh}#sheet{height:86dvh}
+  #chat{height:calc(72dvh - var(--kb))}.kb-up body:not(.on-stage) #chat{height:calc(100dvh - var(--kb) - max(52px,var(--safe-t) + 8px));max-height:none} /* (with the keyboard open some messages still have a place) */#fxWrap{height:82dvh}#sheet{height:86dvh}
   body.on-stage #chat{height:max(calc(46dvh - var(--kb)),300px);max-height:calc(100dvh - var(--kb) - 140px)} /* a lesson page or a board is on: the chat is a short sheet under it, never the whole page */
   @media (max-height:480px) and (max-width:479.98px){ #chat,body.on-stage #chat{height:calc(100dvh - var(--kb) - 8px);max-height:none} #chat .panel-head{padding-block:0 4px} } /* the keyboard of a small Android phone is open: all that is left belongs to the chat */
   #morePop,#tilePop,#zoomPop{width:auto;padding:0 12px max(12px,var(--safe-b))}
@@ -1161,7 +1161,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   #morePop,#tilePop,#zoomPop{padding:max(8px,var(--safe-t)) calc(12px + var(--safe-r)) max(8px,var(--safe-b)) 12px}
   .grab{display:none}
   .panel-head{padding:8px 12px 8px 20px}
-  .kbd #chat :is(.panel-head,.ctx,.typing){display:none}.kbd #chat:has(#chatSearch:not([hidden])) .composer{display:none}.kbd #chat .composer{padding-block:6px 2px}.kbd #chat .chat-search{padding-top:4px} /* (90 px are left above the keyboard of a phone on its side: they belong to the field) */
+  .kb-up #chat :is(.panel-head,.ctx,.typing){display:none}.kb-up #chat:has(#chatSearch:not([hidden])) .composer{display:none}.kb-up #chat .composer{padding-block:6px 2px}.kb-up #chat .chat-search{padding-top:4px} /* (90 px are left above the keyboard of a phone on its side: they belong to the field) */
   .fx-live{height:76px;margin:0 20px 4px}
   /* home: the form sits beside the pane in one row */
   .home .masthead,.ended .masthead{right:auto;width:calc(var(--gutter) + min(50vw,520px) + var(--gutter))}

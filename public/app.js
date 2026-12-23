@@ -213,7 +213,7 @@ const I18N = {
     mutedTalk: 'Вы говорите, но микрофон выключен.', mutedTalkSp: 'Вы говорите, но микрофон выключен. Можно держать пробел, пока говорите.', holdOn: 'Говорите. Микрофон включён, пока держите пробел', darkRoom: 'Здесь темновато, вас плохо видно. Включить студийный свет?', darkYes: 'Включить', darkNo: 'Не нужно', saveChat: 'Сохранить чат', unmute: 'Включить',
     wsLost: 'Связь потеряна. Переподключаемся…', wsBack: 'Связь восстановлена.', backAgain: 'Нажмите «Назад» ещё раз, чтобы выйти из звонка.',
     tapRestore: 'Звук или видео остановились. Коснитесь, чтобы вернуть.', restore: 'Вернуть', camBack: 'Камера снова работает.', micBack: 'Микрофон снова работает.', camLost: 'Камера отключилась: её заняло другое приложение или она пропала.', micLost: 'Микрофон отключился: его заняло другое приложение или он пропал.',
-    sfuOn: 'Большая комната: подключён общий сервер.', sfuOff: 'Снова напрямую между участниками.', sfuFail: 'Сервер для групп недоступен: переходим на~прямые соединения.',
+    sfuOn: 'Большая комната: подключён общий сервер.', sfuOff: 'Снова напрямую между участниками.', sfuFail: 'Сервер для групп недоступен: переходим на~прямые соединения.', sfuAlone: 'Ваша сеть не~пропускает звук и~видео. Попробуйте мобильный интернет или другую сеть Wi‑Fi.',
     endedTitle: 'Звонок окончен.', endedTalk: 'Вы говорили {dur}. Участники: {names}.', endedRoom: 'Комната открыта, пока в~ней кто‑то есть.', endedRoomOwn: 'Ваша комната остаётся открытой.',
     endedUnderMin: 'меньше минуты',
     min_one: '{n}~минуту', min_few: '{n}~минуты', min_many: '{n}~минут', min_other: '{n}~минуты',
@@ -385,7 +385,7 @@ const I18N = {
     mutedTalk: 'You are talking, but your microphone is off.', mutedTalkSp: 'You are talking, but your microphone is off. You can hold Space while you talk.', holdOn: 'Go on. The microphone is on while you hold Space', darkRoom: 'It is rather dark, you are hard to see. Turn on the studio light?', darkYes: 'Turn on', darkNo: 'No need', saveChat: 'Save the chat', unmute: 'Turn on',
     wsLost: 'Connection lost. Reconnecting…', wsBack: 'Connection is back.', backAgain: 'Press Back again to leave the call.',
     tapRestore: 'Sound or video stopped. Tap to bring it back.', restore: 'Restore', camBack: 'The camera is working again.', micBack: 'The microphone is working again.', camLost: 'The camera stopped: another app took it, or it was unplugged.', micLost: 'The microphone stopped: another app took it, or it was unplugged.',
-    sfuOn: 'Big room: the group server is on.', sfuOff: 'Back to direct connections.', sfuFail: 'The group server is unreachable: switching to direct connections.',
+    sfuOn: 'Big room: the group server is on.', sfuOff: 'Back to direct connections.', sfuFail: 'The group server is unreachable: switching to direct connections.', sfuAlone: 'Your network does not let sound and picture through. Try mobile data or another Wi‑Fi.',
     endedTitle: 'The call has ended.', endedTalk: 'You talked for {dur} with {names}.', endedRoom: 'The room stays open while someone is in it.', endedRoomOwn: 'Your room stays open.', endedUnderMin: 'less than a minute',
     min_one: '{n} minute', min_other: '{n} minutes',
     rejoin: 'Return to the call', toHome: 'Home', guest: 'Guest',
@@ -587,19 +587,20 @@ async function startAudio() {
   S.rec?.addAudio(S.audioTrack); S.watchTrack?.stop(); S.watchTrack = raw.clone(); S.watchTrack.enabled = true; if (S.live) armMuteWatch(); return S.audioTrack;
 }
 function stopAudio() { audGen++; stopMuteWatch?.(); stopMuteWatch = null; S.watchTrack?.stop(); S.watchTrack = null; S.audioPipe?.stop(); S.audioPipe = null; S.rawAudio?.stop(); S.audioTrack?.stop(); S.rawAudio = S.audioTrack = null; }
-const sendAudio = (tr) => (S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => p.aSender?.replaceTrack(tr).catch(() => {}))));
+const swapTr = (snd, tr) => snd && Promise.race([snd.replaceTrack(tr).catch(() => {}), sleep(2500)]); // (WebKit never answers for a connection that closes in the same instant: the camera key would be busy for ever)
+const sendAudio = (tr) => (S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.aSender, tr))));
 // Protocol 5: the screen goes on a line of its own, so while someone presents the camera stays on air. That holds per connection (a mesh peer that has the 4th line) or for the whole room (SFU:
 // everybody must know 'sharev'). For a peer that does not, the screen still REPLACES the camera on the one video line, exactly as before: it sees the share, never the face.
 const isDual = (p) => (p.sfuMode ? !!p.state?.sv : p.attached ? !!p.dual : p.v >= 5); // does this person's screen come on its own line? (before the first offer is read: what its version promises)
 const sfuDualOk = () => [...peers.values()].every((p) => p.v >= 5); // one published camera for everybody: one old page and the room gets the old way
 const camTrackFor = (p) => (S.sharing && !(p ? p.dual : S.sfuDual) ? S.screenTrack : S.fxRaw && S.rawVideo ? S.rawVideo : S.videoTrack); // what rides the camera line to that connection (null p: the SFU)
-const sendVideo = (tr) => (S.sfuMode ? (S.sharing && !S.sfuDual ? null : S.sfu?.replace('cam', tr)) : Promise.all([...peers.values()].map((p) => (S.sharing && !p.dual ? null : p.vSender?.replaceTrack(tr).catch(() => {})))));
+const sendVideo = (tr) => (S.sfuMode ? (S.sharing && !S.sfuDual ? null : S.sfu?.replace('cam', tr)) : Promise.all([...peers.values()].map((p) => (S.sharing && !p.dual ? null : swapTr(p.vSender, tr)))));
 const putTrack = (snd, tr) => { if (snd && (snd.track || null) !== (tr || null)) snd.replaceTrack(tr || null).catch(() => {}); }; // (the same track again would only restart the sender: the camera must not blink when a share starts)
 function routeVideo() { // the camera line and the screen line of every connection carry what they should (called when a share starts, ends, changes or when the set of peers changes)
-  if (S.sfuMode) { S.sfuDual = sfuDualOk(); const sf = S.sfu; if (!sf?.senders?.cam) return; { const c = camTrackFor(null) || null; if ((sf.senders.cam.track || null) !== c) sf.replace('cam', c); } putTrack(sf.senders.sharev, S.sharing && S.sfuDual ? S.screenTrack : null); applySfuQuality(); return; }
+  if (S.sfuMode) { S.sfuDual = sfuDualOk(); const sf = S.sfu; if (!sf?.senders?.cam) return; { const c = camTrackFor(null) || null; if ((sf.senders.cam.track || null) !== c) sf.replace('cam', c); } { const v = (S.sharing && S.sfuDual && S.screenTrack) || null; if ((sf.senders.sharev?.track || null) !== v) sf.replace('sharev', v); } applySfuQuality(); return; } // (the group server forgets a line that was silent for 30 s: sfu.js knows and brings it back)
   for (const p of peers.values()) { if (!p.pc) continue; putTrack(p.vSender, camTrackFor(p)); putTrack(p.shSender, S.sharing && p.dual ? S.screenTrack : null); }
 }
-const sendShare = (tr) => (S.sfuMode ? S.sfu?.replace('share', tr) : Promise.all([...peers.values()].map((p) => p.sSender?.replaceTrack(tr).catch(() => {}))));
+const sendShare = (tr) => (S.sfuMode ? S.sfu?.replace('share', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.sSender, tr))));
 async function swapAudio() {
   await startAudio(); sendAudio(S.audioTrack); applyQuality(); updateControls();
   const me = tiles.get('self'); if (me) { me.stopLevel?.(); me.stopLevel = S.audioTrack ? makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn)) : null; } // your own ring follows the new microphone
@@ -612,7 +613,7 @@ async function startVideo() {
   if (IS_MOBILE && !IS_IOS && S.facing === 'environment' && !S.devices.cam && !S.rearChecked) { /* (an iPhone gives the right one by itself: trying the others ended with the ultra-wide lens) */ raw = (await rearPick(raw)) || raw; if (raw.readyState === 'ended') raw = await getTrack('video'); if (!raw) return null; }
   if (my !== vidGen) { raw.stop(); return S.videoTrack; } S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
 }
-function stopVideo() { vidGen++; Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
+function stopVideo() { vidGen++; S.myOut = null; Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
 async function refreshPipeline() { // returns true when the outgoing track changed
   const raw = S.rawVideo; if (!raw) return false; const before = S.videoTrack;
   if (Fx.isActive()) { const tr = Fx.running() ? Fx.track() : await Fx.start(raw, { maxW: maxProcW() }); if (S.rawVideo !== raw || !tr) return false; S.videoTrack = tr; }
@@ -2224,16 +2225,17 @@ function wsRetry(now) { // most drops are blips and the server keeps our seat fo
 }
 const wsSend = (m) => S.ws?.readyState === 1 && (S.ws.send(JSON.stringify(m)), true);
 function wsPing() { if (!wsSend({ type: 'ping' })) return; S.pingN++; if (!S.wsPingAt) S.wsPingAt = Date.now(); } // wsPingAt = the oldest ping that nothing has come back for; wsBusy = until then a picture may still be on its way over a slow line, and the pings wait behind it
+const slept = () => { if (S.sfuMode && S.sfuUp) restartSfu(); }; // a laptop that was shut for half a minute: the group server still answers, but has forgotten our voice and picture
 function wsProbe(net) { // the network (net) or the page just came back: find out now whether signalling still works, not when a timer gets round to it
   if (S.leaving || !S.live || !S.room) return; const ws = S.ws, now = Date.now(); if (!net && now - (S.probeAt || 0) < 1000) return; S.probeAt = now;
   if (!ws || ws.readyState > 1 || (ws.readyState === 0 && (net || now - S.wsStart > 1500))) return connectWS(); // an attempt begun on the old network may hang: start over
-  if (ws.readyState !== 1) return; if (now - (S.beatAt || now) > 12000) { S.beatAt = now; return wsRetry(true); } // the page was frozen (phone locked, app in the background): that socket is almost certainly dead, do not spend time asking it
+  if (ws.readyState !== 1) return; { const gap = now - (S.beatAt || now); if (gap > 12000) { S.beatAt = now; if (gap > 25000) slept(); return wsRetry(true); } } // the page was frozen (phone locked, app in the background): that socket is almost certainly dead, do not spend time asking it
   S.probed = true; wsPing(); const at = S.wsPingAt;
   setTimeout(() => { if (S.ws === ws && S.wsPong && S.wsPingAt && S.wsPingAt === at && (net || Date.now() > S.wsBusy)) wsRetry(true); }, 1500);
 }
 setInterval(() => { // heartbeat: browsers hide protocol pings, and a socket whose network is gone looks open for a long time. A ping unanswered for two rounds (8 s), or a page that was frozen -> replace the socket at once (the seat is resumed, the call stays up)
-  if (S.leaving || !S.live || !S.room) return; const now = Date.now(), froze = now - (S.beatAt || now) > 12000 && document.visibilityState === 'visible'; S.beatAt = now;
-  if (S.ws?.readyState === 1) { if (froze || (S.wsPong && S.wsPingAt && now - S.wsPingAt > 7000 && now > S.wsBusy)) wsRetry(true); else { wsPing(); heal(); } }
+  if (S.leaving || !S.live || !S.room) return; const now = Date.now(), gap = now - (S.beatAt || now), froze = gap > 12000 && document.visibilityState === 'visible'; S.beatAt = now; if (froze && gap > 25000) slept();
+  if (S.ws?.readyState === 1) { if (froze || ((S.wsPong || now - S.wsStart > 12000) && S.wsPingAt && now - S.wsPingAt > 7000 && now > S.wsBusy)) wsRetry(true); else { wsPing(); heal(); } }
   if (iceStale() && Date.now() > S.iceNext && !S.iceP) fetchIce().then((ok) => ok && !S.leaving && upgradeIce());
 }, 4000);
 // A newer build is out: friends keep old tabs open for days. The server names its build (a hash of the assets) in the page itself, in 'joined' and at /api/version; this page asks again on every (re)connect
@@ -2262,7 +2264,7 @@ function onWS(m) {
     if (!S.seat) chatTake(); S.chatBack = S.seat; S.wsIn = S.ws; outFlush(); setTimeout(picLoad, 0); // (chatBack: this page was in the room already, so what the history adds was said while it was away)
     if (S.seat) { if (m.resumed) GM?.back(); else playGone(); }
     S.passNew = !S.seat && !m.resumed && !!S.pass; S.protCheck = true; if (S.passNew && S.cr && m.host === S.id) S.prot = { locked: false, approve: false, allowed: [], ...S.prot, pass: S.pass }; // the creator's own password is part of the protection it may have to restore
-    S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
+    S.seat = true; S.newId = false; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
     // (n = its seat number). Everything else is closed here and built again below, which is exactly what the other side does at its end.
     const ros = new Map(m.peers.map((r) => [r.id, r])), sfu = !!m.sfu, pin = S.pin;
@@ -2294,9 +2296,10 @@ function onWS(m) {
   else if (m.type === 'signal') { if (m.data && typeof m.data === 'object' && m.data.pgs) AN?.P.onSignal(String(m.from), m.data.pgs); else if (m.data && typeof m.data === 'object' && m.data.xf) onXf(String(m.from), m.data.xf); else onSignal(m.from, m.data); }
   else if (m.type === 'sfu-peer') { const p = peers.get(m.id); if (!p || !S.sfuMode) return; if (p.sfuInfo && p.sfuInfo.sessionId !== m.sessionId) { S.sfu?.dropOwner(m.id); p.got = new Set(); p.busy = new Set(); p.wait?.clear(); p.tries = 0; } p.sfuInfo = { sessionId: m.sessionId }; pullPeer(p); }
   else if (m.type === 'sfu-mode') { m.on ? enterSfu() : leaveSfu(); }
+  else if (m.type === 'sfu-alone') { if (Date.now() - (S.aloneAt || 0) > 180000) { S.aloneAt = Date.now(); toast({ kind: 'err', icon: 'alert', text: t('sfuAlone'), dwell: 15000 }); } }
   else if (m.type === 'meta') {
     const p = peers.get(m.from); if (!p) return; if (m.name) { p.name = m.name; const tl = tiles.get(m.from); tl && setTileName(tl, m.name); refreshTileNames(); }
-    if (m.state) { const prev = p.state; p.state = m.state; if (m.state.sharing) { presenterBack(p); if (!prev.sharing) p.shAt = performance.now(); } renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'sharing'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); const tl = tiles.get(m.from); if (document.fullscreenElement) toast({ icon: 'hand', text: t('liveHandOther', { name: p.name }), dwell: 6000 }); else if (deskMode && tl?.el.closest('.dk-faces')) tl.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
+    if (m.state) { const prev = p.state; p.state = m.state; if (m.state.sharing) { presenterBack(p); if (!prev.sharing) p.shAt = performance.now(); } renderPeerState(p); if (p.sfuMode) { if (['mic', 'cam', 'cm', 'sharing', 'sv', 'nm', 'ns'].some((k) => prev[k] !== p.state[k])) { p.wait?.clear(); p.tries = 0; } pullPeer(p); } if (m.state.hand && !prev.hand) { live(t('liveHandOther', { name: p.name })); snd('hand'); const tl = tiles.get(m.from); if (document.fullscreenElement) toast({ icon: 'hand', text: t('liveHandOther', { name: p.name }), dwell: 6000 }); else if (deskMode && tl?.el.closest('.dk-faces')) tl.el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } if (m.state.rec && !prev.rec) toast({ icon: 'rec', text: t('recStarted', { name: p.name }), dwell: 4000 }); }
   } else if (m.type === 'chat') addChat(m);
   else if (m.type === 'chat-rx') onChatRx(m); else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'chat-ok') outOk(m.k); else if (m.type === 'chat-no') outNo(m);
@@ -2310,13 +2313,13 @@ function onWS(m) {
   else if (m.type === 'mod') onMod(m);
   else if (m.type === 'mod-denied') toast({ icon: 'alert', text: t(m.what === 'short-pass' ? 'passShort' : m.what === 'kick' ? 'modNoKick' : m.what === 'board' ? 'boardHostOnly' : m.what === 'admit' ? 'modNoAdmit' : m.what === 'muteall' ? 'modNoMuteAll' : 'modNoProtect'), dwell: 5000 });
   else if (m.type === 'removed') { S.removed = true; leave(true, 'deniedRemoved'); }
-  else if (m.type === 'waiting') { if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} } paintArt($('#doorArt'), 'door', scene('s/door')); { const p = $('#waitWrap .face-lede'); p.dataset.i18n = m.early ? 'waitEarly' : 'waitNote'; p.textContent = t(p.dataset.i18n); } lobbyFace('wait'); }
+  else if (m.type === 'waiting') { if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} } paintArt($('#doorArt'), 'door', scene('s/door')); { const p = $('#waitWrap .face-lede'); p.dataset.i18n = m.early ? 'waitEarly' : 'waitNote'; p.textContent = t(p.dataset.i18n); } if (!$('#call').hidden) show('lobby'); lobbyFace('wait'); } // (away for so long that the host has to let them in again: said, not "reconnecting")
   else if (m.type === 'knock') addKnock(m.id, m.name); else if (m.type === 'knock-cancel') dropKnock(m.id);
   else if (m.type === 'cap') showCaption(m.from, m.name, m.text, m.final);
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
   else if (m.type === 'full') leave(true, 'noteFull');
   else if (m.type === 'denied' && m.reason === 'move') { const room = S.room; S.move = null; S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} leave(true); toast({ icon: 'alert', text: t('mvOld'), dwell: 9000 }); if (room) goRoom(room); } // (the code was used or has run out: the ordinary lobby)
-  else if (m.type === 'denied' && m.reason === 'taken' && !S.entered && !S.newId) { S.newId = true; S.token = tokGet(S.room) || ''; S.seat = false; S.id = uid(); try { sessionStorage.removeItem('gc-token'); sessionStorage.setItem('gc-id', S.id); } catch {} sendJoin(); } // (this page still carries the number of a seat that is not its own: a new number, once)
+  else if (m.type === 'denied' && m.reason === 'taken' && !S.newId) { S.newId = true; S.token = tokGet(S.room) || ''; S.seat = false; S.id = uid(); try { sessionStorage.removeItem('gc-token'); sessionStorage.setItem('gc-id', S.id); } catch {} sendJoin(); } // (this page still carries the number of a seat that is not its own, or the answer that gave it a new token was lost on the way: a new number, once)
   else if (m.type === 'denied') { if (m.reason === 'other-tab' || m.reason === 'taken') { S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} } leave(true, { locked: 'noteLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', removed: 'deniedRemoved', 'weak-pass': 'deniedWeak', taken: 'deniedTaken', 'other-tab': 'deniedOther', rejected: 'noteDeclined' }[m.reason] || 'noteLocked'); }
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
@@ -2356,7 +2359,8 @@ async function pullPeer(peer) { // pull whatever the peer is currently sending
   const again = res.failed.filter((n) => wantedTracks(peer).includes(n)); if (!again.length) { if (!wait.size) peer.tries = 0; return; }
   // Not there (yet): the SFU has a track only once its owner sends packets. Ask again, soon at first, then every 8 s for as long as the track is wanted. Someone who only listens
   // (no microphone, camera off) never has anything to pull: that says nothing about the SFU and must never take the whole room off it.
-  again.forEach((n) => wait.add(n)); const k = (peer.tries = (peer.tries || 0) + 1); clearTimeout(peer.pullT); peer.pullT = setTimeout(() => { wait.clear(); pullPeer(peer); }, k < 10 ? 400 + k * 600 : 8000);
+  const none = again.every((n) => (n === 'mic' && peer.state.nm) || (n === 'share' && peer.state.ns)); // (they say so themselves: no microphone, no sound of the window. Asked for again now and then only: a class of 16 with four listeners kept the server busy all lesson long)
+  again.forEach((n) => wait.add(n)); const k = (peer.tries = (peer.tries || 0) + 1); clearTimeout(peer.pullT); peer.pullT = setTimeout(() => { wait.clear(); pullPeer(peer); }, none ? 45000 : k < 10 ? 400 + k * 600 : 8000);
 }
 // ---- simulcast: each tile asks the SFU for the layer that fits it (f = the full picture, h = half, q = a quarter of its size)
 // Which layer a tile of tw x th CSS px needs from a camera whose full picture is sw x sh (the picture covers the tile, so the tighter side decides). cur = the layer it has now:
@@ -2398,7 +2402,7 @@ function startSfu() {
     } }));
   S.sfuReady = (async () => { await freshIce(); sfu.ice = S.ice; await sfu.start(); S.sfuDual = sfuDualOk(); await sfu.publish({ audio: S.audioTrack, video: camTrackFor(null), shareAudio: S.shareAudio, screen: S.sharing && S.sfuDual ? S.screenTrack : null });
     S.sfuDual = sfuDualOk(); for (const [k, tr] of [['mic', S.audioTrack], ['cam', camTrackFor(null)], ['share', S.shareAudio], ['sharev', S.sharing && S.sfuDual ? S.screenTrack : null]]) if ((sfu.senders[k]?.track || null) !== (tr || null)) sfu.replace(k, tr || null); // camera or microphone switched while the publish was on its way
-    applySfuQuality(); })();
+    if (S.fxHeld) sfu.mark('cam', false); applySfuQuality(); })();
   S.sfuReady.then(() => { for (const p of peers.values()) pullPeer(p); }).catch((e) => { console.warn('sfu start failed', e.message); if (S.sfu === sfu) restartSfu(e.status && e.status !== 429 && e.status !== 403 ? 1 : e.status ? 0 : 0.5); }); // 429 = the room's request budget (everyone reconnecting at once), not the SFU refusing us
   const late = () => { if (S.sfu !== sfu || S.sfuUp) return; const h = sfu.heldAt ? performance.now() - sfu.heldAt : 1e9; if (h < 12000) { S.sfuTimer = setTimeout(late, 12000 - h); return; } restartSfu(1.5); }; // (told to wait its turn a moment ago: that says nothing about the path)
   clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(late, window.__sfuTimeout || 15000); // no media path to the SFU
@@ -2411,7 +2415,7 @@ function sfuDown() { clearTimeout(S.sfuTimer); clearTimeout(S.sfuRetryT); S.sfuR
 function restartSfu(w = 0) {
   if (!S.sfuMode || S.leaving) return; sfuDown(); for (const p of peers.values()) if (p.sfuMode) { p.got = new Set(); p.busy = new Set(); p.wait = new Set(); p.tries = 0; clearTimeout(p.pullT); }
   if (navigator.onLine !== false && S.ws?.readyState === 1) S.sfuBad = (S.sfuBad || 0) + w;
-  if (S.sfuBad >= 3) { S.sfuBad = 0; toast(t('sfuFail'), 4500); wsSend({ type: 'sfu-fail' }); }
+  if (S.sfuBad >= 3) { S.sfuBad = 0; S.sfuFailAt = Date.now(); wsSend({ type: 'sfu-fail' }); } // (the server decides: a class does not leave the group server because of one network that lets nothing through)
   const n = S.sfuTry || 0, d = Math.max(n ? Math.min(500 * 2 ** n, 8000) : 0, 2000 - (performance.now() - (S.sfuAt || 0)), 0); // (and never two sessions within 2 s)
   S.sfuRetryT = setTimeout(() => { S.sfuRetryT = null; startSfu(); }, window.__sfuFast ? Math.min(d, 300) : d);
 }
@@ -2424,13 +2428,13 @@ function enterSfu() {
   if (S.sfuMode) return; S.sfuMode = true; const pin = S.pin, roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) }));
   for (const id of [...peers.keys()]) closePeer(id);
   for (const r of roster) renderPeerState(Object.assign(createSfuPeer(r.id, r.name), r.seat));
-  pinBack(pin); S.sfuBad = S.sfuTry = 0; startSfu(); toast(t('sfuOn'), 3500); if (S.sharing) broadcastState();
+  pinBack(pin); S.sfuBad = S.sfuTry = 0; startSfu(); toast(t('sfuOn'), 3500); if (S.sharing) { S.sfuDual = sfuDualOk(); broadcastState(); } // (said at once that the screen has its own line there, or nobody asks for it)
 }
 function leaveSfu() {
   if (!S.sfuMode) return; S.sfuMode = false; sfuDown();
   const pin = S.pin, roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) })); for (const id of [...peers.keys()]) closePeer(id);
   for (const r of roster) renderPeerState(Object.assign(createPeer(r.id, r.name, 0, r.seat.v || 0, r.seat.state), r.seat));
-  pinBack(pin); broadcastState(); toast(t('sfuOff'), 3500);
+  pinBack(pin); broadcastState(); toast(t(Date.now() - (S.sfuFailAt || 0) < 8000 ? 'sfuFail' : 'sfuOff'), 3500);
 }
 function applySfuQuality() {
   adaptLayers();
@@ -2555,10 +2559,10 @@ function applySpatial() { for (const tl of tiles.values()) S.spatial ? routeSpat
 const muteAllRow = () => { const r = $('#mMuteAll'); if (r) r.hidden = S.hostId !== S.id || ![...peers.values()].some((p) => !p.gone); };
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id || !S.cr; muteAllRow(); refreshTileNames(); if (AN?.sess) { AN.refresh(); layout(); } } // (the host moderates the drawing: the switch and the clear key follow the role)
 function askPass(bad) { // the room asks for its password: the lobby's second face (never a dialog over a live call)
-  if (!$('#call').hidden) show('lobby');
+  const was = !$('#lobby').hidden && $('#lobbySide').dataset.face === 'pass'; if (!$('#call').hidden) show('lobby');
   lobbyFace('pass'); paintArt($('#keyArt'), 'key', scene2('key')); const f = $('#passField'), er = $('#passErr'), inp = $('#passInput');
   f.classList.toggle('invalid', !!bad); er.classList.toggle('err', !!bad); er.dataset.k = bad ? 'badPass' : ''; er.textContent = bad ? t('badPass') : ''; er.hidden = !bad;
-  if (bad) { inp.setAttribute('aria-invalid', 'true'); inp.select(); } else { inp.removeAttribute('aria-invalid'); inp.value = ''; }
+  if (bad) { inp.setAttribute('aria-invalid', 'true'); inp.select(); } else { inp.removeAttribute('aria-invalid'); if (!was) inp.value = ''; } // (asked again after a break of the line: what is typed already stays)
   setTimeout(() => inp.focus(), 50);
 }
 $('#passWrap').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value.trim(); /* (a phone's keyboard adds a space after a word) */ if (!S.pass) { const f = $('#passField'), er = $('#passErr'); f.classList.add('invalid'); er.classList.add('err'); er.dataset.k = 'passEmpty'; er.textContent = t('passEmpty'); er.hidden = false; $('#passInput').setAttribute('aria-invalid', 'true'); $('#passInput').focus(); return; } sendJoin(); };
@@ -2567,7 +2571,7 @@ $('#waitCancel').onclick = () => leave(true);
 const camInfo = () => { const c = S.rawVideo ? S.rawVideo.getSettings() : null; return c?.height ? [c.width, c.height, Math.round(c.frameRate || 0)] : null; };
 const legacyShare = () => S.sharing && (S.sfuMode ? !S.sfuDual : [...peers.values()].some((p) => !p.dual)); // someone still gets the screen on the camera line
 // cm = the camera is really on (what a page of protocol 5 reads); cam = what an older page reads: while the screen rides the camera line to it, "a picture is coming"
-const myState = () => { const cm = !!S.videoTrack && !camHeld(); return { mic: S.micOn && !!S.audioTrack, cam: S.sharing && legacyShare() ? true : cm, cm, sv: S.sharing && S.sfuMode && !!S.sfuDual, sharing: S.sharing, pz: S.sharing && !!S.frozen, ov: S.sharing && !!S.shareOver, hand: S.hand, rec: !!S.rec, camRes: camInfo(), out: (cm && S.myOut) || null, tz: -new Date().getTimezoneOffset() }; }; // (tz: how far this clock is from UTC in minutes, so that a friend far away can see what time it is here; not the name of the zone)
+const myState = () => { const cm = !!S.videoTrack && !camHeld(); return { mic: S.micOn && !!S.audioTrack, nm: !S.audioTrack, ns: S.sharing && !S.shareAudio, cam: S.sharing && legacyShare() ? true : cm, cm, sv: S.sharing && S.sfuMode && !!S.sfuDual, sharing: S.sharing, pz: S.sharing && !!S.frozen, ov: S.sharing && !!S.shareOver, hand: S.hand, rec: !!S.rec, camRes: camInfo(), out: (cm && S.myOut) || null, tz: -new Date().getTimezoneOffset() }; }; // (tz: how far this clock is from UTC in minutes, so that a friend far away can see what time it is here; not the name of the zone)
 function broadcastState() { wsSend({ type: 'meta', name: S.name, state: myState() }); renderSelfState(); }
 function renderBadges(tl, st) { setState(tl, 'hand', !!st.hand); setState(tl, 'rec', !!st.rec); }
 // "reconnecting…" shows after 300 ms and stays at least 500 ms; "video paused" shows at once (its verdict already took seconds)
@@ -2954,6 +2958,7 @@ function applyQuality() {
 }
 const baseScale = (n) => (S.quality === 'saver' ? 2 : IS_MOBILE && n >= 2 ? 1.5 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1); // (a phone in a 3-person call runs two encoders: 720p each)
 function applyPeerQuality(p) { // one at a time per peer: overlapping getParameters/setParameters pairs throw and would leave stale settings behind
+  const part = async (fn) => { try { await fn(); } catch { /* not negotiated yet; retried on connect */ } }; // (each line by itself: one refused setting must not leave the others as they were)
   return (p.qChain = (p.qChain || Promise.resolve()).then(async () => {
     try {
       if (!p.vSender || !peers.has(p.id)) return;
@@ -2962,11 +2967,11 @@ function applyPeerQuality(p) { // one at a time per peer: overlapping getParamet
       Object.assign(vp.encodings[0], { active: !plan.paused, maxBitrate: Math.round(capFor(p)), maxFramerate: S.sharing && !p.dual ? 30 : plan.fps, scaleResolutionDownBy: S.sharing && !p.dual ? 1 : Math.max(1, plan.scale), networkPriority: 'high', priority: S.sharing && p.dual ? 'low' : 'high' }); // (an older page's camera line carries the screen: never scaled; with a screen of its own the face is the one that gives way)
       // The picture size is OURS to choose (the ladder below). The browser's own 'balanced' mode fights it: it caps small pictures at 7-15 fps and stays 'limited' long after the link recovered (seen in test/badnet.mjs).
       // 'maintain-framerate' below the full picture was tried as well: its own down-scaling reports 'bandwidth' to the ladder, a climb then looks failed and recovery got stuck in one run of five (no gain in freezes).
-      vp.degradationPreference = 'maintain-resolution'; await p.vSender.setParameters(vp);
-      const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
-      Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : plan.audio, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap);
+      vp.degradationPreference = 'maintain-resolution'; await part(() => p.vSender.setParameters(vp));
+      await part(async () => { const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
+        Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : plan.audio, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap); });
       // An idle sender still RESERVES its maxBitrate in the browser's bitrate split: an unused 128 kbit/s screen-sound line took most of a weak link away from the camera (target fell to ~30 kbit/s). Switch it off until there is sound to send.
-      const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; Object.assign(sp.encodings[0], { maxBitrate: 128000, active: !!S.shareAudio }); await p.sSender.setParameters(sp);
+      await part(async () => { const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; Object.assign(sp.encodings[0], { maxBitrate: 128000, active: !!S.shareAudio }); await p.sSender.setParameters(sp); });
       if (p.shSender) { // the screen's line: switched off (no bits reserved) unless a screen is on it
         const hp = p.shSender.getParameters(); if (!hp.encodings?.length) hp.encodings = [{}]; const on = S.sharing && !!S.screenTrack, pl = sharePlan(p.shn?.lvl || 0, peers.size);
         Object.assign(hp.encodings[0], on ? { active: true, maxBitrate: Math.round(pl.bps * codecK(p.codec || '')), maxFramerate: pl.fps, scaleResolutionDownBy: pl.scale, priority: 'high', networkPriority: 'high' } : { active: false });
@@ -3139,7 +3144,7 @@ function enterCall() {
 const personAt = () => { for (const e of [$('#waitArt .wreath-face'), $('.tile.main .v-conn .med')]) if (e?.offsetWidth) return e; return null; }; // the face that stands for the other person now: in the laurel ring while we call, in the medallion while the picture is on its way
 const talkClock = () => { const on = S.entered && peers.size > 0, now = Date.now(); if (on && !S.talkAt) S.talkAt = now; else if (!on && S.talkAt) { S.talkMs += now - S.talkAt; S.talkAt = 0; } }; // (only the time with somebody: the ringing and the waiting before it are not a talk)
 const callNews = () => { talkClock(); dispatchEvent(new Event('gc-call')); }; // public/calls.js listens: a call was entered or left, somebody came in
-async function requestWakeLock() { try { S.wakeLock = await navigator.wakeLock?.request('screen'); } catch {} }
+async function requestWakeLock() { try { const w = await navigator.wakeLock?.request('screen'); if (!S.live) return void w?.release(); S.wakeLock = w; } catch {} }
 document.addEventListener('visibilitychange', () => {
   const vis = document.visibilityState !== 'hidden';
   if (vis && S.live) { requestWakeLock(); wsProbe(); sfuCheck(); adaptLayers(true); } // back from the background: timers were frozen, the socket may be long dead
@@ -3157,7 +3162,7 @@ const camHeld = () => !!(S.fxHeld || S.camSys); // the camera is on but no pictu
 function fxHidden(hidden) {
   if (!hidden) { S.fxRaw = false; if (Fx.running() && S.videoTrack) sendVideo(S.videoTrack); if (S.fxHeld) { S.fxHeld = false; broadcastState(); } return; }
   if (!Fx.running() || !S.rawVideo) return;
-  if (fxPrivate()) { if (!S.fxHeld) { S.fxHeld = true; broadcastState(); } } else { S.fxRaw = true; sendVideo(S.rawVideo); } // (fxRaw: somebody who comes in meanwhile gets the camera itself too, not the canvas that stands still)
+  if (fxPrivate()) { if (!S.fxHeld) { S.fxHeld = true; S.sfu?.mark('cam', false); broadcastState(); } } else { S.fxRaw = true; sendVideo(S.rawVideo); } // (fxRaw: somebody who comes in meanwhile gets the camera itself too, not the canvas that stands still)
 }
 function camSysSync() { // the system muted our camera (iOS in the background, another app took it): after a moment say so, at once when it is back
   const m = !!S.rawVideo?.muted; clearTimeout(S.camSysT);
@@ -3170,8 +3175,8 @@ function guardTrack(tr, kind) {
   if (!tr?.addEventListener) return; const mine = () => (kind === 'cam' ? S.rawVideo : S.rawAudio) === tr;
   tr.addEventListener('ended', () => { if (!mine()) return; if (!S.live) { if (!$('#lobby').hidden) (kind === 'cam' ? startVideo() : startAudio()).then(() => { if (!$('#lobby').hidden) attachPreview(); }); return; } // (unplugged in the lobby: the default one takes over)
     Object.assign(LR[kind], { want: true, ended: true }); reacquire(kind); }); // (stop() of our own never fires 'ended')
-  tr.addEventListener('mute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); if (!S.live || document.visibilityState === 'hidden') return; const ours = IS_IOS && Date.now() - (S.spokeAt || 0) < 9000, caps = kind === 'mic' && IS_IOS && S.caps && Date.now() - capAt < 4000; if (caps) { stopCaps(); updateControls(); toast({ icon: 'alert', text: t('capIos'), dwell: 7000 }); } clearTimeout(S.muteChkT); S.muteChkT = setTimeout(() => checkLocal(ours || caps), ours || caps ? 300 : 3500); }); // (an iPhone takes the microphone away for a spoken word of the page and for the captions, and never gives it back by itself)
-  tr.addEventListener('unmute', () => { if (mine() && kind === 'cam') camSysSync(); });
+  tr.addEventListener('mute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); else if (S.audioPipe) S.sfu?.mark('mic', false); if (!S.live || document.visibilityState === 'hidden') return; const ours = IS_IOS && Date.now() - (S.spokeAt || 0) < 9000, caps = kind === 'mic' && IS_IOS && S.caps && Date.now() - capAt < 4000; if (caps) { stopCaps(); updateControls(); toast({ icon: 'alert', text: t('capIos'), dwell: 7000 }); } clearTimeout(S.muteChkT); S.muteChkT = setTimeout(() => checkLocal(ours || caps), ours || caps ? 300 : 3500); }); // (an iPhone takes the microphone away for a spoken word of the page and for the captions, and never gives it back by itself)
+  tr.addEventListener('unmute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); else if (S.audioPipe) S.sfu?.mark('mic', true); });
 }
 // Only while the page is in front (getUserMedia fails or hands back another muted track in the background), with a capped backoff: 0, 1, 2, 4, 8 s, then a toast with a button.
 function reacquire(kind) {
@@ -3320,7 +3325,7 @@ function renderSelf() { // your own window shows your camera only (and, while yo
   setState(me, 'share', S.sharing); me.el.classList.toggle('mic-off', !micShown()); tileAria(me); if (S.sharing) presentCard(); // (its words follow the camera)
 }
 async function setOutgoingVideo(track) { // track = the camera; a connection whose camera line carries a screen (an older page) keeps it
-  await sendVideo(track);
+  await sendVideo(track); if (document.hidden) fxHidden(true); // (switched on from the small window: the canvas stands still behind it)
   renderSelf(); broadcastState(); updateControls(); applyQuality();
 }
 let micBusy = false, camBusy = false; // one click at a time: a second click while the device is still opening would start a second capture
@@ -3356,7 +3361,7 @@ async function flipCamera() {
 }
 $('#bFlip').onclick = flipCamera;
 // The presenter never sees the shared screen: the browser offers no copy of this tab, and the stage becomes a composed card.
-const DISPLAY_OPTS = { video: { frameRate: { ideal: 30 }, width: { ideal: 1920 }, height: { ideal: 1080 }, cursor: 'always' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include' };
+const DISPLAY_OPTS = { video: { frameRate: { ideal: 30 }, width: { ideal: 1920 }, height: { ideal: 1080 }, cursor: 'always' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true }, systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include' };
 function dropShareEl() { if (S.shareEl) { try { S.shareEl.srcObject = null; } catch {} S.shareEl = null; } }
 // Text is what a lesson shares, so the capture asks for 1440p (the browser gives the screen's own size when it is smaller) on a laptop in a small call, 1080p otherwise (a phone, saver quality, four or more people).
 // Then a ladder: the send side first lowers frames and size (SHARE_LV); when the encoder is still short, or the processor says it cannot keep up, the capture itself steps down to 1080p once (shareCapDown). 'detail' keeps the letters sharp.
@@ -4375,7 +4380,7 @@ if (window.visualViewport) { // the on-screen keyboard must never cover the comp
   };
   const onVV = () => {
     const zoomed = vv.scale > 1.02, k = zoomed ? 0 : Math.max(0, innerHeight - vv.height - vv.offsetTop), kb = k > 80 ? Math.round(k) : 0, was = root.style.getPropertyValue('--kb'); // (a page enlarged with two fingers is no keyboard)
-    root.style.setProperty('--kb', kb + 'px'); root.style.setProperty('--vvt', (zoomed || innerHeight - vv.height < 80 ? 0 : Math.max(0, Math.round(vv.offsetTop))) + 'px'); root.classList.toggle('kbd', kb > 0); // (--vvt: how far an iPhone has moved the page up behind the keyboard; what stands at the top follows)
+    root.style.setProperty('--kb', kb + 'px'); root.style.setProperty('--vvt', (zoomed || innerHeight - vv.height < 80 ? 0 : Math.max(0, Math.round(vv.offsetTop))) + 'px'); root.classList.toggle('kb-up', kb > 0); // (--vvt: how far an iPhone has moved the page up behind the keyboard; what stands at the top follows)
     if (kb && was !== kb + 'px') fieldUp(); if (Math.abs(innerHeight - winH) > 1) { winH = innerHeight; if (!$('#call').hidden) layout(); } // (the newest iPhones make the page itself lower and send no "resize")
   };
   vv.addEventListener('resize', onVV); vv.addEventListener('scroll', onVV);
@@ -4459,8 +4464,9 @@ $('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; put('gc-autohide',
 $('#monBtn').onclick = () => setOtherMon(!S.otherMon);
 $('#soundsBtn').onclick = () => { S.sounds = !S.sounds; try { localStorage.setItem('gc-sounds', S.sounds ? '1' : '0'); } catch {} renderSwitches(); if (S.sounds) snd('hand', true); };
 $('#glowBtn').onclick = () => { S.glow = !S.glow; put('gc-glow', S.glow ? '1' : '0'); renderSwitches(); glowSync(); };
-$('#studioBtn').onclick = async () => { S.studio = !S.studio; put('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };
-$('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S.studio = false; put('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; put('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); if (was) for (const p of [...peers.values()]) renegotiate(p); };
+$('#studioBtn').onclick = async () => { S.studio = !S.studio; put('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); soundAnew(); };
+const soundAnew = () => { if (S.sfuMode) restartSfu(); else for (const p of [...peers.values()]) renegotiate(p); }; // (stereo and the bit rate stand in the description a connection is made with)
+$('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S.studio = false; put('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; put('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); if (was) soundAnew(); };
 
 // ---------------- the simple view: three large keys with words, nothing to press by accident. By a link (?simple=1, for this visit) or by the switch in Settings (kept on this device). The way back is asked twice.
 S.simple = false; S.simpleLink = false;
