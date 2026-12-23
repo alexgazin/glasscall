@@ -2,8 +2,8 @@
 // Neither touches the lesson tools: while a share or a board is on neither can start, and a share or a board that starts ends a game. Any seat may start a game (that is the point of them), so nothing here gives rights over the board or the room.
 //
 // gm, to a page:  st = the whole state as THIS person may see it (the only place the secret word can leave by is view(), and only for the person who draws it, or once the round is over), ds = the drawing so far, db dp du dc = the drawing as it grows, gs = somebody's guess, no = refused (why), off = no game (why).
-// gm, from a page: open leave join end | croc: show pass word hit give next, gs, db dp du dc | ttt: sit up mv next | word: l next
-// gp, to a page:  ask = who calls everybody together, who is in, who is not, the time left; go = NOW, with who is in; f = a piece of somebody's still picture (passed on, never kept); e = that person has no picture (camera off); off = called off (why).
+// gm, from a page: open leave join end | croc: show pass word hit give next, gs, db dp du dc, dr = the whole sheet again | ttt: sit up mv next | word: l next
+// gp, to a page:  ask = who calls everybody together, who is in, who is not, the time left; go = NOW, with who is in; f = a piece of somebody's still picture (passed on, never kept); e = that person has no picture (camera off); x = that person does not want to be in it after all; off = called off (why).
 // gp, from a page: start stop no yes ok f e
 import { WORDS } from './server-words.js';
 const DRAW_MS = Number(process.env.GAME_DRAW_MS) || 120000, READY_MS = Number(process.env.GAME_READY_MS) || 45000, TURN_MS = Number(process.env.GAME_TURN_MS) || 40000;
@@ -73,6 +73,11 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     if (m.a === 'db') { if (!Number.isInteger(m.c) || m.c < 0 || m.c >= COLORS || !Array.isArray(m.p) || m.p.length !== 2 || !pt(...m.p)) return; if (g.ink.length >= INK || g.pts >= INK_PTS) return full(); g.ink.push({ c: m.c, p: [...m.p] }); g.pts++; return cast(room, { type: 'gm', a: 'db', c: m.c, p: m.p }, pid); }
     if (m.a === 'dp') { const s = g.ink.at(-1); if (!s || !Array.isArray(m.p) || m.p.length < 2 || m.p.length > 200 || m.p.length % 2) return; for (let i = 0; i < m.p.length; i += 2) if (!pt(m.p[i], m.p[i + 1])) return; if (s.p.length / 2 + m.p.length / 2 > LINE_PTS || g.pts >= INK_PTS) return full(); s.p.push(...m.p); g.pts += m.p.length / 2; return cast(room, { type: 'gm', a: 'dp', p: m.p }, pid); }
     if (m.a === 'du') { const s = g.ink.pop(); if (s) { g.pts -= s.p.length / 2; cast(room, { type: 'gm', a: 'du' }, pid); } return; }
+    if (m.a === 'dr') { // the whole sheet as the drawer has it: their connection was gone for a while and what they drew meanwhile never came. In parts (s = the first, e = the last); a line marked [c, points, 1] goes on with the one before
+      if (!Array.isArray(m.l) || m.l.length > INK || !take(g, 'dr', 60, 20000)) return; if (m.s) { g.ink = []; g.pts = 0; }
+      for (const x of m.l) { if (!Array.isArray(x) || !Number.isInteger(x[0]) || x[0] < 0 || x[0] >= COLORS || !Array.isArray(x[1]) || x[1].length < 2 || x[1].length % 2) return; const p = x[1], n = p.length / 2; for (let i = 0; i < p.length; i += 2) if (!pt(p[i], p[i + 1])) return; if (g.pts + n > INK_PTS) break; const was = x[2] === 1 ? g.ink.at(-1) : null; if (was) { if (was.p.length / 2 + n > LINE_PTS) continue; for (const v of p) was.p.push(v); } else { if (g.ink.length >= INK || n > LINE_PTS) continue; g.ink.push({ c: x[0], p: [...p] }); } g.pts += n; }
+      if (m.e) for (const [id, p] of seats(room)) if (id !== pid && !p.gone && !g.out.has(id)) { if (g.ink.length) inkAll(room, p.ws); else send(p.ws, { type: 'gm', a: 'dc' }); } return;
+    }
     if (g.ink.length) { g.ink = []; g.pts = 0; cast(room, { type: 'gm', a: 'dc' }, pid); }
   }
   function inkAll(room, ws) { const g = room.gm; if (g?.k !== 'croc' || !g.ink.length) return; let l = [], n = 0; const out = (e) => { send(ws, { type: 'gm', a: 'ds', l, ...(e ? { e: 1 } : {}) }); l = []; n = 0; }; for (const s of g.ink) { l.push([s.c, s.p]); n += s.p.length; if (n > 4000) out(); } out(true); }
@@ -82,7 +87,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     if (m.a === 'join') { if (g.out.delete(pid)) { show(room); inkAll(room, room.peers.get(pid).ws); } return; }
     if (g.out.has(pid)) return;
     if (m.a === 'leave') { g.out.add(pid); if (inGame(room).length < 2) return end(room, 'few', pid); return lost(room, pid); }
-    if (m.a === 'db' || m.a === 'dp' || m.a === 'du' || m.a === 'dc') return ink(room, pid, m);
+    if (['db', 'dp', 'du', 'dc', 'dr'].includes(m.a)) return ink(room, pid, m);
     if (g.k === 'croc') {
       const mine = g.dr === pid;
       if (m.a === 'show' && mine && g.ph === 'ready') { newWord(g); g.ph = 'draw'; g.idle = 0; g.swaps = 3; g.ink = []; g.pts = 0; clock(g, DRAW_MS, () => { if (room.gm === g && g.ph === 'draw') crocOver(room, null); }); return show(room); }
@@ -138,6 +143,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     }
     if (!h.in.includes(pid)) return; const to = (o) => { for (const id of h.ids) if (id !== pid) { const p = room.peers.get(id); if (p && !p.gone && !(p.ws?.bufferedAmount > 4e6)) send(p.ws, o); } };
     const all = () => { if (h.in.every((id) => h.got.get(id) === -1)) photoEnd(room); }; // (everybody's still has been passed on: the next photo may be called)
+    if (m.a === 'no') { h.in = h.in.filter((id) => id !== pid); h.got.delete(pid); if (h.in.length < 2) return photoEnd(room, 'none'); to({ type: 'gp', a: 'x', q: h.q, from: pid }); return all(); } // ("Без меня" was pressed while "now" was on its way: a no is a no)
     if (m.a === 'e') { if (h.got.has(pid)) return; h.got.set(pid, -1); to({ type: 'gp', a: 'e', q: h.q, from: pid }); return all(); }
     if (m.a === 'f') { const i = h.got.get(pid) ?? 0; if (i < 0 || m.i !== i || !Number.isInteger(m.n) || m.n < 1 || m.n > PIECES || i >= m.n || typeof m.d !== 'string' || !m.d || m.d.length > PIECE || !/^[A-Za-z0-9+/]+={0,2}$/.test(m.d)) return; h.got.set(pid, i + 1); to({ type: 'gp', a: 'f', q: h.q, from: pid, i, n: m.n, d: m.d }); if (i + 1 === m.n) { h.got.set(pid, -1); all(); } } // in order, each once: the pieces are passed on and forgotten
   }

@@ -4,7 +4,11 @@ export class Sfu {
   constructor({ peerId, ice, tune, tuneIn, onTrack, onState, onLost, onStale }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.tuneIn = tuneIn; this.onTrack = onTrack; this.onState = onState; this.onLost = onLost; this.onStale = onStale; this.live = {}; this.errs = 0; this.midMap = new Map(); this.owners = new Map(); this.camMid = new Map(); this.layer = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
   // No call may hang: everything below runs through one queue, and a lost response would block every later pull, layer switch and close.
   // err.lost = nobody knows whether the SFU carried the call out (no answer in time, no network, or our server got none); err.status = the SFU or our server said no.
+  // 429 = our server's limit for the room (everybody comes back at the same moment) or the SFU's own: the call was not carried out, so it is simply made again a little later.
   async api(path, method, body, ms = 10000) {
+    for (let n = 0; ; n++) { try { return await this.call(path, method, body, ms); } catch (e) { if (e.status !== 429 || n > 11 || this.closed) throw e; this.heldAt = performance.now(); await new Promise((r) => setTimeout(r, Math.min(400 * 1.5 ** n, 4000) * (0.6 + Math.random() * 0.8))); if (this.closed) throw e; } }
+  }
+  async call(path, method, body, ms) {
     const ac = typeof AbortController === 'function' ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), ms), fail = (why, o) => Object.assign(new Error(`sfu ${path} ${why}`), o);
     try {
       let r, j; try { r = await fetch('/api/sfu' + path, { method, headers: { 'content-type': 'application/json', 'x-peer': this.peerId }, body: body ? JSON.stringify(body) : undefined, signal: ac?.signal }); j = await r.json().catch(() => ({})); }

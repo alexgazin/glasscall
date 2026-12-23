@@ -51,9 +51,11 @@ async function sfuProxy(req, res, url, headers) {
   const pid = String(req.headers['x-peer'] || '').slice(0, 64); const room = rooms.get(peerIndex.get(pid)); // x-peer = the peer's SECRET token (not its public id)
   if (!room || !room.sfu) return out(403, { error: 'not in an SFU room' });
   const me = [...room.peers.values()].find((p) => p.token === pid); if (!me) return out(403, { error: 'not in an SFU room' });
-  const rb = (room.sfuBucket ||= { n: 120, t: Date.now() }); rb.n = Math.min(120, rb.n + (Date.now() - rb.t) / 125); rb.t = Date.now(); if (rb.n < 1) return out(429, { error: 'room is too busy' }); rb.n -= 1;
-  const b = sfuBuckets.get(pid) || { n: 40, t: Date.now() }; b.n = Math.min(40, b.n + (Date.now() - b.t) / 250); b.t = Date.now(); sfuBuckets.set(pid, b); if (b.n < 1) return out(429, { error: 'slow down' }); b.n -= 1;
-  const sub = url.pathname.slice('/api/sfu'.length);
+  // Everybody fetches everybody with two calls each, so a room of N needs 2 x N x N of them when all come at once (a restart of this server): the limit grows with the room (16 people: 512 calls).
+  // The answer to an offer ('renegotiate') belongs to a call that was let through already: refused, it would break that session, and a new one costs all its calls again. It is only counted.
+  const sub = url.pathname.slice('/api/sfu'.length), must = /\/renegotiate$/.test(sub), nowS = Date.now(), N = room.peers.size, top = Math.max(120, 3 * N * N);
+  const rb = (room.sfuBucket ||= { n: top, top, t: nowS }); if (top > rb.top) { rb.n += top - rb.top; rb.top = top; } rb.n = Math.min(rb.top, rb.n + (nowS - rb.t) * Math.max(8, N * N / 8) / 1000); rb.t = nowS; if (rb.n < (must ? -rb.top : 1)) return out(429, { error: 'room is too busy' }); rb.n -= 1;
+  const b = sfuBuckets.get(pid) || { n: 80, t: nowS }; b.n = Math.min(80, b.n + (nowS - b.t) / 125); b.t = nowS; sfuBuckets.set(pid, b); if (b.n < (must ? -80 : 1)) return out(429, { error: 'slow down' }); b.n -= 1;
   if (!SFU_ROUTES.some(([m, re]) => m === req.method && re.test(sub))) return out(404, { error: 'not found' });
   let body = ''; for await (const c of req) { body += c; if (body.length > 131072) return out(413, { error: 'too large' }); }
   // Whose session is this? Every SFU session id is told to the whole room, so the id in the path must be one THIS seat created through this proxy (sessions/new), never somebody else's:
@@ -278,7 +280,7 @@ const SMALL_MAX = 32 * 1024, IMG_MAX = 400 * 1024, FRAME_MAX = Math.ceil(IMG_MAX
 const IMG_IP_MAX = Number(process.env.IMG_IP_MAX) || 12 * 1024 * 1024; // pictures one address may keep in memory over all rooms (a class behind one address still fits: 3 MB per room)
 const IMG_GLOBAL_MAX = Number(process.env.IMG_GLOBAL_MAX) || 96 * 1024 * 1024; // all chat images of all rooms together: a hard ceiling on what strangers can make this process hold
 const IP_SEATS_MAX = Number(process.env.IP_SEATS_MAX) || Math.max(2, MAX_PEERS_SFU - 1); // seats one address may hold in ONE room: a whole class behind one router fits, the last seat is always left for somebody else
-const IP_ROOMS_MAX = 25, IP_SOCKETS_MAX = 80, PENDING_ROOM_MAX = 20, PENDING_IP_MAX = 6, ROOM_IDLE_MS = Number(process.env.ROOM_IDLE_MS) || 8 * 3600e3; // per address: rooms it opened, sockets it holds open; knocks it may have waiting in one room
+const IP_ROOMS_MAX = 25, IP_SOCKETS_MAX = 80, PENDING_ROOM_MAX = 24, PENDING_IP_MAX = 15, ROOM_IDLE_MS = Number(process.env.ROOM_IDLE_MS) || 8 * 3600e3; // per address: rooms it opened, sockets it holds open; knocks it may have waiting in one room
 // Room protection outlives the room. When a room empties (or the server restarts, with TOMB_FILE set) a tombstone keeps the password hash, the guest list, the lock, the waiting-room switch and the HASH of the creator's secret token for a while:
 // whoever opens the same room again meets the same protection, and the creator (the token) walks in without the password and gets the host role back. Nothing else (no chat, no drawing) is kept.
 const OWN_TTL_MS = 30 * 24 * 3600e3; // the protection of a permanent room (while this process, or TOMB_FILE, remembers it)
@@ -293,10 +295,17 @@ const roomTag = (key) => { const h = crypto.createHash('sha256').update('glass-r
 const isOwned = (id) => OWNED_RE.test(id);
 const ownsRoom = (id, key) => typeof key === 'string' && /^[\w-]{22,64}$/.test(key) && OWNED_RE.exec(id)?.[1] === roomTag(key);
 const guardedRoom = (r) => !!(r.approve || r.locked || r.hash || r.allowed || r.bans?.size);
-const tombOf = (r, ttl) => ({ hash: r.hash ? r.hash.toString('hex') : null, salt: r.salt.toString('hex'), allowed: r.allowed ? [...r.allowed] : null, locked: !!r.locked, approve: !!r.approve, ct: r.creatorTok ? tokHash(r.creatorTok) : r.ctHash || null, bn: r.bans?.size ? [...r.bans] : undefined, until: Date.now() + (ttl ?? (guardedRoom(r) ? (r.own ? Math.max(OWN_TTL_MS, PROT_TTL_MS) : PROT_TTL_MS) : BARE_TTL_MS)) });
+// Whoever was in a protected call when it stopped (a restart of this server, everybody's connection gone at once) is let back in for a few minutes without the lock, the list, the waiting room or the password: known by the hash of the secret token of their seat
+const seatsOf = (r) => { const now = Date.now(), l = [...r.recent].filter(([, e]) => e.until > now).map(([h, e]) => [h, e.pid, e.until]); for (const [pid, p] of r.peers) l.push([tokHash(p.token), pid, now + RECENT_MS]); return l.slice(-40); };
+const tombOf = (r, ttl) => ({ hash: r.hash ? r.hash.toString('hex') : null, salt: r.salt.toString('hex'), allowed: r.allowed ? [...r.allowed] : null, locked: !!r.locked, approve: !!r.approve, ct: r.creatorTok ? tokHash(r.creatorTok) : r.ctHash || null, bn: r.bans?.size ? [...r.bans] : undefined, rc: guardedRoom(r) ? seatsOf(r) : undefined, until: Date.now() + (ttl ?? (guardedRoom(r) ? (r.own ? Math.max(OWN_TTL_MS, PROT_TTL_MS) : PROT_TTL_MS) : BARE_TTL_MS)) });
 const tombBare = (t) => !t.hash && !t.allowed && !t.locked && !t.approve && !(t.bn && t.bn.length); // only a creator, no protection
 function tombEvict() { for (const [k, t] of tombs) if (tombBare(t)) return void tombs.delete(k); tombs.delete(tombs.keys().next().value); } // a table that is full gives up a room with nothing but a creator first, protected rooms last
-function tombSave(id, r) { if (!r.creatorTok && !r.ctHash && !guardedRoom(r)) return; tombs.set(id, tombOf(r)); tombDirty = true; if (tombs.size > TOMB_MAX) tombEvict(); }
+const tombIp = new Map(), TOMB_IP_MAX = Number(process.env.TOMB_IP_MAX) || 200; // address -> the rooms it left behind (memory only): past that many its own oldest go first
+function tombSave(id, r) {
+  if (!r.creatorTok && !r.ctHash && !guardedRoom(r)) return; tombs.set(id, tombOf(r)); tombDirty = true;
+  if (r.ip) { const l = tombIp.get(r.ip) || new Set(); l.delete(id); l.add(id); tombIp.set(r.ip, l); if (l.size > TOMB_IP_MAX) { const o = l.values().next().value; l.delete(o); if (!rooms.has(o)) tombs.delete(o); } }
+  if (tombs.size > TOMB_MAX) tombEvict();
+}
 function tombWrite() {
   if (!TOMB_FILE || !tombDirty) return; tombDirty = false; const out = {}; for (const [id, t] of tombs) if (t.until > Date.now()) out[id] = t;
   for (const [id, r] of rooms) if (r.creatorTok || r.ctHash || guardedRoom(r)) out[id] = tombOf(r);
@@ -346,7 +355,7 @@ const cleanLine = (v) => String(v ?? '').slice(0, 1000).normalize('NFC').replace
 const take = (o, key, cap, perMs, cost = 1) => { const now = Date.now(), b = ((o.tb ||= {})[key] ||= { n: cap, t: now }); b.n = Math.min(cap, b.n + ((now - b.t) / perMs) * cap); b.t = now; if (b.n < cost) return false; b.n -= cost; return true; }; // token bucket: cap at once, cap per perMs
 const watch = createWatch({ send, take, V: 8, game: { on: (room) => !!room.gm, end: (room, pid) => play.endFor(room, pid) } }); // "Смотрим вместе" (server-watch.js): 8 = the protocol level of a page that knows it
 const play = createPlay({ send, take, cleanLine, V: 7, film: watch }); // the group photo and the games of a family call (server-play.js): 7 = the protocol level of a page that knows them
-const calls = createCalls({ rateOk, cleanLine, send, env: { ...process.env, SW: SW_ON ? '1' : '0' }, seatIn: (tok) => peerIndex.get(tok) || null, present: (id) => !!rooms.get(id)?.peers.size }); // "Позвонить другу" (server-calls.js)
+const calls = createCalls({ rateOk, cleanLine, send, env: { ...process.env, SW: SW_ON ? '1' : '0' }, seatIn: (tok) => peerIndex.get(tok) || null, present: (id) => !!rooms.get(id)?.peers.size, seat: (tok) => { const r = rooms.get(peerIndex.get(tok)); for (const p of r?.peers.values() || []) if (p.token === tok) return { here: !p.gone, alone: r.peers.size === 1 }; return null; } }); // "Позвонить другу" (server-calls.js)
 const SHELL_TAG = '-c' + tokHash(calls.key + SW_ON + SITE).slice(0, 6); // (the page says whether the feature is there: another answer is another page)
 const humanSize = (n) => { const f = (x, d) => x.toFixed(d).replace(/\.0$/, '').replace('.', ','); return n < 1024 ? n + ' Б' : n < 1048576 ? f(n / 1024, n < 10240 ? 1 : 0) + ' КБ' : f(n / 1048576, n < 10485760 ? 1 : 0) + ' МБ'; }; // (the text line is for older clients, which speak Russian)
 const cleanName = (v) => { // a file name is shown and offered to "save as": no path, no control or bidi characters, no leading dots, no trailing dots or spaces, <= 120 characters keeping the extension
@@ -681,7 +690,7 @@ function removePeer(roomId, pid, keepRoom) { // final removal (explicit 'bye', a
   const room = rooms.get(roomId); const p = room?.peers.get(pid); if (!room || !p) return; if (!keepRoom) moveDrop(roomId, pid);
   clearTimeout(p.graceT); room.peers.delete(pid); peerIndex.delete(p.token); sfuBuckets.delete(p.token);
   // Whoever was in the call may come back for a while without being asked again (locked room, guest list, waiting room): a phone that slept longer than the grace period is not a stranger.
-  if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(p.token, { pid, until: Date.now() + RECENT_MS });
+  if (room.recent.size >= 64) room.recent.delete(room.recent.keys().next().value); room.recent.set(tokHash(p.token), { pid, until: Date.now() + RECENT_MS }); // (by the hash, as they are kept)
   for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== pid); // signals of connections that no longer exist
   broadcast(room, { type: 'peer-left', id: pid });
   if (room.peers.size) { anSync(room); sfuShrink(room); fixHost(room); watch.gone(room, pid); return play.gone(room, pid); }
@@ -737,7 +746,7 @@ wss.on('connection', (ws, req) => {
         room = { peers: new Map(), host: pid, own: isOwned(id), creatorTok: null, ctHash: null, fromTomb: false, hash: null, salt: pre?.salt || crypto.randomBytes(16), bans: new Set(), allowed: null, locked: false, approve: false, pending: new Map(), sfu: false, sfuBroken: 0, seq: 0, recent: new Map(), ip, last: Date.now() };
         const tb = tombs.get(id);
         if (tb && tb.until > Date.now()) { // the room was here a moment ago (or before a restart): its protection and its creator are still known
-          try { room.salt = Buffer.from(tb.salt, 'hex'); room.hash = tb.hash ? Buffer.from(tb.hash, 'hex') : null; room.allowed = Array.isArray(tb.allowed) && tb.allowed.length ? new Set(tb.allowed) : null; room.locked = !!tb.locked; room.approve = !!tb.approve; room.ctHash = typeof tb.ct === 'string' ? tb.ct : null; room.bans = new Set(Array.isArray(tb.bn) ? tb.bn.filter((x) => typeof x === 'string').slice(0, 100) : []); room.fromTomb = true; tombDirty = true; } catch { room.fromTomb = false; }
+          try { room.salt = Buffer.from(tb.salt, 'hex'); room.hash = tb.hash ? Buffer.from(tb.hash, 'hex') : null; room.allowed = Array.isArray(tb.allowed) && tb.allowed.length ? new Set(tb.allowed) : null; room.locked = !!tb.locked; room.approve = !!tb.approve; room.ctHash = typeof tb.ct === 'string' ? tb.ct : null; room.bans = new Set(Array.isArray(tb.bn) ? tb.bn.filter((x) => typeof x === 'string').slice(0, 100) : []); room.recent = new Map((Array.isArray(tb.rc) ? tb.rc : []).filter((x) => Array.isArray(x) && /^[0-9a-f]{64}$/.test(x[0]) && typeof x[1] === 'string' && x[2] > Date.now()).slice(-40).map((x) => [x[0], { pid: x[1], until: x[2] }])); room.fromTomb = true; tombDirty = true; } catch { room.fromTomb = false; }
         } else if (pass && (!room.own || ownsRoom(id, m.own))) { // the first person sets a password: too short is refused, the hash is made off the event loop
           if (pass.length < PASS_MIN) return send(ws, { type: 'denied', reason: 'weak-pass' });
           if (pre?.hash) room.hash = pre.hash; else { const salt = room.salt; return joinAsync(m, approved, async () => ({ salt, hash: await hashPass(pass, salt) })); }
@@ -751,7 +760,7 @@ wss.on('connection', (ws, req) => {
       if (m.move !== undefined) { // the seat goes on from this device: same place, same rights, nobody else sees anybody leave. The code is the key; without a valid one this is an ordinary join by somebody new
         const mv = moveSeat(m.move), sid = mv?.pid, old = mv && mv.rid === id ? room.peers.get(sid) : null; if (!old) return send(ws, { type: 'denied', reason: 'move' });
         moveDrop(id, sid); clearTimeout(old.graceT); const cr = !!old.token && old.token === room.creatorTok, newToken = crypto.randomBytes(18).toString('hex'), n = ++room.seq;
-        peerIndex.delete(old.token); sfuBuckets.delete(old.token); room.recent.delete(old.token); (room.mvd ||= new Map()).set(tokHash(old.token), sid); if (room.mvd.size > 20) room.mvd.delete(room.mvd.keys().next().value);
+        peerIndex.delete(old.token); sfuBuckets.delete(old.token); room.recent.delete(tokHash(old.token)); (room.mvd ||= new Map()).set(tokHash(old.token), sid); if (room.mvd.size > 20) room.mvd.delete(room.mvd.keys().next().value);
         for (const o of room.peers.values()) if (o.q) o.q = o.q.filter((e) => e.from !== sid);
         room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, v, rx1: m.rx === 1, px: m.px === 1, ip, bt }); peerIndex.set(newToken, id); filesGone(room, sid); if (cr) room.creatorTok = newToken; tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
         const back = moveNew(id, sid, MOVE_BACK_MS); if (old.ws) { old.ws.detach?.(); send(old.ws, { type: 'moved', back }); const w = old.ws; setTimeout(() => { try { w.close(4004, 'moved'); } catch {} }, 1500).unref?.(); }
@@ -762,7 +771,7 @@ wss.on('connection', (ws, req) => {
       }
       if (existing) {
         if (!mine && token && room.mvd?.get(tokHash(token)) === pid) return send(ws, { type: 'moved' }); // (this page was asleep while its seat went to another device)
-        if (!mine) { const rc = token ? room.recent.get(token) : null; return send(ws, { type: 'denied', reason: rc && rc.pid === pid ? 'other-tab' : 'taken' }); } // a peer id is not an identity: the secret token is. (A token that was this seat's a moment ago = the same person opened the room in another tab, which took the seat.)
+        if (!mine) { const rc = token ? room.recent.get(tokHash(token)) : null; return send(ws, { type: 'denied', reason: rc && rc.pid === pid ? 'other-tab' : 'taken' }); } // a peer id is not an identity: the secret token is. (A token that was this seat's a moment ago = the same person opened the room in another tab, which took the seat.)
         trusted = true;
         if (m.resume) { // the same browser tab reconnecting with its media connections intact: silent takeover, nobody else notices
           clearTimeout(existing.graceT); try { if (existing.ws && existing.ws !== ws) existing.ws.terminate(); } catch {}
@@ -778,13 +787,13 @@ wss.on('connection', (ws, req) => {
         }
         try { existing.ws?.terminate(); } catch {} removePeer(id, pid, true); // a reload: drop the old seat, then join normally
         if (!rooms.has(id)) { room = { ...room, peers: new Map(), host: pid, sfu: false, backT: null, an: null }; } else room = rooms.get(id);
-      } else { const r = room.recent.get(token); if (r && r.pid === pid && r.until > Date.now()) { trusted = true; room.recent.delete(token); } } // was here a moment ago (see removePeer)
+      } else { const h = token ? tokHash(token) : '', r = room.recent.get(h); if (r && r.pid === pid && r.until > Date.now()) { trusted = true; room.recent.delete(h); } } // was here a moment ago (see removePeer)
       if (!trusted && isCreator) trusted = true; // a returning creator is not a stranger (locked room, guest list, waiting room)
       if (guarded && !trusted) {
         if (room.locked) return send(ws, { type: 'denied', reason: 'locked' });
         if (room.allowed && !room.allowed.has(name.toLowerCase())) return send(ws, { type: 'denied', reason: 'not-allowed' });
       }
-      if (guarded && room.hash && !isCreator) {
+      if (guarded && room.hash && !isCreator && !trusted) { // (somebody whose seat it was a moment ago has shown the password already, or came in before there was one)
         if (!(pre?.pw && room.hash && pre.pw.equals(room.hash))) {
           if (!pass) return send(ws, { type: 'need-pass', bad: false }); // nothing to check: ask, without any work
           // The RIGHT password always gets in; the brake only changes what a wrong guess hears. Checks are limited per address+room (60 per 10 minutes, a check while "blocked" counts six) and per address (300).
@@ -949,7 +958,7 @@ wss.on('connection', (ws, req) => {
         if (!target || target === me || (room.creatorTok && target.token === room.creatorTok)) return;
         if (room.bans.size < 100) { room.bans.add('t:' + tokHash(target.token)); if (target.bt) room.bans.add('b:' + tokHash(roomId + '|' + target.bt)); }
         const tid = String(m.id), tws = target.ws, ttok = target.token; tombDirty = true;
-        send(tws, { type: 'removed' }); removePeer(roomId, tid); room.recent.delete(ttok); try { tws?.close(4003, 'removed'); } catch {}
+        send(tws, { type: 'removed' }); removePeer(roomId, tid); room.recent.delete(tokHash(ttok)); try { tws?.close(4003, 'removed'); } catch {}
         send(ws, { type: 'mod', a: 'removed', id: tid }); fixHost(room);
       }
     }
@@ -992,7 +1001,7 @@ wss.on('connection', (ws, req) => {
 });
 
 setInterval(() => { // idle rooms and old tombstones go (every minute)
-  const now = Date.now(); for (const [id, t] of tombs) if (t.until <= now) tombs.delete(id);
+  const now = Date.now(); for (const [id, t] of tombs) if (t.until <= now) tombs.delete(id); for (const [ip, l] of tombIp) { for (const id of l) if (!tombs.has(id) && !rooms.has(id)) l.delete(id); if (!l.size) tombIp.delete(ip); }
   for (const [id, r] of [...rooms]) if (now - (r.last || now) > ROOM_IDLE_MS) { for (const pid of [...r.peers.keys()]) { const p = r.peers.get(pid); try { p?.ws?.terminate(); } catch {} removePeer(id, pid); } rooms.delete(id); }
   tombWrite();
 }, Number(process.env.ROOM_SWEEP_MS) || 60000).unref();

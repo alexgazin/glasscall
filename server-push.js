@@ -18,7 +18,7 @@ export function encrypt(payload, p256dh, auth, { pad = 0, salt = crypto.randomBy
 }
 
 // Only the push services browsers really use, https on the default port, no login, no address of a machine: the server can never be made to call anything else.
-const HOSTS = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
+const HOSTS = [/^fcm\.googleapis\.com$/, /^jmt17\.google\.com$/, /^android\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
 export function endpointOk(s, testOrigin = '') {
   if (typeof s !== 'string' || s.length > 1024 || /[\s\\]/.test(s)) return false; let u; try { u = new URL(s); } catch { return false; }
   if (testOrigin && u.origin === testOrigin) return true;

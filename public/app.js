@@ -6,6 +6,9 @@ import { createAmbient } from '/ambient.js?v=1';
 import * as Mv from '/motion.js?v=1';
 import { med, photos, stk, stkName, stkSrc, hasStk, scene, scene2, cover, letterMed, drawLetter, MEDAL_DEFS, ART, ART2 } from '/art.js?v=1';
 
+// A browser can forbid its storage (cookies blocked: the very word localStorage throws) or have no room left (setItem throws). Things are then remembered until the page is closed, and every key goes on working.
+for (const k of ['localStorage', 'sessionStorage']) try { window[k].getItem('gc-lang'); } catch { const m = new Map(); Object.defineProperty(window, k, { configurable: true, value: { getItem: (a) => m.get(a) ?? null, setItem: (a, v) => { m.set(a, String(v)); }, removeItem: (a) => { m.delete(a); } } }); }
+const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const UA = navigator.userAgent;
@@ -118,7 +121,7 @@ const I18N = {
     anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть пометки: {name}', anMarksOf: 'Стёрты пометки: {name}', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
     film: 'Смотрим вместе', fmOverT: 'Закончить просмотр?', fmOverP: 'Это займёт место видео: оно закроется у~всех.', fmOverY: 'Закончить и~продолжить', fmOverN: 'Смотреть дальше', gmFilmP: 'Видео займёт место игры: она закончится у~всех.', pipNone: 'Сейчас показать некого: камеры выключены.',
-    games: 'Игры', gpRow: 'Общее фото', gmOverT: 'Закончить игру?', gmOverP: 'Показ и~доска занимают место игры: она закончится у~всех.', gmOverY: 'Закончить и~продолжить', gmOverN: 'Играть дальше', gmNoLoad: 'Не~загрузилось. Проверьте связь и~попробуйте ещё раз.',
+    games: 'Игры', gmLost: 'Связь прерывалась, и~игра закончилась. Можно начать новую.', fmLost: 'Связь прерывалась, и~видео закрылось. Включите его ещё раз.', gpRow: 'Общее фото', gmOverT: 'Закончить игру?', gmOverP: 'Показ и~доска занимают место игры: она закончится у~всех.', gmOverY: 'Закончить и~продолжить', gmOverN: 'Играть дальше', gmNoLoad: 'Не~загрузилось. Проверьте связь и~попробуйте ещё раз.',
     words: 'Слова', myWords: 'Мои слова', saveFail: 'Файл не~получилось сохранить', fileOpened: 'Файл открыт в~новой вкладке: сохраните его оттуда', fileDownloaded: 'Файл отправлен в~загрузки браузера',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
@@ -146,7 +149,7 @@ const I18N = {
     fileGot: 'Файл получен', fileLeft: 'Файл «{name}» получен, но не~сохранён.', fileSave: 'Сохранить', fileSaveAgain: 'Сохранить ещё раз', fileOrig: 'Оригинал', fileGetOrig: 'Скачать оригинал', fileSavedBy: 'Скачали: {n}', fileNoOne: 'Пока никто не скачал',
     fileGotShare: 'Нажмите «Сохранить»: откроется меню iPhone — «Сохранить в Файлы», «Сохранить изображение» или AirDrop.', fileGotAuto: 'Браузер мог сохранить файл в загрузки. Если его там нет, нажмите «Сохранить ещё раз».',
     fileInApp: 'Этот браузер внутри приложения не умеет сохранять файлы. Откройте звонок в Safari (меню с тремя точками, «Открыть в Safari») и скачайте файл там. Картинку можно удержать пальцем и выбрать «Сохранить».',
-    verNew: 'Доступна новая версия', verHint: 'Вы вернётесь в эту комнату, переписка сохранится.', verGo: 'Обновить',
+    verNew: 'Доступна новая версия', verHint: 'Вы вернётесь в эту комнату, переписка сохранится.', verHome: 'Обновление займёт пару секунд.', verNeed: 'Без неё доска, игры и~эффекты не~откроются. Вы~вернётесь в~эту комнату, переписка сохранится.', verGo: 'Обновить',
     modMute: 'Попросить выключить микрофон', modKick: 'Убрать из звонка…', modMuteAll: 'Заглушить всех', modMuteAsked: 'Просьба выключить микрофон отправлена: {name}', modMuteAllAsked: 'Всем отправлена просьба выключить микрофон',
     modMutedMe: 'Ведущий ({name}) выключил ваш микрофон. Включите его, когда будете говорить.', modMutedAll: 'Ведущий выключил микрофоны. Включите свой, когда будете говорить.',
     kickAsk: 'Убрать «{name}» из~звонка?', kickAskP: 'Вернуться в~эту комнату этот человек не~сможет.', kickYes: 'Убрать', kickDone: '{name} убран из звонка', deniedRemoved: 'Ведущий убрал вас из этого звонка. В~эту комнату вернуться нельзя.', deniedWeak: 'Пароль слишком короткий: нужно не меньше 6 символов.',
@@ -285,7 +288,7 @@ const I18N = {
     anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase marks: {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
     film: 'Watch together', fmOverT: 'End the video?', fmOverP: 'This takes the place of the video: it closes for everybody.', fmOverY: 'End it and go on', fmOverN: 'Go on watching', gmFilmP: 'The video takes the place of the game: it ends for everybody.', pipNone: 'There is nobody to show now: the cameras are off.',
-    games: 'Games', gpRow: 'Group photo', gmOverT: 'End the game?', gmOverP: 'A share or a board takes the place of the game: it ends for everybody.', gmOverY: 'End it and go on', gmOverN: 'Go on playing', gmNoLoad: 'It did not load. Check the connection and try again.',
+    games: 'Games', gmLost: 'The connection was gone and the game has ended. You can start a new one.', fmLost: 'The connection was gone and the video has closed. Put it on again.', gpRow: 'Group photo', gmOverT: 'End the game?', gmOverP: 'A share or a board takes the place of the game: it ends for everybody.', gmOverY: 'End it and go on', gmOverN: 'Go on playing', gmNoLoad: 'It did not load. Check the connection and try again.',
     words: 'Words', myWords: 'My words', saveFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
@@ -313,7 +316,7 @@ const I18N = {
     fileGot: 'File received', fileLeft: 'The file “{name}” has arrived but is not saved.', fileSave: 'Save', fileSaveAgain: 'Save again', fileOrig: 'Original', fileGetOrig: 'Download original', fileSavedBy: 'Downloaded by {n}', fileNoOne: 'Nobody has downloaded it yet',
     fileGotShare: 'Tap “Save”: the iPhone sheet opens — “Save to Files”, “Save Image” or AirDrop.', fileGotAuto: 'Your browser may have saved the file to Downloads. If it is not there, tap “Save again”.',
     fileInApp: 'This in-app browser cannot save files. Open the call in Safari (the three-dot menu, “Open in Safari”) and download the file there. For a picture, press and hold it and choose “Save”.',
-    verNew: 'A new version is available', verHint: 'You will come back to this room; the chat is kept.', verGo: 'Update',
+    verNew: 'A new version is available', verHint: 'You will come back to this room; the chat is kept.', verHome: 'It takes a couple of seconds.', verNeed: 'Without it the board, the games and the effects do not open. You will come back to this room; the chat is kept.', verGo: 'Update',
     modMute: 'Ask to turn the microphone off', modKick: 'Remove from the call…', modMuteAll: 'Mute everyone', modMuteAsked: 'Asked {name} to turn the microphone off', modMuteAllAsked: 'Asked everyone to turn the microphone off',
     modMutedMe: 'The host ({name}) turned your microphone off. Turn it on when you speak.', modMutedAll: 'The host turned the microphones off. Turn yours on when you speak.',
     kickAsk: 'Remove “{name}” from the call?', kickAskP: 'They will not be able to come back to this room.', kickYes: 'Remove', kickDone: '{name} was removed from the call', deniedRemoved: 'The host removed you from this call. You cannot come back to this room.', deniedWeak: 'The password is too short: at least 6 characters.',
@@ -411,7 +414,7 @@ const roomLink = (room) => `${location.origin}/r/${room}`;
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
 const CALL_ID = /^call-[a-z2-7]{24}$/, callNames = {}; // a call to a friend: its room is called by the friend's name. Kept on this device for a day, so a page that iOS has started again still knows whose call it is
 try { for (const [c, f] of Object.entries(JSON.parse(localStorage.getItem('gc-callnames') || '{}'))) if (CALL_ID.test(c) && f && typeof f.n === 'string' && Date.now() - f.at < 864e5) callNames[c] = f; } catch {}
-function nameCall(room, p) { callNames[room] = p; try { const o = {}; for (const [c, f] of Object.entries(callNames).slice(-5)) o[c] = { i: f.i, n: f.n, e: f.e, at: f.at || Date.now() }; localStorage.setItem('gc-callnames', JSON.stringify(o)); } catch {} }
+function nameCall(room, p) { callNames[room] = p; try { const o = {}; for (const [c, f] of Object.entries(callNames).slice(-5)) o[c] = { i: f.i, n: f.n, e: f.e, at: f.at || Date.now(), ...(f.dial ? { dial: true } : {}) }; localStorage.setItem('gc-callnames', JSON.stringify(o)); } catch {} }
 const roomLabel = (code) => { if (callNames[code]) return callNames[code].n; const r = myRooms().find((x) => x.c === code); return r ? r.n : CALL_ID.test(code) ? t('callKind') : code || ''; }; // the name is only on this device: everybody else sees the code
 function roomFace(code, px) { const f = callNames[code], r = f ? null : myRooms().find((x) => x.c === code); return f ? med(f.e, px, { photo: photos()['p:' + f.i] || photos()['u:' + f.i] }) : r ? med(r.e, px, { or: 'house', photo: photos()['r:' + code] }) : ''; } // the medallion beside that name
 function paintRoom(el, px, text = roomLabel(S.room)) { const h = roomFace(S.room, px) + esc(text) + lang + JSON.stringify(photos()).length; if (el._h === h) return; el._h = h; el.innerHTML = roomFace(S.room, px); el.append(Object.assign(document.createElement('span'), { className: 'nm-t', textContent: text })); }
@@ -508,7 +511,7 @@ const S = {
   view: 'grid', pin: null, activeId: null, unread: 0,
   ws: null, wsTries: 0, wsTimer: null, wsPingAt: 0, wsPong: false, seat: false, netChanged: false, leaving: false, startedAt: 0, audioCtx: null, wakeLock: null,
 };
-sessionStorage.setItem('gc-id', S.id);
+try { sessionStorage.setItem('gc-id', S.id); } catch {}
 const peers = new Map();
 S.glow = localStorage.getItem('gc-glow') !== '0'; S.sounds = localStorage.getItem('gc-sounds') !== '0'; S.met = new Set(); S.live = false; S.entered = false; // live: from "join" until leaving (the socket and timers run); entered: the call view is on screen
 
@@ -530,7 +533,8 @@ function audioConstraints() {
 async function getTrack(kind) {
   const vc = kind === 'video' ? videoConstraints() : null;
   const exact = vc && S.quality !== 'ultra' ? { ...vc, width: { exact: 1920 }, height: { exact: 1080 } } : null; // Safari/Android/webcams silently give 720p for 'ideal': insist on 1080p first, then fall back
-  const attempts = kind === 'video' ? [...(exact ? [exact] : []), vc, { facingMode: S.facing }, true] : [audioConstraints(), true];
+  const best = kind === 'video' ? [...(exact ? [exact] : []), vc] : [audioConstraints()], usual = best.filter((c) => c.deviceId).map(({ deviceId, ...c }) => (kind === 'video' && IS_MOBILE ? { ...c, facingMode: S.facing } : c)); // (usual: the chosen device is unplugged; the other one, just as good, not 640x480 or without the echo filter)
+  const attempts = [...best, ...usual, ...(kind === 'video' ? [{ facingMode: S.facing }] : []), true];
   for (const c of attempts) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ [kind]: c }); const tr = s.getTracks()[0];
@@ -747,7 +751,7 @@ async function buildDeviceSelects(container, onChange, icons) {
     const sel = wrap.querySelector('select'); sel.setAttribute('aria-label', label);
     sel.innerHTML = `<option value="">${esc(t('default'))}</option>` + list.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || `${label} ${i + 1}`)}</option>`).join('');
     sel.value = list.some((d) => d.deviceId === S.devices[key]) ? S.devices[key] : '';
-    sel.onchange = () => { S.devices[key] = sel.value; localStorage.setItem('gc-' + key, sel.value); onChange(key); };
+    sel.onchange = () => { S.devices[key] = sel.value; put('gc-' + key, sel.value); onChange(key); };
     return wrap;
   };
   container.innerHTML = '';
@@ -878,7 +882,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= import('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, hasRooms: () => myRooms().length > 0,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { S.name = n; try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); return null; });
@@ -894,8 +898,8 @@ if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() =
 $('#roomNew').onclick = async (e) => (await homeLoad())?.newRoom($('#roomNew'), e.detail === 0);
 $('#a2hsOpen').onclick = async (e) => (await homeLoad())?.help($('#a2hsOpen'), e.detail === 0);
 async function quickJoin(room) { // one tap on a room of yours: the lobby is only passed through while the camera starts; it stays when the camera or the microphone is refused
-  if (!needName()) { live(t('errName')); return; } if (!Mv.from(1500)) { const f = callNames[room]; Mv.forget(); Mv.stood($(f ? `[data-person="${CSS.escape(String(f.i))}"] .med` : `[data-room="${CSS.escape(room)}"] .med`)); } ensureAudioCtx(); history.pushState({}, '', roomPath(room)); S.quick = room; $('#joinBtn').classList.add('busy');
-  await startLobby(room); const go = S.quick === room && S.room === room && !S.live && !$('#lobby').hidden && $('#preview').dataset.media !== 'denied'; S.passed = go; if (!go) Mv.drop(true); S.quick = null; $('#joinBtn').classList.remove('busy'); if (go) $('#joinBtn').click();
+  if (!needName()) { live(t('errName')); return; } if (!Mv.from(1500)) { const f = callNames[room]; Mv.forget(); Mv.stood($(f ? `[data-person="${CSS.escape(String(f.i))}"] .med` : `[data-room="${CSS.escape(room)}"] .med`)); } ensureAudioCtx(); closeOverlay(true, true); history.pushState({}, '', roomPath(room)); S.quick = room; $('#joinBtn').classList.add('busy');
+  await startLobby(room); if (S.quick !== room) return; /* (another one was tapped meanwhile) */ const go = S.room === room && !S.live && !$('#lobby').hidden && $('#preview').dataset.media !== 'denied'; S.passed = go; if (!go) Mv.drop(true); S.quick = null; $('#joinBtn').classList.remove('busy'); if (go) $('#joinBtn').click();
 }
 function startHome(note) {
   homeRooms(myRooms().length); if (CALLS && myPeople()) callsLoad(); if (myRooms().length) homeLoad().then((h) => h?.render());
@@ -903,17 +907,17 @@ function startHome(note) {
   if (!entered && !RM.matches) { entered = true; const h = document.documentElement; h.classList.add('enter'); setTimeout(() => h.classList.remove('enter'), 1700); }
   entered = true;
 }
-function needName() { const n = $('#homeName').value.trim(); if (!n) { nameError(true); return null; } nameError(false); S.name = n; localStorage.setItem('gc-name', n); return n; }
+function needName() { const n = $('#homeName').value.trim() || ($('#home').hidden ? S.name : ''); /* ("Ответить" on the farewell page or in a lobby: the field of the home page was never filled in there) */ if (!n) { nameError(true); return null; } nameError(false); S.name = n; put('gc-name', n); return n; }
 $('#newCall').onclick = () => { if (needName()) goRoom(newRoomId()); };
 $('#haveCode').onclick = () => homeFace('code');
 $('#codeBack').onclick = () => { nameError(false); homeFace('new'); $('#haveCode').focus(); };
-$('#joinForm').onsubmit = (e) => { e.preventDefault(); if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
+$('#joinForm').onsubmit = async (e) => { e.preventDefault(); const raw = $('#joinCode').value; if (CALLS && !inviteIn(raw) && /^\s*[a-z2-9]{4}[-\s]?[a-z2-9]{4}\s*$/i.test(raw) && await (await callsLoad())?.typed(raw)) { $('#joinCode').value = ''; homeFace('new'); return; } /* (an invitation typed in small letters looks like a room: asked first) */ if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
 $('#homeName').addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); if ($('#homeFaces').dataset.face === 'code') $('#joinCode').focus(); else $('#newCall').click(); });
 $('#joinCode').addEventListener('input', () => { if (homeErrKey === 'errCode') nameError(false); });
 $('#homeName').addEventListener('change', () => { const n = $('#homeName').value.trim(); if (!n) return; S.name = n; try { localStorage.setItem('gc-name', n); } catch {} callsM?.syncName(); }); // (the friends in "Позвонить" see the same name)
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
-  lang = lang === 'ru' ? 'en' : 'ru'; localStorage.setItem('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $(homeErrKey === 'errCode' ? '#codeHelp' : '#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
+  lang = lang === 'ru' ? 'en' : 'ru'; put('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $(homeErrKey === 'errCode' ? '#codeHelp' : '#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); simpleSync();
   if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
@@ -995,6 +999,7 @@ async function moveLobby(room, c, back) {
 async function startLobby(room) {
   if (S.move && S.room && S.room !== room) S.move = null; $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(S.move.back ? 'mvHintBack' : 'mvHint');
   S.room = room; S.lastRoom = room; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
+  $('#lobbyPass').value = ''; $('#advV').textContent = t('fxNone'); // (a password belongs to the room it was typed for: the next one said "Задан", or a friend was asked for it)
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
   $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
@@ -1015,9 +1020,10 @@ $('#retryMedia').onclick = () => acquire();
 $('#lobbyPass').oninput = () => { $('#advV').textContent = t($('#lobbyPass').value ? 'passSet' : 'fxNone'); };
 function lobbyOff() { previewStop?.(); previewStop = null; stopVideo(); zoomReset(); stopAudio(); $('#previewVideo').srcObject = null; S.room = null; } // the lobby is left: the camera's light goes out
 $('#lobbyLeave').onclick = (e) => { e.preventDefault(); if (S.live) { if (!S.entered) leave(true); return; } /* a join that is still connecting (offline, slow, waiting for the host or a password) is cancelled */ lobbyOff(); history.pushState({}, '', '/'); Mv.screens(() => { if (!S.room && !S.live) startHome(); }); };
+let tapAt = 0, tapX = 0, tapY = 0; addEventListener('click', (e) => { if (!e.isTrusted) return; const b = $('#joinBtn'), twice = e.timeStamp - tapAt < 380 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 24 && e.detail > 0; if (twice && b.contains(e.target) && tapWas !== b) { e.stopPropagation(); e.preventDefault(); } tapAt = e.timeStamp; tapX = e.clientX; tapY = e.clientY; tapWas = e.target.closest?.('button') || e.target; }, true); let tapWas = null; // (the second tap of a double tap on "Создать звонок" or on a room lands where "Войти" has just appeared)
 $('#joinBtn').onclick = () => {
   if (S.live) return;
-  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; if (S.move) ; else if (typed) localStorage.setItem('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
+  const typed = $('#lobbyName').value.trim(), n = typed || t('guest'); S.name = n; if (S.move) ; else if (typed) put('gc-name', typed); else localStorage.removeItem('gc-name'); S.pass = $('#lobbyPass').value.trim();
   const b = $('#joinBtn'); clearTimeout(S.busyT); S.busyT = setTimeout(() => b.classList.add('busy'), 200); // the indicator appears only if it takes a moment
   joinCall();
 };
@@ -1287,7 +1293,7 @@ function deskFrame(g) { // data on the grid that the CSS reads
   g.dataset.rail = fixed ? '' : S.fold ? 'fold' : S.sharing && mode !== 'big' ? 'whole' : S.faces === 'L' ? 'large' : '';
   $('#call').dataset.desk = deskMode; g.dataset.faces = fixed ? 'N' : S.fold ? 'H' : S.faces; g.style.removeProperty('--plate-h');
 }
-function setFaces(v) { S.fold = v === 'H'; if (v !== 'H') { S.faces = v; localStorage.setItem('glass.faces', v); } localStorage.setItem('glass.fold', S.fold ? '1' : '0'); layout(); deskMenuSync(); live(t(S.fold ? 'foldPanel' : 'unfoldPanel')); }
+function setFaces(v) { S.fold = v === 'H'; if (v !== 'H') { S.faces = v; put('glass.faces', v); } put('glass.fold', S.fold ? '1' : '0'); layout(); deskMenuSync(); live(t(S.fold ? 'foldPanel' : 'unfoldPanel')); }
 function deskFold() { if (!deskMode || deskMode === 'stack' || deskMode === 'strip') return; setFaces(S.fold ? S.faces : 'H'); }
 function deskFull() {
   const d = deskPlateInfo(); if (!d || !d.plate.requestFullscreen) return; closeOverlay(true);
@@ -1601,11 +1607,15 @@ let FM = null, fmP = null; const fmQ = [], filmOn = () => !!FM?.any(), stageCard
 function filmMsg(m) { if (FM) return FM.onMsg(m); if (m.a === 'c') return; if (m.a === 'off') { fmQ.length = 0; return; } if (m.a === 'st' && fmQ.length) fmQ.length = 0; fmQ.push(m); filmLoad(); }
 function filmLoad() {
   return FM ? Promise.resolve(FM) : (fmP ||= Promise.all([import('/film.js?v=1'), cssLoad('/film.css?v=1')]).then(([m]) => { addStrings(m.STR); OVER.film = '#film';
-    FM = m.createFilm({ t, esc, svg, live, toast, send: (o) => wsSend({ type: 'wt', ...o }), me: () => S.id, name: playName, lang: () => lang, host: niceHost, ios: IS_IOS, studio: () => S.studio, sink: () => S.devices.spk, lesson: lessonNow, talking: () => { for (const x of tiles.values()) if (!x.isSelf && x.speaking) return true; return false; }, store: (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } },
+    FM = m.createFilm({ t, esc, svg, live, toast, send: (o) => wsSend({ type: 'wt', ...o }), me: () => S.id, name: playName, lang: () => lang, host: niceHost, ios: IS_IOS, simple: () => !!S.simple, studio: () => S.studio, sink: () => S.devices.spk, lesson: lessonNow, talking: () => { for (const x of tiles.values()) if (!x.isSelf && x.speaking) return true; return false; }, store: (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } },
       layout: () => { S.pin = null; if (RM.matches) layout(); else flip(flowEls(), layout); applyQuality(); wakeUI(); }, opened: () => { if (open?.name === 'more' || open?.name === 'games') closeOverlay(); }, close: () => { if (open?.name === 'film') closeOverlay(); }, isOpen: () => open?.name === 'film', panel: () => filmOpen(false), menu: playMenu, game: (run) => (gameOn() || GM?.G.s ? ask('gmOverT', 'gmFilmP', 'gmOverY', 'gmOverN', () => run(true)) : run(false)) });
     for (const q of fmQ.splice(0)) FM.onMsg(q); return FM; }).catch((e) => { console.warn('film', e); fmP = null; fmQ.length = 0; staleProbe('/film.js?v=1'); return null; }));
 }
-async function filmOpen(byKey) { closeOverlay(true, true); const f = await filmLoad(); if (!f) return toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); f.prepare(); openOverlay('film', $('#bMore'), byKey); if (byKey || !isTouch()) setTimeout(() => $('#fmpIn')?.focus({ preventScroll: true }), 80); }
+async function filmOpen(byKey) { closeOverlay(true, true); const f = await filmLoad(); if (!f) return noLoad(); f.prepare(); openOverlay('film', $('#bMore'), byKey); if (byKey || !isTouch()) setTimeout(() => $('#fmpIn')?.focus({ preventScroll: true }), 80); }
+function playGone() { // back in a room that knows nothing of us (the server was started anew, or we were away for too long): a game, a film or a photo it no longer keeps would stand there for ever. What is still there comes again with the next message
+  const was = GM?.on() ? 'gmLost' : filmOn() ? 'fmLost' : ''; gpQ.length = gmQ.length = fmQ.length = 0; for (const p of [GM, GP, FM]) p?.onMsg({ a: 'off', snap: 1 });
+  if (was) setTimeout(() => { if (S.live && !GM?.on() && !filmOn()) toast({ icon: 'alert', text: t(was), dwell: 6000 }); }, 1500);
+}
 const filmFace = (p) => !!FM?.watching(p.id); // both of us watch: each is a small picture beside the film, and the film needs the line
 function playMenu() { $('#mPip').hidden = !peers.size || !pipMode(); // two rows of More: "Игры" (there is somebody to play with, no lesson is on) and one row for pictures: the photo of everybody, or, alone and in a lesson, the picture of one tile as before (that one is always on the tile itself too)
   const l = lessonNow(), many = peers.size > 0 && S.playOn && !S.simple; $('#mGames').hidden = !many || l; $('#mFilm').hidden = !(peers.size > 0 && S.filmOk && !S.simple) || l; $('#mFilmV').textContent = FM?.kind() || ''; $('#mGamesV').textContent = GM?.G.s ? GM.kind() : ''; const g = many && !l; $('#mSnap').dataset.k = g ? 'all' : ''; $('#mSnap .row-l').textContent = t(g ? 'gpRow' : 'snap');
@@ -1615,7 +1625,7 @@ function wordsMenu() { // the row in the lesson menu: the leader always has it, 
   const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (S.hostId === S.id || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
 }
 function wordsLinks() { const h = hasWords(); $('#endedWords').hidden = !h; $('#homeWords').hidden = !h; }
-$('#mGames').onclick = async (e) => { const k = e.detail === 0; closeOverlay(true, true); const g = await gamesLoad(); if (!g) return toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); g.prepare(); openOverlay('games', $('#bMore'), k); };
+$('#mGames').onclick = async (e) => { const k = e.detail === 0; closeOverlay(true, true); const g = await gamesLoad(); if (!g) return noLoad(); g.prepare(); openOverlay('games', $('#bMore'), k); };
 $('#mFilm').onclick = (e) => filmOpen(e.detail === 0);
 $('#dmWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#deskChip'), k); }; $('#mWords').onclick = (e) => { const k = e.detail === 0; closeOverlay(true, true); wordsOpen($('#bMore'), k); };
 $('#endedWords').onclick = (e) => wordsOpen($('#endedWords'), e.detail === 0); $('#homeWords').onclick = (e) => wordsOpen($('#homeWords'), e.detail === 0);
@@ -1632,7 +1642,7 @@ function boardFile() { // the picker opens inside the tap; everything heavy is l
   if (pgBusy.on) return toast({ icon: 'file', text: t('imT') + '…', dwell: 2500 }); const i = document.createElement('input'); i.type = 'file'; i.id = 'fBoard'; i.accept = 'application/pdf,.pdf,image/*'; i.multiple = true; i.hidden = true; document.body.appendChild(i); $$('#fBoard').forEach((x) => x !== i && x.remove());
   i.onchange = () => { const f = [...i.files]; i.remove(); if (f.length) openOnBoard(f); }; i.click();
 }
-function openOnBoard(files) { return import('/annot-pdf.js?v=1').then((m) => m.openFiles(files, { A: AN, t, esc, toast, live, dismiss, again: boardFile, fail: (w) => BK?.fail(w), set busy(v) { pgBusy.on = v; } })).catch((e) => { console.warn('pdf', e); toast({ kind: 'err', icon: 'alert', text: t('imNoEngine'), dwell: 5000 }); staleProbe('/annot-pdf.js?v=1'); }); }
+function openOnBoard(files) { return import('/annot-pdf.js?v=1').then((m) => m.openFiles(files, { A: AN, t, esc, toast, live, dismiss, again: boardFile, fail: (w) => BK?.fail(w), set busy(v) { pgBusy.on = v; } })).catch((e) => { console.warn('pdf', e); noLoad('imNoEngine', 5000); staleProbe('/annot-pdf.js?v=1'); }); }
 async function saveBook() { // all pages in one PDF. On a phone the share sheet needs a tap of its own, so the finished file waits for it
   if (!AN?.sess || S.bookSaving) return; S.bookSaving = true; let b = null; try { b = await (await import('/annot-pdf.js?v=1')).savePdf({ A: AN, t, toast, dismiss }); } catch (e) { console.warn('save', e); toast({ kind: 'err', icon: 'alert', text: t('svFail'), dwell: 5000 }); } S.bookSaving = false; if (!b) return;
   const name = `glass-board-${stampName()}.pdf`; S.lastPdf = { name, size: b.size, blob: b }; if (IS_MOBILE || isTouch()) toast({ icon: 'save', text: t('svReady'), sticky: true, keep: true, actions: [{ label: t('svSave'), primary: true, run: () => saveOut(b, name) }] }); else saveOut(b, name);
@@ -2154,9 +2164,11 @@ function verSeen(b) {
   if (typeof b !== 'string' || !b) return; ver.seen = b; if (!ver.mine) { ver.mine = b; return; } // a page that does not know its own build takes the first one it hears as its own
   if (b === ver.mine) return; newVersionToast();
 }
-function newVersionToast() { if (S.simple && S.live) return; if (ver.item && pile.includes(ver.item)) return; ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}.</b> ${esc(t('verHint'))}`, sticky: true, keep: true, actions: [{ label: t('verGo'), primary: true, run: () => { chatKeep(); location.reload(); } }] }); }
-const staleProbe = (url) => fetch(url, { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.status === 409) newVersionToast(); else verCheck(); }, () => {}); // did that module fail because this page is an older build (409), or for some other reason (the network)?
+// need: something of the call cannot be opened by this old page (1: a part of it was refused, 2: a key was pressed for it). Then it is said in the simple view too
+function newVersionToast(need = 0) { if (S.simple && S.live && !need) return; if (!S.live) need = 0; if (ver.item && pile.includes(ver.item)) { if (need < 2 && ver.need >= need) return; dismiss(ver.item, true); } ver.need = need; ver.item = toast({ icon: 'reset', html: `<b>${esc(t('verNew'))}.</b> ${esc(t(need ? 'verNeed' : S.live ? 'verHint' : 'verHome'))}`, sticky: true, keep: true, actions: [{ label: t('verGo'), primary: true, run: () => { chatKeep(); location.reload(); } }] }); }
+const staleProbe = (url) => fetch(url, { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.status === 409) newVersionToast(1); else verCheck(); }, () => {}); // did that module fail because this page is an older build (409), or for some other reason (the network)?
 addEventListener('gc-stale', (e) => staleProbe(e.detail || '/api/version')); // a module of another build was refused (the server answers 409 to a stale page): see public/fx.js and anLoad
+const noLoad = (k = 'gmNoLoad', dwell = 4000) => (ver.seen && ver.seen !== ver.mine ? newVersionToast(2) : toast({ kind: 'err', icon: 'alert', text: t(k), dwell })); // a part of the page did not come: "check the connection" is no help when the page is simply too old for it
 async function verCheck() { ver.at = Date.now(); try { const r = await fetch('/api/version', { cache: 'no-store' }); if (r.ok) verSeen((await r.json()).build); } catch {} }
 setInterval(() => { if (!document.hidden) verCheck(); }, 5 * 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ver.at > 5 * 60e3) verCheck(); });
@@ -2168,6 +2180,7 @@ function onWS(m) {
     if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
     S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.cr = !!m.cr; if (m.n) S.seatN = m.n; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     if (!S.seat) chatTake(); S.chatBack = S.seat; S.wsIn = S.ws; outFlush(); setTimeout(picLoad, 0); // (chatBack: this page was in the room already, so what the history adds was said while it was away)
+    if (S.seat) { if (m.resumed) GM?.back(); else playGone(); }
     S.protCheck = true; if (!S.prot && !m.resumed && m.host === S.id && !m.peers.length && S.pass) S.prot = { pass: S.pass, locked: false, approve: false, allowed: [] }; // the creator's own password is part of the protection it may have to restore
     S.seat = true; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
@@ -2191,7 +2204,7 @@ function onWS(m) {
     const old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
     const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
-  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
+  else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p) presenterGone(p); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); callNews(); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
   else if (m.type === 'peer-away' || m.type === 'peer-back') { // their socket is gone for the moment: the tile and its media stay, marked "reconnecting"
     const p = peers.get(m.id); if (!p) return; p.away = m.type === 'peer-away'; if (p.away) presenterGone(p); renderPeerState(p); if (!p.away && p.pc) heal(true, p);
   }
@@ -2223,6 +2236,7 @@ function onWS(m) {
   else if (m.type === 'snap') { const k = 'snap:' + m.from, now = Date.now(); if (!((S.rxT ||= {})[k] > now - 6000)) { S.rxT[k] = now; toast({ icon: 'snap', text: t('snapTaken', { name: m.name }), dwell: 4000 }); } } // (one notice per person per 6 s)
   else if (m.type === 'full') leave(true, 'noteFull');
   else if (m.type === 'denied' && m.reason === 'move') { const room = S.room; S.move = null; S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} leave(true); toast({ icon: 'alert', text: t('mvOld'), dwell: 9000 }); if (room) goRoom(room); } // (the code was used or has run out: the ordinary lobby)
+  else if (m.type === 'denied' && m.reason === 'taken' && !S.entered && !S.newId) { S.newId = true; S.token = tokGet(S.room) || ''; S.seat = false; S.id = uid(); try { sessionStorage.removeItem('gc-token'); sessionStorage.setItem('gc-id', S.id); } catch {} sendJoin(); } // (this page still carries the number of a seat that is not its own: a new number, once)
   else if (m.type === 'denied') { if (m.reason === 'other-tab' || m.reason === 'taken') { S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} } leave(true, { locked: 'noteLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', removed: 'deniedRemoved', 'weak-pass': 'deniedWeak', taken: 'deniedTaken', 'other-tab': 'deniedOther', rejected: 'noteDeclined' }[m.reason] || 'noteLocked'); }
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
@@ -2306,7 +2320,8 @@ function startSfu() {
     S.sfuDual = sfuDualOk(); for (const [k, tr] of [['mic', S.audioTrack], ['cam', camTrackFor(null)], ['share', S.shareAudio], ['sharev', S.sharing && S.sfuDual ? S.screenTrack : null]]) if ((sfu.senders[k]?.track || null) !== (tr || null)) sfu.replace(k, tr || null); // camera or microphone switched while the publish was on its way
     applySfuQuality(); })();
   S.sfuReady.then(() => { for (const p of peers.values()) pullPeer(p); }).catch((e) => { console.warn('sfu start failed', e.message); if (S.sfu === sfu) restartSfu(e.status && e.status !== 429 && e.status !== 403 ? 1 : e.status ? 0 : 0.5); }); // 429 = the room's request budget (everyone reconnecting at once), not the SFU refusing us
-  clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(() => { if (S.sfu === sfu && !S.sfuUp) restartSfu(1.5); }, window.__sfuTimeout || 15000); // no media path to the SFU
+  const late = () => { if (S.sfu !== sfu || S.sfuUp) return; const h = sfu.heldAt ? performance.now() - sfu.heldAt : 1e9; if (h < 12000) { S.sfuTimer = setTimeout(late, 12000 - h); return; } restartSfu(1.5); }; // (told to wait its turn a moment ago: that says nothing about the path)
+  clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(late, window.__sfuTimeout || 15000); // no media path to the SFU
 }
 function sfuDown() { clearTimeout(S.sfuTimer); clearTimeout(S.sfuRetryT); S.sfuRetryT = null; clearTimeout(S.sfu?.okT); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false; }
 // Our path to the SFU is broken, or cannot be trusted any more: a new session (the others drop what they pulled from the old one and pull the new one; tiles keep their last frame meanwhile).
@@ -2371,7 +2386,7 @@ async function miniOpen() { // asked for at once, inside the press itself (the b
   try { w = await window.documentPictureInPicture.requestWindow({ width: n > 2 ? 440 : 340, height: n > 2 ? 360 : 300 }); } catch (e) { console.warn('mini window', e.name); mwBusy = false; return false; }
   w.document.documentElement.style.background = '#0c0906'; let shut = false; w.addEventListener('pagehide', () => { shut = true; });
   const m = await (MW ? Promise.resolve(MW) : (mwP ||= import('/miniwin.js?v=1').then((k) => { addStrings(k.STR); return (MW = k.createMini({ t, esc, svg, lang: () => lang, css: () => $('link[href*="styles.css"]').href, state: mwState, leave: () => leave(), press: (a) => $(a === 'mic' ? '#bMic' : '#bCam').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })), closed: () => { adaptLayers(); } })); }).catch((e) => { console.warn('mini window', e); mwP = null; staleProbe('/miniwin.js?v=1'); return null; })));
-  mwBusy = false; if (shut) return true; if (!m || !S.live) { w.close(); if (!m) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return true; } m.open(w); live(t('mwOpen')); return true;
+  mwBusy = false; if (shut) return true; if (!m || !S.live) { w.close(); if (!m) noLoad(); return true; } m.open(w); live(t('mwOpen')); return true;
 }
 async function togglePip() {
   if (MW?.isOpen()) return MW.close(); const mode = pipMode();
@@ -2463,7 +2478,7 @@ function askPass(bad) { // the room asks for its password: the lobby's second fa
   if (bad) { inp.setAttribute('aria-invalid', 'true'); inp.select(); } else { inp.removeAttribute('aria-invalid'); inp.value = ''; }
   setTimeout(() => inp.focus(), 50);
 }
-$('#passWrap').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value; if (!S.pass.trim()) { const f = $('#passField'), er = $('#passErr'); f.classList.add('invalid'); er.classList.add('err'); er.dataset.k = 'passEmpty'; er.textContent = t('passEmpty'); er.hidden = false; $('#passInput').setAttribute('aria-invalid', 'true'); $('#passInput').focus(); return; } sendJoin(); };
+$('#passWrap').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value.trim(); /* (a phone's keyboard adds a space after a word) */ if (!S.pass) { const f = $('#passField'), er = $('#passErr'); f.classList.add('invalid'); er.classList.add('err'); er.dataset.k = 'passEmpty'; er.textContent = t('passEmpty'); er.hidden = false; $('#passInput').setAttribute('aria-invalid', 'true'); $('#passInput').focus(); return; } sendJoin(); };
 $('#passCancel').onclick = () => leave(true);
 $('#waitCancel').onclick = () => leave(true);
 const camInfo = () => { const c = S.rawVideo ? S.rawVideo.getSettings() : null; return c?.height ? [c.width, c.height, Math.round(c.frameRate || 0)] : null; };
@@ -3005,7 +3020,7 @@ async function adaptTick() {
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
   ncStop();
-  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
+  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.fitHint = false;
   chatReset(); S.startedAt = Date.now(); armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
@@ -3372,7 +3387,7 @@ $('#mPip').onclick = () => { closeOverlay(true); togglePip(); };
 $('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) boardClose(); return; } gameAsk(() => { hostNote(); openBoard(); }); };
 $('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); closeMoreSoon(); };
 $('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }); updateControls(); };
-$('#mSnap').onclick = async () => { const all = $('#mSnap').dataset.k === 'all'; closeOverlay(all, all); if (all) { const p = await photoLoad(); if (!p?.start()) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return; } const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
+$('#mSnap').onclick = async () => { const all = $('#mSnap').dataset.k === 'all'; closeOverlay(all, all); if (all) { const p = await photoLoad(); if (!p) noLoad(); else if (!p.start()) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return; } const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
 function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: from the sender's tile, transform and opacity only, at most six in the air
   const layer = $('#reactLayer'); if (layer.childElementCount >= 6) return;
   const tl = tiles.get(fromId === S.id ? 'self' : fromId), c = $('#callMain').getBoundingClientRect(), r = tl?.el.getBoundingClientRect() || c;
@@ -4313,16 +4328,16 @@ function placeThumbs(instant) { // one gliding thumb, moved by transform
   });
 }
 async function applyCameraRes() { const tr = S.rawVideo; if (!tr) return; const v = videoConstraints(); const big = S.cap4k ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : v; try { await tr.applyConstraints({ width: big.width, height: big.height, frameRate: v.frameRate, ...(S.zoomHw && S.zoom > 1.001 ? zoomCons(S.zoom) : {}) }); } catch { if (S.cap4k) { S.cap4k = false; S.can4k = false; zoomUI(); } } } // applyConstraints replaces the set: the optical zoom is restated with it
-$$('#qualitySeg button').forEach((b) => (b.onclick = (e) => { S.quality = b.dataset.q; localStorage.setItem('gc-quality', S.quality); renderQuality(); placeThumbs(e.detail === 0); amb?.setQuality(S.quality === 'saver' ? 'eco' : 'auto'); applyCameraRes(); applyQuality(); }));
+$$('#qualitySeg button').forEach((b) => (b.onclick = (e) => { S.quality = b.dataset.q; put('gc-quality', S.quality); renderQuality(); placeThumbs(e.detail === 0); amb?.setQuality(S.quality === 'saver' ? 'eco' : 'auto'); applyCameraRes(); applyQuality(); }));
 $('#qualitySeg').addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = $$('#qualitySeg button'), i = bs.indexOf(document.activeElement); const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; e.preventDefault(); n.focus(); n.click(); });
-$('#sharpBtn').onclick = () => { S.sharp = !S.sharp; localStorage.setItem('gc-sharp', S.sharp ? '1' : '0'); for (const tr of [S.rawVideo, S.videoTrack]) if (tr) tr.contentHint = S.sharp ? 'detail' : 'motion'; renderSwitches(); applyQuality(); };
-$('#spatialBtn').onclick = () => { if (!window.StereoPannerNode) return toast(t('capNo')); S.spatial = !S.spatial; localStorage.setItem('gc-spatial', S.spatial ? '1' : '0'); renderSwitches(); applySpatial(); };
-$('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; localStorage.setItem('gc-autohide', S.autoHide ? '1' : '0'); renderSwitches(); wakeUI(); };
+$('#sharpBtn').onclick = () => { S.sharp = !S.sharp; put('gc-sharp', S.sharp ? '1' : '0'); for (const tr of [S.rawVideo, S.videoTrack]) if (tr) tr.contentHint = S.sharp ? 'detail' : 'motion'; renderSwitches(); applyQuality(); };
+$('#spatialBtn').onclick = () => { if (!window.StereoPannerNode) return toast(t('capNo')); S.spatial = !S.spatial; put('gc-spatial', S.spatial ? '1' : '0'); renderSwitches(); applySpatial(); };
+$('#autoHideBtn').onclick = () => { S.autoHide = !S.autoHide; put('gc-autohide', S.autoHide ? '1' : '0'); renderSwitches(); wakeUI(); };
 $('#monBtn').onclick = () => setOtherMon(!S.otherMon);
 $('#soundsBtn').onclick = () => { S.sounds = !S.sounds; try { localStorage.setItem('gc-sounds', S.sounds ? '1' : '0'); } catch {} renderSwitches(); if (S.sounds) snd('hand', true); };
-$('#glowBtn').onclick = () => { S.glow = !S.glow; localStorage.setItem('gc-glow', S.glow ? '1' : '0'); renderSwitches(); glowSync(); };
-$('#studioBtn').onclick = async () => { S.studio = !S.studio; localStorage.setItem('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };
-$('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S.studio = false; localStorage.setItem('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; localStorage.setItem('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); if (was) for (const p of [...peers.values()]) renegotiate(p); };
+$('#glowBtn').onclick = () => { S.glow = !S.glow; put('gc-glow', S.glow ? '1' : '0'); renderSwitches(); glowSync(); };
+$('#studioBtn').onclick = async () => { S.studio = !S.studio; put('gc-studio', S.studio ? '1' : '0'); renderSwitches(); await swapAudio(); for (const p of [...peers.values()]) renegotiate(p); };
+$('#denoiseBtn').onclick = async () => { const was = S.studio; if (S.studio) { S.studio = false; put('gc-studio', '0'); S.denoise = true; } else S.denoise = !S.denoise; put('gc-denoise2', S.denoise ? '1' : '0'); renderSwitches(); await swapAudio(); if (was) for (const p of [...peers.values()]) renegotiate(p); };
 
 // ---------------- the simple view: three large keys with words, nothing to press by accident. By a link (?simple=1, for this visit) or by the switch in Settings (kept on this device). The way back is asked twice.
 S.simple = false; S.simpleLink = false;
