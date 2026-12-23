@@ -1534,7 +1534,7 @@ function anSurfaces() {
   } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { paper: '#f1ebde', kind: 'board' }); }
   for (const sf of [...AN.surfaces]) if (!want.has(sf.box) || !sf.box.isConnected) AN.detach(sf);
   if (AN.drawing && !AN.surfaces.size) AN.setDrawing(false);
-  AN.setNote(sess?.kind === 'share' && sess.owner !== S.id && !(peers.get(sess.owner)?.v >= 4) ? t('anOldHost') : '');
+  AN.setNote(sess?.kind === 'share' && oldHost(sess.owner) ? t('anOldHost') : '');
 }
 
 // ---------------- Shared drawing: the engine is public/annot.js; this is how it meets the call ----------------
@@ -1760,7 +1760,7 @@ function anSession(sess, was) {
   if (sess && (!was || was.s !== sess.s)) {
     const own = sess.owner === S.id, who = peers.get(sess.owner)?.name || '';
     if (sess.kind === 'board') { if (own) AN.setDrawing(true); else toast({ icon: 'share', text: t('boardOpened', { name: who }), dwell: 3500 }); }
-    else if (!own && !(peers.get(sess.owner)?.v >= 4)) toast({ icon: 'alert', text: t('anOldHost'), dwell: 5000 });
+    else if (!own && oldHost(sess.owner)) toast({ icon: 'alert', text: t('anOldHost'), dwell: 5000 });
     const prev = was?.owner || po; // the lesson changed hands (the presenter stopped and a viewer's own share took over, or one started over another): everybody is told, never silently
     if (sess.kind === 'share' && prev && prev !== sess.owner) { if (was && prev === S.id && !own) tellLost(sess.owner, who, was.kind === 'board'); else { const msg = own ? t('sessTakenMe') : t('sessTaken', { name: who }); live(msg); toast({ icon: 'share', text: msg, dwell: 5000 }); } }
     else if (sess.kind === 'share') anHint(sess);
@@ -1797,7 +1797,7 @@ function anSurfacesLegacy() { // which pictures carry the drawing layer right no
   } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { host: $('#boardCard'), fabHost: $('.bd-head'), paper: '#f1ebde', kind: 'board' }); }
   for (const sf of [...AN.surfaces]) if (!want.has(sf.box) || !sf.box.isConnected) AN.detach(sf);
   if (AN.drawing && !AN.surfaces.size) AN.setDrawing(false);
-  AN.setNote(sess?.kind === 'share' && sess.owner !== S.id && !(peers.get(sess.owner)?.v >= 4) ? t('anOldHost') : '');
+  AN.setNote(sess?.kind === 'share' && oldHost(sess.owner) ? t('anOldHost') : '');
 }
 function anPermLegacy() { // the presenter's (or the board opener's) switch: "Everyone can draw"
   const host = AN?.sess && AN.isMod() ? (S.sharing ? $('.present-actions') : $('.bd-head')) : null; let b = $('#anPerm');
@@ -2597,6 +2597,7 @@ function updatePan() {
 }
 function applySpatial() { for (const tl of tiles.values()) S.spatial ? routeSpatial(tl) : unrouteSpatial(tl); updatePan(); }
 const muteAllRow = () => { const r = $('#mMuteAll'); if (r) r.hidden = S.hostId !== S.id || ![...peers.values()].some((p) => !p.gone); };
+const oldHost = (id) => { const p = id === S.id ? null : peers.get(id); return !!p && !(p.v >= 4); }; // (whoever shows the screen has a page that knows no drawing. Somebody who has just left, or loads the page again, is no old version)
 const iLead = () => S.hostId === S.id && !S.hostW; // (hostW: whoever has the role only stands in while the creator's connection is away for some seconds: they lead no lesson)
 function updateHost() { $('#mProtect').hidden = S.hostId !== S.id || !S.cr; muteAllRow(); refreshTileNames(); if (AN?.sess) { AN.refresh(); layout(); } } // (the host moderates the drawing: the switch and the clear key follow the role)
 const atDoor = () => { if ($('#call').hidden) return; if (open) closeOverlay(true, true); show('lobby'); }; // (from a call back to its door: what was open over it goes)
