@@ -12,7 +12,7 @@ const NP = 478, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function create(K) {
   const { cv, faceGeom, featherPoly } = K;
   let R = null, glFailed = false, mold = null, lastT = 0, cyc = null, lastFace = ''; const people = new Map(), quality = { n: 112 }; // people: everybody in the picture has an expression, springs and a head of their own
-  const person = (id, now) => { let p = people.get(id); if (!p) { p = { expr: makeExpr(), states: new Map(), lastId: '', prevC: null, vel: [0, 0], velS: new Spring(0, 0), head: {}, amt: new Spring(210, 17), face: '', wl: Array.from({ length: NP }, () => ({ x: 0, y: 0, z: 0 })) }; people.set(id, p); } p.at = now; return p; };
+  const person = (id, now) => { let p = people.get(id); if (!p) { p = { id, expr: makeExpr(), states: new Map(), lastId: '', prevC: null, vel: [0, 0], velS: new Spring(0, 0), head: {}, amt: new Spring(210, 17), face: '', wl: Array.from({ length: NP }, () => ({ x: 0, y: 0, z: 0 })) }; people.set(id, p); } p.at = now; return p; };
   let glMade = 0, glAt = 0, bad = 0, noMold = false; const gone = (r) => r.lost || r.gl.isContextLost(); // (the event comes later than the loss)
   const getGL = () => { // a lost context (phone memory pressure, tab switch) is re-created at most a few times, then the effects fall back to pass-through
     if (R && !gone(R)) return R; if (glFailed) return null; if (R) { R.dispose(); R = mold = null; bad = 0; noMold = false; } if (performance.now() - glAt > 60000) glMade = 0; glAt = performance.now(); if (++glMade > 4) { glFailed = true; return null; }
@@ -34,7 +34,7 @@ export function create(K) {
   }
 
   function envFor(p, ctx, g, lm, now, w, h, id, S, dt) {
-    const F = { g, lm, ex: p.expr.s, now, t: now / 1000, dt, w, h, fw: g.fw, roll: g.roll, S, defs: [], id, W: null, gw: null, post: null, flipX: false };
+    const F = { g, lm, ex: p.expr.s, now, t: now / 1000 + (p.id > 0 ? p.id * 1.37 : 0), dt, w, h, fw: g.fw, roll: g.roll, S, defs: [], id, W: null, gw: null, post: null, flipX: false };
     F.ctx = ctx; F.cv = cv; F.feather = featherPoly; F.p = g.P; F.pose = headPose(g.P); F.c = g.P(168); F.vel = p.vel; F.spring = (name, k, c, x = 0, y = 0) => (S[name] ||= new Spring(k, c, x, y));
     F.def = (cx, cy, rx, ry, o = {}) => { const rot = o.rot || 0; F.defs.push({ x: cx, y: cy, rx, ry: ry || rx, c: Math.cos(rot), s: Math.sin(rot), kx: o.kx ?? o.k ?? 1, ky: o.ky ?? o.k ?? 1, dx: o.dx || 0, dy: o.dy || 0, ang: o.ang || 0, p: o.p || 2 }); };
     F.bulge = (pt, rFw, k, o) => F.def(pt[0], pt[1], rFw * g.fw, rFw * g.fw, { k, ...o });
@@ -78,7 +78,7 @@ export function create(K) {
   }
   // before the first funny face: the mesh, the shaders and one face nobody sees, in the pauses between the frames, while the model that finds faces is still on its way
   let warmed = false; const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 600 }) : setTimeout(fn, 60)), next = new Set();
-  const ready = (id) => { const e = EFFECTS[id]; if (!e?.b || next.has(id)) return; next.add(id); idle(() => { try { e.br ||= compile(e.b); if (R && !gone(R)) mold?.warm(e); } catch {} }); };
+  const ready = (id) => { const e = EFFECTS[id]; if (!e?.b || next.has(id)) return; next.add(id); let left = 60; const go = () => { try { e.br ||= compile(e.b); const more = R && !gone(R) && mold?.warm(e); if (more && left-- > 0) more === 2 ? setTimeout(go, 250) : idle(go); } catch {} }; idle(go); };
   function warm(id) {
     if (!FUNNY[id]) return; if (warmed) return ready(id); warmed = true;
     idle(() => { const M = mesh(); new Image().src = '/art/v2/ear.webp'; idle(() => { try { const r = getGL(); if (!r) return; if (noMold) return; mold ||= createMold(r, quality); ready(id); idle(() => {

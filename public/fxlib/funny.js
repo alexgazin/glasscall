@@ -1,13 +1,8 @@
 // The funny faces: what each of them does to the moulded mesh (mold.js says what the brushes mean; distances are in the units of the mesh, x is minus on the viewer's left, `two` does the same on the other side).
 // The person's own face stays alive under every one: it blinks, looks about, speaks, lifts its brows; heavy parts lag behind a quick movement of the head.
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
-const jaw = (F) => clamp((F.ex.jaw || 0) * 1.25, 0, 1), lid = (F, i) => F.lid[i] * (1 + 0.16 * Math.max(F.ex.wide || 0, (F.ex.browUp || 0) * 0.7));
-const lag = (F, name, k, c, much, most) => { const s = F.spring(name, k, c); s.step(clamp(-F.vel[0] * much, -most, most), clamp(F.vel[1] * much, -most, most), F.dt); return s; }; // (x to the viewer's right, y up)
-const DARK = 'rgba(58,40,36,.62)', SOFT = 'rgba(84,62,56,.5)', FAINT = 'rgba(96,78,72,.45)', SHINE = 'rgba(168,164,160,.5)';
-const cheeksFold = (line, c = SOFT, w = 5) => line([129, 203, 206, 216, 212], w, c, 7, true); // from the wing of the nose around the corner of the mouth
-const frown = (line, c = DARK) => { line([[9, -13, 4], [8, -11, 6], [168, -14, 2]], 4, c, 5); line([[9, 13, 4], [8, 11, 6], [168, 14, 2]], 4, c, 5); };
-
-const LIP = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146], GREEN = [0.36, 0.92, 0.2], arc = (x, y, z, r, a, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = a + ((b - a) * i) / n; return [x + Math.cos(t) * r, y + Math.sin(t) * r, z]; }), ring = (x, y, z, r) => arc(x, y, z, r, 0, Math.PI * 2, 56);
+import { clamp, mix, jaw, lid, lag, DARK, SOFT, FAINT, SHINE, cheeksFold, frown, LIP, GREEN, arc, ring } from './clay.js';
+import { BEASTS } from './beasts.js';
+import { PRANKS } from './pranks.js';
 
 export const FUNNY = {
   // a slab of a chin in front of the neck, everything else small and cross
@@ -143,6 +138,7 @@ export const FUNNY = {
     skin: ({ line, poly }) => { poly(LIP, 'rgba(158,112,120,.85)', 5); line([[85, 0, 0], [16, 0, 0], [315, 0, 0]], 5, 'rgba(206,196,198,.75)', 6); line([[39, 0, 3], [37, 0, 2], [0, 0, 4], [267, 0, 2], [269, 0, 3]], 3, 'rgba(196,186,190,.6)', 4); cheeksFold(line, SOFT, 5); },
     mouth: () => ({ top: [0.7, 0.9, 0.55], tongue: [0.1, 0.5, 0.6] }),
   },
+  ...PRANKS, ...BEASTS,
   // a new one of these every few seconds
   surprise: { cycle: 1 },
 };
