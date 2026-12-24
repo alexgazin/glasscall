@@ -123,7 +123,7 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
       (app ? `<button class="btn primary lg wide" type="button" data-a2="copy">${esc(t('inAppCopy'))}</button>` : `<p class="help">${esc(t('a2hsApart'))}</p>`) + `<button class="textbtn a2-hide" type="button" data-a2="hide">${esc(t('a2hsHide'))}</button>`;
     body.onclick = async (ev) => {
       const a = ev.target.closest('[data-a2]')?.dataset.a2; if (!a || mode !== 'a2hs') return;
-      if (a === 'hide') { x.a2hsOff(); x.close(); } else if (a === 'copy') send(location.origin + '/');
+      if (a === 'hide') { x.a2hsOff(); x.close(); } else if (a === 'copy') send(x.origin + '/');
       else { const e = x.bip(); x.bipUsed(); x.close(); try { e.prompt(); const r = await e.userChoice; if (r?.outcome === 'accepted') x.a2hsOff(); } catch {} }
     };
   }

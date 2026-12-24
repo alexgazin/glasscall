@@ -206,7 +206,11 @@ const BUILD = String(process.env.BUILD_ID || '').replace(/[^\w.-]/g, '').slice(0
 const SW_ON = !/^(0|off|false|no)$/i.test(String(process.env.SW ?? '1').trim());
 const SW_BYE = "self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.registration.unregister()));";
 // Where the site lives, for the picture of the link card (messengers want a full address). Never taken from the request: a made-up Host header must not end up in a page. SITE_URL wins, then the domain Railway gives the service.
-const SITE = (/^https?:\/\/[\w.:-]+/.exec(process.env.SITE_URL || '') || [])[0] || (/^[\w.-]+$/.test(process.env.RAILWAY_PUBLIC_DOMAIN || '') ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : 'https://glasscall.up.railway.app');
+const SITE = (/^https?:\/\/[\w.:-]+/.exec(process.env.SITE_URL || '') || [])[0] || (/^[\w.-]+$/.test(process.env.RAILWAY_PUBLIC_DOMAIN || '') ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : 'https://glasscall.app'), SITE_HOST = SITE.replace(/^https?:\/\//, '');
+// The address the site had before: its pages bring a browser, with everything it has stored, to the new one (public/moved.js); the installed app goes on working there. www. only leads to the site.
+const OLD_HOST = String(process.env.OLD_HOST ?? 'glasscall.up.railway.app'), OLD_SITE = SITE.replace(SITE_HOST, OLD_HOST), oldHere = (req) => !!OLD_HOST && OLD_HOST !== SITE_HOST && req.headers.host === OLD_HOST, wayOf = (req) => (!OLD_HOST || OLD_HOST === SITE_HOST ? '' : req.headers.host === OLD_HOST ? 'to ' + SITE : req.headers.host === SITE_HOST ? 'from ' + OLD_SITE : ''); // (wayOf: told to the page, so it is a part of the tag of the page too)
+const parcels = new Map(); // a random number -> { t, d }: what one browser has stored, on its way between the two addresses for a minute, given out once
+const parcelsOut = () => { const now = Date.now(); for (const [k, p] of parcels) if (now - p.t > 60000) parcels.delete(k); }; setInterval(parcelsOut, 20000).unref();
 const CARD_CALL = 'Вас зовут в Glass', CARD_HOME = 'Glass, видеозвонки для своих';
 // the home page's picture is asked for together with the code (only at "/": somebody who opens a call never downloads it). The same choice as heroArt() in public/app.js.
 const HERO = [['(max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape)', 'home-tall'], ['(min-width:700px) and (orientation:portrait)', 'home-tall-2'], ['(min-width:700px) and (min-height:480.02px) and (orientation:landscape)', 'home-wide.avif 1120w, /art/v1/home-wide-2.avif 1600w']].map(([m, f]) => `<link rel="preload" as="image" type="image/avif" media="${m}" ${f.includes(' ') ? `imagesrcset="/art/v1/${f}" imagesizes="min(100vw,calc((100vh - 330px) * 2.65))"` : `href="/art/v1/${f}.avif"`}>`).join('\n');
@@ -219,6 +223,7 @@ const server = http.createServer(async (req, res) => {
   try {
     let url; try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400, headers); return res.end('Bad request'); }
     if (url.pathname === '/healthz') { res.writeHead(200, headers); return res.end('ok'); }
+    if (req.headers.host === 'www.' + SITE_HOST) { res.writeHead(301, { ...headers, location: SITE + url.pathname.replace(/^\/+/, '/') + url.search, 'cache-control': 'public, max-age=86400' }); return res.end(); }
     if (url.pathname.startsWith('/api/sfu/')) return await sfuProxy(req, res, url, headers);
     if (url.pathname === '/admin/annot' && ADMIN_TOKEN) return await adminAnnot(req, res, url, headers); // without a configured token this path does not exist (404 like any other)
     if (url.pathname === '/api/ice') {
@@ -248,6 +253,12 @@ const server = http.createServer(async (req, res) => {
       const out = (code, obj) => { res.writeHead(code, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); }; if (!rateOk(ipOf(req), 'move', 20, 60000)) return out(429, { error: 'slow down' });
       let body = ''; for await (const c of req) { body += c; if (body.length > 64) break; } const e = moveSeat(body.trim()); return e ? out(200, { room: e.rid, id: e.pid, name: rooms.get(e.rid).peers.get(e.pid).name }) : out(404, { error: 'gone' });
     }
+    if (url.pathname === '/api/moved') { // (public/moved.js) POST at the old address leaves the text here, GET at the new one takes it away; the header of its own: another site cannot send it
+      const out = (c, x = '') => { res.writeHead(c, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end(x); }, key = String(req.headers['x-moved'] || ''); if (req.method !== 'GET' && !rateOk(ipOf(req), 'moved', 200, 600000)) return out(429); parcelsOut();
+      if (req.method === 'GET') { const p = oldHere(req) ? null : parcels.get(key); if (!p) return out(404); parcels.delete(key); return out(200, p.d); }
+      if (req.method !== 'POST' || !oldHere(req) || key !== '1') return out(405); const parts = []; let len = 0; for await (const c of req) { len += c.length; if (len > 700000) return out(413); parts.push(c); }
+      let held = 0; for (const p of parcels.values()) held += p.d.length; if (held + len > 24e6) return out(503); const n = crypto.randomBytes(16).toString('base64url'); parcels.set(n, { t: Date.now(), d: Buffer.concat(parts).toString('utf8') }); return out(200, n);
+    }
     if (url.pathname === '/api/keep') { // Safari empties what a page has stored after a week without a visit, a cookie set by the server stays: the page's own keys (its rooms, its list of people) lie in one that only this address sees. Nothing is kept or looked at here, the same text goes back
       const h = { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }, out = (c, x = '', more) => { res.writeHead(c, { ...h, ...more }); res.end(x); }; if (!rateOk(ipOf(req), 'keep', 40, 60000)) return out(429);
       if (req.method === 'GET') return out(200, (/(?:^|;\s*)gc-keep=([\w-]{1,3900})(?:;|$)/.exec(req.headers.cookie || '') || [])[1]);
@@ -268,11 +279,11 @@ const server = http.createServer(async (req, res) => {
       const ext = path.extname(file), pinned = ['.html', '.js', '.mjs'].includes(ext) && !rel.startsWith('/vendor/'); // pinned: the "?v=" tokens inside carry the build id (see below)
       const qv = url.searchParams.get('v'); if ((ext === '.js' || ext === '.mjs') && qv && qv !== BUILD && !/^\d{1,4}$/.test(qv)) { res.writeHead(409, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('stale build'); } // a page of an older build asks for a module of its own build: it is not given the new one (it would run next to an old app.js); the page shows "new version available"
       const mined = ext === '.js' && minifiable(file) ? minCache.get(minKey(file, st)) : null; // (the minified copy, when it is ready)
-      const tag = etagOf(st, ext, pinned).replace(/"$/, (mined ? '-m' : '') + (ext === '.html' ? SHELL_TAG + (homeCard ? 'h' : '') : '') + '"'); // revalidate cheaply instead of re-downloading
+      const tag = etagOf(st, ext, pinned).replace(/"$/, (mined ? '-m' : '') + (ext === '.html' ? SHELL_TAG + (homeCard ? 'h' : '') + wayOf(req).slice(0, 1) : '') + '"'); // revalidate cheaply instead of re-downloading
       const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' || rel.startsWith('/art/v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name), and neither does a drawing (a new one gets a new folder, see public/art.js)
       if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
       (mined ? Promise.resolve(mined) : fs.promises.readFile(file)).then((data) => {
-        if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD).replace(/__SITE__/g, SITE).replace(/__CARD__/g, homeCard ? CARD_HOME : CARD_CALL).replace('__CALLS__', calls.key).replace('__SW__', SW_ON ? '1' : '0').replace('<!--hero-->', homeCard ? HERO : ''); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
+        if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD).replace(/__SITE__/g, SITE).replace(/__CARD__/g, homeCard ? CARD_HOME : CARD_CALL).replace('__CALLS__', calls.key).replace('__MOVED__', wayOf(req)).replace('__SW__', SW_ON ? '1' : '0').replace('<!--hero-->', homeCard ? HERO : ''); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
         const ae = String(req.headers['accept-encoding'] || '');
         if (ext !== '.wasm' && GZ_EXT.includes(ext) && /\bbr\b/.test(ae)) { const key = 'br|' + file + tag, z = brReady.get(key); if (z) { res.writeHead(200, { ...h, 'content-encoding': 'br', vary: 'Accept-Encoding' }); return res.end(z); } brotliWarm(key, data); }
         if (GZ_EXT.includes(ext) && /\bgzip\b/.test(ae)) {

@@ -423,7 +423,8 @@ const initials = initial;
 const TOK_KEY = 'gc-toks', TOK_TTL = 24 * 3600e3;
 function tokGet(room) { try { const e = JSON.parse(localStorage.getItem(TOK_KEY) || '{}')[room]; return e && Date.now() - e[1] < TOK_TTL ? String(e[0]) : ''; } catch { return ''; } }
 function tokSet(room, tok) { try { const o = JSON.parse(localStorage.getItem(TOK_KEY) || '{}'), now = Date.now(); o[room] = [tok, now]; for (const k of Object.keys(o)) if (!Array.isArray(o[k]) || now - o[k][1] > TOK_TTL) delete o[k]; const keys = Object.keys(o).sort((a, b) => o[b][1] - o[a][1]); for (const k of keys.slice(20)) delete o[k]; localStorage.setItem(TOK_KEY, JSON.stringify(o)); } catch {} }
-const roomLink = (room) => `${location.origin}/r/${room}`;
+const [MV_WAY, MV_SITE] = (document.querySelector('meta[name="glass-moved"]')?.content || '').split(' '), LINKS = MV_WAY === 'to' && MV_SITE ? MV_SITE : location.origin; // the site has a new address: MV_WAY says which of the two this is; links are given out for the new one (public/moved.js)
+const roomLink = (room) => `${LINKS}/r/${room}`;
 // "Мои комнаты": permanent rooms of this device: [{ c: code, k: the creator's key, n: name, e: emoji, at }] (made and edited in public/home.js; shown and used here)
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
 const CALL_ID = /^call-[a-z2-7]{24}$/, callNames = {}; // a call to a friend: its room is called by the friend's name. Kept on this device for a day, so a page that iOS has started again still knows whose call it is
@@ -906,7 +907,7 @@ function homeRooms(n) { // what the page shows is known before the module is her
 }
 function homeLoad() {
   return homeP ||= part('/home.js?v=1').then((m) => {
-    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, week: weekNote, homeRooms, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
+    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, week: weekNote, homeRooms, origin: LINKS, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
     homeM.render(); return homeM;
   }).catch((e) => { console.warn('home', e); homeP = null; staleProbe('/home.js?v=1'); return null; });
 }
@@ -918,7 +919,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= part('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0, week: weekNote,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, origin: LINKS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0, week: weekNote,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { if (!S.live) { S.name = n; S.noName = false; } try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); callsAgain(); return null; });
@@ -4786,5 +4787,9 @@ window.__glass = { calls: () => callsM, callsLoad, gm: () => GM, fm: () => FM, m
 // The page pictures of a lesson stay in this browser for a quarter of an hour after the call (the notebook may come back). If Glass was closed before that, they go now (the note is taken away when a board opens).
 (function pagesGo() { try { const at = +localStorage.getItem('gc-pgout'), ms = at + 15 * 60e3 - Date.now(); if (!at) return; if (ms > 0) return void setTimeout(pagesGo, ms + 1000); localStorage.removeItem('gc-pgout'); caches.delete('glass-pages').catch(() => {}); } catch {} })();
 applyI18n(); renderSwitches(); zoomUI();
-simpleBoot(); boot(); $('#noapp')?.remove(); keepBack();
+const start = () => { simpleBoot(); boot(); $('#noapp')?.remove(); keepBack(); };
+{ const m = MV_WAY === 'from' && /^#from=([\w-]{22})(?:&(.*))?$/.exec(location.hash), rest = m?.[2] ? '#' + m[2] : '';
+  if (m) (async () => { keepBack(); await keepP; return (await import('/moved.js?v=1')).take(m[1], MV_SITE, rest); })().catch(() => true).then((ok) => { if (!ok) return; if (location.hash !== rest) history.replaceState({}, '', location.pathname + location.search + rest); start(); });
+  /* (Safari had emptied this address too: its own copy first) */ else if (MV_WAY === 'to' && !INSTALLED && !/[?&]stay=/.test(location.search)) import('/moved.js?v=1').then((x) => x.go(MV_SITE)).catch(() => false).then((gone) => { if (!gone) start(); });
+  else { if (MV_WAY === 'to') try { localStorage.removeItem('gc-sent'); } catch {} start(); } }
 if (document.fonts?.ready) document.fonts.ready.then(() => { if (!$('#call').hidden) layout(); if (ambName === 'lobby' || ambName === 'home') setAmbient(ambName, true); });
