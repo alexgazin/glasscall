@@ -136,13 +136,13 @@ async function ceilingPart() {
   const near = (x, y) => Math.abs(x - y) <= 1000;
   const A = await mk('Anna', 'ceil1', { id: 'aaaa-1', viewport: big, dpr }), M = await mk('Misha', 'ceil1', { id: 'bbbb-2', viewport: big, dpr, ua: MOBILE_UA, ls: { 'gc-quality': 'balanced' } }); await A.waitForTimeout(8000);
   let a = await look(A), m = await look(M);
-  check(a.videoCodec === 'video/H264' && m.videoCodec === 'video/VP9', `each side sends the codec the other asked for (${a.videoCodec}, ${m.videoCodec})`);
+  check(a.videoCodec === 'video/H264' && m.videoCodec === 'video/H264', `a phone sends what its chip can pack, whatever the other side likes best (${a.videoCodec}, ${m.videoCodec})`);
   check(near(a.enc.maxBitrate, 6000000) && a.net.cap === 6000, `computer, Maximum, 1:1, 1080p H.264: ${a.enc.maxBitrate / 1e6} Mbit/s (was 10)`);
-  check(near(m.enc.maxBitrate, 1696500), `phone, Balanced, 1:1, 1080p VP9: ${(m.enc.maxBitrate / 1e6).toFixed(2)} Mbit/s (was 2.2)`);
+  check(near(m.enc.maxBitrate, 2262000), `phone, Balanced, 1:1, 1080p H.264: ${(m.enc.maxBitrate / 1e6).toFixed(2)} Mbit/s (was 2.2)`);
   const C = await mk('Sasha', 'ceil1', { id: 'cccc-3', viewport: big, dpr, ua: MAC_UA }); await A.waitForTimeout(9000);
   a = await look(A, 'Misha'); const ac = await look(A, 'Sasha'), ca = await look(C, 'Anna'); m = await look(M, 'Anna');
   check(near(a.enc.maxBitrate, 4500000) && near(ac.enc.maxBitrate, 4500000) && ca.videoCodec === 'video/VP9' && near(ca.enc.maxBitrate, 3375000), `three people: ${a.enc.maxBitrate / 1e6} Mbit/s per connection for H.264, ${ca.enc.maxBitrate / 1e6} for VP9`);
-  check(Math.round(m.net.top) === 720 && m.enc.scaleResolutionDownBy === 1.5 && near(m.enc.maxBitrate, 636188), `a phone in a 3-person call sends 720p per connection, not two 1080p streams (top ${m.net.top}, ${(m.enc.maxBitrate / 1e3).toFixed(0)} kbit/s)`);
+  check(Math.round(m.net.top) === 720 && m.enc.scaleResolutionDownBy === 1.5 && near(m.enc.maxBitrate, 848250), `a phone in a 3-person call sends 720p per connection, not two 1080p streams (top ${m.net.top}, ${(m.enc.maxBitrate / 1e3).toFixed(0)} kbit/s)`);
   check(Math.abs(a.net.cap * 1000 - a.enc.maxBitrate) <= 500 && !a.net.low && !m.net.low, 'the ladder plans with the same number the encoder is given; nobody is flagged as a weak link');
   await close(A, M, C);
 }

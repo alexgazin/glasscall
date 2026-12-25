@@ -528,11 +528,11 @@ body[data-scene="alone"] .call{background:transparent}
 .tile.main.contain{display:grid;place-content:center;justify-items:center;background:var(--onyx-0)}
 .tile.main.contain > .tile-media{position:relative;inset:auto;aspect-ratio:var(--ar,16/9);width:min(100cqw,calc(100cqh * var(--arn,1.7778)));max-width:100cqw;max-height:100cqh;overflow:hidden;z-index:1}
 .tile:not(.main).contain .media{object-fit:contain}
-/* afterglow: a 32-px still of the frame, redrawn every 10 s, cross-faded by opacity, dimmed towards the ground and faded out away from the picture */
+/* afterglow: a small still of the frame, blurred once when it is made (glowSmooth), redrawn every 10 s (a phone: 30), cross-faded by opacity, dimmed towards the ground and faded out away from the picture */
 .glow{position:absolute;inset:0;z-index:0;overflow:hidden;display:none;background:var(--onyx-0)}
 .tile.main.contain > .glow{display:block}
 body.no-glow .glow{display:none!important}
-.glow canvas{position:absolute;inset:-6%;width:112%;height:112%;opacity:0;transition:opacity 1200ms linear;filter:blur(18px)}
+.glow canvas{position:absolute;inset:-6%;width:112%;height:112%;opacity:0;transition:opacity 1200ms linear}
 .glow canvas.on{opacity:.8}
 .glow::after{content:"";position:absolute;inset:0}
 /* the light is strongest where it leaves the picture (--p0, --p1 are the picture's edges) and is gone before it reaches the chrome */

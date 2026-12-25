@@ -296,10 +296,10 @@ export async function start(rawTrack, { maxW = 1920 } = {}) {
   if (my !== gen) { video.srcObject = null; return null; }
   const sc = Math.min(1, maxW / Math.max(video.videoWidth || 1280, video.videoHeight || 720)); const w = Math.round((video.videoWidth || 1280) * sc) & ~1, h = Math.round((video.videoHeight || 720) * sc) & ~1;
   const out = document.createElement('canvas'); out.width = w; out.height = h; const ctx = out.getContext('2d', { alpha: false });
-  const stream = out.captureStream(30); const tr = stream.getVideoTracks()[0]; tr.contentHint = 'motion';
+  const stream = out.captureStream(); /* (each drawn frame is sent once. With a rate the browser runs a clock of its own beside the camera's and drops the frames that fall between) */ const tr = stream.getVideoTracks()[0]; tr.contentHint = 'motion';
   st = { video, out, ctx, track: tr, w, h, maxW, last: 0, alive: true, nofaceSince: 0, ms: 0, n: 0, heavy: 0, lm: null }; nobody(); maskState.prev = null; maskState.ready = false;
-  const run = () => {
-    if (!st || st.video !== video) return;
+  let drawn = 0; const byCam = !!video.requestVideoFrameCallback, run = (now) => {
+    if (!st || st.video !== video) return; if (!byCam && now - drawn < 30) return void requestAnimationFrame(run); drawn = now || 0;
     try { render(performance.now()); } catch (e) { console.warn('fx render', e); }
     if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(run); else requestAnimationFrame(run);
   };
@@ -315,7 +315,11 @@ export function stop() {
 // Studio Light: dim the surroundings slightly and relight the face (soft key light)
 function studioLight(ctx, g, w, h) {
   ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 0.3; ctx.fillStyle = 'rgb(200,202,214)'; ctx.fillRect(0, 0, w, h); ctx.restore();
-  tintSkin(ctx, g, w, h, 'soft-light', '#ffffff', 0.55); tintSkin(ctx, g, w, h, 'screen', 'rgb(62,46,36)', 0.55);
+  // the soft mask of the face is made once, small, on a canvas that never changes its size, and laid over the face twice
+  const P = g.poly(OVAL), pad = g.fw * 0.12; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [px, py] of P) { x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); } x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const MW = 160, MH = 208, kx = MW / (x1 - x0), ky = MH / (y1 - y0), m = cv('lightMask', MW, MH), at = (ids) => ids.map((i) => { const [px, py] = g.P(i); return [(px - x0) * kx, (py - y0) * ky]; }), b = g.fw * 0.05 * kx;
+  m.x.globalCompositeOperation = 'source-over'; featherPoly(m.x, at(OVAL), b * 2); for (const e of [EYE_R, EYE_L, LIPS]) featherPoly(m.x, at(e), b, 'destination-out');
+  for (const [op, col] of [['soft-light', '#ffffff'], ['screen', 'rgb(62,46,36)']]) { m.x.globalCompositeOperation = 'source-in'; m.x.fillStyle = col; m.x.fillRect(0, 0, MW, MH); ctx.save(); ctx.globalCompositeOperation = op; ctx.globalAlpha = 0.55; ctx.drawImage(m.c, x0, y0, x1 - x0, y1 - y0); ctx.restore(); }
 }
 // Center Stage: a smooth digital crop/zoom that follows the face and keeps it framed
 function autoFrame(ctx, g, w, h) {
