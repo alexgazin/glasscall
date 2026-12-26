@@ -3095,6 +3095,7 @@ function groupPause(G, total, warm, now) {
 // The smallest one always goes up, with next to no bits while nobody looks at it: it is what a person whose line breaks down falls back on within a second, and what somebody who has just come in sees first.
 function groupCopies(G, st, total, now) {
   const f = st.all.find((x) => (x.rid || 'f') === 'f'), codec = st.codecs[f?.codecId] || '', need = (h) => needFor(h, codec), cam = S.rawVideo?.getSettings?.() || {}, full = Math.min(cam.width || 1920, cam.height || 1080) / camScaleNow(), x = E.dump().st.get('sfu'), P = S.sfuPlan || {}, C = (G.cp ||= { f: true, h: true, fs: 1, hB: P.h || 1040, qB: P.q || 390 });
+  if (G.fullN !== full) { G.fullN = full; G.fN = 0; } // (the device or the preset changed the size: the same)
   const F = full / (C.fs || 1), up = (G.fN = C.f && G.kb.f > 30 ? (G.fN || 0) + 1 : 0) > 8 /* (a copy that has just begun needs its time to reach them) */, views = []; let qSeen = false, some = 0, qs = 0, sore = 0; const mark = (k) => (G[k + 'At'] = now);
   for (const p of peers.values()) {
     const m = p.hint; if (p.away) continue; some++; if (m?.g == null || !(m.h > 0) || now - m.at > 50000) { mark('f'); mark('h'); qSeen = true; views.push({ want: full, can: 'f' }); continue; } // (an old page, or one that has just come in: it may want anything)
@@ -3427,7 +3428,7 @@ function sendHint(p, now) { // at most one small message per 2.5 s and peer; rep
   else if (w && w < s.h * 0.8) { s.up = 0; if (++s.dn >= 6) { s.h = w; s.dn = 0; } }
   else s.up = s.dn = 0;
   const x = p.sfuMode ? groupWish(p) : null, xs = x ? Object.values({ ...x, ur: 0 }).join() : '';
-  const vp = (p.sfuMode ? S.grp?.sfu === S.sfu && S.grp.pz : p.net?.paused) ? 1 : 0, lv = h.lv || 0, vg = p.gaps >= 5 && p.state.mic !== false ? 1 : 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv || (s.svg || 0) !== vg || Math.abs(g - (s.sg || 0)) > g * 0.3 || (s.sx ?? xs) !== xs;
+  const vp = (p.sfuMode ? S.grp?.sfu === S.sfu && S.grp.pz : p.net?.paused) ? 1 : 0, lv = h.lv || 0, vg = p.gaps >= 5 && p.state.mic !== false ? 1 : 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv || (s.svg || 0) !== vg || Math.abs(g - (s.sg || 0)) > g * 0.19 /* (540 lines to 720 is a change) */ || (s.sx ?? xs) !== xs;
   if (!(s.svp !== vp || moreAsked(p, s, x, g, due) || (changed && due >= 2500) || ((lv || vp || vg || x?.no) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp && !vg && !x?.no)) return;
   if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.rxCap ? { hot: 1 } : {}), ...(vg ? { vg: Math.min(100, Math.round(p.gaps)) } : {}), ...(p.sfuMode ? { g, ...x } : {}) } })) { if (x) { s.more = s.sr !== x.r ? 2 : Math.max(0, (s.more || 0) - 1); s.sr = x.r; } s.at = now; s.sx = xs; s.sh = s.h; s.slv = lv; s.svp = vp; s.svg = vg; s.sg = g; }
 }
