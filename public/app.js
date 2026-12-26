@@ -3574,7 +3574,7 @@ function shareTick(p, rep) {
 }
 // The screen for the engine: a picture of its own, and the one that counts most. Letters are what a screen is for, and how coarse they are the encoder says itself. Only the seconds in which the page moves count (pulse): one that stands
 // still sends next to nothing whatever it may spend, so more bits are a permission that costs nothing until somebody scrolls.
-const moreSh = (key, n) => (n?.eng ? E.k(key) : 1), askK = (n) => (n?.ask?.on ? 1.3 : 1) /* (a question is a ceiling above the ordinary one, or no probe is sent) */, shareBits = (pl, codec, k) => moreBits(pl.bps * codecK(codec), k); // bit/s for the screen: the table's first guess times what the engine has found out
+const moreSh = (key, n) => (n?.eng ? E.k(key) : 1), askK = (n) => (n?.ask?.on ? 1.3 : 1) /* (a question is a ceiling above the ordinary one, or no probe is sent) */, shareBits = (pl, codec, k) => moreBits(pl.bps * codecK(codec), k, 8e6); // bit/s for the screen: the table's first guess times what the engine has found out
 function screenOf(key, n, out, { run, now, codec, pl, kbps, avail, src, rin, pair, hurt }) {
   const h = Math.round(pl.short), base = shareBits(pl, codec, 1) / 1000, max = shareBits(pl, codec, moreSh(key, n)) / 1000, rtt = (rin?.roundTripTime || pair?.currentRoundTripTime || 0) * 1000, busy = kbps > Math.min(base, avail ?? base) * 0.5, qp0 = n.qp; n.eng = 1; qpRead(n, out, codec, 1); if (!busy && n.qp != null) { n.q = null; n.qp = qp0; } // (the one small repair a second of a page that stands says nothing about the letters while it moves)
   if (rtt > 0) { n.rtt = n.rtt ? n.rtt * 0.7 + rtt * 0.3 : rtt; n.low = Math.min((n.low ?? 1e9) + 1, rtt); } const queue = (n.rtt || 0) > (n.low || 0) + 100, loss = n.loss || 0, own = !!hurt || queue || (avail != null && kbps > 0 && avail < kbps * 1.15), still = !!S.frozen || n.q == null || !busy;
@@ -3714,7 +3714,7 @@ function lossTick(n, kbps, floor, capK, now, own = true) {
 }
 // How coarse is the picture? The encoder says so itself: its quantiser (QP, 0-51 in H.264 and H.265; 6 steps up = twice as coarse). Measured on drawn scenes at 1080p: a calm face stops gaining at ~2 Mbit/s,
 // leaves and text still gain at 8, yet both look clean at the same QP of about 24. So a table of bitrates is right for one scene only, and the QP corrects it. Browsers and codecs that do not report it keep the table.
-const QP = { fine: 26, coarse: 30 }, now0 = () => performance.now(), moreBits = (base, k) => Math.min(base * k, Math.max(base * 1.5, 8e6)); // (the outer limit: more than 8 Mbit/s for a face is never worth it)
+const QP = { fine: 26, coarse: 30 }, now0 = () => performance.now(), moreBits = (base, k, most = 12e6) => Math.min(base * k, Math.max(base * 1.5, most)); // (the outer limit. The engine gets there only step by step, and only as long as every step makes the picture measurably cleaner)
 function qpRead(n, out, codec, least = 5) { // (least: so many pictures make a verdict; a screen may have one a second)
   const f = out.framesEncoded, s = out.qpSum, ok = E.codecOf(codec) !== '-', same = ok && n.qc === codec && n.qf != null && f >= n.qf && n.qh === out.frameHeight, d = f - n.qf; if (!same) n.qp = null;
   n.q = same && d >= least && s > n.qs ? E.scale(codec, (s - n.qs) / d) : null; n.qc = codec; if (n.q != null) n.qp = n.qp == null ? n.q : n.qp * 0.7 + n.q * 0.3; n.qf = f; n.qs = s; n.qh = out.frameHeight;
