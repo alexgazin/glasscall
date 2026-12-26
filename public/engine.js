@@ -39,15 +39,18 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
   }
   // Once a second, ALL pictures this page sends (an empty list too: an experiment whose picture is gone must not hang). A stream: { key, run: names the connection and its path (a new one starts anew), mem: under which name the device remembers,
   //   src: the camera (another one = another scene), h: lines, kbps: sent, max: its ceiling now, cap: L, avail: what the line has for it (null: this browser does not say), need, q: QP of this second, qp: smoothed, fps, ref: frames that the camera gives, cpu: the encoder says it is short of time, w: weight,
+  //   pulse: a screen, still between two scrolls (then a still second stops the clocks and forgets nothing),
   //   hard: no experiments at all now (start, presenting, a saving preset), worn: smaller than wanted or hot, hurt: loss, a queue, a viewer who stutters, held: something else is testing the line, still: no picture for a moment, small: more bits would reach nobody, lost: share of lost packets, own: false = nothing says that they are ours; and for the word: heat, rx, loss, short }
   function step(list) {
     const t = now(); list = list.filter((s) => s.max > 0 && Number.isFinite(s.max + (s.avail ?? 0) + (s.kbps ?? 0))); if (T && !list.some((s) => s.key === T.key)) undo(15000, 'gone');
     for (const s of list) {
       const x = get(s.key), mine = () => T?.key === s.key;
       if (x.run !== s.run) { if (mine()) T = null; clear(x); Object.assign(x, { run: s.run, k: 1, at: -1e9, till: 0, wait: 60000, h: 0, dry: 0, idle: 0, sizes: 0, low: 0, slow: 0, bad: 0, kept: 0, av: 0, dark: null, mk: null }); }
+      const gap = t - (x.seen ?? t);
       if (t - (x.seen ?? t) > 3000) { clear(x); if (mine()) undo(15000, 'gone'); } x.seen = t; // (the camera was off for a while: the old numbers are about something else)
       if (x.src !== s.src) { if (x.src !== undefined) { if (mine()) undo(5000, 'other camera'); clear(x); x.q = null; x.dry = x.idle = 0; x.dark = null; x.till = Math.min(x.till, t + 5000); } x.src = s.src; } // (the back camera of a phone sees far more than the front one: what was learnt there does not hold here)
-      if (s.still) { x.at = t; clear(x); if (mine()) T.at = t; continue; } // (a phone put away: no verdict, and what was found out before still holds)
+      if (s.still && s.pulse) { x.at += gap; if (mine()) { T.at += gap; if ((T.rest = (T.rest || 0) + gap) > 60000) undo(5000, 'stands still'); } continue; } // (a screen: it moves now and then only. The clock of an experiment runs while it moves, and what was measured waits for the next scroll; after a minute the others may ask)
+      if (mine()) T.rest = 0; if (s.still) { x.at = t; clear(x); if (mine()) T.at = t; continue; } // (a phone put away: no verdict, and what was found out before still holds)
       if (x.h !== s.h) { x.mix = x.h ? 2 : 0; x.h = s.h; x.aq = []; x.ak = []; }
       if (x.mk !== s.mem && !mine()) { // another size (or the codec is known now): every one has its own proven level, and goes back to it by an experiment
         if (x.mk) { x.by[x.mk] = { b: x.b, k: Math.max(x.k, x.mem) }; x.k = 1; x.at = t; } const m = off ? null : x.by[s.mem] || load(s.mem); x.mk = s.mem; x.mem = clamp(+m?.k || 1, 1, 4); if (+m?.b) x.b = clamp(+m.b, 1, 8);
@@ -86,7 +89,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
   function ask(list, t) {
     let best = null;
     for (const s of list) {
-      const x = get(s.key), blind = s.avail == null; if (s.still || s.hard || s.worn || s.hurt || s.held || s.small || x.slow || (s.fps != null && x.af.length < 3) || !(s.qp > CLEAN) || x.q5 == null || t < x.till || t - x.at < 5000 || !(s.kbps > s.max * 0.75) || !(blind ? s.quiet : s.avail > 0)) { x.n = 0; continue; }
+      if (s.pulse && s.still) continue; const x = get(s.key), blind = s.avail == null; if (s.still || s.hard || s.worn || s.hurt || s.held || s.small || x.slow || (s.fps != null && x.af.length < 3) || !(s.qp > CLEAN) || x.q5 == null || t < x.till || t - x.at < 5000 || !(s.kbps > s.max * 0.75) || !(blind ? s.quiet : s.avail > 0)) { x.n = 0; continue; }
       const sure = x.mem > x.k * 1.12 && (blind || s.avail > s.max * 1.12), aim = 2 ** clamp((s.qp - 24) / Math.max(2, x.b), 0, 3), known = sure ? Math.min(x.mem / x.k, 2) : 1.5, big = Math.min(aim, known, s.cap / s.max, t < (x.hotTill || 0) ? x.hot / x.k : 9); // what this scene still wants; at most half as many again at once (L), or twice when this device proved it before
       const g = blind ? Math.min(big, sure ? big : 1.25) : Math.max(Math.min(big, s.avail / s.max / (x.k === 1 ? 0.93 : 1.1)), s.quiet && s.avail > s.max * 1.15 ? Math.min(big, sure ? big : 1.25) : 0); // as much as the line has room for (the browser's estimate cannot grow far above what is sent: a small step on a quiet line makes it look further; the ceiling is only a permission, the browser never sends more than its estimate)
       if (g < 1.12) { x.n = 0; continue; } if (++x.n < (sure ? 2 : blind ? 10 : 5)) continue; if (known > 1.5 && g < big * 0.97 && s.avail > (x.av || 0) * 1.02) { x.av = s.avail; continue; } // (the estimate is still growing: a moment more, and the whole step fits at once)
