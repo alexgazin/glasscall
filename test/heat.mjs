@@ -41,7 +41,7 @@ T.dim = async () => { // a dark room: the camera itself gives fewer frames
 };
 T.hotter = async () => { // it goes on heating up: every size brings fewer frames than are wanted, the smaller ones less badly
   const [A, D] = await pairUp('heat-more-44', ['Phone', PH, true], ['Mac', MAC, false]); await A.evaluate(() => { window.__F = { src: 30, why: 'none', at: [[1000, 21], [850, 22], [700, 23.5], [500, 29], [0, 30]] }; });
-  const seen = []; await until(async () => { const x = (await st(A)).h; if (seen.at(-1) !== x) seen.push(x); return x === 540; }, 60000); check(seen.at(-1) === 540 && !seen.slice(1).includes(1080), 'hotter and hotter: down step by step, never back to the full picture in between: ' + seen.join(', ')); await wait(6000); check((await st(A)).h === 540, 'and it stays where it is smooth');
+  const seen = []; await until(async () => { const x = (await st(A)).h; if (seen.at(-1) !== x) seen.push(x); return x === 540; }, 60000); check(seen.at(-1) === 540 && !seen.slice(1).includes(1080), 'hotter and hotter: down step by step, never back to the full picture in between: ' + seen.join(', ')); await wait(6000); check((await st(A)).h === 540, 'and it stays where it is smooth ' + JSON.stringify(await st(A)));
   await A.context().close(); await D.context().close();
 };
 T.pc = async () => { // a computer with an overloaded processor; and one that cannot decode what comes
