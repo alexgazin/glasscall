@@ -2429,7 +2429,7 @@ const spkSet = () => { const d = S.devices.spk || ''; for (const tl of tiles.val
 function shareSound(tile, tr) { tile.el.querySelectorAll('audio').forEach((a) => a.remove()); const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([tr]); if (S.devices.spk && a.setSinkId) a.setSinkId(S.devices.spk).catch(() => {}); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(tr); } // screen-share sound plays next to the voice
 function onSfuTrack(e, { owner, name }) {
   const peer = peers.get(owner), tile = tiles.get(owner); if (!peer || !tile) return;
-  if (name === 'share') shareSound(tile, e.track); else if (name === 'sharel') { peer.lowTr = e.track; if (peer.low === 'on') takeSoon(peer, e.track, () => takeShare(peer, e.track)); } else if (name === 'sharev' && peer.low === 'try') peer.bigTr = e.track; /* (shown once its pictures come, see scrFit) */ else if (name === 'sharev') takeSoon(peer, e.track, () => takeShare(peer, e.track)); else takeSoon(peer, e.track, () => takeTrack(peer, tile, e.track));
+  if (name === 'share') shareSound(tile, e.track); else if (name === 'sharel') { peer.lowTr = e.track; if (scrNow(peer) === 'sharel') takeSoon(peer, e.track, () => takeShare(peer, e.track)); } else if (name === 'sharev' && peer.low === 'try') peer.bigTr = e.track; /* (shown once its pictures come, see scrFit) */ else if (name === 'sharev') takeSoon(peer, e.track, () => takeShare(peer, e.track)); else takeSoon(peer, e.track, () => takeTrack(peer, tile, e.track));
 }
 function takeShare(peer, tr) { // the screen picture of a person whose screen has its own line (mesh: 4th m-line; SFU: 'sharev'): one stream per person, shown by its own tile
   for (const o of peer.shStream.getTracks()) if (o !== tr) peer.shStream.removeTrack(o);
@@ -3130,7 +3130,7 @@ function groupCare(sfu, G, rep, st, now) {
     const { out, msrc, rin, pair, codecs } = senderStats(rep, sfu.senders?.sharev), n = (G.sh ||= { lvl: 0, bad: 0, good: 0, downAt: -1e9, upAt: -1e9, t: now, t0: now, bytes: out?.bytesSent || 0, hold: 8 });
     if (out) { const kbps = now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : 0; n.t = now; n.bytes = out.bytesSent; n.kbps = kbps; n.fps = out.framesPerSecond ?? null; if (now - n.t0 > 8000 && kbps >= 0) ch = shareStep(n, { now, est: out.targetBitrate > 0 ? out.targetBitrate / 1000 : total, kbps, why: out.qualityLimitationReason || 'none', fps: n.fps, src: msrc?.framesPerSecond, faceLow: n.lvl > 0 || !!n.press || !camTrackFor(null), face: 0, lines: 1, codec: '' }); }
     shareTold(n); if (typeof rin?.fractionLost === 'number') n.loss = (n.loss || 0) * 0.7 + Math.min(1, Math.max(0, rin.fractionLost)) * 0.3;
-    const avail = total == null ? null : Math.max(0, total * 0.9 - 110 - (G.kb.f || 0) - (G.kb.h || 0) - (G.kb.q || 0)); if (out && now - n.t0 > 8000 && screenAsk(n, { now, avail, why: n.why, lines: 1, codec: '', busy: false })) ch = true;
+    const avail = total == null ? null : Math.max(0, total * 0.9 - 110 - (G.kb.f || 0) - (G.kb.h || 0) - (G.kb.q || 0) - (sfu.real.sharel && G.lo ? lowPlan(G).bps / 1000 : 0)); if (out && now - n.t0 > 8000 && screenAsk(n, { now, avail, why: n.why, lines: 1, codec: '', busy: false })) ch = true;
     if (out) { G.scr = [screenOf('sfu/s', n, out, { run: n, now, codec: codecs[out.codecId] || '', pl: sharePlan(n.lvl, 1), kbps: n.kbps, avail, src: msrc?.framesPerSecond, rin, pair, hurt: screenHurt(n, now) })]; const k = moreSh('sfu/s', n); if (k !== (n.k || 1)) { n.k = k; ch = true; } } // (the engine looks after the letters here as well: it is given this with its next step)
     if (out && lowCare(sfu, G, n, out, now)) ch = true;
   } else if (G.sh) { G.sh = G.scr = G.lo = null; if (sfu.real.sharel) sfu.replace('sharel', null); ch = true; }
@@ -3262,7 +3262,7 @@ async function rxTick() {
 // no picture for six seconds. Then a few plain words stand where the picture should be, the screen is asked for again (8, 18 s, then rarer), and the page of the one who shows it is told (once in a share it says so there).
 const SCR = { none: 8, stuck: 6 }; // seconds
 function scrCare(p, r, now, flows = true) { // r = the statistics of their screen's line, undefined = there is none yet; flows = something else does arrive (else it is our own line, and others look after that)
-  const h = (p.scr ||= {}), q = h.q, on = !!p.state.sharing && isDual(p) && !p.away && !p.held && !document.hidden && !p.state.pz && (p.sfuMode ? S.sfuUp : pcUp(p.pc) && !!p.shRecv); if (!on) { if (h.q || h.word) { p.scr = {}; scrWord(p, ''); scrSay(p, 0, now); } return; }
+  const h = (p.scr ||= {}), q = h.q, on = !!p.state.sharing && isDual(p) && !p.away && !p.held && !(document.hidden && !inPip()) && !p.state.pz && (p.sfuMode ? S.sfuUp : pcUp(p.pc) && !!p.shRecv); if (!on) { if (h.q || h.word) { p.scr = {}; scrWord(p, ''); scrSay(p, 0, now); } return; }
   const c = (h.q = { t: now, id: r?.id, dec: r?.framesDecoded || 0, pk: r?.packetsReceived || 0 }), dt = q ? (now - q.t) / 1000 : 0; if (!(dt > 0) || dt > 6 || !flows) return; const same = q.id === c.id, dec = same ? c.dec - q.dec : c.dec, pk = same ? c.pk - q.pk : 0, past = (x, at) => x >= at && x - dt < at;
   h.none = c.dec ? 0 : (h.none || 0) + dt; h.stuck = dec > 0 || !c.dec ? 0 : (h.stuck || 0) + (pk >= 5 * dt ? dt : 0); const bad = Math.max(h.none / SCR.none, h.stuck / SCR.stuck); // (a second without packets proves nothing either way)
   if (bad < 1) { scrWord(p, ''); return scrSay(p, 0, now); }
@@ -3276,7 +3276,7 @@ function scrLine(f, k, r, queue, now) { // what one line did since the last look
   const dt = (now - q.t) / 1000, lost = Math.max(0, c.lost - q.lost), n = lost + Math.max(0, c.pk - q.pk), loss = n >= 20 ? lost / n : 0; return { dec: c.dec, n, loss, bad: loss >= 0.1 || (loss >= 0.03 && queue) || (n >= 25 * dt && c.dec - q.dec < 1.5 * dt) }; // (a page that stands sends hardly anything: no verdict)
 }
 function scrFit(p, big, low, queue, now) {
-  if (!p.state.sharing || !p.state.sv || p.state.pz || p.away || document.hidden) { if (!p.state.sharing && p.fit) { scrDrop(p, 'sharel'); p.fit = p.low = p.lowTr = p.bigTr = null; } return; }
+  if (!p.state.sharing || !p.state.sv || p.state.pz || p.away || (document.hidden && !inPip())) { if (!p.state.sharing && p.fit) { scrDrop(p, 'sharel'); p.fit = p.low = p.lowTr = p.bigTr = null; } return; }
   const f = (p.fit ||= { sick: 0, well: 0, wait: 60000, tight: 60000, say: 0, was: 0 }), b = scrLine(f, 'b', big, queue, now), l = scrLine(f, 'l', low, queue, now), to = (m) => { p.low = m; f.sick = f.well = 0; f.at = now; };
   const back = () => { to('try'); f.force = 1; f.say = 0; p.bigTr = null; pullPeer(p); }; if (p.low === 'on' && !p.state.sl) return back(); // (they will not make it any longer: a few seconds are left to change over)
   if (!p.low || p.low === 'ask') {
@@ -3290,6 +3290,7 @@ function scrFit(p, big, low, queue, now) {
     if (f.first && now - f.at > 12000 && f.now != null) { f.first = 0; if (f.was >= 0.03 && f.now > f.was * 0.7 && !queue) { f.useless = now + 600000; f.now = null; return back(); } } // (as many losses as before and no queue: a line that loses whatever its load)
     f.say = f.sick >= 3 ? 4 : f.sick ? f.say : 3; if (now - f.at > f.wait && !f.sick) { to('try'); S.scrTight = Math.max(S.scrTight || 0, now + 20000); p.bigTr = null; pullPeer(p); }
   } else { // 'try': both arrive for a moment, the small one is what is seen
+    if (!p.state.sl) f.force = 1; // (it ends in a few seconds: the big one with its first picture)
     if (b.bad || l.bad) f.sick += b.loss >= 0.25 ? 2 : 1; else if (b.dec > 0 && p.bigTr) f.well++; if (!f.force && (f.sick >= 2 || now - f.at > 40000)) { f.wait = Math.min(f.wait * 2, 960000); to('on'); scrDrop(p, 'sharev'); }
     else if (f.well >= 4 || (f.force && b.dec > 0 && p.bigTr)) { takeShare(p, p.bigTr); to(''); f.say = f.force = 0; f.bigAt = now; scrDrop(p, 'sharel'); logRow('group: the big screen fits our line again'); }
   }
