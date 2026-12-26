@@ -114,4 +114,6 @@ function down({ line = 6500, pin = 3, secs = 300, flip = 0 }) {
   return { got: ids.map(got).join(''), over, seen: seen / (secs - 40), pin: got(ids[pin]) };
 }
 { const r = down({}); check(r.pin === 'f' && r.seen > 0.9 && r.over <= 24, `a line for two big pictures: the pinned person has one of them (${r.got}, ${Math.round(r.seen * 100)} % of the time, overfull ${r.over} s of 300)`); const f = down({ flip: 150 }); check(f.pin === 'f' && f.seen > 0.75, `another person is pinned in the middle: that one gets it (${f.got}, ${Math.round(f.seen * 100)} %)`); const wide = down({ line: 50000 }); check(wide.got === 'ffff', 'a wide line: everybody big'); }
+{ // the owner's iPhone and computer on a Wi-Fi that was jammed for a minute (live log): the line did not even carry the plain bits, so it was not the extra
+  const o = { mobile: true, hevc: true, scenes: sc(42, 5), rtt: 9, secs: 260, line: (T) => (T > 45 && T < 65 ? 1700 : 12000) }, r = await sim(NEW, o), after = r.hist.filter((x) => x[0] >= 110), more = after.filter((x) => x[2] > 3700).length; check(more > after.length * 0.9, `a line jammed for 20 s: 45 s later the picture has its extra bits again (${more} of ${after.length} s, QP ${after.at(-1)[3]})`); }
 console.log(failed ? `ENGINE FAILED: ${failed}` : 'ENGINE OK'); process.exit(failed ? 1 : 0);
