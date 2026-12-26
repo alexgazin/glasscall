@@ -114,7 +114,7 @@ export async function createHub(ms, { port, udpMin = 41000, udpMax = 41999, onSe
   });
   await new Promise((ok, no) => srv.once('error', no).listen(port, '127.0.0.1', ok));
 
-  // Once a second: what really comes in per copy (kbit/s), which copies are sent on, a line that has been silent for half a minute is forgotten, and whoever asked for a copy without our judgement gets a floor under our estimate of their line (more than the copy costs: mediasoup takes a bigger copy only with a fifth to spare, and headers count too).
+  // Once a second: what really comes in per copy (kbit/s), which copies are sent on, a line that has been silent for half a minute is forgotten, and whoever asked for a copy without our judgement gets a floor under our estimate of their line (more than the copy costs: mediasoup takes a bigger copy only with a fifth to spare, headers count too, and the copies of the others want their share at the same time: with room for this one alone it was never passed on where packets get lost).
   let ticking = false; const tick = async () => {
     if (ticking) return; ticking = true; const now = Date.now(); try {
       for (const s of S.values()) if (!s.closed) for (const l of s.lines) if (l.type === 'pub' && !l.dead && !l.producer.closed) {
@@ -122,7 +122,7 @@ export async function createHub(ms, { port, udpMin = 41000, udpMax = 41999, onSe
       }
       for (const s of S.values()) if (!s.closed && s.tp) {
         s.est = (await s.tp.getStats().catch(() => [])).find((x) => x.availableOutgoingBitrate != null)?.availableOutgoingBitrate || 0;
-        const subs = s.lines.filter((l) => l.type === 'sub' && !l.dead), cost = (l, top) => { for (let i = top; i >= 0; i--) { const r = l.src.rate?.[LAYERS[i]]; if (r > 10000) return r; } return 0; }, floor = subs.some((l) => l.force) ? Math.round(subs.reduce((n, l) => n + (l.layers ? cost(l, l.force ? l.want : 0) * (l.force ? 1.6 : 1.3) : 1.3 * Object.values(l.src.rate || {}).reduce((a, b) => a + b, 0)), 0)) : 0; if (floor !== (s.floor || 0)) { s.floor = floor; await s.tp.setMinOutgoingBitrate(floor).catch(() => {}); }
+        const subs = s.lines.filter((l) => l.type === 'sub' && !l.dead), cost = (l, top) => { for (let i = top; i >= 0; i--) { const r = l.src.rate?.[LAYERS[i]]; if (r > 10000) return r; } return 0; }, floor = subs.some((l) => l.force) ? Math.round(subs.reduce((n, l) => n + (l.layers ? cost(l, l.want) * (l.force ? 1.6 : 1.4) : 1.3 * Object.values(l.src.rate || {}).reduce((a, b) => a + b, 0)), 0)) : 0; if (floor !== (s.floor || 0)) { s.floor = floor; await s.tp.setMinOutgoingBitrate(floor).catch(() => {}); }
       }
     } finally { ticking = false; }
   }, timer = setInterval(tick, 1000);
