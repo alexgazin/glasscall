@@ -203,7 +203,7 @@ const I18N = {
     dPeerLow: 'присылает маленькую картинку (канал, процессор или камера на~той стороне).', dPeerCpu: 'процессор на~той стороне не~успевает кодировать. Пусть закроют тяжёлые вкладки или выберут «Баланс».',
     dPeerBw: 'на~той стороне не~хватает исходящего канала (Wi‑Fi, VPN?).', dPeerCam: 'камера на~той стороне отдаёт только', dPeerSends: 'присылает',
     dRes: 'Разрешение снижено под~нагрузку.', netWeak: 'Слабая связь: уменьшаем картинку, чтобы видео шло плавно.',
-    dHeat: 'Телефон не~успевает (скорее всего нагрелся): картинка немного меньше, чтобы движение оставалось плавным. Вернётся сама.', dNet: 'Связь слабая: картинка временно уменьшена, чтобы видео не~зависало. Вернётся сама, когда канал восстановится.', linkLog: 'Скопировать журнал связи', dVoice: 'голос прерывается, потеряно {n}~%.', dPeerNet: 'на~той стороне слабая связь, картинка временно уменьшена.',
+    dHeat: 'Телефон не~успевает (скорее всего нагрелся): картинка немного меньше, чтобы движение оставалось плавным. Вернётся сама.', dNet: 'Связь слабая: картинка временно уменьшена, чтобы видео не~зависало. Вернётся сама, когда канал восстановится.', linkLog: 'Скопировать журнал связи', linkLogNone: 'Журнал пуст: в~этом браузере ещё не~было звонков. Откройте Glass там, где разговаривали', dVoice: 'голос прерывается, потеряно {n}~%.', dPeerNet: 'на~той стороне слабая связь, картинка временно уменьшена.',
     netPause: 'Очень слабая связь: видео на~паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не~принял наш порядок кодеков: работает его собственный выбор.',
     protect: 'Защита комнаты', protPassPh: 'Без~пароля', protPassHelp: 'Не короче 6 символов. Оставьте пустым, чтобы входить без~пароля.',
     protNames: 'Кого впускать', protNamesPh: 'Маша, Дима, Алекс', protNamesHelp: 'Имена через запятую. Пусто~— впускать всех.',
@@ -376,7 +376,7 @@ const I18N = {
     dPeerLow: 'sends a small picture (their link, processor or camera).', dPeerCpu: 'their processor cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.',
     dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending',
     dRes: 'The resolution was lowered under load.', netWeak: 'Weak connection: the picture is smaller so the video stays fluid.',
-    dHeat: 'The phone cannot keep up (it is probably hot): the picture is a little smaller so that it stays smooth. It comes back by itself.', dNet: 'Weak connection: the picture is smaller for now so the video does not freeze. It comes back by itself when the link recovers.', linkLog: 'Copy the connection log', dVoice: 'the voice has gaps, {n}% is missing.', dPeerNet: 'their connection is weak, the picture is smaller for now.',
+    dHeat: 'The phone cannot keep up (it is probably hot): the picture is a little smaller so that it stays smooth. It comes back by itself.', dNet: 'Weak connection: the picture is smaller for now so the video does not freeze. It comes back by itself when the link recovers.', linkLog: 'Copy the connection log', linkLogNone: 'The log is empty: there have been no calls in this browser. Open Glass where the call was', dVoice: 'the voice has gaps, {n}% is missing.', dPeerNet: 'their connection is weak, the picture is smaller for now.',
     netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.',
     protect: 'Room protection', protPassPh: 'No password', protPassHelp: 'At least 6 characters. Leave empty to let people in without a password.',
     protNames: 'Who may come in', protNamesPh: 'Masha, Dima, Alex', protNamesHelp: 'Names separated by commas. Empty: everyone.',
@@ -3045,7 +3045,8 @@ function logTick(p, iv, pair, now) {
   L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${peers.size > 1 ? ' #' + (k + 1) : ''} | ${r(o.h)} ${r(o.fps)} ${r(o.kbps)} ${r(o.max)} ${r(o.est)} ${o.why || '-'} | ${r((n.loss || 0) * 100)} ${r(p.rxh?.rtt)} | ${r(iv?.frameHeight && Math.min(iv.frameWidth, iv.frameHeight))} ${r((c.dec - q.dec) / dt)} ${r(((c.by - q.by) * 8) / dt / 1000)} ${(c.fz - q.fz).toFixed(1)} ${r(p.gaps)} | ${r(p.tx?.h)} ${n.ht?.st || ''}/${n.ls?.st || ''}${n.top ? ' below ' + r(n.top) : ''}${n.vk ? ' voice ' + r(n.vk) : ''}${n.lossH < Infinity ? ' loss' : ''}${document.hidden ? ' hidden' : ''}${Fx.running() ? ' effects' : ''}${pair && p.path ? ' ' + p.path : ''} | ${r(n.low < 1e8 ? n.low : NaN)} ${r(p.sideRes?.ms)} | ${r(n.qp ?? NaN)} ${+E.k(p.id).toFixed(2)} ${E.why(p.id) || '-'} | ${r(p.rxh?.jb ?? NaN)} ${r(p.lip?.set ?? NaN)}`);
   logKeep(L);
 }
-function logKeep(L) { if (L.rows.length > 900) L.rows.splice(0, 100); if (L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L)); }
+function logKeep(L) { if (L.rows.length > 900) L.rows.splice(0, 100); if (L.rows.length < 6 || L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L)); }
+addEventListener('pagehide', () => { if (S.linkLog?.rows.length) put('gc-linklog', JSON.stringify(S.linkLog)); });
 function logRow(txt) { const L = (S.linkLog ||= { at: new Date().toISOString().slice(0, 16), rows: [] }), sec = Math.round((Date.now() - S.startedAt) / 1000); L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} ${txt}`); logKeep(L); }
 // What the group server reports about our line, once per REPORT: the statistics show the same old one again every second until the next comes (after one second, or after five), and one heavy moment counted five times spoilt experiments and made pictures smaller.
 // Of the last three reports the middle one counts, so a single outlier (a key frame in the queue, a radio that changes its cell) is nobody's verdict; two in a row are. The round trip from the reports about our picture; from the path's own checks only while there are none.
@@ -3251,7 +3252,7 @@ function logText() {
   const one = (L) => (L?.rows?.length ? `${L.at} UTC\n${L.rows.join('\n')}` : ''), d = `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
   return [d, LOG_HEAD, one(S.linkLog) || '-', ...logOld.filter((x) => x.at !== S.linkLog?.at).map((x, i) => (i ? 'Earlier:\n' : 'The call before:\n') + one(x))].filter(Boolean).join('\n');
 }
-$('#linkLog').addEventListener('click', () => copyText(logText()));
+$('#linkLog').addEventListener('click', () => { copyText(logText()); if (!S.linkLog && !logOld.length) toast({ icon: 'alert', text: t('linkLogNone'), dwell: 9000 }); }); // (another browser of the same phone, the one inside a messenger for example, has a memory of its own)
 // An effect that takes this device more than 40 ms a frame makes the picture jerk, whatever the line does: it is drawn smaller, 1280 and then 960 wide. If that is not enough, it is said once, with a way out.
 function fxCare() {
   const f = (S.fxc ||= { n: 0, said: 0 }); if (!Fx.running() || document.hidden || !(Fx.renderMs() > 40)) { f.n = 0; return; } if (++f.n < 8) return; f.n = 0;
