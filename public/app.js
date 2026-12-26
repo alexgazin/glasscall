@@ -3138,9 +3138,9 @@ function groupCare(sfu, G, rep, st, now) {
   if (!warm && total != null) { // the voice
     const v = G.v || 0, only = !camTrackFor(null) && !S.sharing /* (the estimate cannot grow far above the little that is sent) */, to = only ? (total < 45 ? 3 : total < 65 ? 2 : total < 85 ? 1 : 0) : total < 120 ? 3 : total < 200 ? 2 : total < 320 ? 1 : 0; if (to > v) { G.vUp = 0; if (++G.vDn >= 4) { G.v = to; G.vDn = 0; ch = true; } } else { G.vDn = 0; if (v && total > (only ? [0, 105, 80, 60] : [0, 420, 300, 200])[v]) { if (++G.vUp >= 8) { G.v = v - 1; G.vUp = 0; ch = true; } } else G.vUp = 0; }
   }
-  if (warm && groupAsked(G, now)) ch = true; if (groupPause(G, total, warm, now)) ch = true; if (G.pz) return ch;
+  if (warm && groupAsked(G, now)) ch = true; if (groupPause(G, total, warm, now)) ch = true; if (G.pz) { G.fN = 0; return ch; }
   if (groupDevice(sfu, G, st, now, warm)) ch = true;
-  const f = st.all.find((x) => (x.rid || 'f') === 'f'), many = st.all.length > 1; if (warm || S.sharing || !many || !f || !camTrackFor(null) || now < (G.still || 0)) { return ch; }
+  const f = st.all.find((x) => (x.rid || 'f') === 'f'), many = st.all.length > 1; if (warm || S.sharing || !many || !f || !camTrackFor(null) || now < (G.still || 0)) { G.fN = 0; return ch; }
   return groupCopies(G, st, total, now) || ch;
 }
 // How much somebody counts when not everybody can be shown in full: pinned, or the one big picture of the speaker view, 2; heard within ten seconds 1.5; the others 1 (the name that the speaker view leaves behind is nobody in the grid).
