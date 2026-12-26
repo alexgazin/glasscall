@@ -42,7 +42,7 @@ const look = (p, who) => p.evaluate(async (who) => {
   const starts = [...sec(R, 2).matchAll(/x-google-start-bitrate=(\d+)/g)].map((m) => +m[1]), vpts = [...sec(R, 2).matchAll(/a=rtpmap:(\d+) (?!rtx|red|ulpfec|flexfec)/g)].length;
   return { v: x.v, polite: x.polite, startK: x.startK, ufrag: (/a=ice-ufrag:(\S+)/.exec(L) || [])[1], sig: pc.signalingState,
     localOpus: fmtp(sec(L, 1), 'opus'), remoteOpus: fmtp(sec(R, 1), 'opus'), localShare: fmtp(sec(L, 3), 'opus'), localMline: (/^m=audio[^\r\n]*/.exec(sec(L, 1)) || [''])[0], remoteMline: (/^m=audio[^\r\n]*/.exec(sec(R, 1)) || [''])[0],
-    localStart: /x-google-start-bitrate/.test(L || ''), remoteStarts: [...new Set(starts)], remoteStartOnAll: starts.length === vpts && vpts > 0,
+    localStart: /x-google-start-bitrate/.test(L || ''), remoteStarts: [...new Set(starts)], remoteStartOnAll: starts.length === vpts && vpts > 0, looks: (R || '').split(/(?=^m=)/m).filter((x) => /^m=video/.test(x)).map((x) => +(/^b=AS:(\d+)/m.exec(x) || [])[1] || 0),
     sendOpus: ac?.sdpFmtpLine || '', statAudio: ac?.mimeType || '', sendAudio: ap?.codecs?.[0]?.mimeType || '', audioMax: ap?.encodings?.[0]?.maxBitrate, audioBytes: o.outaudio?.bytesSent || 0, inAudioPkts: o.inaudio?.packetsReceived || 0, inAudioEnergy: o.inaudio?.totalAudioEnergy || 0,
     videoCodec: vc?.mimeType || '', enc: vp?.encodings?.[0] || {}, deg: vp?.degradationPreference, outH: o.outvideo?.frameHeight || 0, outW: o.outvideo?.frameWidth || 0, outFps: o.outvideo?.framesPerSecond || 0, target: Math.round((o.outvideo?.targetBitrate || 0) / 1000), videoBytes: o.outvideo?.bytesSent || 0,
     avail: Math.round((o.pair?.availableOutgoingBitrate || 0) / 1000), rtt: Math.round((o.pair?.currentRoundTripTime || 0) * 1000), inH: o.invideo?.frameHeight || 0, inFrames: o.invideo?.framesDecoded || 0, frozen: o.invideo?.totalFreezesDuration || 0, inLost: o.invideo?.packetsLost || 0, inPkts: o.invideo?.packetsReceived || 0, inRetx: o.invideo?.retransmittedPacketsReceived, inNack: o.invideo?.nackCount,
@@ -63,6 +63,7 @@ async function sdpPart() {
   check(a.v >= 5 && b.v === a.v && (await flowing(A)) && (await flowing(B)), 'two current clients connect, video both ways');
   check(a.startK === 1000 && b.startK > 200 && b.startK < 700, `start bitrate is modest and never above the preset's ceiling (computer/Maximum ${a.startK}, phone/Saver ${b.startK} kbit/s)`);
   check(a.remoteStarts.join() === String(a.startK) && a.remoteStartOnAll && b.remoteStarts.join() === String(b.startK) && b.remoteStartOnAll && !a.localStart && !b.localStart, 'it is written into the description we RECEIVE, on every video codec (VP8 has no fmtp line of its own), and not into our own');
+  check([a, b].every((x) => x.looks.length >= 1 && x.looks.every((k) => k >= 20000)), `every video line of it says how far the browser may look for the end of the line (${a.looks}, ${b.looks} kbit/s; without it: 5000)`);
   const ea = await A.evaluate(() => Object.values(window.__early)[0]), eb = await B.evaluate(() => Object.values(window.__early)[0]);
   check(Math.abs(ea - a.startK) < a.startK * 0.2 && Math.abs(eb - b.startK) < b.startK * 0.2, `... and it is OUR estimate that starts there (first estimate ${ea} vs ${a.startK}, ${eb} vs ${b.startK}), not the other side's`);
   check(stereo(a.localOpus) === '1' && stereo(b.localOpus) === '1' && stereo(a.sendOpus) === '0' && stereo(b.sendOpus) === '0' && !/maxaveragebitrate/.test(a.localOpus), `we always say we can PLAY stereo, voice is SENT mono (local "${a.localOpus}", send codec "${a.sendOpus}")`);
@@ -76,7 +77,7 @@ async function sdpPart() {
   await (a.polite ? B : A).evaluate(() => [...window.__glass.peers.values()][0].pc.restartIce());
   const tr = await until(async () => { const x = await look(A); return x.ufrag !== u0 && x.sig === 'stable'; }, 10000, 200); await A.waitForTimeout(1500); a = await look(A); b = await look(B);
   check(tr >= 0 && a.remoteStarts.join() === String(a.startK) && b.remoteStarts.join() === String(b.startK), `after an ICE restart the descriptions carry the same start values (${a.remoteStarts}, ${b.remoteStarts})`);
-  check(a.target > t0 * 0.6 && (await flowing(A)) && (await flowing(B)), `the picture goes on at its bitrate (${t0} -> ${a.target} kbit/s)`);
+  check(a.target > Math.min(t0, 6000) * 0.6 /* (a new way: the browser measures the line anew and stands at 5 to 6 Mbit/s for a moment) */ && (await flowing(A)) && (await flowing(B)), `the picture goes on at its bitrate (${t0} -> ${a.target} kbit/s)`);
   // Studio sound: a plain offer/answer round, OUR microphone becomes stereo, the other side's stays mono
   const stereoTone = () => { const g = window.__glass, p = [...g.peers.values()][0], ctx = new AudioContext(), osc = ctx.createOscillator(), pan = ctx.createStereoPanner(), dst = ctx.createMediaStreamDestination(); dst.channelCount = 2; osc.frequency.value = 440; pan.pan.value = -1; osc.connect(pan); pan.connect(dst); osc.start(); ctx.resume(); return p.aSender.replaceTrack(dst.stream.getAudioTracks()[0]); }; // a tone in the LEFT channel only
   const balance = () => new Promise((res) => { const g = window.__glass, p = [...g.peers.values()][0], ctx = new AudioContext(), src = ctx.createMediaStreamSource(new MediaStream(p.stream.getAudioTracks())), sp = ctx.createChannelSplitter(2), an = [ctx.createAnalyser(), ctx.createAnalyser()]; src.connect(sp); sp.connect(an[0], 0); sp.connect(an[1], 1); ctx.resume();
@@ -134,7 +135,7 @@ async function ceilingPart() {
   // dense screens, so that every tile can show full HD and the numbers below are the plain table values
   const big = { width: 1600, height: 900 }, dpr = 2, MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'; // (a Mac asks for H.264 first, Linux for VP9)
   const near = (x, y) => Math.abs(x - y) <= 1000;
-  const A = await mk('Anna', 'ceil1', { id: 'aaaa-1', viewport: big, dpr }), M = await mk('Misha', 'ceil1', { id: 'bbbb-2', viewport: big, dpr, ua: MOBILE_UA, ls: { 'gc-quality': 'balanced' } }); await A.waitForTimeout(8000);
+  const A = await mk('Anna', 'ceil1', { id: 'aaaa-1', viewport: big, dpr }), M = await mk('Misha', 'ceil1', { id: 'bbbb-2', viewport: big, dpr, ua: MOBILE_UA, ls: { 'gc-quality': 'balanced' } }); await A.waitForTimeout(14000); /* (a call of two begins with an open ceiling; a clean picture goes down to the plain bits after ten seconds) */
   let a = await look(A), m = await look(M);
   check(a.videoCodec === 'video/H264' && m.videoCodec === 'video/H264', `a phone sends what its chip can pack, whatever the other side likes best (${a.videoCodec}, ${m.videoCodec})`);
   check(near(a.enc.maxBitrate, 6000000) && a.net.cap === 6000, `computer, Maximum, 1:1, 1080p H.264: ${a.enc.maxBitrate / 1e6} Mbit/s (was 10)`);
@@ -150,7 +151,7 @@ async function ceilingPart() {
 // ---------- hints from the receiving side ----------
 async function hintPart() {
   console.log('--- the receiver tells the sender how big the picture is on its screen, and whether it stutters');
-  const A = await mk('Anna', 'hint1', { id: 'aaaa-1', viewport: { width: 1920, height: 1080 } }), B = await mk('Boris', 'hint1', { id: 'bbbb-2', viewport: { width: 500, height: 400 } }); await A.waitForTimeout(9000);
+  const A = await mk('Anna', 'hint1', { id: 'aaaa-1', viewport: { width: 1920, height: 1080 } }), B = await mk('Boris', 'hint1', { id: 'bbbb-2', viewport: { width: 500, height: 400 } }); await A.waitForTimeout(14000);
   const shown = (p) => p.evaluate(() => { const t = document.querySelector('.tile:not(.self)'), v = t.querySelector('video'); return Math.round(Math.min(v.videoWidth, v.videoHeight) * (t.classList.contains('contain') ? Math.min : Math.max)(t.clientWidth / v.videoWidth, t.clientHeight / v.videoHeight)); }); // short side of the picture as the tile shows it, px (filled, or whole when the tile shows the whole frame)
   let a = await look(A), b = await look(B); const px = await shown(B);
   check(a.hint && Math.abs(a.hint.h - px) <= 4 && px < 360 && a.hint.cap === 360 && Math.round(a.net.top) === 360 && a.outH === 360 && !a.net.low, `a small window on the other side (it shows ${px} px): we send ${a.outW}x${a.outH}, not 1080p, and that is not a "weak link"`);
