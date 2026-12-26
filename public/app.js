@@ -2969,12 +2969,33 @@ function heal(force, only) {
 // Media stopped arriving although nothing says the connection is down: ICE takes ~6 s to notice, and 'online' never fires on a Wi-Fi -> mobile handover.
 // After 2 s of silence on a path that was busy, check signalling and restart ICE straight away.
 // The log of the connection: a line of numbers every five seconds, kept on this device only (this call and the one before), copied by a button in the panel. No names, no addresses, no room.
-const LOG_HEAD = 'time | sent: lines, frames/s, kbit/s, ceiling, estimate, limited by | loss %, round trip ms | received: lines, frames/s, kbit/s, frozen s, voice made up % | asked for, heat/link state | best round trip, through a server | how coarse (QP), more bits | the picture waits, the voice waits, ms';
+const LOG_HEAD = 'time | sent: lines, frames/s, kbit/s, ceiling, estimate, limited by | loss %, round trip ms | received: lines, frames/s, kbit/s, frozen s, voice made up % | asked for, heat/link state | best round trip, through a server | how coarse (QP), more bits | the picture waits, the voice waits, ms\ngroup: three copies sent (lines, frames/s, kbit/s), then for each person: copy asked for (! = without the judgement of the server), lines, frames/s, kbit/s';
 function logTick(p, iv, pair, now) {
   const g = (p.lg ||= { n: 0 }); if (++g.n % 5) return; const n = p.net || {}, o = p.lgOut || {}, q = g.q, c = (g.q = { t: now, dec: iv?.framesDecoded || 0, by: iv?.bytesReceived || 0, fz: iv?.totalFreezesDuration || 0 }), dt = q ? (now - q.t) / 1000 : 0; if (!dt || dt > 30) return;
   const L = (S.linkLog ||= { at: new Date().toISOString().slice(0, 16), rows: [] }), r = (x) => (Number.isFinite(x) ? Math.round(x) : '-'), k = [...peers.keys()].indexOf(p.id), sec = Math.round((Date.now() - S.startedAt) / 1000);
   L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${peers.size > 1 ? ' #' + (k + 1) : ''} | ${r(o.h)} ${r(o.fps)} ${r(o.kbps)} ${r(o.max)} ${r(o.est)} ${o.why || '-'} | ${r((n.loss || 0) * 100)} ${r(p.rxh?.rtt)} | ${r(iv?.frameHeight && Math.min(iv.frameWidth, iv.frameHeight))} ${r((c.dec - q.dec) / dt)} ${r(((c.by - q.by) * 8) / dt / 1000)} ${(c.fz - q.fz).toFixed(1)} ${r(p.gaps)} | ${r(p.tx?.h)} ${n.ht?.st || ''}/${n.ls?.st || ''}${n.lossH < Infinity ? ' loss' : ''}${document.hidden ? ' hidden' : ''}${Fx.running() ? ' effects' : ''}${pair && p.path ? ' ' + p.path : ''} | ${r(n.low < 1e8 ? n.low : NaN)} ${r(p.sideRes?.ms)} | ${r(n.qp ?? NaN)} ${n.mr?.k || 1} | ${r(p.rxh?.jb ?? NaN)} ${r(p.lip?.set ?? NaN)}`);
-  if (L.rows.length > 900) L.rows.splice(0, 100); if (L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L));
+  logKeep(L);
+}
+function logKeep(L) { if (L.rows.length > 900) L.rows.splice(0, 100); if (L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L)); }
+function logRow(txt) { const L = (S.linkLog ||= { at: new Date().toISOString().slice(0, 16), rows: [] }), sec = Math.round((Date.now() - S.startedAt) / 1000); L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} ${txt}`); logKeep(L); }
+// A group: every two seconds, what goes up (three copies) and what comes down from each person. It keeps the copies as big as the tiles need them (Sfu.judge) and writes the log
+async function groupTick(now) {
+  const sfu = S.sfu; if (!S.sfuMode || !S.sfuUp || !sfu?.pc || S.grpBusy || now - (S.grpAt || 0) < 1900) return; S.grpBusy = true; S.grpAt = now;
+  try {
+    const rep = await sfu.pc.getStats(); if (S.sfu !== sfu) return; const G = S.grp?.sfu === sfu ? S.grp : (S.grp = { sfu, n: 0, low: 1e9, in: new Map(), up: {} }), { all, pair } = senderStats(rep, sfu.senders?.cam), byTr = new Map(), dt = G.t ? (now - G.t) / 1000 : 0; G.t = now;
+    rep.forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'video') byTr.set(r.trackIdentifier, r); });
+    const rtt = (pair?.currentRoundTripTime || 0) * 1000; if (rtt) G.low = Math.min(G.low + 1, rtt); const trs = sfu.pc.getTransceivers(), list = [], seen = []; let lost = 0, recv = 0, frz = 0;
+    for (const p of peers.values()) {
+      const mid = sfu.camMid.get(p.id), r = mid && byTr.get(trs.find((x) => x.mid === mid)?.receiver.track?.id); if (!r) continue;
+      const q = G.in.get(p.id), c = { by: r.bytesReceived || 0, dec: r.framesDecoded || 0, lost: r.packetsLost || 0, recv: r.packetsReceived || 0, frz: r.totalFreezesDuration || 0 }; G.in.set(p.id, c); if (!camOn(p)) p.offTill = now + 4000; if (!q || !dt) continue;
+      const fps = (c.dec - q.dec) / dt, rest = now < (p.offTill || 0), got = rest || fps < 1 ? 0 : Math.min(r.frameWidth || 0, r.frameHeight || 0), cr = p.state.camRes, f = rest ? 0 : Math.max(0, c.frz - q.frz);
+      lost += Math.max(0, c.lost - q.lost); recv += Math.max(0, c.recv - q.recv); frz = Math.max(frz, f); const want = sfu.layer.get(p.id) || 'h';
+      if (!(p.state.sharing && !p.state.sv)) list.push({ id: p.id, want, got, full: cr ? Math.min(cr[0], cr[1]) : 0 }); seen.push({ p, want, got, fps, kb: ((c.by - q.by) * 8) / dt / 1000, f });
+    }
+    const loss = lost + recv > 20 ? lost / (lost + recv) : 0, bad = loss > 0.03 || frz > 0.5 || (rtt > 0 && rtt > G.low + 200), act = document.hidden ? null : sfu.judge(list, bad, now); if (act) G.act = act[0];
+    const up = ['f', 'h', 'q'].map((k) => { const r = all.find((x) => x.rid === k) || (k === 'f' && all.length === 1 ? all[0] : null), was = G.up[k] || 0; if (!r) return null; G.up[k] = r.bytesSent || 0; return `${k} ${r.active === false || !r.framesPerSecond ? '-' : Math.min(r.frameWidth || 0, r.frameHeight || 0)} ${Math.round(r.framesPerSecond || 0)} ${dt ? Math.round(((G.up[k] - was) * 8) / dt / 1000) : '-'}${r.qualityLimitationReason && r.qualityLimitationReason !== 'none' ? ' ' + r.qualityLimitationReason : ''}`; }).filter(Boolean);
+    if (++G.n % 3 === 0) { const ids = [...peers.keys()]; logRow(`group ${peers.size + 1} | sent ${up.join(', ')} | est ${Math.round((pair?.availableOutgoingBitrate || 0) / 1000) || '-'} | rtt ${Math.round(rtt) || '-'} loss ${(loss * 100).toFixed(1)}${document.hidden ? ' hidden' : ''}${G.act ? ' ' + G.act : ''} | ${seen.map((x) => `#${ids.indexOf(x.p.id) + 1} ${x.want}${sfu.forced.has(x.p.id) ? '!' : ''} ${x.got} ${Math.round(x.fps)} ${Math.round(x.kb)}${x.f > 0.05 ? ' frozen ' + x.f.toFixed(1) : ''}`).join(', ')}`); G.act = ''; }
+  } catch {} finally { S.grpBusy = false; }
 }
 let logPrev = null; try { logPrev = JSON.parse(localStorage.getItem('gc-linklog')); } catch {}
 function logText() {
@@ -3037,7 +3058,7 @@ function rxHealth(p, iv, pair, now, alive) {
   const dR = Math.max(0, c.recv - pv.recv - Math.max(0, c.rtx - pv.rtx)), dL = Math.max(0, c.lost - pv.lost), dF = c.dec - pv.dec, fps = (dF * 1000) / (now - pv.t); // (repair and padding packets are counted as received too: under loss they are half of all packets and would hide it)
   h.loss = dR + dL >= 5 ? h.loss * 0.7 + (dL / (dR + dL)) * 0.3 : h.loss * 0.85; // loss of this second, smoothed
   if (camOn(p) && !p.vp) rxHeat(p, h, ((c.got - pv.got) * 1000) / (now - pv.t), fps, now);
-  h.frz.push(Math.max(0, c.frz - pv.frz)); if (h.frz.length > 5) h.frz.shift(); const frz = h.frz.reduce((a, b) => a + b, 0); // seconds frozen within the last five
+  if (!camOn(p)) h.offTill = now + 2500; h.frz.push(now < (h.offTill || 0) ? 0 : Math.max(0, c.frz - pv.frz)); /* (a phone that was put away: the pause is counted as a standing picture when the first frame is back) */ if (h.frz.length > 5) h.frz.shift(); const frz = h.frz.reduce((a, b) => a + b, 0); // seconds frozen within the last five
   // Packets arrive but no frame was ever decoded (an HEVC the browser accepted in the offer and cannot decode, a broken decoder): after 6 s say so, and take HEVC out of this pair (a new negotiation); if that does not help, offer Retry.
   if (camOn(p) && !p.away && c.dec === 0 && dR >= 5) h.noDec = (h.noDec || 0) + (now - pv.t) / 1000; else if (c.dec > 0 || !camOn(p)) h.noDec = 0;
   if (h.noDec >= 6 && !h.decStuck) decStuck(p, h);
@@ -3182,9 +3203,10 @@ function netPlan(p) {
 function senderStats(rep, sender) { // the numbers of ONE video line (a call with a presenter has two): found by the track on the sender, never by "the" video stream
   const tid = sender?.track?.id; let out, pair, msrc, rin; const codecs = {}, vids = [];
   rep.forEach((r) => { if (r.type === 'media-source' && r.kind === 'video' && r.trackIdentifier === tid) msrc = r; else if (r.type === 'outbound-rtp' && r.kind === 'video') vids.push(r); else if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; else if (r.type === 'codec') codecs[r.id] = r.mimeType; });
-  out = (msrc && vids.find((r) => r.mediaSourceId === msrc.id)) || (vids.length === 1 ? vids[0] : null) || undefined;
+  const own = msrc ? vids.filter((r) => r.mediaSourceId === msrc.id) : [], live = own.filter((r) => r.framesPerSecond > 0); // (in a group three copies go up at once: the biggest one that runs is the picture)
+  out = (live.length ? live : own).sort((a, b) => (b.frameHeight || 0) - (a.frameHeight || 0))[0] || (vids.length === 1 ? vids[0] : null) || undefined;
   if (out) rep.forEach((r) => { if (r.type === 'remote-inbound-rtp' && r.kind === 'video' && (r.localId === out.id || r.ssrc === out.ssrc)) rin = r; });
-  return { out, pair, msrc, rin, codecs };
+  return { out, pair, msrc, rin, codecs, all: own };
 }
 // The screen's own plan (only while presenting on its own line): first fewer frames, then a smaller picture, and only once the face has nothing left to give (paused, or at its smallest) - a lesson needs the document readable, the face is the least important.
 function shareTick(p, rep) {
@@ -3392,7 +3414,7 @@ async function joinCall() {
   if (!S.ice.length) S.ice = STUN_ONLY; // (the relay credentials come with the seat token, see iceAfterJoin)
   connectWS(); requestWakeLock(); enumerate().then((d) => { if (S.live) spkLook(d); }).catch(() => {}); for (const [k, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) if (tr?.readyState === 'ended') { Object.assign(LR[k], { want: true, ended: true }); reacquire(k); } // (a device that died before the call began is opened again: the key said "on" and nobody heard a word)
   S.timer = setInterval(() => { if (!S.entered) return; talkClock(); tickShare(); if (document.hidden) return; $('#timer').textContent = fmtTime(Math.floor((Date.now() - S.startedAt) / 1000)); tickDesk(); }, 1000); // (the clock text and the desk are drawn only while the tab is seen)
-  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); }, 1000); S.quietTimer = setInterval(quietTick, 250); // same tick: the browser answers both getStats() calls from one snapshot
+  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); groupTick(performance.now()); }, 1000); S.quietTimer = setInterval(quietTick, 250); // same tick: the browser answers both getStats() calls from one snapshot
 }
 // the server let us in: the preview you were looking at becomes your own small window (one object, one move)
 function enterCall() {
@@ -4914,11 +4936,11 @@ async function pollStatsSfu() {
   const panel = $('#stats'), sfu = S.sfu; if (!sfu?.pc) return; let rep; try { rep = await sfu.pc.getStats(); } catch { return; } if (S.sfu !== sfu) return; // (the call may have ended while the report was on its way)
   const st = (S.sfuStats ||= { t: 0, sent: null, recv: {} }); const now = performance.now(); const dt = st.t ? (now - st.t) / 1000 : 0; st.t = now; const codecs = {}; let out; const ins = [];
   const outs = []; rep.forEach((r) => { if (r.type === 'codec') codecs[r.id] = r.mimeType?.replace('video/', ''); if (r.type === 'outbound-rtp' && r.kind === 'video') outs.push(r); if (r.type === 'inbound-rtp' && r.kind === 'video') ins.push(r); });
-  const outSh = sfu.senders?.sharev?.track ? senderStats(rep, sfu.senders.sharev).out : null; out = senderStats(rep, sfu.senders?.cam).out || outs.find((r) => r !== outSh);
+  const outSh = sfu.senders?.sharev?.track ? senderStats(rep, sfu.senders.sharev).out : null, camS = senderStats(rep, sfu.senders?.cam); out = camS.out || outs.find((r) => r !== outSh);
   const mbps = (cur, prev) => (dt && prev != null ? ((cur - prev) * 8) / dt / 1e6 : 0);
   const dg = []; let html = ''; let weak = false;
   if (out) {
-    const sent = mbps(out.bytesSent, st.sent); st.sent = out.bytesSent; const c = S.rawVideo && !(S.sharing && !S.sfuDual) ? S.rawVideo.getSettings() : null;
+    const by = camS.all.length ? camS.all.reduce((n, r) => n + (r.bytesSent || 0), 0) : out.bytesSent, sent = mbps(by, st.sent); st.sent = by; const c = S.rawVideo && !(S.sharing && !S.sfuDual) ? S.rawVideo.getSettings() : null;
     if (out.qualityLimitationReason === 'cpu') dg.push(t('dCpu')); else if (out.qualityLimitationReason === 'bandwidth') { dg.push(t('dBw')); weak = true; }
     html += `<section class="sec"><h3 class="sec-h">${esc(t('youSend'))}</h3><dl class="facts">` + (c ? fact('dCam', res(c.width, c.height, c.frameRate)) : '') + fact('picture', res(out.frameWidth, out.frameHeight, out.framesPerSecond)) + fact('stream', mbpsTxt(sent)) + fact('codec', esc(codecs[out.codecId] || '—')) + fact('path', esc(t(S.sfuUp ? 'viaSfu' : 'connecting'))) + '</dl></section>';
   }

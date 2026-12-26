@@ -1,7 +1,7 @@
 // Cloudflare Realtime SFU client. One RTCPeerConnection to the SFU: we push 4 tracks (mic, cam, share-audio, sharev = the screen picture) and pull everyone else's.
 // The API secret never reaches the browser: calls go through our server (/api/sfu/*).
 export class Sfu {
-  constructor({ peerId, ice, tune, tuneIn, onTrack, onState, onLost, onStale }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.tuneIn = tuneIn; this.onTrack = onTrack; this.onState = onState; this.onLost = onLost; this.onStale = onStale; this.live = {}; this.errs = 0; this.midMap = new Map(); this.owners = new Map(); this.camMid = new Map(); this.layer = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
+  constructor({ peerId, ice, tune, tuneIn, onTrack, onState, onLost, onStale }) { this.peerId = peerId; this.ice = ice || []; this.tune = tune; this.tuneIn = tuneIn; this.onTrack = onTrack; this.onState = onState; this.onLost = onLost; this.onStale = onStale; this.live = {}; this.errs = 0; this.midMap = new Map(); this.owners = new Map(); this.camMid = new Map(); this.layer = new Map(); this.forced = new Map(); this.senders = {}; this.chain = Promise.resolve(); this.closed = false; }
   // No call may hang: everything below runs through one queue, and a lost response would block every later pull, layer switch and close.
   // err.lost = nobody knows whether the SFU carried the call out (no answer in time, no network, or our server got none); err.status = the SFU or our server said no.
   // 429 = our server's limit for the room (everybody comes back at the same moment) or the SFU's own: the call was not carried out, so it is simply made again a little later.
@@ -67,11 +67,27 @@ export class Sfu {
     });
   }
   // switch which simulcast layer of someone's camera we receive (no renegotiation needed)
-  setLayer(owner, rid) {
-    const mid = this.camMid.get(owner); if (!mid || this.layer.get(owner) === rid || this.closed) return;
+  setLayer(owner, rid, again) { // (again: the same layer, asked for in another way, see judge)
+    const mid = this.camMid.get(owner); if (!mid || this.closed || (!again && (this.layer.get(owner) === rid || performance.now() < (this.noTill?.get(owner) || 0)))) return;
     const was = this.layer.get(owner); this.layer.set(owner, rid);
-    const put = () => this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid, priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' } }] });
-    return this.queue(async () => { try { await put(); } catch (e) { if (!e.lost || this.closed) throw e; await put(); } }).catch(() => { if (this.layer.get(owner) !== rid) return; if (was) this.layer.set(owner, was); else this.layer.delete(owner); }); // (refused: what they really send is still the old one, so it is asked for again.) The one call that may simply be repeated: asking twice for the same layer changes nothing
+    const put = async () => { const r = await this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid, priorityOrdering: this.forced.has(owner) ? 'none' : 'asciibetical', ridNotAvailable: 'asciibetical' } }] }), no = r.tracks?.find((x) => x.errorCode); if (no) throw new Error('layer: ' + no.errorCode); }; // (a "200" can still say no for the track)
+    return this.queue(async () => { try { await put(); } catch (e) { if (!e.lost || this.closed) throw e; await put(); } }).catch(() => { (this.noTill ||= new Map()).set(owner, performance.now() + 4000); if (this.layer.get(owner) !== rid) return; if (was) this.layer.set(owner, was); else this.layer.delete(owner); }); // (refused: what they really send is still the old one, so it is asked for again.) The one call that may simply be repeated: asking twice for the same layer changes nothing
+  }
+  // What really arrives. Asked for the big copy, the SFU sends a smaller one when it believes that our line is short, and it finds out that there is room only by sending more: seen in a real room of five on a very good line,
+  // everybody at 270 lines in tiles that need 900. So when a copy stays too small for six seconds although nothing is lost, it is asked for without the SFU's own judgement ('none'), one person at a time, every four seconds.
+  // Our line then has the say: losses or a standing picture twice in a row take the last one back, and the next try waits longer. The same when nothing bigger comes (their line, or their processor, does not send it).
+  // list: [{ id, want: 'f'|'h'|'q', got, full }] (short sides, got 0 = no picture now); called every two seconds. -> what was done, for the tests and the log
+  judge(list, bad, now) {
+    const F = this.forced, W = (this.slow ||= new Map()), rec = (id) => { let w = W.get(id); if (!w) W.set(id, (w = { n: 0, till: 0, wait: 30000 })); return w; }, free = now - (this.stepAt ?? -1e9) >= 4000;
+    const drop = (id) => { const w = rec(id); F.delete(id); w.n = 0; w.till = now + w.wait; w.wait = Math.min(w.wait * 2, 480000); this.stepAt = now; this.setLayer(id, this.layer.get(id) || 'h', true); return ['drop', id]; };
+    this.bads = bad ? (this.bads || 0) + 1 : 0; if (this.bads >= 2 && F.size) { if (!free) return null; this.rest = Math.min((this.rest || 15000) * 2, 480000); this.restTill = now + this.rest; return drop([...F.keys()].pop()); } // (our line is full: nobody else is tried either for a while)
+    let act = null;
+    for (const x of list) {
+      const w = rec(x.id), f = F.get(x.id), ok = !x.got || !x.full || x.got >= x.full * ({ f: 0.6, h: 0.3 }[x.want] || 0); if (ok) { w.n = 0; if (f && x.got && now - f.at > 60000) w.wait = 30000; continue; }
+      if (f) { if (now - f.at > 10000 && x.got < f.from * 1.3 && !act && free) act = drop(x.id); continue; }
+      if (++w.n < 3 || act || !free || bad || now < w.till || now < (this.restTill || 0)) continue; F.set(x.id, { at: now, from: x.got }); this.stepAt = now; w.n = 0; this.setLayer(x.id, x.want, true); act = ['force', x.id];
+    }
+    return act;
   }
   // Our encoders are set up from the description we RECEIVE, every time one arrives (each pull brings a new one that covers our own three lines too): always tuned the same way, so nothing restarts in between.
   async setRemote(d) { let sdp = d.sdp; try { if (this.tuneIn) sdp = this.tuneIn(d.sdp); } catch {} try { await this.pc.setRemoteDescription({ type: d.type, sdp }); } catch (e) { if (sdp === d.sdp) throw e; await this.pc.setRemoteDescription(d); } }
@@ -80,7 +96,7 @@ export class Sfu {
     catch (e) { if (e && typeof e === 'object') e.lost = true; throw e; }
   }
   dropOwner(owner) {
-    this.camMid.delete(owner); this.layer.delete(owner); const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
+    this.camMid.delete(owner); this.layer.delete(owner); this.forced.delete(owner); this.slow?.delete(owner); const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
     return this.queue(async () => { const res = await this.api(`/sessions/${this.sessionId}/tracks/close`, 'PUT', { tracks: mids.map((mid) => ({ mid })), force: true }); if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription); }).catch(() => {});
   }
   // The SFU forgets a published track that brought no packets for 30 s, and packets that come later lead nowhere. So we remember since when each of our four tracks has been silent
