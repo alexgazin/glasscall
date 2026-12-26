@@ -3385,10 +3385,10 @@ function camLight() {
   try { const g = darkEye.getContext('2d', { willReadFrequently: true }); g.drawImage(v, 0, 0, 24, 16); const d = g.getImageData(0, 0, 24, 16).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += 0.21 * d[i] + 0.72 * d[i + 1] + 0.07 * d[i + 2]; return a / 384; } catch { return null; }
 }
 // How hard the processor is pressed, where the browser tells it (Chrome): 0 not at all ... 3 critical. Watched only during a call.
-let press = 0, pressOn = false;
+let cpuPress = 0, cpuSeen = false;
 function pressNow() {
-  if (!pressOn && S.live && window.PressureObserver) { pressOn = true; try { const w = new PressureObserver((r) => { press = Math.max(0, ['nominal', 'fair', 'serious', 'critical'].indexOf(r.at(-1)?.state)); if (!S.live) { w.disconnect(); pressOn = false; press = 0; } }); w.observe('cpu', { sampleInterval: 2000 })?.catch?.(() => {}); } catch {} }
-  return press;
+  if (!cpuSeen && S.live && window.PressureObserver) { cpuSeen = true; try { const w = new PressureObserver((r) => { cpuPress = Math.max(0, ['nominal', 'fair', 'serious', 'critical'].indexOf(r.at(-1)?.state)); if (!S.live) { w.disconnect(); cpuSeen = false; cpuPress = 0; } }); w.observe('cpu', { sampleInterval: 2000 })?.catch?.(() => {}); } catch {} }
+  return cpuPress;
 }
 const VOICE_ONLY = [64000, 40000, 28000, 16000];
 async function voiceTick(p) {
