@@ -81,8 +81,8 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     if ((s.lost || 0) >= 0.02 && s.lost > T.l0 + 0.02 && t - T.at >= 2000) return s.own === false ? undo(20000, 'losses') : fail(wider(x), 'hurt'); // (own: something says that the losses are ours) // (a line that always loses a little is no reason; losing more than before is)
     if (T.f0 >= 12 && x.af.length >= 3 && t - T.at >= 3000 && x.f3 < T.f0 * (s.cpu ? 0.93 : 0.85)) { limit(x, Math.max(T.k0, x.k / 1.5), t); fail(wider(x), 'too much for the device'); return keep(x); }
     if (t - T.at < 10000) return; // L: the encoder and the mean need that long
-    const oct = l2(Math.max(x.kb5 ?? 1, 1) / T.r0); if (!(oct >= 0.2) || x.q5 == null) { x.idle = Math.min((x.idle || 7500) * 2, MOST); return undo(x.idle, 'bits not used'); } // (by the bits really sent, not by the ceiling)
-    const raw = (T.q0 - x.q5) / oct, b = clamp(raw, 0, 8); x.b0 = x.b; if (raw <= 9) x.b += 0.5 * (b - x.b); x.idle = x.sizes = 0;
+    const oct = l2(Math.max(x.kb5 ?? 1, 1) / T.r0), clean = s.pulse && x.q5 <= CLEAN + 0.5 && x.q5 != null && T.q0 - x.q5 >= 2; /* (letters that have become clean need not use up all they may) */ if (!clean && (!(oct >= 0.2) || x.q5 == null)) { x.idle = Math.min((x.idle || 7500) * 2, MOST); return undo(x.idle, 'bits not used'); } // (by the bits really sent, not by the ceiling)
+    const raw = clean && !(oct >= 0.2) ? Math.max(2, x.b) : (T.q0 - x.q5) / oct, b = clamp(raw, 0, 8); x.b0 = x.b; if (raw <= 9) x.b += 0.5 * (b - x.b); x.idle = x.sizes = 0;
     if (b < 2) { x.dry = Math.min((x.dry || 22500) * 2, MOST); x.dark = NaN; x.darkAt = t + 8000; x.lit = 0; x.pre = { q: T.q0, b: x.b0, dry: x.dry, at: t + 7000 }; if (x.mem > T.k0) { x.mem = Math.max(1, T.k0); keep(x); } return undo(x.dry, `no gain ${b.toFixed(1)}`); }
     x.at = x.kept = t; x.dry = 0; x.dark = null; x.mem = Math.max(x.mem, x.k); say(s.key, `kept x${x.k.toFixed(2)} QP ${T.q0.toFixed(0)}>${x.q5.toFixed(0)}`); T = null; keep(x);
   }
