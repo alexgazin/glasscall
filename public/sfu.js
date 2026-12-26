@@ -75,6 +75,8 @@ export class Sfu {
     const put = async () => { const r = await this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid, priorityOrdering: this.forced.has(owner) ? 'none' : 'asciibetical', ridNotAvailable: 'asciibetical' } }] }), no = r.tracks?.find((x) => x.errorCode); if (no) throw new Error('layer: ' + no.errorCode); }; // (a "200" can still say no for the track)
     return this.queue(async () => { try { await put(); } catch (e) { if (!e.lost || this.closed) throw e; await put(); } }).catch(() => { (this.noTill ||= new Map()).set(owner, performance.now() + 4000); if (this.layer.get(owner) !== rid) return; if (was) this.layer.set(owner, was); else this.layer.delete(owner); }); // (refused: what they really send is still the old one, so it is asked for again.) The one call that may simply be repeated: asking twice for the same layer changes nothing
   }
+  // Our line is full: whose big copy may x have? A pinned person that of anybody who counts less. Somebody who speaks that of a person who has been silent for half a minute, the longest silent one first: a conversation of three takes nothing from anybody in it.
+  placeFor(x) { return [...this.forced].filter(([id, f]) => id !== x.id && (f.w || 1) < x.w && (x.w >= 2 || (x.talks && f.hush >= 30000))).sort(([, a], [, b]) => (a.w || 1) - (b.w || 1) || (b.hush || 0) - (a.hush || 0))[0]?.[0]; }
   // What really arrives. Asked for the big copy, the SFU sends a smaller one when it believes that our line is short, and it finds out that there is room only by sending more: seen in a real room of five on a very good line,
   // everybody at 270 lines in tiles that need 900. So when a copy stays too small for six seconds although nothing is lost, it is asked for without the SFU's own judgement ('none'), one person at a time, every four seconds.
   // Our line then has the say: losses or a standing picture twice in a row take the last one back, and the next try waits longer. The same when nothing bigger comes (their line, or their processor, does not send it).
@@ -87,10 +89,10 @@ export class Sfu {
     this.bads = bad ? (this.bads || 0) + 1 : 0; if (this.bads >= 2 && F.size) { if (!free) return null; this.rest = Math.min((this.rest || 15000) * 2, 480000); this.restTill = now + this.rest; return drop(least()); } // (our line is full: nobody else is tried either for a while)
     let act = null;
     for (const x of list) {
-      const w = rec(x.id), f = F.get(x.id), sw = this.swap === x.id; if (f) f.w = x.w; const ok = !x.got || !x.full || x.got >= x.full * ({ f: 0.6, h: 0.3 }[x.want] || 0); if (ok) { w.n = 0; if (f && x.got && now - f.at > 60000) w.wait = 30000; if (f && x.got && now - f.at > 10000) this.known?.set(x.id, now); continue; }
+      const w = rec(x.id), f = F.get(x.id), sw = this.swap === x.id; if (f) { f.w = x.w; f.hush = x.hush || 0; } const ok = !x.got || !x.full || x.got >= x.full * ({ f: 0.6, h: 0.3 }[x.want] || 0); if (ok) { w.n = 0; if (f && x.got && now - f.at > 60000) w.wait = 30000; if (f && x.got && now - f.at > 10000) this.known?.set(x.id, now); continue; }
       if (f) { if (now - f.at > 10000 && (!f.from || x.got < f.from * 1.3) && !act && free) act = drop(x.id); continue; }
       if (++w.n < 3 || act || !free || bad) continue; const rest = !sw && (now < w.till || now < (this.restTill || 0));
-      if (rest) { const l = x.w >= 2 && now - (this.swapAt ?? -1e9) > 60000 && least(); if (l && (F.get(l).w || 1) < x.w) { act = drop(l, true); this.swap = x.id; this.swapAt = now; this.restTill = Math.max(this.restTill || 0, now + 30000); } continue; }
+      if (rest) { const l = now - (this.swapAt ?? -1e9) > 60000 && this.placeFor(x); if (l) { act = drop(l, true); this.swap = x.id; this.swapAt = now; this.restTill = Math.max(this.restTill || 0, now + 30000); } continue; }
       this.swap = null; F.set(x.id, { at: now, from: x.got, w: x.w }); this.stepAt = now; w.n = 0; this.setLayer(x.id, x.want, true); act = ['force', x.id];
     }
     return act;
