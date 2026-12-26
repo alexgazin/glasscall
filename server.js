@@ -887,6 +887,7 @@ wss.on('connection', (ws, req) => {
   // Work that must not block the event loop (scrypt): the join pauses, and when the work is done it runs again from the top with its result in `pre` (set only here, never from the wire). A socket has one join at a time.
   const joinAsync = (m, approved, work) => { ws.joining = true; work().then((pre) => { ws.joining = false; if (pre && ws.readyState === 1 && !roomId) { try { handle(m, approved, pre); } catch (e) { console.warn('ws join', e.message); } } }).catch(() => { ws.joining = false; send(ws, { type: 'denied', reason: 'too-many' }); }); };
   const handle = (m, approved = false, pre = null) => { // `approved` comes only from the host's admit action, never from the wire
+    if (m.type === 'echo') return send(ws, { type: 'echo', n: m.n | 0 }); // (once a second in a call: how late does it come back? Both phones of a call stood still in the same half second, and nothing told whose side it was)
     if (m.type === 'ping') return send(ws, { type: 'pong' }); // app-level heartbeat (browsers hide protocol pings from the page); answered before 'join' too
     if (m.type === 'line' || m.type === 'line-st' || m.type === 'line-got') return calls.line(ws, m); // an open page of somebody who can be called (a socket of its own)
     if (ws.srcOf) { if (m.type === 'pg' && m.x?.t !== 'rq') pgRelay(rooms.get(ws.srcOf), null, '~', ws, m); return; } // (its call went on from another device: it only hands over pictures of pages)

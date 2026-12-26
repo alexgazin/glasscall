@@ -6,7 +6,7 @@
 // gp, to a page:  ask = who calls everybody together, who is in, who is not, the time left; go = NOW, with who is in; f = a piece of somebody's still picture (passed on, never kept); e = that person has no picture (camera off); x = that person does not want to be in it after all; off = called off (why).
 // gp, from a page: start stop no yes ok f e
 import { WORDS } from './server-words.js';
-const DRAW_MS = Number(process.env.GAME_DRAW_MS) || 120000, READY_MS = Number(process.env.GAME_READY_MS) || 45000, TURN_MS = Number(process.env.GAME_TURN_MS) || 40000;
+const DRAW_MS = Number(process.env.GAME_DRAW_MS) || 120000, READY_MS = Number(process.env.GAME_READY_MS) || 45000, TURN_MS = Number(process.env.GAME_TURN_MS) || 60000;
 const ASK_MS = Number(process.env.PHOTO_MS) || 10000, COUNT_MS = 3400, TAKE_MS = 20000, PIECE = 24000, PIECES = 40; // (a still: up to 40 pieces of 18 KB)
 const INK = 400, INK_PTS = 40000, LINE_PTS = 3000, COLORS = 6, W = 10000, H = 8000, LAMPS = 7;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -36,7 +36,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     const g = room.gm, o = { type: 'gm', a: 'st', q: g.q, k: g.k, ph: g.ph, by: room.peers.has(g.by) ? g.by : null, pl: inGame(room).filter((id) => here(room, id)), ...(g.out.has(pid) ? { out: 1 } : {}), ...(mayEnd(room, pid) ? { me: 1 } : {}), ...(rem(g) ? { rem: rem(g), ms: g.ms } : {}) };
     if (g.k !== 'ttt') Object.assign(o, { lg: g.lg, lv: g.lv });
     if (g.k === 'croc') { Object.assign(o, { dr: g.dr, sc: [...g.sc], rn: g.rn }); if (g.ph === 'over') Object.assign(o, { word: g.word, win: g.win }); else if (g.ph === 'draw' && pid === g.dr) Object.assign(o, { word: g.word, left: g.swaps }); }
-    if (g.k === 'word') Object.assign(o, { th: g.th, mask: mask(g), tr: g.tried.join(''), lamps: g.lamps, turn: g.turn, rn: g.rn, last: g.last, ...(g.ph === 'over' ? { word: g.word, win: g.win } : {}) });
+    if (g.k === 'word') Object.assign(o, { th: g.th, mask: mask(g), tr: g.tried.join(''), lamps: g.lamps, turn: g.turn, rn: g.rn, last: g.last, ...(g.late ? { late: g.late } : {}), ...(g.ph === 'over' ? { word: g.word, win: g.win } : {}) });
     if (g.k === 'ttt') Object.assign(o, { b: g.b, x: g.x, o: g.o, turn: g.turn, line: g.line, win: g.win, ws: g.ws, free: ['x', 'o'].filter((s) => !here(room, g[s])).join('') });
     return o;
   }
@@ -45,11 +45,11 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
   function newWord(g) { const all = WORDS[g.lg][g.lv]; let from = all.filter(([w]) => !g.used.has(w) && (g.k !== 'word' || (w.length >= 4 && w.length <= 11))); if (!from.length) { g.used.clear(); from = all.filter(([w]) => g.k !== 'word' || (w.length >= 4 && w.length <= 11)); } const [w, th] = pick(from); g.used.add(w); g.word = w; g.th = th; }
   const nextOf = (room, id) => { const g = room.gm, l = seats(room).filter(([k]) => k !== id && here(room, k)), n = room.peers.get(id)?.n ?? g.ns.get(id) ?? 0; for (const [k, p] of l) g.ns.set(k, p.n); return (l.find(([, p]) => p.n > n) || l[0])?.[0] || (here(room, id) ? id : null); }; // (in the order of the seats, also when the one before has just left)
   // "Крокодил": ready (the person has not seen the word yet) -> draw -> over -> the next person
-  function crocReady(room, id) { const g = room.gm; if (!id) { clock(g, 0); g.ph = 'ready'; return show(room); } g.dr = id; g.ph = 'ready'; g.word = ''; g.win = null; g.ink = []; g.pts = 0; clock(g, ++g.idle > inGame(room).length ? 0 : READY_MS, () => { if (room.gm === g) crocReady(room, nextOf(room, g.dr)); }); show(room); } // (nobody answers at all: the game waits instead of going round for ever)
+  function crocReady(room, id) { const g = room.gm; if (!id) { clock(g, 0); g.ph = 'ready'; return show(room); } g.dr = id; g.ph = 'ready'; g.word = ''; g.win = null; g.ink = []; g.pts = 0; clock(g, ++g.idle > inGame(room).length || inGame(room).filter((k) => here(room, k)).length < 2 ? 0 : READY_MS, () => { if (room.gm === g) crocReady(room, nextOf(room, g.dr)); }); show(room); } // (nobody answers at all: the game waits instead of going round for ever)
   function crocOver(room, win) { const g = room.gm; clock(g, 0); g.ph = 'over'; g.win = win; g.idle = 0; if (win) { const add = (id) => g.sc.set(id, (g.sc.get(id) || 0) + 1); if (win !== 'all') add(win); add(g.dr); } show(room); }
   // "Угадай слово": everybody opens the letters of one word in turn; a miss puts out one of seven lamps
-  function wordNew(room) { const g = room.gm; newWord(g); g.ph = 'play'; g.tried = []; g.lamps = LAMPS; g.win = null; g.last = null; g.rn++; g.idle = 0; wordTurn(room, here(room, g.turn) ? g.turn : nextOf(room, g.turn)); }
-  function wordTurn(room, id) { const g = room.gm; g.turn = id; const many = inGame(room).filter((k) => here(room, k)).length > 1; clock(g, many && id && g.idle <= inGame(room).length ? TURN_MS : 0, () => { if (room.gm === g) { g.idle++; wordTurn(room, nextOf(room, g.turn)); } }); show(room); }
+  function wordNew(room) { const g = room.gm; newWord(g); g.ph = 'play'; g.tried = []; g.lamps = LAMPS; g.win = null; g.last = g.late = null; g.rn++; g.idle = 0; wordTurn(room, here(room, g.turn) ? g.turn : nextOf(room, g.turn)); }
+  function wordTurn(room, id) { const g = room.gm; g.turn = id; const many = inGame(room).filter((k) => here(room, k)).length > 1; clock(g, many && id && g.idle <= inGame(room).length ? TURN_MS : 0, () => { if (room.gm === g) { g.idle++; const n = nextOf(room, g.turn); g.late = n && n !== g.turn ? g.turn : null; /* (whose time has run out: the pages say so, a turn that moves on without a word looked like a fault) */ wordTurn(room, n); } }); show(room); }
   // "Крестики-нолики"
   const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
   const tttNew = (g) => { g.b = '.........'; g.line = null; g.win = null; g.ph = 'play'; };
@@ -68,6 +68,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
   function lost(room, pid) { // somebody has been gone for a while, or has left the game: whatever waited for them goes on
     const g = room.gm; if (!g) return;
     if (g.k === 'croc' && g.dr === pid && g.ph !== 'over') { g.idle = 0; return crocReady(room, nextOf(room, pid)); }
+    if (g.k === 'word' && (pid === g.late || pid === g.turn)) g.late = null; // (the turn moves because somebody has gone, not because of a clock)
     if (g.k === 'word' && g.turn === pid && g.ph === 'play') return wordTurn(room, nextOf(room, pid));
     show(room); // (noughts and crosses: the place is free, anybody may take it; view() says which)
   }
@@ -106,7 +107,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
     if (g.k === 'word') {
       if (m.a === 'next' && g.ph === 'over') { g.turn = nextOf(room, g.turn); return wordNew(room); }
       if (m.a !== 'l' || g.ph !== 'play' || g.turn !== pid) return; const c = norm(m.c); if (!(g.lg === 'ru' ? /^[а-я]$/ : /^[a-z]$/).test(c) || g.tried.includes(c)) return;
-      g.tried.push(c); g.idle = 0; const hit = norm(g.word).includes(c); if (!hit) g.lamps--; g.last = [c, hit ? 1 : 0, pid]; const all = [...norm(g.word)].every((x) => g.tried.includes(x));
+      g.tried.push(c); g.idle = 0; g.late = null; const hit = norm(g.word).includes(c); if (!hit) g.lamps--; g.last = [c, hit ? 1 : 0, pid]; const all = [...norm(g.word)].every((x) => g.tried.includes(x));
       if (all || g.lamps <= 0) { clock(g, 0); g.ph = 'over'; g.win = all; return show(room); } return wordTurn(room, nextOf(room, pid));
     }
     const side = g.x === pid ? 'x' : g.o === pid ? 'o' : '';
