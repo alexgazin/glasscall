@@ -16,6 +16,11 @@
 const l2 = Math.log2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MOST = 1200000; // (L: the longest wait before a question is asked again, 20 minutes)
 export const CLEAN = 26; // L: at this QP a picture looks clean, more bits are not seen (measured on drawn scenes, codecs H.264 and H.265)
 export const rough = (q) => Math.max(0, q - 24) ** 2 / 8; // how much a coarse picture disturbs, in the same points as size below: 7 for half the lines
+// Every codec counts coarseness on a scale of its own (H.264 and H.265 0-51, VP8 0-127, VP9 and AV1 0-255). Everything in this service (the engine, the ladder, the panel, the log) speaks the first one; here the others are brought to it: the QP at which H.264 is just as far from the original
+// (measured in Chromium 158: drawn scenes, six bitrates each, PSNR and SSIM against the original. A straight line is off by 2 at most on a calm and a moving scene; on pure noise it says up to 4 too fine, where more bits buy nothing anyway). null: this codec, or this encoder, says nothing we understand
+const SCALE = { H264: [0, 1], H265: [0, 1], VP8: [19, 0.186], VP9: [10.5, 0.131], AV1: [9.3, 0.136] };
+export const codecOf = (mime) => /H26[45]|VP[89]|AV1/i.exec(mime || '')?.[0].toUpperCase() || '-'; // (also the first part of the name under which the device remembers: every codec has its own)
+export const scale = (mime, qp) => { const c = SCALE[codecOf(mime)]; return c && Number.isFinite(qp) ? c[0] + c[1] * qp : null; };
 export const gain = (w, want, got) => (got > 0 && want > got ? w * 7 * l2(want / got) : 0); // what a bigger copy of somebody's picture brings to the one who looks (w: the pinned or speaking person counts more)
 export function createEngine({ now, load = () => null, save = () => {}, say = () => {}, off = false, unfair = false }) {
   const st = new Map(); let T = null; // T: the experiment that runs { key, k0, q0, r0, f0, l0, h, at, sick }
@@ -121,5 +126,5 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     const x = st.get(key); if (!x || !(x.k > 1)) return false; if (T?.key === key) undo(0, 'hot'); const t = now(); limit(x, x.k / 1.5 < 1.1 ? 1 : x.k / 1.5, t); x.k = x.mem = x.hot; keep(x); x.at = t; x.till = t + 60000; say(key, `hot x${x.k.toFixed(2)}`); return true;
   }
   const word = (s) => { const x = get(s.key); return s.still ? '' : s.heat ? 'heat' : s.rx ? 'viewer' : s.loss ? 'loss' : s.short || (s.worn && !s.hard) ? 'line' : T?.key === s.key ? 'try' : s.hard || s.qp == null ? '' : s.qp <= CLEAN ? 'enough' : s.max >= s.cap * 0.95 ? 'full' : x.dry ? 'scene' : s.avail != null && s.avail < s.max * 1.15 ? 'line' : 'grow'; };
-  return { see, pick, mayGrow, step, cool, k: (key) => (off ? 1 : st.get(key)?.k || 1), top: (key) => (off ? 0 : st.get(key)?.top || 0), gives: (key) => { const x = st.get(key); return !!x && (x.top > 0 || now() - (x.topAt ?? -1e9) < 25000); }, off: (v) => { off = !!v; if (off) T = null; }, why: (key) => st.get(key)?.why || '', drop: (key) => { if (T?.key === key) T = null; st.delete(key); }, dump: () => ({ T, st }) };
+  return { scale, codecOf, see, pick, mayGrow, step, cool, k: (key) => (off ? 1 : st.get(key)?.k || 1), top: (key) => (off ? 0 : st.get(key)?.top || 0), gives: (key) => { const x = st.get(key); return !!x && (x.top > 0 || now() - (x.topAt ?? -1e9) < 25000); }, off: (v) => { off = !!v; if (off) T = null; }, why: (key) => st.get(key)?.why || '', drop: (key) => { if (T?.key === key) T = null; st.delete(key); }, dump: () => ({ T, st }) };
 }
