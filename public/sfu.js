@@ -24,8 +24,16 @@ export class Sfu {
     try { pc = mk(ice); } catch { pc = mk(ice.map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !String(u).includes('?')) })).filter((x) => x.urls.length)); } // some WebKit builds throw on TURN URLs with "?transport=": go on without those
     this.pc = pc;
     pc.ontrack = (e) => { const who = this.midMap.get(e.transceiver.mid); if (who) this.onTrack(e, who); };
-    pc.oniceconnectionstatechange = () => this.onState?.(pc.iceConnectionState); pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && !this.closed) this.onState?.('failed'); }; // (the way is fine but the encryption broke)
+    pc.oniceconnectionstatechange = pc.onconnectionstatechange = () => this.path(pc);
     return this.sessionId;
+  }
+  // The way to the server is there only when the encryption stands as well. ICE can say 'connected' while the handshake never ends (a network that swallows big packets, a server that lost us in the middle of it), and then nothing goes through, no word of ours and none of theirs.
+  // An ordinary handshake takes two round trips, with a few lost packets three or four seconds: after eight it is dead (L), and a new session is the only cure. A browser without connectionState: ICE alone, as before.
+  sound() { const pc = this.pc; return !!pc && /^(connected|completed)$/.test(pc.iceConnectionState) && (typeof pc.connectionState !== 'string' || pc.connectionState === 'connected'); }
+  path(pc) {
+    if (this.closed) return; const ice = pc.iceConnectionState, half = /^(connected|completed)$/.test(ice) && !this.sound(), broken = pc.connectionState === 'failed'; if (!half || broken) { clearTimeout(this.cryptT); this.cryptT = 0; } if (broken) return this.onState?.('failed');
+    if (half) { this.cryptT ||= setTimeout(() => { this.cryptT = 0; if (this.closed) return; if (/^(connected|completed)$/.test(pc.iceConnectionState) && !this.sound()) this.onState?.('failed'); }, window.__sfuCrypt || 8000); return; }
+    this.onState?.(ice);
   }
   // push: mic / cam / screen-share audio / screen-share picture ('sharev', protocol 5: the screen on a line of its own, so the camera stays on air while someone presents).
   // A null track still reserves the m-line, so replaceTrack() later needs no renegotiation.
@@ -149,5 +157,5 @@ export class Sfu {
     try { const sh = this.senders.share; if (sh) { const p = sh.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; const idle = !share && this.idle.share && !this.real.share; Object.assign(p.encodings[0], { maxBitrate: idle ? 6000 : 128000, active: !!share || !!idle }); await sh.setParameters(p); } } catch {}
     try { const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); } } catch {}
   }
-  close() { this.closed = true; clearTimeout(this.dcT); for (const t of Object.values(this.idle)) try { t?.stop(); } catch {} for (const w of Object.values(this.live)) { try { w.tr?.removeEventListener('mute', w.fn); w.tr?.removeEventListener('unmute', w.fn); } catch {} } try { this.pc?.close(); } catch {} }
+  close() { this.closed = true; clearTimeout(this.dcT); clearTimeout(this.cryptT); for (const t of Object.values(this.idle)) try { t?.stop(); } catch {} for (const w of Object.values(this.live)) { try { w.tr?.removeEventListener('mute', w.fn); w.tr?.removeEventListener('unmute', w.fn); } catch {} } try { this.pc?.close(); } catch {} }
 }
