@@ -17,14 +17,15 @@ const pages = []; const errs = []; const sleep = (ms) => new Promise((r) => setT
 const until = async (fn, ms, step = 300) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn().catch(() => false)) return Date.now() - t0; await sleep(step); } return -1; };
 
 // ---- the stand-in SFU ----
-const fake = { fail: false, dead: false, hang: null, log: [], auth: true }; let hub, fakeSrv;
+const fake = { fail: false, dead: false, mute: false, hang: null, log: [], auth: true }; let hub, fakeSrv;
 function hubCode() {
   const S = new Map(), rnd = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
   const gathered = (pc) => (pc.iceGatheringState === 'complete' ? null : new Promise((r) => { pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r()); setTimeout(r, 2000); }));
   const miss = { errorCode: 'not_found_track_error', errorDescription: 'Track not found' }, byMid = (s, mid) => s.pc.getTransceivers().find((x) => x.mid === String(mid));
   const offer = async (s) => { await s.pc.setLocalDescription(await s.pc.createOffer()); await gathered(s.pc); return { type: 'offer', sdp: s.pc.localDescription.sdp }; };
   window.hubKill = (id) => S.get(id)?.pc.close(); window.hubSessions = () => [...S.values()].map((s) => ({ id: s.id, state: s.pc.connectionState }));
-  window.hubApi = async (op, id, body, dead) => {
+  window.hubStop = (to, from, name, stay) => { const s = S.get(to); s.shut = stay ? from + name : ''; if (stay !== false) for (const [k, tx] of s.fw || []) if (k === from + name) tx.sender.replaceTrack(null).catch(() => {}); }; // one line of one person stops for one viewer (stay: also when it is asked for again)
+  window.hubApi = async (op, id, body, dead, mute) => { const say = (sdp) => (mute ? sdp.replace(/a=setup:passive/g, 'a=setup:active') : sdp); if (mute && body?.sessionDescription) body.sessionDescription.sdp = body.sessionDescription.sdp.replace(/a=setup:actpass/g, 'a=setup:active'); // (mute: both sides wait for the other to begin the encryption, for ever)
     if (op === 'new') { const s = { id: rnd(), pc: new RTCPeerConnection(), pub: {} }; S.set(s.id, s); s.pc.onconnectionstatechange = () => /disconnected|failed/.test(s.pc.connectionState) && s.pc.close(); return [201, { sessionId: s.id }]; } // (a session whose client is gone stops costing CPU)
     const s = S.get(id); if (!s) return [404, { errorCode: 'session_error', errorDescription: 'Session not found' }];
     if (s.pc.connectionState === 'closed' && !dead) return [410, { errorCode: 'session_error', errorDescription: 'Session is closed' }];
@@ -32,10 +33,10 @@ function hubCode() {
       if (dead) { const pc2 = new RTCPeerConnection(); await pc2.setRemoteDescription(body.sessionDescription); await pc2.setLocalDescription(await pc2.createAnswer()); const sdp = pc2.localDescription.sdp; pc2.close(); return [200, { sessionDescription: { type: 'answer', sdp }, tracks: body.tracks.map((t) => ({ mid: t.mid, trackName: t.trackName })) }]; } // an answer that leads nowhere
       await s.pc.setRemoteDescription(body.sessionDescription); for (const t of body.tracks) { const tr = (s.pub[t.trackName] = byMid(s, t.mid).receiver.track); if (tr.kind === 'audio') { const el = new Audio(); el.muted = true; el.srcObject = new MediaStream([tr]); el.play().catch(() => {}); s.els = [...(s.els || []), el]; } } // (Chrome forwards a remote audio track only while something plays it)
       await s.pc.setLocalDescription(await s.pc.createAnswer()); await gathered(s.pc);
-      return [200, { sessionDescription: { type: 'answer', sdp: s.pc.localDescription.sdp }, tracks: body.tracks.map((t) => ({ mid: t.mid, trackName: t.trackName })) }];
+      return [200, { sessionDescription: { type: 'answer', sdp: say(s.pc.localDescription.sdp) }, tracks: body.tracks.map((t) => ({ mid: t.mid, trackName: t.trackName })) }];
     }
     if (op === 'tracks/new') { // pull: only tracks that carry packets exist
-      const made = body.tracks.map((t) => { const tr = S.get(t.sessionId)?.pub[t.trackName]; return tr && !tr.muted && tr.readyState === 'live' ? s.pc.addTransceiver(tr, { direction: 'sendonly' }) : null; });
+      const made = body.tracks.map((t) => { const tr = S.get(t.sessionId)?.pub[t.trackName]; if (!(tr && !tr.muted && tr.readyState === 'live')) return null; const tx = s.pc.addTransceiver(s.shut === t.sessionId + t.trackName ? tr.kind : tr, { direction: 'sendonly' }); (s.fw ||= []).push([t.sessionId + t.trackName, tx]); return tx; });
       if (!made.some(Boolean)) return [200, { tracks: made.map(() => miss) }]; const sd = await offer(s);
       return [200, { requiresImmediateRenegotiation: true, sessionDescription: sd, tracks: made.map((tx, i) => (tx ? { mid: tx.mid, sessionId: body.tracks[i].sessionId, trackName: body.tracks[i].trackName } : miss)) }];
     }
@@ -53,7 +54,7 @@ if (FAKE) {
     const op = m && (m[3] || 'new'), id = m && m[2]; fake.log.push({ op, id, t: Date.now() });
     const out = (code, j) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(j)); };
     if (!m) return out(404, {}); if (fake.fail) return out(500, { errorCode: 'internal_error', errorDescription: 'stand-in says no' }); if (fake.hang?.(op, id)) return; // (never answers)
-    try { const [code, j] = await hub.evaluate(([o, i, bd, dead]) => window.hubApi(o, i, bd, dead), [op, id, body ? JSON.parse(body) : null, fake.dead]); out(code, j); } catch (e) { out(500, { errorCode: 'hub', errorDescription: String(e.message).slice(0, 200) }); }
+    try { const [code, j] = await hub.evaluate(([o, i, bd, dead, mute]) => window.hubApi(o, i, bd, dead, mute), [op, id, body ? JSON.parse(body) : null, fake.dead, fake.mute]); out(code, j); } catch (e) { out(500, { errorCode: 'hub', errorDescription: String(e.message).slice(0, 200) }); }
   }).listen(FPORT, '127.0.0.1');
   const hctx = await b.newContext({ permissions: ['camera', 'microphone'] }); hub = await hctx.newPage(); hub.on('pageerror', (e) => console.log('hub error', e.message));
   await hub.goto(`http://127.0.0.1:${FPORT}/hub`); await hub.evaluate(hubCode);
@@ -177,6 +178,15 @@ try {
     const sidK = (await st(B)).sid; await hub.evaluate((id) => window.hubKill(id), sidK); await B.evaluate(() => window.dispatchEvent(new Event('online')));
     const ro = await until(async () => { const s = await st(B); return s.up && s.sid !== sidK; }, 15000, 100); check(ro >= 1400 && ro < 5000, `"online" when nothing comes in from the SFU any more: a new session after ${ro} ms`);
     await need(all, pub, 20000, 'everybody plays everybody again');
+    { // ---- SH-13: the way to the server is up, its encryption never ends: that is no connection, and a new one is made
+      const sidM = (await st(A)).sid; await A.evaluate(() => { window.__sfuCrypt = 4000; }); fake.mute = true; await A.evaluate(() => window.__glass.S.sfu.onState('failed')); const seen = await until(() => A.evaluate((old) => { const s = window.__glass.S.sfu, pc = s?.pc; return !!pc && s.sessionId !== old && /connected|completed/.test(pc.iceConnectionState) && pc.connectionState === 'connecting'; }, sidM), 15000, 100), stuck = await st(A); fake.mute = false;
+      check(seen >= 0 && !stuck.up, 'the way is up and the encryption hangs: not called connected'); const again = await until(async () => { const s = await st(A); return s.up && s.sid !== stuck.sid; }, 15000, 100); check(again >= 0 && again < 9000, `and given up: a new session works after ${again} ms`); await need(all, pub, 20000, 'everybody plays everybody again'); }
+    { // ---- SH-14: one line of one person goes silent at B, everything else comes: that line alone is asked for again, and if it stays dark the tile says so
+      const [sa, sb, sc] = [(await st(A)).sid, (await st(B)).sid, (await st(C)).sid], ids = (n) => B.evaluate((n) => [...window.__glass.peers.values()].find((x) => x.name === n).id, n), idA = await ids('A'), idC = await ids('C');
+      const voice = () => B.evaluate(async (id) => { const sfu = window.__glass.S.sfu, mid = [...sfu.midMap].find(([, x]) => x.owner === id && x.name === 'mic')?.[0], tr = sfu.pc.getTransceivers().find((x) => x.mid === mid)?.receiver.track.id; let n = 0; (await sfu.pc.getStats()).forEach((r) => { if (r.type === 'inbound-rtp' && r.trackIdentifier === tr) n = r.packetsReceived; }); return n; }, idA), comes = async () => { const a = await voice(); await sleep(700); return (await voice()) > a + 10; };
+      await until(comes, 8000); await hub.evaluate(([a, b]) => { window.hubStop(a, b, 'mic'); }, [sb, sa]); await sleep(1500); const quiet = !(await comes()); await hub.evaluate(([a, c]) => window.hubStop(a, c, 'cam', true), [sb, sc]);
+      const v = await until(comes, 20000), dark = await until(() => B.evaluate((id) => { const el = window.__glass.tiles.get(id).el; return el.classList.contains('vpaused') && el.dataset.link === 'paused' && !!el.querySelector('.vp-t').textContent; }, idC), 25000); check(quiet && v >= 0, `a voice that stops while the rest comes: asked for again, heard ${v + 2200} ms later`); check(dark >= 0, `a picture that stays dark although it was asked for again: the tile says "${await B.evaluate((id) => window.__glass.tiles.get(id).el.querySelector('.vp-t').textContent, idC)}"`);
+      check(await flows(B, ['A']) && (await st(B)).sid === sb, 'the other pictures go on, in the same session'); await hub.evaluate(([a, c]) => window.hubStop(a, c, 'cam', false), [sb, sc]); check((await until(async () => (await flows(B, ['C'])) && (await B.evaluate((id) => !window.__glass.tiles.get(id).el.classList.contains('vpaused'), idC)), 40000)) >= 0, 'and it is asked for later again: the picture is back, the words are gone'); }
     // ---- the SFU side of A's connection dies for real: 'disconnected' -> 3 s -> new session, nobody else is disturbed ----
     const sid2 = (await st(A)).sid, sidB = (await st(B)).sid; await hub.evaluate((id) => window.hubKill(id), sid2); const k0 = Date.now();
     const r4 = await until(async () => { const s = await st(A); return s.up && s.sid !== sid2; }, 40000); check(r4 >= 0 && r4 < 25000, `A's SFU connection goes dead: replaced after ${r4} ms without waiting for "failed"`);

@@ -24,8 +24,16 @@ export class Sfu {
     try { pc = mk(ice); } catch { pc = mk(ice.map((x) => ({ ...x, urls: [].concat(x.urls).filter((u) => !String(u).includes('?')) })).filter((x) => x.urls.length)); } // some WebKit builds throw on TURN URLs with "?transport=": go on without those
     this.pc = pc;
     pc.ontrack = (e) => { const who = this.midMap.get(e.transceiver.mid); if (who) this.onTrack(e, who); };
-    pc.oniceconnectionstatechange = () => this.onState?.(pc.iceConnectionState); pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' && !this.closed) this.onState?.('failed'); }; // (the way is fine but the encryption broke)
+    pc.oniceconnectionstatechange = pc.onconnectionstatechange = () => this.path(pc);
     return this.sessionId;
+  }
+  // The way to the server is there only when the encryption stands as well. ICE can say 'connected' while the handshake never ends (a network that swallows big packets, a server that lost us in the middle of it), and then nothing goes through, no word of ours and none of theirs.
+  // An ordinary handshake takes two round trips, with a few lost packets three or four seconds: after eight it is dead (L), and a new session is the only cure. A browser without connectionState: ICE alone, as before.
+  sound() { const pc = this.pc; return !!pc && /^(connected|completed)$/.test(pc.iceConnectionState) && (typeof pc.connectionState !== 'string' || pc.connectionState === 'connected'); }
+  path(pc) {
+    if (this.closed) return; const ice = pc.iceConnectionState, half = /^(connected|completed)$/.test(ice) && !this.sound(), broken = pc.connectionState === 'failed'; if (!half || broken) { clearTimeout(this.cryptT); this.cryptT = 0; } if (broken) return this.onState?.('failed');
+    if (half) { this.cryptT ||= setTimeout(() => { this.cryptT = 0; if (this.closed) return; if (/^(connected|completed)$/.test(pc.iceConnectionState) && !this.sound()) this.onState?.('failed'); }, window.__sfuCrypt || 8000); return; }
+    this.onState?.(ice);
   }
   // push: mic / cam / screen-share audio / screen-share picture ('sharev', protocol 5: the screen on a line of its own, so the camera stays on air while someone presents).
   // A null track still reserves the m-line, so replaceTrack() later needs no renegotiation.
@@ -72,26 +80,32 @@ export class Sfu {
   setLayer(owner, rid, again) { // (again: the same layer, asked for in another way, see judge)
     const mid = this.camMid.get(owner); if (!mid || this.closed || (!again && (this.layer.get(owner) === rid || performance.now() < (this.noTill?.get(owner) || 0)))) return;
     const was = this.layer.get(owner), F = this.forced.get(owner); this.layer.set(owner, rid); if (F && !again) F.at = performance.now(); // (another copy was asked for: it gets its time to arrive before it is judged)
-    const put = async () => { const r = await this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: rid, priorityOrdering: this.forced.has(owner) ? 'none' : 'asciibetical', ridNotAvailable: 'asciibetical' } }] }), no = r.tracks?.find((x) => x.errorCode); if (no) throw new Error('layer: ' + no.errorCode); }; // (a "200" can still say no for the track)
+    const put = async () => { const r = await this.api(`/sessions/${this.sessionId}/tracks/update`, 'PUT', { tracks: [{ mid, simulcast: { preferredRid: this.asks(owner, rid), priorityOrdering: this.forced.has(owner) ? 'none' : 'asciibetical', ridNotAvailable: 'asciibetical' } }] }), no = r.tracks?.find((x) => x.errorCode); if (no) throw new Error('layer: ' + no.errorCode); }; // (a "200" can still say no for the track)
     return this.queue(async () => { try { await put(); } catch (e) { if (!e.lost || this.closed) throw e; await put(); } }).catch(() => { (this.noTill ||= new Map()).set(owner, performance.now() + 4000); if (this.layer.get(owner) !== rid) return; if (was) this.layer.set(owner, was); else this.layer.delete(owner); }); // (refused: what they really send is still the old one, so it is asked for again.) The one call that may simply be repeated: asking twice for the same layer changes nothing
   }
+  // Our line is full: whose big copy may x have? A pinned person that of anybody who counts less. Somebody who speaks that of a person who has been silent for half a minute, the longest silent one first: a conversation of three takes nothing from anybody in it.
+  placeFor(x) { return [...this.forced].filter(([id, f]) => id !== x.id && (f.w || 1) < x.w && (x.w >= 2 || (x.talks && f.hush >= 30000))).sort(([, a], [, b]) => (a.w || 1) - (b.w || 1) || (b.hush || 0) - (a.hush || 0))[0]?.[0]; }
   // What really arrives. Asked for the big copy, the SFU sends a smaller one when it believes that our line is short, and it finds out that there is room only by sending more: seen in a real room of five on a very good line,
   // everybody at 270 lines in tiles that need 900. So when a copy stays too small for six seconds although nothing is lost, it is asked for without the SFU's own judgement ('none'), one person at a time, every four seconds.
   // Our line then has the say: losses or a standing picture twice in a row take the last one back, and the next try waits longer. The same when nothing bigger comes (their line, or their processor, does not send it).
   // Who first, and who gives way when our line is full: the caller sorts the list by what each big copy brings, and w says how much a person counts (2 = pinned: that one may even take the place of another).
   // list: [{ id, want: 'f'|'h'|'q', got, full, w }] (short sides, got 0 = no picture now); called every two seconds. -> what was done, for the tests and the log
+  // Between the big copy (2.6 Mbit/s and more) and the 270 lines that the SFU leaves us with lies the half one: whose line does not carry a fourth big one still has room for that. Eight seconds after a big one had to go it is asked for in the same way (this.low: whose), one person at a time; it stays while the line is calm, and from there the big one is tried again.
+  asks(owner, rid = this.layer.get(owner)) { return rid === 'f' && this.low?.has(owner) ? 'h' : rid; }
+  halve(x, w, now, from) { (this.low ||= new Set()).add(x.id); this.forced.set(x.id, { at: now, from, w: x.w, hush: x.hush || 0 }); this.stepAt = now; w.n = 0; this.setLayer(x.id, 'f', true); return ['half', x.id]; }
+  halfRest(now, sick) { if (sick) this.halfWait = Math.min((this.halfWait || 15000) * 2, 120000); this.halfTill = Math.max(this.halfTill || 0, now + (sick ? this.halfWait : 8000)); } // (sick: not even the half ones fit)
   judge(list, bad, now) {
     const F = this.forced, W = (this.slow ||= new Map()), rec = (id) => { let w = W.get(id); if (!w) W.set(id, (w = { n: 0, till: 0, wait: 30000 })); return w; }, free = now - (this.stepAt ?? -1e9) >= 4000;
-    const least = () => [...F].reduce((a, b) => (!a || (b[1].w || 1) <= (a[1].w || 1) ? b : a), null)?.[0], drop = (id, swap) => { const w = rec(id); F.delete(id); this.known?.delete(id); w.n = 0; if (!swap) { w.till = now + w.wait; w.wait = Math.min(w.wait * 2, 480000); } this.stepAt = now; this.setLayer(id, this.layer.get(id) || 'h', true); return ['drop', id]; };
-    if (bad) this.okAt = 0; else { this.okAt ||= now; if (now - this.okAt > 300000) this.rest = 0; } // (five good minutes: patience starts from the beginning)
+    const least = () => [...F].reduce((a, b) => (!a || (b[1].w || 1) <= (a[1].w || 1) ? b : a), null)?.[0], L = (this.low ||= new Set()), drop = (id, swap) => { const w = rec(id), up = F.get(id)?.up; this.halfRest(now, L.has(id) && !swap); if (up) { w.till = now + w.wait; w.wait = Math.min(w.wait * 2, 480000); return this.halve({ id, w: F.get(id).w, hush: F.get(id).hush }, w, now, 0); } /* (the half one was there a moment ago) */ L.delete(id); F.delete(id); this.known?.delete(id); w.n = 0; if (!swap) { w.till = now + w.wait; w.wait = Math.min(w.wait * 2, 480000); } this.stepAt = now; this.setLayer(id, this.layer.get(id) || 'h', true); return ['drop', id]; };
+    if (bad) this.okAt = 0; else { this.okAt ||= now; if (now - this.okAt > 300000) this.rest = this.halfWait = 0; } // (five good minutes: patience starts from the beginning)
     this.bads = bad ? (this.bads || 0) + 1 : 0; if (this.bads >= 2 && F.size) { if (!free) return null; this.rest = Math.min((this.rest || 15000) * 2, 480000); this.restTill = now + this.rest; return drop(least()); } // (our line is full: nobody else is tried either for a while)
     let act = null;
     for (const x of list) {
-      const w = rec(x.id), f = F.get(x.id), sw = this.swap === x.id; if (f) f.w = x.w; const ok = !x.got || !x.full || x.got >= x.full * ({ f: 0.6, h: 0.3 }[x.want] || 0); if (ok) { w.n = 0; if (f && x.got && now - f.at > 60000) w.wait = 30000; if (f && x.got && now - f.at > 10000) this.known?.set(x.id, now); continue; }
-      if (f) { if (now - f.at > 10000 && (!f.from || x.got < f.from * 1.3) && !act && free) act = drop(x.id); continue; }
+      const w = rec(x.id), f = F.get(x.id), sw = this.swap === x.id, low = L.has(x.id); if (f) { f.w = x.w; f.hush = x.hush || 0; } const ok = !x.got || !x.full || x.got >= x.full * ({ f: low ? 0.3 : 0.6, h: 0.3 }[x.want] || 0); if (ok && !(low && f && x.want === 'f' && x.got && now - f.at > 15000)) { w.n = 0; if (low) { if (f && now - f.at > 12000 && this.halfWait >= 30000) { this.halfWait = 0; this.restTill = w.till = now; } continue; } /* (a half one holds where none did before: the line has become wider, so the big one need not wait for its turn) */ if (f) f.up = f.up && now - f.at < 10000; if (f && x.got && now - f.at > 60000) w.wait = 30000; if (f && x.got && now - f.at > 10000) this.known?.set(x.id, now); continue; }
+      if (f && !ok) { if (now - f.at > 10000 && (!f.from || x.got < f.from * 1.3) && !act && free) act = drop(x.id); continue; }
       if (++w.n < 3 || act || !free || bad) continue; const rest = !sw && (now < w.till || now < (this.restTill || 0));
-      if (rest) { const l = x.w >= 2 && now - (this.swapAt ?? -1e9) > 60000 && least(); if (l && (F.get(l).w || 1) < x.w) { act = drop(l, true); this.swap = x.id; this.swapAt = now; this.restTill = Math.max(this.restTill || 0, now + 30000); } continue; }
-      this.swap = null; F.set(x.id, { at: now, from: x.got, w: x.w }); this.stepAt = now; w.n = 0; this.setLayer(x.id, x.want, true); act = ['force', x.id];
+      if (rest) { const l = now - (this.swapAt ?? -1e9) > 60000 && this.placeFor(x); if (l) { act = drop(l, true); this.swap = x.id; this.swapAt = now; this.restTill = Math.max(this.restTill || 0, now + 30000); } else if (!f && x.want === 'f' && x.got < x.full * 0.3 && now >= (this.halfTill || 0) && now >= (w.hTill || 0)) { w.hTill = now + (w.hWait = Math.min((w.hWait || 30000) * 2, 120000)); act = this.halve(x, w, now, x.got); } continue; }
+      this.swap = null; L.delete(x.id); F.set(x.id, { at: now, from: x.got, w: x.w, up: low }); this.stepAt = now; w.n = 0; this.setLayer(x.id, x.want, true); act = ['force', x.id];
     }
     return act;
   }
@@ -130,14 +144,15 @@ export class Sfu {
     try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
   }
   setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => Promise.race([this.encode(o), new Promise((r) => setTimeout(r, 8000))]))); } // one at a time (and never longer than eight seconds: a browser that does not answer must not hold up all later changes): overlapping getParameters/setParameters pairs throw
-  async encode({ videoBps, fBps = videoBps, hBps = 0, half = false, fScale = 1, fps, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
+  async encode({ videoBps, fBps = videoBps, hBps = 0, half = false, hOff = false, qBps = 0, pause = false, fScale = 1, fps, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
     try {
       const v = this.senders.cam; if (v) {
         const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
         // Three layers: the small ones never get more than such a size can use (540p 1.2 Mbit/s, 270p 450 kbit/s), whatever the preset. No degradationPreference here: with several layers the browser
         // drops them from the top when the link cannot carry them, and 'maintain-resolution' would only stop it from reacting to an overloaded processor.
-        if (p.encodings.length > 1) { const cs = camScale || 1, part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(k === 'f' ? fBps : k === 'h' && hBps ? hBps : Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: (k === 'f' ? fScale : sc[k] ?? 1) * cs, active: !(k === 'f' && half) }); }); }
+        if (p.encodings.length > 1) { const cs = camScale || 1, part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(k === 'f' ? fBps : k === 'h' && hBps ? hBps : k === 'q' && qBps ? qBps : Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: (k === 'f' ? fScale : sc[k] ?? 1) * cs, active: !(k === 'f' && half) && !(k === 'h' && hOff) }); }); }
         else { Object.assign(p.encodings[0], { maxBitrate: Math.round(fBps), maxFramerate: fps, scaleResolutionDownBy: camScale || 1, networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; }
+        if (pause) p.encodings.forEach((e, i, a) => { const last = a.length < 2 || e.rid === 'q'; Object.assign(e, last ? { active: true, maxBitrate: 20000, maxFramerate: 2, scaleResolutionDownBy: 4 * (camScale || 1) } : { active: false }); }); // (the camera pauses for the voice, see groupPause: a trickle keeps its line at the server alive)
         await v.setParameters(p);
       }
     } catch { /* before negotiation completes */ }
@@ -147,5 +162,5 @@ export class Sfu {
     try { const sh = this.senders.share; if (sh) { const p = sh.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; const idle = !share && this.idle.share && !this.real.share; Object.assign(p.encodings[0], { maxBitrate: idle ? 6000 : 128000, active: !!share || !!idle }); await sh.setParameters(p); } } catch {}
     try { const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); } } catch {}
   }
-  close() { this.closed = true; clearTimeout(this.dcT); for (const t of Object.values(this.idle)) try { t?.stop(); } catch {} for (const w of Object.values(this.live)) { try { w.tr?.removeEventListener('mute', w.fn); w.tr?.removeEventListener('unmute', w.fn); } catch {} } try { this.pc?.close(); } catch {} }
+  close() { this.closed = true; clearTimeout(this.dcT); clearTimeout(this.cryptT); for (const t of Object.values(this.idle)) try { t?.stop(); } catch {} for (const w of Object.values(this.live)) { try { w.tr?.removeEventListener('mute', w.fn); w.tr?.removeEventListener('unmute', w.fn); } catch {} } try { this.pc?.close(); } catch {} }
 }
