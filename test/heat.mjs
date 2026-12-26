@@ -46,7 +46,7 @@ T.hotter = async () => { // it goes on heating up: every size brings fewer frame
 };
 T.pc = async () => { // a computer with an overloaded processor; and one that cannot decode what comes
   const [A, D] = await pairUp('heat-pcs-33', ['Mac', MAC, false], ['Laptop', MAC, false]); await A.evaluate(() => { window.__F = { fps: 14, src: 14, why: 'cpu' }; }); check(await until(async () => (await size(A)) === 1.5, 14000), 'a computer: 14 of 30 frames and "cpu": 720 lines ' + JSON.stringify(await st(A)));
-  await A.evaluate(() => { window.__F = { fps: 30, src: 30, why: 'none' }; const n = [...window.__glass.peers.values()][0].net; n.cpuH = n.h = Infinity; }); await until(async () => (await size(A)) === 1, 5000);
+  await A.evaluate(() => { window.__F = { fps: 30, src: 30, why: 'none' }; const n = [...window.__glass.peers.values()][0].net; n.h = Infinity; window.__glass.E.care.reset(); }); await until(async () => (await size(A)) === 1, 5000);
   await D.evaluate(() => { window.__R = { t0: performance.now(), dec: 20 }; }); const small = await until(async () => (await st(A)).hint <= 720 && (await size(A)) >= 1.5, 16000); check(small, 'a device that shows 20 of 30 frames asks for 720 lines ' + JSON.stringify(await st(A)));
   await D.evaluate(() => { window.__R.dec = 30; }); check(await until(async () => (await size(A)) === 1, 20000), 'and for the full picture later ' + JSON.stringify(await st(A))); await A.context().close(); await D.context().close();
 };
