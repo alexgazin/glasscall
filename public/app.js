@@ -3464,6 +3464,13 @@ function streamOf(p, n, { warm, kbps, line, avail, plan, rx, fps, ref, cpu }) {
     hard: warm || n.paused || S.sharing || film || !/^(max|ultra)$/.test(S.quality), worn: plan.low || heat, low: plan.low && !heat, big: plan.top, heat, loss: n.loss >= 0.03, rx: !!rx, hurt: !!rx || loss || torn || n.rtt > n.low + 100, full: n.rtt > n.low + 100, quiet: n.loss < 0.005 && n.rtt < n.low + 40, short: avail != null && avail < line * 0.97 && kbps > avail * 0.7 };
 }
 const freshNet = (now, h = Infinity) => ({ h, cpuH: Infinity, lossH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now, loss: 0, rtt: 0, lossN: 0, cleanN: 0, starve: 0, rxBad: 0 });
+// The first eight seconds of a call on a line nobody knows. The estimate is still on its way up, so a LOW number says nothing; one that FELL does: from what the call started with (startK) to a part of what this size needs, or a queue in front of it. Two looks in a row (one, if both are there): straight to the size that fits,
+// instead of eight seconds of a few big frames that hang. And back at once when the line turns out to be good after all: two looks with room to spare. Returns the step of the ladder.
+function startTick(n, now, { est, room, queue, cur, floor, first, want, fit }) {
+  const N = (n.st0 ||= { max: first, low: 0, up: 0 }); if (est == null || now < (n.still || 0) || now - n.t0 < 900) return cur; N.max = Math.max(N.max, est);
+  const fell = est < N.max * 0.7, low = est < want * 0.45 && (fell || queue); N.low = low ? N.low + 1 : 0; if (N.low >= 2 || (low && fell && queue)) { N.low = N.up = 0; return Math.max(cur, fit(room, 0.85)); /* (the encoder's own number falls too far at first; the estimate of the line is close) */ }
+  const up = cur > floor && !queue ? fit(room, 1.3) : cur; N.up = up < cur ? N.up + 1 : 0; if (N.up >= 2) { N.up = 0; return up; } return cur;
+}
 async function adaptTick() {
   if ((S.netBusy && performance.now() - S.netBusyAt < 6000) || S.sfuMode || !S.live) return; S.netBusy = true; S.netBusyAt = performance.now(); /* (a browser that never answers must not stop the ladder for the rest of the call) */ const list = [];
   try {
@@ -3512,7 +3519,7 @@ async function adaptTick() {
         n.okN = avail != null && avail >= 250 ? (n.okN || 0) + 1 : 0; n.bad = n.good = n.soft = 0;
         if ((n.okN >= 8 || now - n.pausedAt > n.pauseHold) && !(S.sharing && p.dual && p.shn?.lvl >= 3)) { n.paused = false; n.resumedAt = now; n.starve = 0; n.est = null; }
       }
-      else if (warm) { n.est = est; n.bad = n.good = n.soft = 0; }
+      else if (warm) { next = startTick(n, now, { est, room: estUp, queue: rtt > n.low + 100, cur, floor, first: Math.min(p.startK || 0, capK), want: Math.min(needFor(hs[cur], codec), capK * 0.9), fit: (b, m) => Math.min(fit(b, m), Math.max(cur, idx(270))) }); n.est = est; n.bad = n.good = n.soft = 0; }
       else if (est != null) {
         const budget = Math.max(est, n.est ?? est), before = n.est ?? 0; n.est = est; if (peers.size === 1 && !S.sharing) lineSay(n.h < Infinity ? est : Infinity); /* (little only because little is asked for says nothing) */ // two samples in a row must agree before we shrink the picture
         const down = fit(budget, 1), up = fit(estUp, 1.15);
