@@ -2547,7 +2547,7 @@ function leaveSfu() {
   if (!S.sfuMode) return; const pcs = S.moved?.pcs || []; clearInterval(S.moved?.iv); S.moved?.sfu?.close(); S.sfuMode = false; const old = S.sfuUp ? S.sfu : null; if (old) { S.sfu = null; old.onTrack = () => {}; } sfuDown(); S.moved = { pcs, sfu: old };
   moveOver((p, from) => createPeer(p.id, p.name, 0, p.v || 0, p.state, from)); broadcastState(); toast(t(Date.now() - (S.sfuFailAt || 0) < 8000 ? 'sfuFail' : 'sfuOff'), 3500);
 }
-const phoneK = () => (IS_MOBILE && S.sfuMode ? 1.5 : 1) * (S.sfuMode && S.grp?.sfu === S.sfu && S.grp.hot ? 1.34 : 1); // three layers at once are three encoders: on a phone they are 720, 360 and 180, as baseScale() has it for three people. (The bits a phone gets there would not fill 1080p anyway)
+const phoneK = () => (IS_MOBILE && S.sfuMode ? 1.5 : 1) * (S.sfuMode ? E.care.k(Math.min(S.rawVideo?.getSettings?.().width || 1920, S.rawVideo?.getSettings?.().height || 1080) / (IS_MOBILE ? 1.5 : 1), 1.3) /* (what this device carries, engine.js) */ : 1); // three layers at once are three encoders: on a phone they are 720, 360 and 180, as baseScale() has it for three people. (The bits a phone gets there would not fill 1080p anyway)
 const camScaleNow = () => (S.sharing ? (S.sfuDual ? 2 : 1) /* (one old page in the room: the camera's line carries the screen, and its letters need every point) */ : phoneK() * (S.sfuMode && S.quality === 'saver' ? 2 : 1));
 const bigScale = () => (S.sharing && !S.sfuDual) || S.grp?.sfu !== S.sfu ? 1 : S.grp?.fs || 1; // how much smaller the big copy of the camera is made (a screen on the camera's line: never)
 function applySfuQuality() {
@@ -2557,7 +2557,7 @@ function applySfuQuality() {
   const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
   const dual = S.sharing && !!S.sfuDual; // the screen on its own track: the camera becomes a face (half size in every layer, <= ~600 kbit/s), the screen gets one layer tuned for text
   const vb = dual ? Math.min(base * q, FACE_BPS) : base * q * (S.sharing ? 1.3 : 1), G = S.grp?.sfu === S.sfu ? S.grp : {}, face = dual && G.sh?.lvl ? Math.min(vb, 2.5e5) : vb /* (a screen that is short of bits: the face gives way first) */, k = E.k('sfu'), half = !!G.half && !S.sharing, base1 = half ? Math.min(vb * 0.4, 1.2e6) : vb, cap = half ? 2.4e6 : Math.max(vb, 4e6), fb = S.sharing ? face : Math.min(base1 * k, cap); S.sfuPlan = { k, f: fb, cap, half }; // (4 Mbit/s for the big copy at most: everybody in the room receives it)
-  S.sfu.setEncoding({ videoBps: face, fBps: half ? face : fb, hBps: half ? fb : 0, half, fScale: bigScale(), fps: dual ? 24 : sharpNow() ? 24 : 30, camScale: camScaleNow(), audioBps: S.quality === 'saver' ? 40000 : (S.studio ? VOICE.studio : VOICE.plain)[G.v || 0], share: !!S.shareAudio, screen: dual ? sharePlan(G.sh?.lvl || 0, 1) : null });
+  S.sfu.setEncoding({ videoBps: face, fBps: half ? face : fb, hBps: half ? fb : 0, half, fScale: bigScale(), fps: Math.min(E.care.H.f, dual ? 24 : sharpNow() ? 24 : 30), camScale: camScaleNow(), audioBps: S.quality === 'saver' ? 40000 : (S.studio ? VOICE.studio : VOICE.plain)[G.v || 0], share: !!S.shareAudio, screen: dual ? sharePlan(G.sh?.lvl || 0, 1) : null });
   if (S.camSaid !== camScaleNow() * bigScale()) { S.camSaid = camScaleNow() * bigScale(); if (S.sfuUp) broadcastState(); } // (the others choose a copy by the size we say)
 }
 // ---- waiting room (host side): a request in the pile; it stays until answered
@@ -3043,9 +3043,15 @@ function groupSend(sfu, G, { all, pair, rin, msrc, codecs }, now) {
   const ids = [S.id, ...peers.keys()].sort(), turn = Math.floor(Date.now() / 20000) % ids.length === ids.indexOf(S.id); // (everybody's extra bits meet at the same viewers: one person asks at a time, twenty seconds each, by the clock)
   if (old * 3 > big) sick += old; G.cpu = f.qualityLimitationReason === 'cpu' ? Math.min((G.cpu || 0) + 1, 8) : Math.max(0, (G.cpu || 0) - 1);
   const max = S.sfuPlan.f / 1000, avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, (pair.availableOutgoingBitrate / 1000 - 110) * 0.9 - (S.sfuPlan.half ? 0 : G.kb.h || 0) - (G.kb.q || 0)) : null, sent = G.kb[S.sfuPlan.half ? 'h' : 'f'] || 0, queue = rtt > G.low + 100, own = sick > 0 || queue || (avail != null && sent > 0 && avail < sent * 1.15), loss = G.loss >= (own ? 0.02 : 0.15);
-  E.step([{ key: 'sfu', run: sfu, mem: `${/H26[45]/i.exec(codec)?.[0] || '-'}/${Math.round(h)}/g`, src: camTrackFor(null)?.id, h, kbps: sent, max, cap: Math.max(max, S.sfuPlan.cap / 1000), avail, need: needFor(h, codec), q: G.q, qp: fps ? G.qp : null, fps, ref: 30, cpu: G.cpu >= 4, still: now < (G.still || 0), lost: G.loss, own, held: G.loss >= 0.03 || !turn, small: !big || mute > 0,
-    hard: now - G.t0 < 8000 || S.sharing || !/^(max|ultra)$/.test(S.quality), worn: G.cpu >= 6, heat: G.cpu >= 4, loss: G.loss >= 0.03, rx: sick > 0, hurt: loss || sick > 0 || queue || (k > 1 && !fps), quiet: G.loss < 0.005 && rtt < G.low + 40, short: avail != null && avail < max * 0.97 && sent > avail * 0.7 }]);
+  E.step([{ key: 'sfu', run: sfu, mem: `${/H26[45]/i.exec(codec)?.[0] || '-'}/${Math.round(h)}/g`, src: camTrackFor(null)?.id, h, kbps: sent, max, cap: Math.max(max, S.sfuPlan.cap / 1000), avail, need: needFor(h, codec), q: G.q, qp: fps ? G.qp : null, fps, ref: E.care.goal(30), cpu: G.cpu >= 4, still: now < (G.still || 0), lost: G.loss, own, held: G.loss >= 0.03 || !turn, small: !big || mute > 0,
+    hard: now - G.t0 < 8000 || S.sharing || !/^(max|ultra)$/.test(S.quality), worn: G.cpu >= 6 || E.care.H.st !== 'ok', heat: G.cpu >= 4 || E.care.H.st !== 'ok', loss: G.loss >= 0.03, rx: sick > 0, hurt: loss || sick > 0 || queue || (k > 1 && !fps), quiet: G.loss < 0.005 && rtt < G.low + 40, short: avail != null && avail < max * 0.97 && sent > avail * 0.7 }]);
   if (E.k('sfu') !== S.sfuPlan.k) applySfuQuality();
+}
+// Does this device keep up with its three copies? The same judge as in a direct call (careTick), and the same memory: hot in a call of two, it starts small here, and the other way round.
+function groupDevice(sfu, G, st, now, warm) {
+  const f = st.all.find((x) => (x.rid || 'f') === (G.half ? 'h' : 'f')), s = S.rawVideo?.getSettings?.() || {}, top = Math.min(s.width || 1920, s.height || 1080) / (IS_MOBILE ? 1.5 : 1), codec = st.codecs[f?.codecId] || '', cool = () => E.cool('sfu');
+  E.care.step({ phone: IS_MOBILE, key: careKey(codec, false), top, load: 1.3 /* (three encoders at once are more work than their points) */, h: Math.round(top / phoneK()), fps: f?.framesPerSecond || null, ref: Math.min(s.frameRate || 30, sharpNow() ? 24 : 30), cam: st.msrc?.framesPerSecond, src: S.rawVideo?.id, cpu: f?.qualityLimitationReason === 'cpu', tired: G.cpu >= 6, en: f?.framesEncoded, et: f?.totalEncodeTime, cool,
+    idle: warm || S.sharing || !f || !camTrackFor(null) || now < (G.still || 0) || document.visibilityState === 'hidden', net: G.loss >= 0.03 || !!G.shortN || f?.qualityLimitationReason === 'bandwidth' }); const l = E.care.lim(top, 1.3), was = G.care ?? '', is = l.h + '/' + l.f; G.care = is; return was !== is && (was !== '' || is !== 'Infinity/Infinity');
 }
 // The rest of what a direct call has for a weak line and a hot device, for the one connection of a group. Once a second.
 function groupCare(sfu, G, rep, st, now) {
@@ -3058,12 +3064,8 @@ function groupCare(sfu, G, rep, st, now) {
   if (!warm && total != null) { // the voice
     const v = G.v || 0, only = !camTrackFor(null) && !S.sharing /* (the estimate cannot grow far above the little that is sent) */, to = only ? (total < 45 ? 3 : total < 65 ? 2 : total < 85 ? 1 : 0) : total < 120 ? 3 : total < 200 ? 2 : total < 320 ? 1 : 0; if (to > v) { G.vUp = 0; if (++G.vDn >= 4) { G.v = to; G.vDn = 0; ch = true; } } else { G.vDn = 0; if (v && total > (only ? [0, 105, 80, 60] : [0, 420, 300, 200])[v]) { if (++G.vUp >= 8) { G.v = v - 1; G.vUp = 0; ch = true; } } else G.vUp = 0; }
   }
+  if (groupDevice(sfu, G, st, now, warm)) ch = true;
   const f = st.all.find((x) => (x.rid || 'f') === 'f'), many = st.all.length > 1; if (warm || S.sharing || !many || !f || !camTrackFor(null) || now < (G.still || 0)) { return ch; }
-  // a device that does not keep up with three copies: the picture one step smaller, ten seconds to see whether it helps, two and a half minutes until the next look
-  const fps = G.half ? st.all.find((x) => x.rid === 'h')?.framesPerSecond || 0 : f.framesPerSecond || 0; G.fa = G.fa == null ? fps : G.fa * 0.8 + fps * 0.2; const slow = (G.cpu >= 6 || (fps > 0 && G.fa < 20)) && G.loss < 0.03 && !G.shortN;
-  if (!G.hot) { G.hotN = slow ? (G.hotN || 0) + 1 : 0; if (G.hotN >= 10 && now > (G.hotTill || 0)) { G.hot = true; G.hotCpu = G.cpu >= 6; G.hotAt = now; G.f0 = G.fa; G.hotN = 0; ch = true; } }
-  else if (now - G.hotAt > 10000 && !G.hotOk) { if (G.fa > G.f0 + 2 || (G.hotCpu && G.cpu < 3)) G.hotOk = true; else { G.hot = false; G.hotTill = now + 300000; ch = true; } }
-  else if (G.hotOk && now - G.hotAt > (G.hotHold ||= 150000)) { G.hot = G.hotOk = false; G.hotHold = Math.min(G.hotHold * 2, 1200000); ch = true; }
   // nobody shows us bigger than about half: then the big copy is not made at all, and its bits belong to the half one (a room of many small tiles). Somebody enlarges us: it is back at once
   const ms = [...peers.values()].filter((p) => !p.away).map((p) => p.hint), full = Math.min(S.rawVideo?.getSettings?.().width || 1920, S.rawVideo?.getSettings?.().height || 1080) / camScaleNow(), need = ms.length > 0 && ms.every((m) => m?.g != null && m.h > 0 && m.h <= full * 0.55);
   if (need) { if (!G.half && ++G.halfN >= 30) { G.half = true; ch = true; } } else { G.halfN = 0; if (G.half) { G.half = false; ch = true; } }
