@@ -36,7 +36,8 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
   const fail = (ms, word) => { const x = get(T.key); x.mem = Math.max(1, T.k0, Math.min(x.mem, x.k) / 1.5); undo(ms, word); }; // (not that much, then: the next question asks for less)
   const less = (x, key, ms) => { x.k = x.k / 1.5 < 1.1 ? 1 : x.k / 1.5; x.at = now(); x.till = x.at + ms; x.n = 0; say(key, `less x${x.k.toFixed(2)}`); };
   const limit = (x, k, t) => { if (x.hotTill && t > x.hotTill) x.hotWait = Math.max(600000, x.hotWait / 2 ** Math.floor((t - x.hotTill) / 600000)); /* (quiet for a while: the patience of before comes back) */ x.hot = Math.max(1, k); x.hotWait = Math.min((x.hotWait || 600000) * 2, 9600000); x.hotTill = t + x.hotWait; }; // more than this the device does not carry: not asked again for twenty minutes (then forty ...)
-  const slowNow = (s, x) => !!s.cpu || (s.ref > 0 && x.af.length >= 3 && x.f3 < s.ref * 0.78); // (not 0.88: a camera in the evening gives 24 frames instead of 30, that is no overload)
+  const camFew = (s, x) => { const c = care.H.cs || []; return !s.cpu && c.length >= 3 && x.f3 >= (c.reduce((n, v) => n + v, 0) / c.length) * 0.92; }; // the camera itself gives no more than that, and all of them go out: the light (somebody moved), and not our bits
+  const slowNow = (s, x) => !!s.cpu || (s.ref > 0 && x.af.length >= 3 && x.f3 < s.ref * 0.78 && !camFew(s, x)); // (not 0.88: a camera in the evening gives 24 frames instead of 30, that is no overload)
   // the scene, from one stream: need = kbit/s the table gives this size (only a unit here), q = the QP this scene would have with it
   function see(s) { if (s.qp == null || !(s.kbps > 50) || !(s.need > 0)) return; const x = get(s.key), q = s.qp - x.b * l2(s.need / s.kbps); if (Number.isFinite(q)) x.q = x.q == null ? q : x.q + 0.25 * (q - x.q); }
   // The size of the picture. table = the size that a table for a busy scene would take; with what was learnt about this scene a BIGGER one may look better on the same bits (sharper, and still clean), never a smaller one:
@@ -107,7 +108,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     if (s.small) return undo(5000, 'nobody looks'); if (list.some((o) => !T.all.has(o.key))) return undo(5000, 'somebody came'); // (the line is another one now)
     if (list.some((o) => o.key !== T.key && !o.still && !o.hard && !T.sick.has(o.key) && (o.hurt || (o.worn && !o.heat)))) return fail(again(x), 'hurt another'); // (somebody whose line was bad before is not our fault)
     if ((s.lost || 0) >= 0.02 && s.lost > T.l0 + 0.02 && t - T.at >= 2000) return s.own === false ? undo(20000, 'losses') : fail(s.full ? wider(x) : again(x), 'hurt'); // (own: something says that the losses are ours) // (a line that always loses a little is no reason; losing more than before is)
-    if (T.f0 >= 12 && x.af.length >= 3 && t - T.at >= 3000 && x.f3 < T.f0 * (s.cpu ? 0.93 : 0.85)) { limit(x, Math.max(T.k0, x.k / 1.5), t); fail(wider(x), 'too much for the device'); return keep(x); }
+    if (T.f0 >= 12 && x.af.length >= 3 && t - T.at >= 3000 && x.f3 < T.f0 * (s.cpu ? 0.93 : 0.85)) { if (camFew(s, x)) return fail(wider(x), 'fewer frames from the camera'); limit(x, Math.max(T.k0, x.k / 1.5), t); fail(wider(x), 'too much for the device'); return keep(x); }
     if (t - T.at < 10000) return; // L: the encoder and the mean need that long
     const oct = l2(Math.max(x.kb5 ?? 1, 1) / T.r0), clean = s.pulse && x.q5 <= CLEAN + 0.5 && x.q5 != null && T.q0 - x.q5 >= 2; /* (letters that have become clean need not use up all they may) */ if (!clean && (!(oct >= 0.2) || x.q5 == null)) { x.idle = Math.min((x.idle || 7500) * 2, MOST); return undo(x.idle, 'bits not used'); } // (by the bits really sent, not by the ceiling)
     const raw = clean && !(oct >= 0.2) ? Math.max(2, x.b) : (T.q0 - x.q5) / oct, b = clamp(raw, 0, 8); x.b0 = x.b; if (raw <= 9) x.b += 0.5 * (b - x.b); x.idle = x.sizes = 0;
@@ -167,7 +168,7 @@ export function createCare({ now, wall = now, load = () => null, save = () => {}
   function look(t, ms) { if (t - H.lumAt < ms) return; H.lumAt = t; const l = eye.light?.(); H.lum = l > 0 ? l : null; }
   function measure(o, t) {
     if (o.src !== H.src) { H.src = o.src; H.cn = null; H.dim = null; H.lumOk = null; H.lumAt = -1e9; } if (o.id !== H.id) { H.id = o.id; H.en = NaN; } // (the other camera sees another light; another line has counted its own frames)
-    const c = eye.cam?.(), q = H.cn; H.cn = c ? { ...c, t } : null; let cam = c && q && q.id === c.id && c.n >= q.n && t > q.t ? ((c.n - q.n) * 1000) / (t - q.t) : null; if (!(cam >= o.fps * 0.9)) cam = null; /* (a window that is not drawn counts nothing) */
+    const c = eye.cam?.(), q = H.cn; H.cn = c ? { ...c, t } : null; let cam = c && q && q.id === c.id && c.n >= q.n && t > q.t ? ((c.n - q.n) * 1000) / (t - q.t) : null; if (!(cam >= o.fps * 0.9)) cam = null; /* (a window that is not drawn counts nothing) */ H.cs = cam == null ? [] : [...(H.cs || []), cam].slice(-3);
     H.own = cam != null; if (o.cam > 0) cam = Math.max(cam ?? 0, o.cam); if (cam != null) H.ca = ema(H.ca, cam); H.fa = ema(H.fa, o.fps); H.sp.push(o.fps); if (H.sp.length > 7) H.sp.shift();
     H.cpuN = o.cpu ? Math.min(H.cpuN + 1, 6) : Math.max(0, H.cpuN - 1);
     const e = o.en > H.en && o.et >= H.et ? ((o.et - H.et) * 1000) / (o.en - H.en) : null; H.en = o.en; H.et = o.et; if (e > 0) H.e = ema(H.e, e); // (milliseconds for one frame)
