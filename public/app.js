@@ -3228,10 +3228,11 @@ function sendHint(p, now) { // at most one small message per 2.5 s and peer; rep
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; S.unseenAt = 0; for (const p of peers.values()) if (p.tx?.sh === 360 && p.tx.h === 360) { p.tx.h = 0; p.tx.at = -1e9; sendHint(p, performance.now()); } }); // (back again: the full picture at once)
 // Frames arrive and are thrown away undecoded: this device cannot keep up (a hot phone). It asks for a smaller picture, and after a while for the full one again.
 function rxHeat(p, h, got, dec, now) {
+  if (p.rxCap === undefined) { const m = E.care.mem('rx', 600000); p.rxCap = m?.till > Date.now() ? m.cap : 0; p.rxCapTill = now + Math.min((m?.till || 0) - Date.now(), 600000); } // (it is this device that was too slow a moment ago, not that connection: a new one, a group and a page loaded again start from there)
   if (p.rxCap && now > p.rxCapTill) { p.rxCap = 0; p.rxUpAt = now; } if (p.rxCap === 540) return;
   h.late = got >= 15 && dec < got * 0.8 && h.loss < 0.03 ? (h.late || 0) + 1 : Math.max(0, (h.late || 0) - 2); if (h.late < 6) return; h.late = 0;
   const v = tiles.get(p.id)?.video, sh = Math.min(v?.videoWidth || 0, v?.videoHeight || 0), cap = sh > 720 ? 720 : 540; if (sh <= cap) return;
-  p.rxHold = Math.min(p.rxUpAt && now - p.rxUpAt < 60000 ? (p.rxHold || HEAT.rx) * 2 : HEAT.rx, 1200000); p.rxCap = cap; p.rxCapTill = now + p.rxHold;
+  p.rxHold = Math.min(p.rxUpAt && now - p.rxUpAt < 60000 ? (p.rxHold || HEAT.rx) * 2 : HEAT.rx, 1200000); p.rxCap = cap; p.rxCapTill = now + p.rxHold; E.care.note('rx', { cap, till: Date.now() + p.rxHold });
 }
 function onHint(p, m) { // from the other side: how big it shows our picture, whether it stutters there, and whether it has paused its own camera for lack of bandwidth
   if (!m || typeof m !== 'object') return; const num = (x, lo, hi) => (typeof x === 'number' && x >= lo && x <= hi ? x : 0), cap = p.hint?.cap, h = num(m.h, 1, 16384), vp = m.vp === 1 || m.vp === true;
