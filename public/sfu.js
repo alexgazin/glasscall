@@ -127,11 +127,11 @@ export class Sfu {
     catch (e) { if (e && typeof e === 'object') e.lost = true; throw e; }
   }
   dropLine(owner, name) { // one line of somebody (their picture stands for good): closed here, so that it can be pulled anew
-    const mid = [...this.midMap].find(([, x]) => x.owner === owner && x.name === name)?.[0]; if (!mid || this.closed) return; this.midMap.delete(mid); this.owners.set(owner, (this.owners.get(owner) || []).filter((m) => m !== mid)); if (name === 'cam') { this.camMid.delete(owner); this.layer.delete(owner); this.forced.delete(owner); }
+    const mid = [...this.midMap].find(([, x]) => x.owner === owner && x.name === name)?.[0]; if (!mid || this.closed) return; this.midMap.delete(mid); this.owners.set(owner, (this.owners.get(owner) || []).filter((m) => m !== mid)); if (name === 'cam') { this.camMid.delete(owner); this.layer.delete(owner); this.forced.delete(owner); this.low?.delete(owner); }
     return this.queue(async () => { const res = await this.api(`/sessions/${this.sessionId}/tracks/close`, 'PUT', { tracks: [{ mid }], force: true }); if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription); }).catch(() => {});
   }
   dropOwner(owner) {
-    this.camMid.delete(owner); this.layer.delete(owner); this.forced.delete(owner); this.slow?.delete(owner); const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
+    this.camMid.delete(owner); this.layer.delete(owner); this.forced.delete(owner); this.low?.delete(owner); /* (a line that begins anew: 'only the half copy' was said about the old one, and would hold for good) */ this.slow?.delete(owner); const mids = this.owners.get(owner) || []; this.owners.delete(owner); mids.forEach((m) => this.midMap.delete(m)); if (!mids.length || this.closed) return;
     return this.queue(async () => { const res = await this.api(`/sessions/${this.sessionId}/tracks/close`, 'PUT', { tracks: mids.map((mid) => ({ mid })), force: true }); if (res.requiresImmediateRenegotiation && res.sessionDescription) await this.answer(res.sessionDescription); }).catch(() => {});
   }
   // The SFU forgets a published track that brought no packets for 30 s, and packets that come later lead nowhere. So we remember since when each of our four tracks has been silent
