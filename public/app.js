@@ -3124,7 +3124,7 @@ async function groupTick(now) {
     for (const p of peers.values()) {
       const mid = sfu.camMid.get(p.id), r = mid && byTr.get(trs.find((x) => x.mid === mid)?.receiver.track?.id); if (!r) { if (p.rxh) p.rxh.got = 0; sendHint(p, now); continue; } // (nothing of theirs comes, and they still have to know what we show and whether our own camera pauses)
       const q = G.in.get(p.id), c = { by: r.bytesReceived || 0, dec: r.framesDecoded || 0, lost: r.packetsLost || 0, recv: r.packetsReceived || 0, frz: r.totalFreezesDuration || 0, got: r.framesReceived || 0 }; G.in.set(p.id, c); if (!camOn(p)) p.offTill = now + 4000; if (!q || !dt) continue;
-      { const mm = [...sfu.midMap].find(([, x]) => x.owner === p.id && x.name === 'mic')?.[0]; lipSync(p, r, mm && trs.find((x) => x.mid === mm)?.receiver); } const fps = (c.dec - q.dec) / dt, rest = now < (p.offTill || 0), got = rest || fps < 1 ? 0 : Math.min(r.frameWidth || 0, r.frameHeight || 0), cr = p.state.camRes, f = rest ? 0 : Math.max(0, c.frz - q.frz);
+      groupWait(p, (p.rxh ||= { loss: 0, fz: [], lv: 0, q: 0, fps: 0, got: 0 }), r, trs.find((x) => x.mid === mid)?.receiver, rtt, dt); { const mm = [...sfu.midMap].find(([, x]) => x.owner === p.id && x.name === 'mic')?.[0]; for (let s = Math.min(2, Math.round(dt)); s > 0; s--) lipSync(p, r, mm && trs.find((x) => x.mid === mm)?.receiver); } const fps = (c.dec - q.dec) / dt, rest = now < (p.offTill || 0), got = rest || fps < 1 ? 0 : Math.min(r.frameWidth || 0, r.frameHeight || 0), cr = p.state.camRes, f = rest ? 0 : Math.max(0, c.frz - q.frz);
       // (told to that person in a hint, as in a direct call; and a device that throws frames away undecoded asks for the smaller copy)
       const h = (p.rxh ||= { loss: 0, fz: [], lv: 0, q: 0, fps: 0, got: 0 }), dL = Math.max(0, c.lost - q.lost), dR = Math.max(0, c.recv - q.recv); h.loss = dR + dL >= 10 ? h.loss * 0.5 + (dL / (dR + dL)) * 0.5 : h.loss * 0.7; h.got = got; h.fps = Math.round(fps); h.fz.push(f); if (h.fz.length > 3) h.fz.shift();
       const z = h.fz.reduce((a, b) => a + b, 0), fl = rest || !c.dec ? 0 : fps < 6 ? 2 : fps < 10 ? 1 : 0, zl = z >= 1.5 ? 2 : z >= 0.4 ? 1 : 0; if (document.hidden && !inPip()) { h.lv = h.q = 0; h.fz.length = 0; } else { h.lv = Math.max(fl, zl, h.loss >= 0.1 ? 1 : 0); h.q = fl && fl === h.lv && zl < fl ? 1 : 0; if (!rest) rxHeat(p, h, (c.got - q.got) / dt, fps, now); } sendHint(p, now);
@@ -3233,8 +3233,12 @@ function rxHealth(p, iv, pair, now, alive) {
   // Lost packets are repaired by retransmission, which takes a round trip. With a long round trip the repair comes after the frame was due and the picture freezes every time (measured at 10 % loss, 300 ms:
   // 13 s frozen in 30 s; 1 s with a smaller picture AND a buffer of two round trips). So: only then, only for video (the voice has nothing to wait for), and back to the browser's own choice once the link is clean.
   const rtt = p.net?.rttNow || (pair?.currentRoundTripTime || 0) * 1000; if (rtt > 0) h.rtt = h.rtt ? h.rtt * 0.7 + rtt * 0.3 : rtt; // (measured on our own video's reports once a second where we send one; the connection check is only repeated every few seconds)
-  if (JBT && p.vRecv && !h.jbOff && !window.__noLoss) {
-    const set = (v) => { try { p.vRecv.jitterBufferTarget = v; h.jb = v; } catch (e) { h.jbOff = true; console.warn('jitterBufferTarget', e); } };
+  repairWait(p, h, p.vRecv);
+  if (p.vpShown !== (camOn(p) && ((!!p.vp && !h.flow) || h.stalled || !!h.decStuck))) renderPeerState(p); // (!!: 'undefined' is not 'false', and this ran once a second for everybody)
+}
+function repairWait(p, h, recv) { // how long the picture of one person waits for lost packets (h: loss, rtt and the counters of that line; once a second; a group calls it as well, see groupWait)
+  if (JBT && recv && !h.jbOff && !window.__noLoss) {
+    const set = (v) => { try { recv.jitterBufferTarget = v; h.jb = v; } catch (e) { h.jbOff = true; console.warn('jitterBufferTarget', e); } };
     // The other case: few losses on a long line. The browser counts at most 200 ms for a repair, so when a round trip takes longer than the picture waits, every lost packet holds it up: too short to be called a freeze, long enough to be seen as a jerk.
     // Then the picture waits for one round trip and a little more (measured at 300 ms and 1.4 % loss: frames held up by more than 50 ms 33-54 a minute without it, 0-9 with it; at 150 ms it brings nothing, so it starts at 200). Not while the round trip is long because of a queue (well above the best one seen): more waiting does not help there.
     h.low = h.low ? Math.min(h.low * 1.002, h.rtt || Infinity) : h.rtt || 0; const hard = h.loss >= 0.04 && (h.rtt || 0) >= 120, need = Math.min(450, Math.round((h.rtt + 40) / 20) * 20), late = !hard && h.loss >= 0.003 && h.rtt < h.low * 1.5 && (h.jb == null ? h.rtt >= 200 && p.lip?.wait > 0 && p.lip.wait < need - 20 : !h.big && h.rtt >= 160);
@@ -3242,7 +3246,6 @@ function rxHealth(p, iv, pair, now, alive) {
     if (hard || late) { h.clean = h.near = 0; h.lossy = Math.min(h.lossy + 1, 12); const tgt = hard ? Math.min(800, Math.round((2 * h.rtt + 100) / 50) * 50) : need; if (h.lossy >= (hard ? 10 : 5) && (h.jb == null || Math.abs(tgt - h.jb) >= (hard ? 100 : 60))) { set(tgt); h.big = hard; } } // about ten bad seconds: the burst of loss and delay when a link suddenly narrows is not this case (the ladder deals with that one)
     else { h.lossy = Math.max(0, h.lossy - 2); if (h.jb != null) { h.clean = h.loss < (h.big ? 0.015 : 0.003) ? h.clean + 1 : 0; h.near = (h.rtt || 0) < 80 ? (h.near || 0) + 1 : 0; if (h.clean >= 30 || h.near >= 10) set(null); } } // clean for half a minute, or the round trip is short again (then retransmission copes by itself)
   }
-  if (p.vpShown !== (camOn(p) && ((!!p.vp && !h.flow) || h.stalled || !!h.decStuck))) renderPeerState(p); // (!!: 'undefined' is not 'false', and this ran once a second for everybody)
 }
 function decStuck(p, h, mid) {
   if (mid && S.noHevc?.has(p.id)) return; h.decStuck = true; let hevc = false; try { hevc = (p.vRecv?.getParameters?.().codecs || []).some((c) => /H265|HEVC/i.test(c.mimeType)); } catch {}
@@ -3256,7 +3259,16 @@ function wantShort(p) { // short side (px) of the picture this screen can really
   const dpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 3 : 2), k = (tl.el.classList.contains('contain') ? Math.min : Math.max)(w / v.videoWidth, h / v.videoHeight);
   return Math.round(Math.min(v.videoWidth, v.videoHeight) * k * dpr * (dpr >= 1.5 ? 0.85 : 1)); // a dense screen hides a slight upscale
 }
-const groupWish = (p) => ({ no: (p.lw?.cam?.asks >= 2 && p.lw.cam.dead ? 1 : 0) | (p.lw?.mic?.asks >= 2 && p.lw.mic.dead ? 2 : 0) }); // what only a group tells. no: asked for twice, and still nothing of them arrives here (1 the picture, 2 the voice)
+// A picture in a group has two ways to go, theirs to the server and ours from it, and a packet that is lost on either is sent again there. The rule is that of a direct call (repairWait), with the round trip of the way that loses: ours we measure, about theirs they tell us (ul, ur).
+// The voice then waits for the picture by the same rule as well (lipSync); from mouth to ear counts the sum of both ways.
+function groupWait(p, h, r, recv, rtt, dt) {
+  const o = h.rep, w = o?.recv === recv ? o : (h.rep = { recv, lossy: o?.jb != null ? 12 : 0, clean: 0, jb: null, own: o?.own || 0, low: o?.low, big: o?.big }), a = w.at, c = (w.at = { recv: r.packetsReceived || 0, rtx: r.retransmittedPacketsReceived || 0, lost: r.packetsLost || 0 }), m = p.hint && performance.now() - p.hint.at < 45000 ? p.hint : {}; // (a line that was made anew goes on where the old one was)
+  if (a && c.recv >= a.recv) { const R = Math.max(0, c.recv - a.recv - Math.max(0, c.rtx - a.rtx)), L = Math.max(0, c.lost - a.lost); w.own = R + L >= 10 ? w.own * 0.5 + (L / (R + L)) * 0.5 : w.own * 0.7; }
+  const theirs = (m.ul || 0) / 100, far = theirs >= 0.003 && m.ur > (w.own >= 0.003 ? rtt : 0); w.loss = 1 - (1 - w.own) * (1 - theirs); w.rtt = far ? m.ur : rtt; if (far) w.low = m.ur; else if (w.far) w.low = rtt; w.far = far; h.rtt = rtt + (m.ur || 0);
+  if (rtt > 0 && camOn(p) && !p.vp) for (let s = Math.min(3, Math.round(dt)); s > 0; s--) repairWait(p, w, recv); h.jb = w.jb; // (it counts seconds)
+}
+const groupUp = () => { const G = S.grp?.sfu === S.sfu ? S.grp : {}; return { ul: G.loss >= 0.003 ? Math.max(0.5, Math.round(G.loss * 50) * 2) : 0, ur: Math.round(Math.min(G.rtt || 0, (G.low || 0) * 1.5) / 20) * 20 }; }; // our own way to the server: per cent lost, and the round trip without a queue
+const groupWish = (p) => ({ no: (p.lw?.cam?.asks >= 2 && p.lw.cam.dead ? 1 : 0) | (p.lw?.mic?.asks >= 2 && p.lw.mic.dead ? 2 : 0), ...groupUp() }); // what only a group tells. no: asked for twice, and still nothing of them arrives here (1 the picture, 2 the voice)
 function sendHint(p, now) { // at most one small message per 2.5 s and peer; repeated while something is wrong (the sender forgets a report after 7 s), otherwise only on change
   if (!(p.v >= 3) || p.away || !(p.sfuMode ? S.sfuUp : pcUp(p.pc))) return; const h = p.rxh || {}, s = (p.tx ||= { at: -1e9, h: 0, up: 0, dn: 0, sh: 0, slv: 0, svp: 0, sg: 0 }), g = p.sfuMode ? h.got || 0 : 0;
   const away = document.visibilityState === 'hidden' && !inPip() && !S.rec; if (!away) S.unseenAt = 0; else S.unseenAt ||= now;
@@ -3265,7 +3277,7 @@ function sendHint(p, now) { // at most one small message per 2.5 s and peer; rep
   else if (w > s.h * 1.1) { s.dn = 0; if (++s.up >= 2) { s.h = w; s.up = 0; } }
   else if (w && w < s.h * 0.8) { s.up = 0; if (++s.dn >= 6) { s.h = w; s.dn = 0; } }
   else s.up = s.dn = 0;
-  const x = p.sfuMode ? groupWish(p) : null, xs = x ? Object.values(x).join() : '';
+  const x = p.sfuMode ? groupWish(p) : null, xs = x ? Object.values({ ...x, ur: 0 }).join() : '';
   const vp = p.net?.paused ? 1 : 0, lv = h.lv || 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv || Math.abs(g - (s.sg || 0)) > g * 0.3 || (s.sx ?? xs) !== xs;
   if (!(s.svp !== vp || (changed && due >= 2500) || ((lv || vp || x?.no) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp && !x?.no)) return;
   if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.rxCap ? { hot: 1 } : {}), ...(p.gaps >= 5 ? { vg: Math.min(100, Math.round(p.gaps)) } : {}), ...(p.sfuMode ? { g, ...x } : {}) } })) { s.at = now; s.sx = xs; s.sh = s.h; s.slv = lv; s.svp = vp; s.sg = g; }
@@ -3280,7 +3292,7 @@ function rxHeat(p, h, got, dec, now) {
 }
 function onHint(p, m) { // from the other side: how big it shows our picture, whether it stutters there, and whether it has paused its own camera for lack of bandwidth
   if (!m || typeof m !== 'object') return; const num = (x, lo, hi) => (typeof x === 'number' && x >= lo && x <= hi ? x : 0), cap = p.hint?.cap, h = num(m.h, 1, 16384), vp = m.vp === 1 || m.vp === true;
-  p.hint = { h, cap: h ? rungAbove(Math.max(h, 360)) : Infinity, lv: Math.round(num(m.lv, 0, 2)), f: num(m.f, 0, 1000), q: m.q === 1 || m.q === true, g: typeof m.g === 'number' ? num(m.g, 0, 16384) : null, hot: m.hot === 1, vg: num(m.vg, 0, 100), no: num(m.no, 1, 3), at: performance.now() }; // (never below 360p for a small tile: pinning it must not start from a postage stamp)
+  p.hint = { h, cap: h ? rungAbove(Math.max(h, 360)) : Infinity, lv: Math.round(num(m.lv, 0, 2)), f: num(m.f, 0, 1000), q: m.q === 1 || m.q === true, g: typeof m.g === 'number' ? num(m.g, 0, 16384) : null, hot: m.hot === 1, vg: num(m.vg, 0, 100), no: num(m.no, 1, 3), ul: num(m.ul, 0, 100), ur: num(m.ur, 0, 5000), at: performance.now() }; // (never below 360p for a small tile: pinning it must not start from a postage stamp)
   if (p.sfuMode) return; if (vp !== !!p.vp) { p.vp = vp; renderPeerState(p); }
   if (p.hint.cap !== (cap || Infinity)) applyPeerQuality(p); // the ladder plans with the new top from its next tick on
 }
