@@ -71,7 +71,7 @@ function group({ people = 5, phone = false, line = 50000, q1 = 36, b = 4, noise 
   return { bad: +(cost / n).toFixed(1), over, top: Math.round(top), log };
 }
 for (const [name, o, most] of [['a room of five, they move', {}, 10], ['a phone in it', { phone: true }, 7], ['a room of five, calm', { q1: 26 }, 99], ['dark', { q1: 40, b: 0.5 }, 99], ['a room of eight', { people: 8 }, 99], ['uplink 2 Mbit/s', { line: 2000, q1: 30 }, 99], ['uplink 1.2 Mbit/s', { line: 1200, q1: 30 }, 99], ['noisy QP', { noise: 1.5 }, 12]]) { const a = group({ ...o, eng: false }), c = group(o); check(c.bad <= a.bad + 0.5 && c.bad <= most && c.over <= a.over + 4 && c.top <= 4000, `group, ${name}: ${a.bad} -> ${c.bad} points, at most ${c.top} kbit/s, overfull ${a.over} -> ${c.over} s`); }
-{ const r = group({ sick: (T, max) => max > 3000 }); check(r.log.some((x) => /hurt|less/.test(x[1])) && r.log.filter((x) => /^try/.test(x[1])).length <= 4, `group: a viewer stutters with more bits: given back ${JSON.stringify(r.log.slice(0, 5))}`); }
+{ const r = group({ sick: (T, max) => max > 3000 }); check(r.log.some((x) => /hurt|less/.test(x[1])) && r.log.filter((x) => /^try/.test(x[1])).length <= 4, `group: a viewer stutters with more bits: given back ${JSON.stringify(r.log.slice(0, 9))}`); }
 // ---- which big copies come down a full line
 function down({ line = 6500, pin = 3, secs = 300, flip = 0 }) {
   const s = new Sfu({ peerId: 'x' }), ids = ['p0', 'p1', 'p2', 'p3'], KB = { f: 2600, q: 200 }; s.sessionId = 's'; s.api = async (p, m, b) => ({ tracks: [{ mid: b.tracks[0].mid }] }); ids.forEach((id, i) => { s.camMid.set(id, String(i)); s.layer.set(id, 'f'); }); let over = 0, seen = 0; const got = (id) => (s.forced.has(id) ? 'f' : 'q');
