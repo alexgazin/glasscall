@@ -141,10 +141,10 @@ export function createCare({ now, load = () => null, save = () => {}, say = () =
   function judge(o, t) { // ten seconds at the smaller size: did it help?
     const c = H.ch, sign = signs(o); let ok = H.fa >= goal(o.ref) * 0.93; if (!ok && !sign && lightOnly(o) && H.fa >= 22) { dim(o); ok = true; } /* (what is left is the light) */ c.seen.push({ l: lim0(), f: H.fa });
     if (ok) return keep(o); if ((c.sign || sign || H.fa >= c.f0 + 1) && down(o)) return; // (a dark camera answers at once: nothing changes. Then one size is enough of a question)
-    const best = Math.max(...c.seen.map((x) => x.f)); if (best >= c.f0 + 2) { const x = c.seen.find((x) => x.f >= best - 1.5); if (x.l.q !== H.q) set('held', x.l); return keep(o); } // (the biggest picture of those that were about as good)
+    const best = Math.max(...c.seen.map((x) => x.f)); if (best >= c.f0 + 2) { const x = c.seen.find((x) => x.f >= best - 1.5); if (x.l.q !== H.q) { set('held', x.l); H.mute = t + C.mute; H.fm = x.f; } return keep(o); } // (the biggest picture of those that were about as good)
     H.gap = Math.min(Math.max(H.gap * 2, C.mute), C.max); H.fm = c.f0; if (!c.sign) { H.no = { f: c.f0, lum: H.lum ?? Infinity }; H.dim = { f: c.f0, lum: H.lum }; } word('a smaller picture brings nothing: back'); set(c.from.q < Infinity ? 'held' : 'ok', c.from); H.mute = t + H.gap;
   }
-  const keep = () => { set('held'); word('kept'); };
+  const keep = (o) => { set('held'); word(`kept: ${lim(o.top, o.load).h} lines`); };
   // once a second. o: { fps: sent, ref: what the camera should give, cam: what the browser says it gives, top, h: lines now, load, src: the camera, cpu, en/et: frames encoded and the seconds they took, idle: no verdicts now, net: the line is the limit, cool(): the engine gives its extra bits back first }
   function step(o) {
     const t = now(); if (o.idle || o.fps == null) { H.low = H.good = 0; H.fa = H.ca = null; H.sp = []; H.cn = null; if (H.st === 'try' || H.st === 'up') H.at = t; return; }
