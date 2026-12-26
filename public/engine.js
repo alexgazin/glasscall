@@ -17,7 +17,7 @@ const l2 = Math.log2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), MOST = 1
 export const CLEAN = 26; // L: at this QP a picture looks clean, more bits are not seen (measured on drawn scenes, codecs H.264 and H.265)
 export const rough = (q) => Math.max(0, q - 24) ** 2 / 8; // how much a coarse picture disturbs, in the same points as size below: 7 for half the lines
 export const gain = (w, want, got) => (got > 0 && want > got ? w * 7 * l2(want / got) : 0); // what a bigger copy of somebody's picture brings to the one who looks (w: the pinned or speaking person counts more)
-export function createEngine({ now, load = () => null, save = () => {}, say = () => {}, off = false }) {
+export function createEngine({ now, load = () => null, save = () => {}, say = () => {}, off = false, unfair = false }) {
   const st = new Map(); let T = null; // T: the experiment that runs { key, k0, q0, r0, f0, l0, h, at, sick }
   const get = (key) => { let x = st.get(key); if (!x) st.set(key, (x = { q: null, b: 4 /* G */, k: 1, mem: 1, at: -1e9, till: 0, wait: 60000, n: 0, dry: 0, idle: 0, low: 0, slow: 0, bad: 0, kept: 0, by: {}, aq: [], ak: [], af: [], why: '' })); return x; };
   const mean = (a, v, n = 5) => { if (v != null) { a.push(v); if (a.length > n) a.shift(); } return a.length ? a.reduce((p, c) => p + c, 0) / a.length : null; };
@@ -40,6 +40,10 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     for (let i = floor; i <= table; i++) { const v = -rough(clamp(x.q + x.b * l2(need(hs[i]) / Math.max(budget, 1)), 10, 60)) - 7 * Math.max(0, l2(hs[0] / hs[i])) + (i === floor ? 0.01 : 0); if (v > top) { top = v; best = i; } }
     return best;
   }
+  // Bits that somebody else gave are for a cleaner picture: a bigger size with them only when that looks better too (true: this step up may be made)
+  function mayGrow(key, from, to, budget, need) {
+    const x = st.get(key); if (off || !x || x.q == null || ![...st.values()].some((o) => o.top > 0 && o.to === key)) return true; const c = (h) => rough(clamp(x.q + x.b * l2(need(h) / Math.max(budget, 1)), 10, 60)) + 7 * l2(to / h); return c(to) < c(from);
+  }
   // Once a second, ALL pictures this page sends (an empty list too: an experiment whose picture is gone must not hang). A stream: { key, run: names the connection and its path (a new one starts anew), mem: under which name the device remembers,
   //   src: the camera (another one = another scene), h: lines, kbps: sent, max: its ceiling now, cap: L, avail: what the line has for it (null: this browser does not say), need, q: QP of this second, qp: smoothed, fps, ref: frames that the camera gives, cpu: the encoder says it is short of time, w: weight,
   //   hard: no experiments at all now (start, presenting, a saving preset), worn: smaller than wanted or hot, hurt: loss, a queue, a viewer who stutters, full: a queue stands in front of the line (that one is ours, no doubt), held: something else is testing the line, still: no picture for a moment, small: more bits would reach nobody, lost: share of lost packets, own: false = nothing says that they are ours; and for the word: heat, rx, loss, short }
@@ -47,7 +51,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     const t = now(); list = list.filter((s) => s.max > 0 && Number.isFinite(s.max + (s.avail ?? 0) + (s.kbps ?? 0))); if (T && !list.some((s) => s.key === T.key)) undo(15000, 'gone');
     for (const s of list) {
       const x = get(s.key), mine = () => T?.key === s.key;
-      if (x.run !== s.run) { if (mine()) T = null; clear(x); Object.assign(x, { run: s.run, k: 1, at: -1e9, till: 0, wait: 60000, h: 0, dry: 0, idle: 0, sizes: 0, paid: false, hw: 0, half: 0, fine: 0, low: 0, slow: 0, bad: 0, kept: 0, av: 0, dark: null, mk: null }); }
+      if (x.run !== s.run) { if (mine()) T = null; clear(x); Object.assign(x, { run: s.run, born: t, k: 1, at: -1e9, till: 0, wait: 60000, h: 0, dry: 0, idle: 0, sizes: 0, paid: false, hw: 0, half: 0, fine: 0, low: 0, slow: 0, bad: 0, kept: 0, av: 0, dark: null, mk: null, top: 0 }); }
       if (t - (x.seen ?? t) > 3000) { clear(x); if (mine()) undo(15000, 'gone'); } x.seen = t; // (the camera was off for a while: the old numbers are about something else)
       if (x.src !== s.src) { if (x.src !== undefined) { if (mine()) undo(5000, 'other camera'); clear(x); x.q = null; x.dry = x.idle = 0; x.dark = null; x.till = Math.min(x.till, t + 5000); } x.src = s.src; } // (the back camera of a phone sees far more than the front one: what was learnt there does not hold here)
       if (s.still) { x.at = t; clear(x); if (mine()) T.at = t; continue; } // (a phone put away: no verdict, and what was found out before still holds)
@@ -70,8 +74,23 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     }
     if (T) verdict(list, t);
     for (const s of list) { const x = get(s.key); if (!s.still && T?.key !== s.key && x.k > 1 && x.q5 != null && x.q5 < CLEAN - 4) { if (++x.low >= 10) { x.low = 0; if (t - x.kept < 60000) x.till = t + (x.churn = Math.min(Math.max((x.churn || 0) * 2, 30000), 300000)); /* (a scene that jumps: not a new question at every jump) */ x.mem = Math.max(x.mem, x.k); x.k = x.k / 1.5 < 1.1 ? 1 : x.k / 1.5; x.at = t; } } else x.low = 0; } // (cleaner than anybody can see: some of it goes back)
-    if (!T && !off) ask(list, t);
+    if (!off && !unfair) share(list, t);
+    if (!T && !G && !off) ask(list, t);
     for (const s of list) get(s.key).why = word(s);
+  }
+  // Several pictures over one narrow line: an equal share gives the calm face more than anybody sees and starves the one that moves. So a quarter of what the clean one takes is offered to the one that gains most per bit (the browser's own control hands it over: what one line leaves, the other finds), and twelve seconds later both are looked at again:
+  // together better than before (coarseness and size, in points): it stays, and the next quarter is asked. Not better: back, and asked again after one minute, then two ... The giver stays clean and keeps its size, and has everything back as soon as its scene changes or the line is wide.
+  const pts = (s) => (s.w || 1) * (rough(get(s.key).q5 ?? s.qp) + 7 * Math.max(0, l2((s.big || s.h) / s.h)));
+  let G = null, K = null, wide = 0, askAt = 0, pause = 30000; // G: the offer that runs { a: giver, b: taker, top0, p0, at }
+  const back = (t, ms) => { get(G.a).top = G.top0; say(G.a, 'share back'); get(G.a).topAt = t; G = null; askAt = t + ms; };
+  function share(list, t) {
+    const L = list.filter((s) => !s.still && !s.hard && s.kbps > 50 && !s.heat), tight = L.some((s) => s.short || s.low); wide = tight && L.length > 1 ? 0 : wide + 1;
+    for (const s of list) { const x = get(s.key); if (x.top && t - x.topAt > 4000 && (wide > 10 || (x.q5 > CLEAN + 2 && G?.a !== s.key))) { x.top *= 1.3; x.topAt = t; if (x.top >= s.cap || list.length < 2) x.top = 0; } }
+    if (G) { const a = L.find((s) => s.key === G.a), b = L.find((s) => s.key === G.b); if (!a || !b || L.length !== G.n || get(G.a).q5 > CLEAN + 2) back(t, 20000); else if (t - G.at >= 12000 && L.every((s) => get(s.key).aq.length >= 4)) { const p1 = L.reduce((n, s) => n + pts(s), 0); if (p1 < G.p0 - 0.6) { say(G.a, `share x${(get(G.a).top / G.k0).toFixed(2)} ${G.p0.toFixed(1)}>${p1.toFixed(1)}`); K = { a: G.a, b: G.b, hb: b.h, top0: G.top0, p0: G.p0, at: 0, t }; G = null; askAt = t + 8000; } else back(t, (pause = Math.min(pause * 2, MOST))); } return; }
+    if (K) { const b = L.find((s) => s.key === K.b); if (!b) K = null; else if (b.h !== K.hb) { K.hb = b.h; K.at = t; askAt = Math.max(askAt, t + 15000); } else if (K.at && t - K.at > 10000 && b.qp != null) { if (L.reduce((n, s) => n + pts(s), 0) > K.p0 - 0.3) { get(K.a).top = K.top0; say(K.a, 'share back'); askAt = t + (pause = Math.min(pause * 2, MOST)); } K = null; } else if (!K.at && t - K.t > 120000) { pause = 30000; K = null; } } // (the other one made its picture bigger with it: is it still better?)
+    if (T || L.length < 2 || !tight || t < askAt || L.some((s) => s.qp == null || t - (get(s.key).born || t) < 25000 || get(s.key).aq.length < 5)) return;
+    const v = (s) => ((s.w || 1) * Math.max(0, rough(s.qp) - rough(s.qp - get(s.key).b * 0.32))) / (s.kbps * 0.25), o = [...L].sort((a, b) => v(a) - v(b)), a = o[0], b = o[o.length - 1], x = get(a.key); if (!(b.short || b.low) || a.low || !(v(b) > v(a) * 1.5) || x.q5 + x.b * 0.42 > CLEAN + 1 || a.kbps * 0.75 < a.need * 0.45) return;
+    G = { a: a.key, b: b.key, top0: x.top, k0: a.kbps, n: L.length, p0: L.reduce((n, s) => n + pts(s), 0), at: t }; x.top = a.kbps * 0.75; x.topAt = t; x.to = b.key; say(a.key, `share x0.75 for ${b.key}`);
   }
   function verdict(list, t) {
     const s = list.find((s) => s.key === T.key), x = get(T.key); if (!s || s.still) return;
@@ -102,5 +121,5 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     const x = st.get(key); if (!x || !(x.k > 1)) return false; if (T?.key === key) undo(0, 'hot'); const t = now(); limit(x, x.k / 1.5 < 1.1 ? 1 : x.k / 1.5, t); x.k = x.mem = x.hot; keep(x); x.at = t; x.till = t + 60000; say(key, `hot x${x.k.toFixed(2)}`); return true;
   }
   const word = (s) => { const x = get(s.key); return s.still ? '' : s.heat ? 'heat' : s.rx ? 'viewer' : s.loss ? 'loss' : s.short || (s.worn && !s.hard) ? 'line' : T?.key === s.key ? 'try' : s.hard || s.qp == null ? '' : s.qp <= CLEAN ? 'enough' : s.max >= s.cap * 0.95 ? 'full' : x.dry ? 'scene' : s.avail != null && s.avail < s.max * 1.15 ? 'line' : 'grow'; };
-  return { see, pick, step, cool, k: (key) => (off ? 1 : st.get(key)?.k || 1), off: (v) => { off = !!v; if (off) T = null; }, why: (key) => st.get(key)?.why || '', drop: (key) => { if (T?.key === key) T = null; st.delete(key); }, dump: () => ({ T, st }) };
+  return { see, pick, mayGrow, step, cool, k: (key) => (off ? 1 : st.get(key)?.k || 1), top: (key) => (off ? 0 : st.get(key)?.top || 0), gives: (key) => { const x = st.get(key); return !!x && (x.top > 0 || now() - (x.topAt ?? -1e9) < 25000); }, off: (v) => { off = !!v; if (off) T = null; }, why: (key) => st.get(key)?.why || '', drop: (key) => { if (T?.key === key) T = null; st.delete(key); }, dump: () => ({ T, st }) };
 }
