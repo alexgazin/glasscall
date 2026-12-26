@@ -108,6 +108,7 @@ const I18N = {
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
     reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', boardEmpty0: 'Доска пока пустая.', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFailS: 'Не~соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', fxHeavy: 'Эффект слишком тяжёлый для этого устройства: картинка идёт рывками', fxHeavyOff: 'Выключить', shareSlow: 'Связь слабая: у других экран обновляется реже. Листайте помедленнее', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
+    scrWait: 'Экран пока не~дошёл, просим ещё раз…', scrStop: 'Экран замер, запускаем снова…', scrNone: '{name} пока не~видит ваш экран. Отправляем ещё раз.',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
     presentLede: '{who} {see} {what}. Здесь показ не~выводится, чтобы картинка не~повторялась сама в~себе.',
@@ -280,6 +281,7 @@ const I18N = {
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
     reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', boardEmpty0: 'The board is empty.', connWait: 'Connecting…', connFailT: 'Cannot connect', connFailS: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', fxHeavy: 'This effect is too heavy for the device: the picture jerks', fxHeavyOff: 'Turn it off', shareSlow: 'The connection is weak: the others see your screen refresh more slowly. Scroll slowly', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
+    scrWait: 'The screen is not here yet, asking again…', scrStop: 'The screen has stopped, starting it again…', scrNone: '{name} cannot see your screen yet. Sending it again.',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
     presentLede: '{who} {see} {what}. It is not shown here, so the picture does not repeat inside itself.',
@@ -2910,7 +2912,8 @@ const sdpId = (sdp) => (/^o=.*$/m.exec(sdp || '') || [''])[0] + (/^a=ice-ufrag:.
 const startOver = new Map(); // person -> { n, t }: how often they may still say "I have started over". Every time costs this page a new connection, and a browser makes only a few hundred of them before the page has to be loaded again
 function mayStartOver(id) { const now = performance.now(), b = startOver.get(id) || { n: 8, t: now }; b.n = Math.min(8, b.n + (now - b.t) / 10000); b.t = now; if (startOver.size > 60) startOver.delete(startOver.keys().next().value); startOver.set(id, b); if (b.n < 1) return false; b.n--; return true; }
 async function onSignal(from, data) {
-  let peer = peers.get(from); if (peer?.sfuMode && data?.hint) return onHint(peer, data.hint); /* (in a group too: how big our picture is shown there, and whether it stutters) */ if (!peer || !peer.pc || !data) return;
+  let peer = peers.get(from); if (peer?.sfuMode && data?.scr) return onScr(peer, data.scr);
+  if (peer?.sfuMode && data?.hint) return onHint(peer, data.hint); /* (in a group too: how big our picture is shown there, and whether it stutters) */ if (!peer || !peer.pc || !data) return;
   if (Number.isInteger(data.g) && data.g >= 0) {
     if (data.g < peer.gen) return; // from a connection that has been replaced
     if (data.g > peer.gen) { if (!mayStartOver(from)) return; peer = rebuildPeer(peer, data.g); peer.resets = (peer.resets || 0) + 1; peer.resetNext = performance.now() + 15000 * 2 ** Math.min(peer.resets, 2); } // the other side started over: follow, then use the signal
@@ -2922,10 +2925,11 @@ async function onSignal(from, data) {
   }
   if (data.renego) { if (!peer.polite) renegotiate(peer); return; } // ... or for a plain offer
   if (data.kick) { // nothing of our picture (2: of our screen) arrives there: the encoder is started again
-    const sh = data.kick === 2, v = sh ? peer.shSender : peer.vSender, tr = v?.track, k = sh ? 'kickSh' : 'kickAt'; if (!tr || performance.now() - (peer[k] ?? -1e9) < 20000) return; peer[k] = performance.now();
+    const sh = data.kick === 2, v = sh ? peer.shSender : peer.vSender, tr = v?.track || (sh && S.sharing && v && S.screenTrack) /* (the screen never got onto its line) */, k = sh ? 'kickSh' : 'kickAt'; if (!tr || performance.now() - (peer[k] ?? -1e9) < 20000) return; peer[k] = performance.now();
     v.replaceTrack(null).then(() => new Promise((ok) => setTimeout(ok, 150))).then(() => (v.track || peers.get(from) !== peer ? null : v.replaceTrack((sh ? S.sharing && S.screenTrack : camTrackFor(peer)) || null))).catch(() => {}); return;
   }
   if (data.kept) { if (!(performance.now() - (peer.keptAt ?? -1e9) < 30000) && mayStartOver(from)) { const np = rebuildPeer(peer, peer.gen + 1); sendSignal(np.id, { reset: 1 }); } return; } // (they kept the old connection through a restart of the server, this page did not: a new one for both)
+  if (data.scr) return onScr(peer, data.scr);
   if (data.hint) return onHint(peer, data.hint); if (data.side) return onSide(peer, data.side);
   try {
     if (description) {
@@ -3097,6 +3101,7 @@ async function groupTick(now) {
     }
     const loss = lost + recv > 20 ? lost / (lost + recv) : 0, bad = loss > 0.03 || frz >= Math.max(some > 1 ? 2 : 1, some / 2) /* (one standing picture among many: that is their line, not ours) */ || (rtt > 0 && rtt > G.low + 200), act = document.hidden ? null : sfu.judge(list.sort((a, b) => gain(b.w, b.full * { f: 1, h: 0.5, q: 0.25 }[b.want], b.got) - gain(a.w, a.full * { f: 1, h: 0.5, q: 0.25 }[a.want], a.got)), bad, now); /* (the person who is pinned or speaks comes first) */ if (act) G.act = act[0];
     const inB = pair?.bytesReceived || 0, flows = inB - (G.inB ?? inB) > 1500 * dt; G.inB = inB; if (flows || seen.some((x) => x.fps > 5)) for (const p of dead) { logRow('group: the picture of #' + ([...peers.keys()].indexOf(p.id) + 1) + ' is asked for again'); sfu.dropLine(p.id, 'cam'); p.got.delete('cam'); pullPeer(p); } // (theirs stands while something else arrives: only that line is made anew, the voice goes on)
+    for (const p of peers.values()) if (p.sfuMode) { const mid = [...sfu.midMap].find(([, x]) => x.owner === p.id && x.name === 'sharev')?.[0]; scrCare(p, mid && byTr.get(trs.find((x) => x.mid === mid)?.receiver.track?.id), now, flows || seen.some((x) => x.fps > 5)); } // (the screens)
     const up = ['f', 'h', 'q'].map((k) => { const r = all.find((x) => x.rid === k) || (k === 'f' && all.length === 1 ? all[0] : null); if (!r) return null; return `${k} ${r.active === false || !r.framesPerSecond ? '-' : Math.min(r.frameWidth || 0, r.frameHeight || 0)} ${Math.round(r.framesPerSecond || 0)} ${Math.round(G.kb[k] || 0)}${r.qualityLimitationReason && r.qualityLimitationReason !== 'none' ? ' ' + r.qualityLimitationReason : ''}`; }).filter(Boolean);
     if (++G.n % 3 === 0) { const ids = [...peers.keys()]; logRow(`group ${peers.size + 1} | sent ${up.join(', ')} | QP ${Math.round(G.qp ?? NaN) || '-'} x${+E.k('sfu').toFixed(2)} ${E.why('sfu') || '-'} | est ${Math.round((pair?.availableOutgoingBitrate || 0) / 1000) || '-'} | rtt ${Math.round(rtt) || '-'} loss ${(loss * 100).toFixed(1)}${document.hidden ? ' hidden' : ''}${G.act ? ' ' + G.act : ''} | ${seen.map((x) => `#${ids.indexOf(x.p.id) + 1} ${x.want}${sfu.forced.has(x.p.id) ? '!' : ''} ${x.got} ${Math.round(x.fps)} ${Math.round(x.kb)}${x.f > 0.05 ? ' frozen ' + x.f.toFixed(1) : ''}`).join(', ')}`); G.act = ''; }
   } catch (e) { if (!S.grpErr) { S.grpErr = 1; console.warn('group', e); logRow('group: ' + e.message); } } finally { S.grpBusy = false; }
@@ -3122,9 +3127,7 @@ async function rxTick() {
       let rx = 0, iv = null, pair = null, heard = null; const ivs = []; try { (await pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { rx += r.bytesReceived || 0; if (r.nominated && r.state === 'succeeded') pair = r; } else if (LITE && r.type === 'media-source' && r.kind === 'audio' && r.trackIdentifier === S.audioTrack?.id) S.ownLevel = r.audioLevel; else if (r.type === 'inbound-rtp') { rx += r.packetsReceived || 0; if (r.kind === 'video') ivs.push(r); else if (r.trackIdentifier && r.trackIdentifier === p.aRecv?.track?.id) heard = r; } }); } catch { continue; }
       iv = ivs.find((r) => r.trackIdentifier === p.vRecv?.track?.id) || ivs.find((r) => r.trackIdentifier !== p.shRecv?.track?.id) || null; // the FACE's numbers: the screen's own line (when someone presents) has its own, and a still page rightly sends next to nothing
       if (heard?.totalSamplesReceived) { const c = (heard.concealedSamples || 0) - (heard.silentConcealedSamples || 0), a = heard.totalSamplesReceived, w = p.vq; if (w && a - w.a > 0) p.gaps = (p.gaps || 0) * 0.9 + (Math.max(0, c - w.c) / (a - w.a)) * 10; p.vq = { c, a }; } // (how much of the voice had to be made up, in per cent, over about ten seconds: shown in the panel of the connection)
-      if (p.state.sharing && isDual(p) && p.shRecv && !p.away && !p.held && pcUp(pc) && !document.hidden && !p.state.pz) { // they show their screen and not one picture of it has come: their line starts again, then a new negotiation
-        const sv = ivs.find((r) => r.trackIdentifier === p.shRecv.track?.id); if (sv?.framesDecoded > 0) p.shNone = 0; else if ((p.shNone = (p.shNone || 0) + 1) === 8) sendSignal(p.id, { kick: 2 }); else if (p.shNone === 18) renegotiate(p);
-      } else p.shNone = 0;
+      scrCare(p, ivs.find((r) => r.trackIdentifier === p.shRecv?.track?.id), performance.now()); // (their screen: does it reach this page?)
       lipSync(p, iv);
       const now = performance.now(), alive = rx !== p.rx;
       if (alive) { p.rx = rx; p.rxAt = now; p.rxRun = (p.rxRun || 0) + 1; }
@@ -3132,6 +3135,31 @@ async function rxTick() {
       if (peers.get(p.id) === p) { rxHealth(p, iv, pair, now, alive); sendHint(p, now); logTick(p, iv, pair, now); }
     }
   } finally { S.rxBusy = false; }
+}
+
+// Does somebody's screen really reach this page? Once a second in a direct call, every two in a group. A page that stands still sends next to nothing, and rightly: trouble is only a screen of which never a picture came, and packets that bring
+// no picture for six seconds. Then a few plain words stand where the picture should be, the screen is asked for again (8, 18 s, then rarer), and the page of the one who shows it is told (once in a share it says so there).
+const SCR = { none: 8, stuck: 6 }; // seconds
+function scrCare(p, r, now, flows = true) { // r = the statistics of their screen's line, undefined = there is none yet; flows = something else does arrive (else it is our own line, and others look after that)
+  const h = (p.scr ||= {}), q = h.q, on = !!p.state.sharing && isDual(p) && !p.away && !p.held && !document.hidden && !p.state.pz && (p.sfuMode ? S.sfuUp : pcUp(p.pc) && !!p.shRecv); if (!on) { if (h.q || h.word) { p.scr = {}; scrWord(p, ''); scrSay(p, 0, now); } return; }
+  const c = (h.q = { t: now, id: r?.id, dec: r?.framesDecoded || 0, pk: r?.packetsReceived || 0 }), dt = q ? (now - q.t) / 1000 : 0; if (!(dt > 0) || dt > 6 || !flows) return; const same = q.id === c.id, dec = same ? c.dec - q.dec : c.dec, pk = same ? c.pk - q.pk : 0, past = (x, at) => x >= at && x - dt < at;
+  h.none = c.dec ? 0 : (h.none || 0) + dt; h.stuck = dec > 0 || !c.dec ? 0 : (h.stuck || 0) + (pk >= 5 * dt ? dt : 0); const bad = Math.max(h.none / SCR.none, h.stuck / SCR.stuck); // (a second without packets proves nothing either way)
+  if (bad < 1) { scrWord(p, ''); return scrSay(p, 0, now); }
+  scrWord(p, tiles.has(p.id) && screens.get(p.id)?.video.videoWidth ? 'scrStop' : 'scrWait'); scrSay(p, 1, now); const x = h.none ? h.none - SCR.none : h.stuck - SCR.stuck; if (past(x, 0) || past(x, 10) || past(x, 30) || (x > 60 && Math.floor(x / 60) > Math.floor((x - dt) / 60))) scrAgain(p, past(x, 10), !!h.stuck);
+}
+function scrAgain(p, second, stuck) {
+  if (p.sfuMode) { const n = 'sharev'; if (p.got.has(n)) { p.shKeep = performance.now() + 20000; p.got.delete(n); S.sfu?.dropLine(p.id, n); } logRow('group: a screen is asked for again'); return void pullPeer(p); } // (only this line is made anew, the voice goes on)
+  let hevc = false; try { hevc = stuck && (p.shRecv.getParameters?.().codecs || []).some((c) => /H265|HEVC/i.test(c.mimeType)); } catch {} if (hevc && !(S.noHevc ||= new Set()).has(p.id)) { S.noHevc.add(p.id); for (const tr of p.pc.getTransceivers()) if (tr.receiver === p.vRecv || tr.receiver === p.shRecv) setCodecPrefs(tr, true); return renegotiate(p); } // (packets and no picture: perhaps this device cannot open that codec)
+  if (second) renegotiate(p); else sendSignal(p.id, { kick: 2 }); // their encoder starts again; then a new negotiation
+}
+function scrWord(p, key) { // the words lie on the picture, like those of a share that is paused; without a tile of the screen on the tile of the person
+  const h = p.scr, face = tiles.get(p.id)?.el, at = key ? screens.get(p.id)?.el || face : null; if (h.word === key && h.at === at) return; h.word = key; h.at = at; for (const el of [screens.get(p.id)?.el, face]) el?.querySelector('.scr-lab')?.remove(); if (!at) return;
+  const l = document.createElement('span'); l.className = 'chip chip-sm scr-lab'; l.setAttribute('role', 'status'); l.textContent = t(key); (at.querySelector('.tile-media') || at).append(l);
+}
+function scrSay(p, s, now) { const h = p.scr; if (!(p.v >= 9) || (h.said || 0) === s && !(s && now - h.sayAt > 5000)) return; h.said = s; h.sayAt = now; sendSignal(p.id, { scr: { s } }); } // 1 = your screen does not arrive here
+function onScr(p, m) { // from a person who looks at our screen
+  const s = Number.isInteger(m?.s) && m.s >= 0 && m.s <= 4 ? m.s : 0, now = performance.now(); p.scrSays = { s, at: now }; if (s !== 1 || !S.sharing) return; if (S.scrTold !== S.screenTrack?.id) { S.scrTold = S.screenTrack?.id; toast(t('scrNone', { name: dispName(p.id) || p.name }), 6000); }
+  if (!p.sfuMode) return; const all = [...peers.values()].filter((x) => !x.away), sick = all.filter((x) => x.scrSays?.s === 1 && now - x.scrSays.at < 9000).length; if (sick * 2 > all.length && now - (S.scrKick ?? -1e9) > 20000) { S.scrKick = now; S.sfu?.nudge('sharev'); } // (most of them do not get it: then it is our end)
 }
 
 // The voice comes fifty times a second, so silence shows long before that second look: an iPhone that went from Wi-Fi to mobile tells the page nothing, and its socket looks open for a long time as well.

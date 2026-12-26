@@ -126,6 +126,7 @@ export class Sfu {
       if (H.on) { if (!tr.muted && now - H.from > 2000) this.letGo(k); } else if (now - H.at > (tr.muted ? 900 : most) && now - (H.from || 0) > 3000) { const t = this.still?.(k); H.from = now; if (t) { H.on = t; s.replaceTrack(t).catch(() => {}); } }
     }
   }
+  nudge(kind) { const s = this.senders[kind], tr = this.real[kind]; if (s && tr && !this.kept?.[kind]?.on) s.replaceTrack(null).then(() => new Promise((ok) => setTimeout(ok, 150))).then(() => (this.closed || s.track ? null : s.replaceTrack(this.real[kind] || null))).catch(() => {}); } // the encoder of one line starts again, with a whole picture
   letGo(kind, gone) { const H = this.kept?.[kind], t = H?.on; if (!t) return; H.on = null; H.at = Date.now(); if (!gone) this.senders[kind]?.replaceTrack(this.real[kind] || null).catch(() => {}); setTimeout(() => { try { t.stop(); } catch {} }, 300); }
   idler(kind) { const t = this.stand?.(kind) || null; try { this.idle[kind]?.stop(); } catch {} this.idle[kind] = t; return t; } // what an idle line carries (see standIn in app.js); null: nothing, then the line dies after half a minute as before
   idleCheck(rep) { // does the stand-in really go out? (a browser may stop painting for a page in the background.) A line that was silent for too long is as dead as one with no track: it stays marked, and real media on it asks for a new session

@@ -2070,7 +2070,7 @@ body.simple{--dock-h:96px}
 .an-see.ok{background:var(--champagne);color:var(--champagne-ink)}
 .pz-bar{position:absolute;left:50%;top:12px;translate:-50% 0;z-index:9;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);padding:6px 6px 6px 14px;border-radius:var(--r-20);background:linear-gradient(#261e16,#19130e);color:var(--ivory);font:500 var(--t-15)/1.25 var(--sans);box-shadow:inset 0 0 0 1px #c2924a,var(--float)}
 .pz-bar > .ic{flex:none;width:24px;height:24px;color:var(--champagne)}.pz-bar .btn{flex:none;height:36px;padding:0 16px}
-.pz-lab{position:absolute;left:10px;top:10px;z-index:6;pointer-events:none}
+.pz-lab,.scr-lab{position:absolute;left:10px;top:10px;z-index:6;pointer-events:none}
 .dk-chip.is-pz{background:var(--champagne);color:var(--champagne-ink)}.dk-chip.is-pz .dk-dot{background:currentColor;animation:none}
 body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 
