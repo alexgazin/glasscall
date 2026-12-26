@@ -227,6 +227,7 @@ node test/features.mjs       # чат, реакции, запись, парол�
 node test/signal.mjs         # связь: обрыв и зависание сокета, пропажа сети, переподключение, TURN-ключи
 node test/media.mjs          # медиа: SDP и кодеки, потолки битрейта, подсказки получателя, RED, режим потерь, пауза видео
 node test/badnet.mjs         # слабая сеть (нужны root, tc, iptables): картинка уменьшается и возвращается
+MEDIASOUP=<node_modules> node test/groupline.mjs own|shared|loss|narrow|open  # вчетвером через настоящий групповой сервер (test/hub.mjs, mediasoup ставится отдельно) на заданной линии: что уходит, что видят остальные, сколько стоит картинка
 node test/fx.mjs <video.y4m> # эффекты на видео с лицом (снимки в shots/fx)
 node test/fxall.mjs [video.y4m] [bg,face,mask,filter]  # ВСЕ эффекты: ошибки отрисовки, «лицо есть — картинка изменилась», «лица нет — кадр цел» + миниатюры
 node test/fxtwo.mjs           # двое в одном кадре: оба меняются, никого не путает, «Сюрприз» сменяется
