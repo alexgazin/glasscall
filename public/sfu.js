@@ -140,7 +140,7 @@ export class Sfu {
     try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
   }
   setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => this.encode(o))); } // one at a time: overlapping getParameters/setParameters pairs throw
-  async encode({ videoBps, fBps = videoBps, hBps = 0, half = false, fScale = 1, fps, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
+  async encode({ videoBps, fBps = videoBps, hBps = 0, half = false, pause = false, fScale = 1, fps, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
     try {
       const v = this.senders.cam; if (v) {
         const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
@@ -148,6 +148,7 @@ export class Sfu {
         // drops them from the top when the link cannot carry them, and 'maintain-resolution' would only stop it from reacting to an overloaded processor.
         if (p.encodings.length > 1) { const cs = camScale || 1, part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(k === 'f' ? fBps : k === 'h' && hBps ? hBps : Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: (k === 'f' ? fScale : sc[k] ?? 1) * cs, active: !(k === 'f' && half) }); }); }
         else { Object.assign(p.encodings[0], { maxBitrate: Math.round(fBps), maxFramerate: fps, scaleResolutionDownBy: camScale || 1, networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; }
+        if (pause) p.encodings.forEach((e, i, a) => { const last = a.length < 2 || e.rid === 'q'; Object.assign(e, last ? { active: true, maxBitrate: 20000, maxFramerate: 2, scaleResolutionDownBy: 4 * (camScale || 1) } : { active: false }); }); // (the camera pauses for the voice, see groupPause: a trickle keeps its line at the server alive)
         await v.setParameters(p);
       }
     } catch { /* before negotiation completes */ }
