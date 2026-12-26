@@ -3015,7 +3015,7 @@ function heal(force, only) {
 // After 2 s of silence on a path that was busy, check signalling and restart ICE straight away.
 // One engine for every call (engine.js). It remembers what this device proved, for 30 days: how much more bits helped, per codec and size; nothing about the line, a room or a person.
 const E = createEngine({ now: () => performance.now(), off: localStorage.getItem('gc-engine') === '0', load: (k) => { const m = devMem()[k]; return m && Date.now() - m.at < 2592e6 ? m : null; }, save: (k, v) => { const m = devMem(); m[k] = { ...v, at: Date.now() }; put('gc-dev', JSON.stringify(m)); },
-  times: window.__heat, eye: { light: () => camLight(), cam: () => camGave(), press: () => pressNow() },
+  wall: () => Date.now(), times: window.__heat, eye: { light: () => camLight(), cam: () => camGave(), press: () => pressNow() },
   say: (key, txt) => logRow(`engine ${key === 'device' ? 'device' : key === 'sfu' ? 'group' : '#' + ([...peers.keys()].indexOf(key) + 1)} ${txt}`) });
 function devMem() { try { const m = JSON.parse(localStorage.getItem('gc-dev') || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch { return {}; } }
 // The log of the connection: a line of numbers every five seconds, kept on this device only (this call and the one before), copied by a button in the panel. No names, no addresses, no room.
