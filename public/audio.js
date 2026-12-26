@@ -14,7 +14,7 @@ async function setup() {
   return ctxP;
 }
 export async function denoise(rawTrack) {
-  const { ctx, mod, wasmBinary } = await setup(); if (ctx.state === 'suspended') await ctx.resume();
+  const { ctx, mod, wasmBinary } = await setup(); if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); // (an iPhone may wait for a tap: until it runs the app sends the microphone itself)
   const node = new mod.RnnoiseWorkletNode(ctx, { maxChannels: 1, wasmBinary });
   const src = ctx.createMediaStreamSource(new MediaStream([rawTrack])); const dst = ctx.createMediaStreamDestination();
   src.connect(node); node.connect(dst);

@@ -69,7 +69,7 @@ const I18N = {
     devices: 'Звук и~камера', devDefault: 'По~умолчанию', effects: 'Эффекты', fxNone: 'Нет', fxOff: 'Без~эффекта',
     roomPass: 'Пароль комнаты', passOptPh: 'Необязательно', passOptHelp: 'Если задать пароль (не короче 6 символов), войти смогут только те, кто его знает.', passSet: 'Задан',
     join: 'Войти в~звонок', joinNoCam: 'Войти без~камеры',
-    heard: 'Вас слышно', micSay: 'Скажите что‑нибудь', micWait: 'Включаем микрофон…', micNot: 'Нет~микрофона', rxAdd: 'Реакция на сообщение', micOffCap: 'Микрофон выключен', you: 'Вы',
+    heard: 'Вас слышно', micSay: 'Скажите что‑нибудь', micTap: 'Коснитесь экрана', micClick: 'Щёлкните по~странице', micDead: 'Звука нет: откройте Glass заново', micWait: 'Включаем микрофон…', micNot: 'Нет~микрофона', rxAdd: 'Реакция на сообщение', micOffCap: 'Микрофон выключен', you: 'Вы',
     deniedTitle: 'Камера и~микрофон закрыты.',
     deniedHowChrome: 'Нажмите на~значок слева от~адреса сайта, разрешите камеру и~микрофон и~проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
     deniedHowSafariMac: 'Safari › «Настройки для этого веб‑сайта» › разрешите камеру и~микрофон, затем проверьте снова. Войти можно и~так: вы будете видеть и~слышать остальных.',
@@ -241,7 +241,7 @@ const I18N = {
     devices: 'Sound and camera', devDefault: 'Default', effects: 'Effects', fxNone: 'None', fxOff: 'No~effect',
     roomPass: 'Room password', passOptPh: 'Optional', passOptHelp: 'With a password (at least 6 characters), only people who know it can join.', passSet: 'Set',
     join: 'Join the call', joinNoCam: 'Join without a camera',
-    heard: 'You can be heard', micSay: 'Say something', micWait: 'Starting the microphone…', micNot: 'No microphone', rxAdd: 'React to message', micOffCap: 'Microphone is off', you: 'You',
+    heard: 'You can be heard', micSay: 'Say something', micTap: 'Tap the screen', micClick: 'Click the page', micDead: 'No sound: open Glass again', micWait: 'Starting the microphone…', micNot: 'No microphone', rxAdd: 'React to message', micOffCap: 'Microphone is off', you: 'You',
     deniedTitle: 'Camera and microphone are blocked.',
     deniedHowChrome: 'Click the icon to the left of the site address, allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
     deniedHowSafariMac: 'Safari › “Settings for This Website” › allow the camera and microphone, then check again. You can also join as you are: you will see and hear the others.',
@@ -819,8 +819,8 @@ function makeLevel(stream, cb, from) { // from = where the level can be read wit
   if (LITE && from) { const iv = setInterval(() => cb(from() || 0), 200); return () => clearInterval(iv); }
   let src, an;
   try { const ctx = ensureAudioCtx(); an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = 0.6; src = ctx.createMediaStreamSource(stream); src.connect(an); } catch { return () => {}; } S.ctxUse = (S.ctxUse || 0) + 1;
-  const buf = new Uint8Array(an.fftSize); let alive = true;
-  const tick = () => { if (!alive) return; an.getByteTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; } cb(Math.sqrt(sum / buf.length)); setTimeout(tick, 120); };
+  const buf = new Uint8Array(an.fftSize), fine = new Float32Array(an.fftSize); let alive = true;
+  const tick = () => { if (!alive) return; if (an.context.state !== 'running') { cb(0, 'asleep'); setTimeout(tick, 120); return; } /* (it would show the last moment before it fell asleep for ever) */ an.getByteTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; } let still = ''; if (!sum) { an.getFloatTimeDomainData(fine); if (!fine.some(Boolean)) still = 'dead'; } cb(Math.sqrt(sum / buf.length), still); setTimeout(tick, 120); }; // (still: why there is not a trace of sound. A live microphone always has a little noise)
   tick(); return () => { if (alive) S.ctxUse--; alive = false; try { src.disconnect(); } catch {} };
 }
 // Speaking: on after 120 ms above the threshold, off after 400 ms below; the level in the chip moves in four steps, at most four times a second, and stands still when silent
@@ -999,7 +999,7 @@ function lobbySync() {
   $('#pvMic').setAttribute('aria-pressed', String(micOk || micSoon)); $('#pvCam').setAttribute('aria-pressed', String(S.camOn && (!!S.videoTrack || opening.cam > 0))); // ("on" only when there is one, or it is just being opened)
   pv.classList.toggle('mic-off', !micOk && !micSoon); pv.classList.toggle('cam-off', !(S.camOn && S.videoTrack));
   $('#previewVideo').classList.toggle('mirror', S.facing === 'user');
-  $('#meterCap').textContent = t(!S.micOn ? 'micOffCap' : micOk ? (S.heard ? 'heard' : 'micSay') : micSoon ? 'micWait' : 'micNot');
+  $('#meterCap').textContent = t(!S.micOn ? 'micOffCap' : micOk ? (S.heard && !S.micCap ? 'heard' : S.micCap || 'micSay') : micSoon ? 'micWait' : 'micNot');
   if (!micOk) meterShow(0);
   syncFlip(); fxValues(); ncDraw();
 }
@@ -1020,9 +1020,19 @@ function mediaHint() { // what is missing and what to do about it
   lobbyHint($('#preview').dataset.media === 'denied' ? null : a && v ? 'noMedia' : a ? 'mic' + a : v === 'None' ? 'noCamNote' : v ? 'cam' + v : null);
 }
 let previewOf = null;
+// An iPhone puts the sound of a page to sleep when the app is put away (and does not always wake it), or hands out a microphone that gives nothing but zeros. In a call recover() deals with that; here in the lobby the meter stood still and nobody said why.
+const dead = { at: 0, n: 0, woke: 0 };
+function lobbyMic(still) { // from the meter, eight times a second
+  const now = performance.now(); let cap = ''; if (!still || !S.micOn || !S.audioTrack || document.hidden) dead.at = 0; else { dead.at ||= now; const ms = now - dead.at;
+    if (still === 'asleep') { if (now - dead.woke > 1500) lobbyWake(); if (ms > 1200) cap = IS_MOBILE ? 'micTap' : 'micClick'; }
+    else if (ms > 3000 && IS_IOS && !opening.mic) { if (dead.n < 2) { dead.n++; dead.at = 0; if (dead.n > 1) { const c = S.audioCtx; S.audioCtx = null; c?.close().catch(() => {}); } openDev('mic'); } else cap = 'micDead'; } }
+  if (cap !== (S.micCap || '')) { S.micCap = cap; lobbySync(); }
+}
+function lobbyWake() { if ($('#lobby').hidden || S.live) return; dead.woke = performance.now(); wake(S.audioCtx); try { wake(Aud.context?.()); } catch {} const v = $('#previewVideo'); if (v.srcObject && v.paused) v.play().catch(() => {}); }
+for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, lobbyWake, { capture: true, passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { dead.n = dead.at = 0; lobbyWake(); } });
 function attachPreview() {
-  const pv = $('#previewVideo'); if ((pv.srcObject?.getVideoTracks()[0] || null) !== (S.videoTrack || null)) pv.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; if (previewStop && previewOf === S.audioTrack) return lobbySync(); previewStop?.(); previewStop = null; previewOf = S.audioTrack;
-  if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.audioTrack]), (l) => { if (l > 0.03 && S.micOn && !S.heard) { S.heard = true; lobbySync(); } if (!document.hidden) meterShow(S.micOn ? Math.min(1, l * 7) : 0); });
+  const pv = $('#previewVideo'); if ((pv.srcObject?.getVideoTracks()[0] || null) !== (S.videoTrack || null)) pv.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; if (previewStop && previewOf === S.rawAudio) return lobbySync(); previewStop?.(); previewStop = null; previewOf = S.rawAudio; // (the microphone itself: behind the noise filter silence is a row of zeros)
+  if (S.audioTrack) previewStop = makeLevel(new MediaStream([S.rawAudio]), (l, still) => { lobbyMic(still); if (l > 0.03 && S.micOn && !S.heard) { S.heard = true; lobbySync(); } if (!document.hidden) meterShow(S.micOn ? Math.min(1, l * 7) : 0); });
   lobbySync();
 }
 // ---- the connection check: a few seconds, next to no traffic, in plain words; joining never waits for it (public/netcheck.js)
@@ -1037,7 +1047,7 @@ function ncDraw() {
   const v = $('#ncV'), b = $('#ncBody'); if (!nc) return; if (!nc.res) { v.textContent = t(nc.no ? 'ncFail' : 'ncRun'); v.dataset.k = ''; b._h = ''; b.innerHTML = `<p class="help">${esc(t(nc.no ? 'gmNoLoad' : 'ncRun'))}</p>`; return; }
   const k = nc.m.verdict(nc.res), txt = t(k); if (v.textContent !== txt) v.textContent = txt; v.dataset.k = k === 'ncOk' ? '' : 'warn'; if (b.hidden) return;
   const html = `<ul class="nc-list">${nc.m.lines(nc.res, { cam: !!S.videoTrack, camOn: S.camOn, mic: !!S.audioTrack, micOn: S.micOn, heard: S.heard }).map(([ok, key, vars]) => `<li class="${ok ? '' : 'warn'}">${svg(ok ? 'check' : 'alert', 'ic-m')}<span>${esc(t(key, vars))}</span></li>`).join('')}</ul><p class="help">${esc(t('ncNote'))}</p><button class="btn ghost sm" type="button" id="ncAgain">${esc(t('ncAgain'))}</button>`;
-  if (b._h !== html) { b._h = html; b.innerHTML = html; $('#ncAgain').onclick = () => { b._h = ''; S.heard = false; lobbySync(); ncStart(); }; }
+  if (b._h !== html) { b._h = html; b.innerHTML = html; $('#ncAgain').onclick = () => { b._h = ''; const again = IS_IOS && !S.heard && S.micOn && S.audioTrack; S.heard = false; dead.n = dead.at = 0; if (again) openDev('mic'); lobbySync(); ncStart(); }; }
 }
 $('#adv').addEventListener('toggle', () => { const see = () => { if ($('#adv').open) $('#adv').scrollIntoView({ block: 'nearest' }); }; see(); setTimeout(() => { if (!document.activeElement?.matches('input') || $('#adv').contains(document.activeElement)) see(); }, 380); }); // (where it unrolls to its height, once more when it has it, unless another field has been taken up in the meantime)
 $('#ncRow').onclick = () => { const b = $('#ncBody'); b.hidden = !b.hidden; b._h = ''; $('#ncRow').setAttribute('aria-expanded', String(!b.hidden)); if (!nc || nc.no) ncStart(); else ncDraw(); if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
@@ -1090,7 +1100,7 @@ function dropMove() { if (!S.move) return; S.move = null; S.id = uid(); try { se
 async function startLobby(room) {
   if (!S.quick) S.passed = false; // (left from a one-tap call: the name typed here belongs to this room)
   if (S.move && S.move.room !== room) dropMove(); $('#lobby').classList.toggle('moving', !!S.move); $('#mvHint').hidden = !S.move; if (S.move) $('#mvHint').textContent = t(mvWords());
-  S.room = room; S.lastRoom = room; S.heard = false; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
+  S.room = room; S.lastRoom = room; S.heard = false; S.micCap = ''; dead.n = dead.at = 0; show('lobby'); $('#lobbyGrid').scrollTop = 0; $('#lobby').classList.remove('scrolled'); lobbyFace('form'); paintRoom($('#lobbyRoom'), 52); Mv.carry($('#lobbyRoom .med')); document.title = `${roomLabel(room)} — Glass`; simpleSync(); ncStop();
   $('#lobbyPass').value = ''; $('#advV').textContent = t('fxNone'); // (a password belongs to the room it was typed for: the next one said "Задан", or a friend was asked for it)
   { const as = S.move || S.quick ? null : asName(room), own = ownName(); if (own && !S.move) { S.name = as || own; S.noName = as === ''; } }
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.noName ? '' : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
@@ -2612,10 +2622,12 @@ addEventListener('keyup', (e) => { if (e.code === 'Space' && holding) { e.preven
 addEventListener('blur', () => holdSet(false)); document.addEventListener('visibilitychange', () => { if (document.hidden) holdSet(false); });
 // ---- "you are muted" alert: watch the raw microphone while muted ----
 let stopMuteWatch = null, loudScore = 0, lastMutedAlert = -1e9;
-function onMuteLevel(l) { // speech has pauses: a score that rises with loud frames and decays in quiet ones
+function onMuteLevel(l, still) { if (IS_IOS) callMic(still); // speech has pauses: a score that rises with loud frames and decays in quiet ones
   if (S.micOn) { loudScore = 0; return; } loudScore = l > 0.03 ? loudScore + 1 : Math.max(0, loudScore - 0.4); const now = performance.now();
   if (loudScore >= 4 && now - lastMutedAlert > 20000) { lastMutedAlert = now; loudScore = 0; mutedToast(); }
 }
+const mute0 = { at: 0, n: 0, last: -1e9 }; // an iPhone's microphone that is "on" and gives nothing but zeros: opened again by itself, twice in a call at most
+function callMic(still) { const now = performance.now(); if (still !== 'dead' || !S.live || !S.micOn || document.hidden || LR.mic.busy || S.rawAudio?.muted) { mute0.at = 0; return; } mute0.at ||= now; if (now - mute0.at < 4000 || mute0.n >= 2 || now - mute0.last < 30000) return; mute0.n++; mute0.last = now; mute0.at = 0; Object.assign(LR.mic, { want: true, force: true }); reacquire('mic'); }
 function armMuteWatch() { stopMuteWatch?.(); stopMuteWatch = null; if (!S.watchTrack || (LITE && S.micOn)) return; loudScore = 0; stopMuteWatch = makeLevel(new MediaStream([S.watchTrack]), onMuteLevel); }
 // ---- spatial audio (like FaceTime): each voice is placed left/right where its tile is on screen; best with headphones ----
 function routeSpatial(tile) {
@@ -3504,7 +3516,7 @@ function armTap() { if (S.tapArmed) return; S.tapArmed = true; for (const e of T
 function disarmTap() { if (!S.tapArmed) return; S.tapArmed = false; for (const e of TAP_EV) removeEventListener(e, onTap, { capture: true }); }
 function needTap() { armTap(); if (S.tapToast && pile.includes(S.tapToast)) return; S.tapToast = toast({ icon: 'speaker', text: t('tapRestore'), sticky: true, actions: [{ label: t('restore'), primary: true, run: () => recover(true) }] }); }
 function tapDone() { disarmTap(); if (S.tapToast) { dismiss(S.tapToast); S.tapToast = null; } }
-function resetLifecycle() { cancelReacquire('cam'); cancelReacquire('mic'); clearTimeout(S.muteChkT); clearTimeout(S.camSysT); tapDone(); S.fxHeld = S.fxRaw = S.camSys = S.spatHeld = false; }
+function resetLifecycle() { mute0.n = mute0.at = 0; mute0.last = -1e9; cancelReacquire('cam'); cancelReacquire('mic'); clearTimeout(S.muteChkT); clearTimeout(S.camSysT); tapDone(); S.fxHeld = S.fxRaw = S.camSys = S.spatHeld = false; }
 function spkLook(devs) { // the chosen headphones were unplugged: a browser goes on playing into nothing. The sound comes from the usual speaker, and goes back when they are there again (looked at when a call begins, too: they may have come back between two calls)
   const outs = devs.filter((d) => d.kind === 'audiooutput').map((d) => d.deviceId).filter(Boolean), cur = S.devices.spk; let own = ''; try { own = localStorage.getItem('gc-spk'); } catch {}
   if (cur && outs.length && !outs.includes(cur)) { S.devices.spk = ''; spkSet(); } else if (!cur && own && outs.includes(own)) { S.devices.spk = own; spkSet(); }
