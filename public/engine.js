@@ -148,7 +148,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
   function cool(key) {
     const x = st.get(key); if (!x || !(x.k > 1)) return false; if (T?.key === key) undo(0, 'hot'); const t = now(); limit(x, x.k / 1.5 < 1.1 ? 1 : x.k / 1.5, t); x.k = x.mem = x.hot; keep(x); x.at = t; x.till = t + 60000; say(key, `hot x${x.k.toFixed(2)}`); return true;
   }
-  const word = (s) => { const x = get(s.key); return s.still ? '' : s.heat ? 'heat' : s.rx ? 'viewer' : s.loss ? 'loss' : (s.short && !(s.qp <= CLEAN)) || (s.worn && !s.hard) ? 'line' : T?.key === s.key ? 'try' : s.hard || s.qp == null ? '' : s.qp <= CLEAN ? 'enough' : s.max >= s.cap * 0.95 ? 'full' : x.dry ? 'scene' : s.avail != null && s.avail < s.max * 1.15 ? 'line' : 'grow'; };
+  const word = (s) => { const x = get(s.key); return s.still ? '' : s.heat ? 'heat' : s.rx ? 'viewer' : s.loss ? 'loss' : (s.short && !(s.qp <= CLEAN)) || (s.worn && !s.hard) ? 'line' : T?.key === s.key ? 'try' : s.hard || s.qp == null ? '' : s.qp <= CLEAN ? 'enough' : s.max >= s.cap * 0.95 ? 'full' : x.dry ? 'scene' : (s.avail != null && s.avail < s.max * 1.15) || now() < (x.lidTill || 0) /* (its end has been met a moment ago) */ ? 'line' : 'grow'; };
   return { care, scale, codecOf, see, pick, mayGrow, step, cool, k: (key) => (off ? 1 : st.get(key)?.k || 1), top: (key) => (off ? 0 : st.get(key)?.top || 0), gives: (key) => { const x = st.get(key); return !!x && (x.top > 0 || now() - (x.topAt ?? -1e9) < 25000); }, off: (v) => { off = !!v; if (off) T = null; }, why: (key) => st.get(key)?.why || '', drop: (key) => { if (T?.key === key) T = null; st.delete(key); }, dump: () => ({ T, st }) };
 }
 
