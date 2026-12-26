@@ -21,7 +21,8 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
   const st = new Map(); let T = null; // T: the experiment that runs { key, k0, q0, r0, f0, l0, h, at, sick }
   const get = (key) => { let x = st.get(key); if (!x) st.set(key, (x = { q: null, b: 4 /* G */, k: 1, mem: 1, at: -1e9, till: 0, wait: 60000, n: 0, dry: 0, idle: 0, low: 0, slow: 0, bad: 0, kept: 0, by: {}, aq: [], ak: [], af: [], why: '' })); return x; };
   const mean = (a, v, n = 5) => { if (v != null) { a.push(v); if (a.length > n) a.shift(); } return a.length ? a.reduce((p, c) => p + c, 0) / a.length : null; };
-  const wider = (x) => (x.wait = Math.min(x.wait * 2, MOST)), clear = (x) => { x.aq = []; x.ak = []; x.af = []; x.n = 0; };
+  const wider = (x) => { if (!x.paid) { x.paid = true; x.wait = Math.min(x.wait * 2, MOST); } return x.wait; }; // one trouble, one penalty: what still goes on (or comes back within eight seconds) is the same one
+  const clear = (x) => { x.aq = []; x.ak = []; x.af = []; x.n = 0; };
   const keep = (x) => { if (x.mk) save(x.mk, { b: +x.b.toFixed(2), k: +x.mem.toFixed(2) }); };
   const undo = (ms, word) => { const x = get(T.key); x.k = T.k0; x.at = now(); x.till = x.at + ms; x.n = 0; say(T.key, word); T = null; };
   const fail = (ms, word) => { const x = get(T.key); x.mem = Math.max(1, T.k0, Math.min(x.mem, x.k) / 1.5); undo(ms, word); }; // (not that much, then: the next question asks for less)
@@ -44,7 +45,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     const t = now(); list = list.filter((s) => s.max > 0 && Number.isFinite(s.max + (s.avail ?? 0) + (s.kbps ?? 0))); if (T && !list.some((s) => s.key === T.key)) undo(15000, 'gone');
     for (const s of list) {
       const x = get(s.key), mine = () => T?.key === s.key;
-      if (x.run !== s.run) { if (mine()) T = null; clear(x); Object.assign(x, { run: s.run, k: 1, at: -1e9, till: 0, wait: 60000, h: 0, dry: 0, idle: 0, sizes: 0, low: 0, slow: 0, bad: 0, kept: 0, av: 0, dark: null, mk: null }); }
+      if (x.run !== s.run) { if (mine()) T = null; clear(x); Object.assign(x, { run: s.run, k: 1, at: -1e9, till: 0, wait: 60000, h: 0, dry: 0, idle: 0, sizes: 0, paid: false, fine: 0, low: 0, slow: 0, bad: 0, kept: 0, av: 0, dark: null, mk: null }); }
       if (t - (x.seen ?? t) > 3000) { clear(x); if (mine()) undo(15000, 'gone'); } x.seen = t; // (the camera was off for a while: the old numbers are about something else)
       if (x.src !== s.src) { if (x.src !== undefined) { if (mine()) undo(5000, 'other camera'); clear(x); x.q = null; x.dry = x.idle = 0; x.dark = null; x.till = Math.min(x.till, t + 5000); } x.src = s.src; } // (the back camera of a phone sees far more than the front one: what was learnt there does not hold here)
       if (s.still) { x.at = t; clear(x); if (mine()) T.at = t; continue; } // (a phone put away: no verdict, and what was found out before still holds)
@@ -61,7 +62,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
       }
       else if (x.k > 1 && !mine() && x.slow >= 4 && t - x.at > 6000) { x.mem = Math.max(1, x.k / 1.5); keep(x); less(x, s.key, wider(x)); limit(x, x.k, t); } // the encoder cannot keep up with that many bits any more
       if (s.small && x.k > 1) { if (++x.none >= 10) { x.none = 0; x.mem = Math.max(x.mem, x.k); x.k = 1; x.at = t; say(s.key, 'less x1.00'); } } else x.none = 0; // (nobody looks at it that big any more)
-      if (s.hurt || s.hard || s.worn) x.n = 0;
+      if (s.hurt || s.hard || s.worn) x.n = 0; if (s.hurt || s.worn || x.slow) x.fine = 0; else if (++x.fine >= 8) x.paid = false;
       if (x.pre && t >= x.pre.at) { const p = x.pre; x.pre = null; if (x.k === 1 && !s.hurt && x.q5 != null && Math.abs(x.q5 - p.q) > 2.5) { x.b = p.b; x.dry = 0; x.dark = null; x.till = Math.min(x.till, t + 5000); } } // (back on the old bits, and yet the picture is not as coarse as before: the scene had changed, so that answer was about something else)
       if (x.dark != null && x.q5 != null && x.aq.length >= 5 && t > x.darkAt) { if (Number.isNaN(x.dark)) x.dark = x.q5; else if (Math.abs(x.q5 - x.dark) >= 3) { if (++x.lit >= 5) { x.dark = null; x.dry = 0; x.till = Math.min(x.till, t); } } else x.lit = 0; } // more bits brought nothing in this scene; now it is another one (the lamp is on)
     }
@@ -92,7 +93,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
       if (g < 1.12) { x.n = 0; continue; } if (++x.n < (sure ? 2 : blind ? 10 : 5)) continue; if (known > 1.5 && g < big * 0.97 && s.avail > (x.av || 0) * 1.02) { x.av = s.avail; continue; } // (the estimate is still growing: a moment more, and the whole step fits at once)
       const v = ((s.w || 1) * (rough(s.qp) - rough(s.qp - x.b * l2(g)))) / (s.max * (g - 1)); if (!best || v > best.v) best = { s, x, g, v };
     }
-    if (!best) return; const { s, x, g } = best; T = { key: s.key, k0: x.k, q0: x.q5, r0: Math.max(x.kb5, 1), f0: x.f3 || 0, l0: s.lost || 0, h: s.h, at: t, sick: new Set(list.filter((o) => o.hurt || o.worn).map((o) => o.key)), all: new Set(list.map((o) => o.key)) }; x.k *= g; x.at = t; x.n = 0; say(s.key, `try x${x.k.toFixed(2)} ${Math.round(s.max)}>${Math.round(s.max * g)} QP ${x.q5.toFixed(0)}`);
+    if (!best) return; const { s, x, g } = best; T = { key: s.key, k0: x.k, q0: x.q5, r0: Math.max(x.kb5, 1), f0: x.f3 || 0, l0: s.lost || 0, h: s.h, at: t, sick: new Set(list.filter((o) => o.hurt || o.worn).map((o) => o.key)), all: new Set(list.map((o) => o.key)) }; x.k *= g; x.at = t; x.n = 0; x.paid = false; say(s.key, `try x${x.k.toFixed(2)} ${Math.round(s.max)}>${Math.round(s.max * g)} QP ${x.q5.toFixed(0)}`);
   }
   // A phone got hot with these bits: fewer of them first, before the picture gets smaller, and that level is the most for twenty minutes (then forty ...). false: there is nothing to give back
   function cool(key) {
