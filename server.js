@@ -867,6 +867,14 @@ function moveDrop(rid, pid, not) { for (const [k, e] of moves) if (e.rid === rid
 function moveSeat(c) { const e = typeof c === 'string' && /^[\w-]{22}$/.test(c) ? moves.get(tokHash(c)) : null; return e && e.until > Date.now() && rooms.get(e.rid)?.peers.has(e.pid) ? e : null; }
 
 // Per-kind limits per socket: [burst, refill window in ms] (a token bucket: `burst` at once, `burst` per window afterwards). Honest use stays far below these.
+// The connection log of a call (numbers, see logTick in app.js) goes into this server's own output, so that a bad call can be looked at afterwards without asking anybody for it. `call` is a random mark of this one call: both sides of it can be laid side by side, and the name of the room is told to nobody; a person is a number in the order of coming.
+const logAll = {}, logClean = (x, n) => String(x).slice(0, n).replace(/[^\x20-\x7e]/g, '?');
+function callLog(ws, room, id, m) {
+  if (!room || !id || !Array.isArray(m.r) || !m.r.length || m.r.length > 40 || !take(ws, 'log', 12, 120000) || !take(logAll, 'log', 2000, 3600000)) return;
+  room.logId ||= crypto.randomBytes(4).toString('hex'); const who = (room.logWho ||= new Map()); if (!who.has(id)) { if (who.size > 60) return; who.set(id, who.size + 1); }
+  const head = `calllog ${room.logId} ${who.get(id)} ${logClean(m.at, 16)}`; if (m.d) console.log(`${head} head ${logClean(m.d, 400)}`);
+  m.r.forEach((x, i) => { if (typeof x === 'string') console.log(`${head} ${Math.max(0, m.i | 0) + i} ${logClean(x, 500)}`); });
+}
 const TYPE_LIMITS = { move: [6, 60000], snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000], line: [6, 30000], 'line-st': [30, 10000], 'line-got': [20, 10000] };
 // The relay list travels inside 'joined' (one question less while somebody waits for the call). Asked for ahead of time and renewed in the background; without a relay in it, or with less than an hour left, nothing is sent and the page asks /api/ice as before.
 let iceNow = null; const iceWarm = () => iceServers().then((x) => { iceNow = { ...x, at: Date.now() }; }).catch(() => {}); iceWarm(); setInterval(iceWarm, 10 * 60e3 + 5000).unref();
@@ -888,6 +896,7 @@ wss.on('connection', (ws, req) => {
   const joinAsync = (m, approved, work) => { ws.joining = true; work().then((pre) => { ws.joining = false; if (pre && ws.readyState === 1 && !roomId) { try { handle(m, approved, pre); } catch (e) { console.warn('ws join', e.message); } } }).catch(() => { ws.joining = false; send(ws, { type: 'denied', reason: 'too-many' }); }); };
   const handle = (m, approved = false, pre = null) => { // `approved` comes only from the host's admit action, never from the wire
     if (m.type === 'echo') return send(ws, { type: 'echo', n: m.n | 0 }); // (once a second in a call: how late does it come back? Both phones of a call stood still in the same half second, and nothing told whose side it was)
+    if (m.type === 'log') return callLog(ws, rooms.get(roomId), peerId, m);
     if (m.type === 'ping') return send(ws, { type: 'pong' }); // app-level heartbeat (browsers hide protocol pings from the page); answered before 'join' too
     if (m.type === 'line' || m.type === 'line-st' || m.type === 'line-got') return calls.line(ws, m); // an open page of somebody who can be called (a socket of its own)
     if (ws.srcOf) { if (m.type === 'pg' && m.x?.t !== 'rq') pgRelay(rooms.get(ws.srcOf), null, '~', ws, m); return; } // (its call went on from another device: it only hands over pictures of pages)

@@ -204,7 +204,7 @@ const I18N = {
     dPeerLow: 'присылает маленькую картинку (канал, процессор или камера на~той стороне).', dPeerCpu: 'процессор на~той стороне не~успевает кодировать. Пусть закроют тяжёлые вкладки или выберут «Баланс».',
     dPeerBw: 'на~той стороне не~хватает исходящего канала (Wi‑Fi, VPN?).', dPeerCam: 'камера на~той стороне отдаёт только', dPeerSends: 'присылает',
     dRes: 'Разрешение снижено под~нагрузку.', netWeak: 'Слабая связь: уменьшаем картинку, чтобы видео шло плавно.',
-    dHeat: 'Телефон не~успевает (скорее всего нагрелся): картинка немного меньше, чтобы движение оставалось плавным. Вернётся сама.', dNet: 'Связь слабая: картинка временно уменьшена, чтобы видео не~зависало. Вернётся сама, когда канал восстановится.', linkLog: 'Скопировать журнал связи', linkLogNone: 'Журнал пуст: в~этом браузере ещё не~было звонков. Откройте Glass там, где разговаривали', dVoice: 'голос прерывается, потеряно {n}~%.', dPeerNet: 'на~той стороне слабая связь, картинка временно уменьшена.',
+    dHeat: 'Телефон не~успевает (скорее всего нагрелся): картинка немного меньше, чтобы движение оставалось плавным. Вернётся сама.', dNet: 'Связь слабая: картинка временно уменьшена, чтобы видео не~зависало. Вернётся сама, когда канал восстановится.', linkLog: 'Скопировать журнал связи', linkLogNote: 'Цифры о~связи Glass сам передаёт на~свой сервер, чтобы находить сбои. Имён, названия комнаты, голоса, видео и~переписки в~них нет.', linkLogNone: 'Журнал пуст: в~этом браузере ещё не~было звонков. Откройте Glass там, где разговаривали', dVoice: 'голос прерывается, потеряно {n}~%.', dPeerNet: 'на~той стороне слабая связь, картинка временно уменьшена.',
     netPause: 'Очень слабая связь: видео на~паузе, звук остаётся. Вернётся само.', dCodec: 'Браузер не~принял наш порядок кодеков: работает его собственный выбор.',
     protect: 'Защита комнаты', protPassPh: 'Без~пароля', protPassHelp: 'Не короче 6 символов. Оставьте пустым, чтобы входить без~пароля.',
     protNames: 'Кого впускать', protNamesPh: 'Маша, Дима, Алекс', protNamesHelp: 'Имена через запятую. Пусто~— впускать всех.',
@@ -378,7 +378,7 @@ const I18N = {
     dPeerLow: 'sends a small picture (their link, processor or camera).', dPeerCpu: 'their processor cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.',
     dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending',
     dRes: 'The resolution was lowered under load.', netWeak: 'Weak connection: the picture is smaller so the video stays fluid.',
-    dHeat: 'The phone cannot keep up (it is probably hot): the picture is a little smaller so that it stays smooth. It comes back by itself.', dNet: 'Weak connection: the picture is smaller for now so the video does not freeze. It comes back by itself when the link recovers.', linkLog: 'Copy the connection log', linkLogNone: 'The log is empty: there have been no calls in this browser. Open Glass where the call was', dVoice: 'the voice has gaps, {n}% is missing.', dPeerNet: 'their connection is weak, the picture is smaller for now.',
+    dHeat: 'The phone cannot keep up (it is probably hot): the picture is a little smaller so that it stays smooth. It comes back by itself.', dNet: 'Weak connection: the picture is smaller for now so the video does not freeze. It comes back by itself when the link recovers.', linkLog: 'Copy the connection log', linkLogNote: 'Glass sends numbers about the connection to its own server to find faults. They hold no names, no room name, no voice, video or messages.', linkLogNone: 'The log is empty: there have been no calls in this browser. Open Glass where the call was', dVoice: 'the voice has gaps, {n}% is missing.', dPeerNet: 'their connection is weak, the picture is smaller for now.',
     netPause: 'Very weak connection: video is paused, sound stays on. It comes back by itself.', dCodec: 'The browser refused our codec order: its own choice is in use.',
     protect: 'Room protection', protPassPh: 'No password', protPassHelp: 'At least 6 characters. Leave empty to let people in without a password.',
     protNames: 'Who may come in', protNamesPh: 'Masha, Dima, Alex', protNamesHelp: 'Names separated by commas. Empty: everyone.',
@@ -3071,8 +3071,14 @@ function logTick(p, iv, pair, now) {
 // The way to our own server and back, once a second: when a call stands still for a moment, the side where this is late too is the side with the trouble (the log shows the usual and the worst of the last five seconds)
 function echoTick() { const e = (S.echo ||= { n: 0, i: 0, a: [], at: 0 }), now = performance.now(); if (S.ws?.readyState !== 1 || S.ws.bufferedAmount > 4000 || document.hidden) { e.n = 0; return; } if (e.n && now - e.at < 8000) return; e.n = (e.i = (e.i % 1e6) + 1); e.at = now; try { S.ws.send(JSON.stringify({ type: 'echo', n: e.n })); } catch { e.n = 0; } }
 function echoSay() { const e = S.echo; if (!e) return '- -'; const w = Math.max(...e.a, e.n ? performance.now() - e.at : 0); e.a = []; return `${e.low < 1e8 ? Math.round(e.low) : '-'} ${w ? Math.round(w) : '-'}`; }
-function logKeep(L) { if (L.rows.length > 900) L.rows.splice(0, 100); if (L.rows.length < 6 || L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L)); }
-addEventListener('pagehide', () => { if (S.linkLog?.rows.length) put('gc-linklog', JSON.stringify(S.linkLog)); });
+// The same rows go to our own server every half minute and at the end, so that nobody has to copy and send them by hand when a call was bad. Numbers about the line, the program and the size of the screen: no name, no room, no address, nothing of what is said or shown (the server writes them into its own output and nowhere else)
+function logSend(all) {
+  const L = S.linkLog, now = performance.now(); if (!L || !S.entered) return; L.sent ??= 0; S.logAt ??= now - 25000; if (L.sent >= L.rows.length || (!all && now - S.logAt < 30000)) return;
+  for (let i = all ? 4 : 1; i > 0 && L.sent < L.rows.length; i--) { const r = L.rows.slice(L.sent, L.sent + 40).map((x) => String(x).slice(0, 500)); if (!wsSend({ type: 'log', at: L.at, i: L.sent, r, ...(L.sent ? {} : { d: logHead() }) })) return; L.sent += r.length; S.logAt = now; } // (no connection to the server: they wait for it)
+}
+function logKeep(L) { if (L === S.linkLog) logSend(); if (L.rows.length > 900) { L.rows.splice(0, 100); if (L.sent) L.sent = Math.max(0, L.sent - 100); } if (L.rows.length < 6 || L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L)); }
+addEventListener('visibilitychange', () => { if (document.hidden) logSend(true); });
+addEventListener('pagehide', () => { logSend(true); if (S.linkLog?.rows.length) put('gc-linklog', JSON.stringify(S.linkLog)); });
 function logRow(txt) { const L = (S.linkLog ||= { at: new Date().toISOString().slice(0, 16), rows: [] }), sec = Math.round((Date.now() - S.startedAt) / 1000); L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} ${txt}`); logKeep(L); }
 // What the group server reports about our line, once per REPORT: the statistics show the same old one again every second until the next comes (after one second, or after five), and one heavy moment counted five times spoilt experiments and made pictures smaller.
 // Of the last three reports the middle one counts, so a single outlier (a key frame in the queue, a radio that changes its cell) is nobody's verdict; two in a row are. The round trip from the reports about our picture; from the path's own checks only while there are none.
@@ -3308,8 +3314,9 @@ function kinTick(on) {
 // The last three calls stay on this device too: whoever is asked for the log is asked afterwards, and by then has often called somebody else
 let logOld = []; try { const a = JSON.parse(localStorage.getItem('gc-linkold')), l = JSON.parse(localStorage.getItem('gc-linklog')); logOld = Array.isArray(a) ? a.filter((x) => Array.isArray(x?.rows)) : []; logPush(l); } catch {}
 function logPush(L) { if (!L?.rows?.length || logOld[0]?.at === L.at && logOld[0].rows.length >= L.rows.length) return; logOld = [L, ...logOld.filter((x) => x.at !== L.at)].slice(0, 3); put('gc-linkold', JSON.stringify(logOld.map((x) => ({ ...x, rows: x.rows.slice(-400) })))); }
+const logHead = () => `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}${kinSaid()}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
 function logText() {
-  const one = (L) => (L?.rows?.length ? `${L.at} UTC\n${L.rows.join('\n')}` : ''), d = `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}${kinSaid()}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
+  const one = (L) => (L?.rows?.length ? `${L.at} UTC\n${L.rows.join('\n')}` : ''), d = logHead();
   return [d, LOG_HEAD, one(S.linkLog) || '-', ...logOld.filter((x) => x.at !== S.linkLog?.at).map((x, i) => (i ? 'Earlier:\n' : 'The call before:\n') + one(x))].filter(Boolean).join('\n');
 }
 $('#linkLog').addEventListener('click', () => { copyText(logText()); if (!S.linkLog && !logOld.length) toast({ icon: 'alert', text: t('linkLogNone'), dwell: 9000 }); }); // (another browser of the same phone, the one inside a messenger for example, has a memory of its own)
@@ -4112,7 +4119,7 @@ function onMoved(m) { // this seat goes on from another device: a quiet end here
 }
 $('#rejoin').onclick = () => { const mv = S.movedTo; if (mv?.c) { S.movedTo = null; history.pushState({}, '', roomPath(mv.room)); return moveLobby(mv.room, mv.c, true); } if (S.lastRoom) goRoom(S.lastRoom); else startHome(); };
 $('#endedHome').onclick = () => Mv.screens(() => { if (!S.room && !S.live) startHome(); });
-function sayBye(always, end) { try { const sent = wsSend({ type: 'bye', end }); /* (end: the red key; a page that goes away may be a reload) */ if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token + (end ? ' end' : '')); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
+function sayBye(always, end) { try { logSend(true); } catch {} try { const sent = wsSend({ type: 'bye', end }); /* (end: the red key; a page that goes away may be a reload) */ if ((always || !sent) && S.token) navigator.sendBeacon?.('/api/bye', S.token + (end ? ' end' : '')); } catch {} } // no socket right now (or the page is going away): give the seat up over HTTP, or the others would see us "reconnecting" for 30 s
 function setKey(btn, on) { btn.setAttribute('aria-pressed', String(on)); }
 function updateControls() {
   const micOn = micShown(), camOn = camShown();

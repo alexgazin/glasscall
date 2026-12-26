@@ -1279,7 +1279,7 @@ video.media{display:block;background:transparent}
 .verdict + .dg{margin-top:calc(-1 * var(--s-16))}
 .dg + .dg{margin-top:calc(-1 * var(--s-24))}
 #statsBody{display:grid;gap:var(--s-32)}
-#linkLog{justify-self:start}
+#linkLog{justify-self:start}.log-note{margin:calc(-1 * var(--s-16)) 0 0;font-size:var(--t-13,.8125rem);line-height:1.45;color:var(--ivory-2);text-wrap:pretty}
 #statsBody .facts dd{text-align:right;font-variant-numeric:tabular-nums}
 .caps p.interim{color:var(--ivory-2)}
 #lobbyRows{border-top:1px solid var(--line)}
