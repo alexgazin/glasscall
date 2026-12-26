@@ -219,12 +219,13 @@ export function createCare({ now, wall = now, load = () => null, save = () => {}
     if (H.st === 'held' && (H.hotAt == null || H.mild || wall() - H.hotAt > 30000)) heatKeep();
     H.t0 ??= t; if (H.low >= C.low && t - H.t0 < 90000 && !H.hot) H.early = true; if (H.st === 'held' && full && ++H.kept === 60 && (!o.phone || H.early)) fitSave(); // (a phone: only when it was slow from the first minute on, all the rest is heat)
     if (H.once && H.st === 'ok' && H.good > 120) { H.once = 0; fitSave(); }
-    if (H.dim) { if (H.fa > H.dim.f * 1.1 || (H.dim.f < 22 && H.lum > H.dim.lum * 1.5)) { if (++H.lit >= 5) { H.lit = 0; H.dim = H.fa >= o.ref * 0.88 || H.fa <= H.dim.f * 1.1 ? null : { f: H.fa, lum: H.lum }; } } else H.lit = 0; } // (the lamp is on: the camera gives more again, or should)
+    if (H.dim) { if (H.fa > H.dim.f * 1.1 || H.ca > H.dim.f * 1.15 || H.cpuN >= 6 || (H.dim.f < 22 && H.lum > H.dim.lum * 1.5)) { if (++H.lit >= 5) { H.lit = 0; H.dim = H.fa >= o.ref * 0.88 || H.fa <= H.dim.f * 1.1 ? null : { f: H.fa, lum: H.lum }; } } else H.lit = 0; } // (the lamp is on: the camera gives more again, or should, even when this device does not get them out; or the browser says 'cpu' all the time)
     if (H.st === 'ok' || H.st === 'held') {
       if (H.low >= C.low && !fine) { const sign = signs(o); if (!sign && lightOnly(o)) return dim(o); if (t < H.mute) { if (!(H.fa < H.fm * 0.8) && !(sign && !H.fs)) return; H.mute = -1e9; H.gap = 0; } /* (even fewer than at the false alarm, or now something does speak for the device: this time it is real) */ if (o.cool?.()) { H.low = 0; return; } down(o, true); }
       else if (H.st === 'held' && !(lim(o.top, o.load).h < o.top || H.f < o.ref)) H.at = t; // (a small window over there: nothing to be learnt about the big picture now)
       else if (H.st === 'held' && H.good >= 30 && t - H.at > (H.won || (H.fit && H.fe > 8 && H.e < H.fe * 0.7) /* (a frame takes much less time than in the call before: whatever held it up is gone) */ ? Math.min(H.hold, C.up / 2) : wait1(o))) { H.asks = 1; const l = known1(o) ? higher(o) : { ...NONE, h: o.top }; H.prev = lim0(); word(`asks for ${told(l, l.h)} again`); set('up', { q: l.q, f: l.f, tiny: l.tiny }); }
     } else if (H.st === 'try') { if (t - H.at > C.judge) judge(o, t); }
+    else if (H.low >= 5 && H.fa >= 22 && !signs(o) && lightOnly(o)) dim(o); // (the light went down in the middle of the question: that is no answer to it)
     else if (H.low >= 5 && !fine) { H.hold = Math.min(Math.max(H.hold, C.hold) * 2, C.max); H.sure ||= !o.phone && t - H.at < 20000; H.won = false; word('still too much: back'); set('held', H.prev); }
     else if (t - H.at > (H.won ? C.up / 2 : C.up)) { H.won = true; H.upAt = t; set(free() ? 'ok' : 'held'); if (free()) { H.hotAt = null; save('heat', { ...pack(), k: H.key }); if (H.fit) fitSave(); } } // (it cools down: the next question soon)
   }
