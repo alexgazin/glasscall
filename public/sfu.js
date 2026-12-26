@@ -76,16 +76,19 @@ export class Sfu {
   // What really arrives. Asked for the big copy, the SFU sends a smaller one when it believes that our line is short, and it finds out that there is room only by sending more: seen in a real room of five on a very good line,
   // everybody at 270 lines in tiles that need 900. So when a copy stays too small for six seconds although nothing is lost, it is asked for without the SFU's own judgement ('none'), one person at a time, every four seconds.
   // Our line then has the say: losses or a standing picture twice in a row take the last one back, and the next try waits longer. The same when nothing bigger comes (their line, or their processor, does not send it).
-  // list: [{ id, want: 'f'|'h'|'q', got, full }] (short sides, got 0 = no picture now); called every two seconds. -> what was done, for the tests and the log
+  // Who first, and who gives way when our line is full: the caller sorts the list by what each big copy brings, and w says how much a person counts (2 = pinned: that one may even take the place of another).
+  // list: [{ id, want: 'f'|'h'|'q', got, full, w }] (short sides, got 0 = no picture now); called every two seconds. -> what was done, for the tests and the log
   judge(list, bad, now) {
     const F = this.forced, W = (this.slow ||= new Map()), rec = (id) => { let w = W.get(id); if (!w) W.set(id, (w = { n: 0, till: 0, wait: 30000 })); return w; }, free = now - (this.stepAt ?? -1e9) >= 4000;
-    const drop = (id) => { const w = rec(id); F.delete(id); w.n = 0; w.till = now + w.wait; w.wait = Math.min(w.wait * 2, 480000); this.stepAt = now; this.setLayer(id, this.layer.get(id) || 'h', true); return ['drop', id]; };
-    this.bads = bad ? (this.bads || 0) + 1 : 0; if (this.bads >= 2 && F.size) { if (!free) return null; this.rest = Math.min((this.rest || 15000) * 2, 480000); this.restTill = now + this.rest; return drop([...F.keys()].pop()); } // (our line is full: nobody else is tried either for a while)
+    const least = () => [...F].reduce((a, b) => (!a || (b[1].w || 1) <= (a[1].w || 1) ? b : a), null)?.[0], drop = (id, swap) => { const w = rec(id); F.delete(id); w.n = 0; if (!swap) { w.till = now + w.wait; w.wait = Math.min(w.wait * 2, 480000); } this.stepAt = now; this.setLayer(id, this.layer.get(id) || 'h', true); return ['drop', id]; };
+    this.bads = bad ? (this.bads || 0) + 1 : 0; if (this.bads >= 2 && F.size) { if (!free) return null; this.rest = Math.min((this.rest || 15000) * 2, 480000); this.restTill = now + this.rest; return drop(least()); } // (our line is full: nobody else is tried either for a while)
     let act = null;
     for (const x of list) {
-      const w = rec(x.id), f = F.get(x.id), ok = !x.got || !x.full || x.got >= x.full * ({ f: 0.6, h: 0.3 }[x.want] || 0); if (ok) { w.n = 0; if (f && x.got && now - f.at > 60000) w.wait = 30000; continue; }
+      const w = rec(x.id), f = F.get(x.id), sw = this.swap === x.id; if (f) f.w = x.w; const ok = !x.got || !x.full || x.got >= x.full * ({ f: 0.6, h: 0.3 }[x.want] || 0); if (ok) { w.n = 0; if (f && x.got && now - f.at > 60000) w.wait = 30000; continue; }
       if (f) { if (now - f.at > 10000 && x.got < f.from * 1.3 && !act && free) act = drop(x.id); continue; }
-      if (++w.n < 3 || act || !free || bad || now < w.till || now < (this.restTill || 0)) continue; F.set(x.id, { at: now, from: x.got }); this.stepAt = now; w.n = 0; this.setLayer(x.id, x.want, true); act = ['force', x.id];
+      if (++w.n < 3 || act || !free || bad) continue; const rest = !sw && (now < w.till || now < (this.restTill || 0));
+      if (rest) { const l = x.w >= 2 && now - (this.swapAt ?? -1e9) > 60000 && least(); if (l && (F.get(l).w || 1) < x.w) { act = drop(l, true); this.swap = x.id; this.swapAt = now; this.restTill = Math.max(this.restTill || 0, now + 30000); } continue; }
+      this.swap = null; F.set(x.id, { at: now, from: x.got, w: x.w }); this.stepAt = now; w.n = 0; this.setLayer(x.id, x.want, true); act = ['force', x.id];
     }
     return act;
   }
@@ -112,14 +115,14 @@ export class Sfu {
     try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
   }
   setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => this.encode(o))); } // one at a time: overlapping getParameters/setParameters pairs throw
-  async encode({ videoBps, fps, scale, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
+  async encode({ videoBps, fBps = videoBps, fps, scale, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
     try {
       const v = this.senders.cam; if (v) {
         const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
         // Three layers: the small ones never get more than such a size can use (540p 1.2 Mbit/s, 270p 450 kbit/s), whatever the preset. No degradationPreference here: with several layers the browser
         // drops them from the top when the link cannot carry them, and 'maintain-resolution' would only stop it from reacting to an overloaded processor.
-        if (p.encodings.length > 1) { const cs = camScale || 1, part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: (sc[k] ?? 1) * cs }); }); }
-        else { Object.assign(p.encodings[0], { maxBitrate: Math.round(videoBps), maxFramerate: fps, scaleResolutionDownBy: scale * (camScale || 1), networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; }
+        if (p.encodings.length > 1) { const cs = camScale || 1, part = { f: 1, h: 0.4, q: 0.15 }, top = { h: 1.2e6, q: 4.5e5 }, sc = { f: 1, h: 2, q: 4 }; p.encodings.forEach((e) => { const k = e.rid || 'f'; Object.assign(e, { maxBitrate: Math.round(k === 'f' ? fBps : Math.min(videoBps * (part[k] ?? 0.3), top[k] || Infinity)), maxFramerate: k === 'q' ? Math.min(fps, 20) : fps, scaleResolutionDownBy: (sc[k] ?? 1) * cs }); }); }
+        else { Object.assign(p.encodings[0], { maxBitrate: Math.round(fBps), maxFramerate: fps, scaleResolutionDownBy: scale * (camScale || 1), networkPriority: 'high' }); p.degradationPreference = 'maintain-resolution'; }
         await v.setParameters(p);
       }
     } catch { /* before negotiation completes */ }

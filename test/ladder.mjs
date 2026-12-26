@@ -1,13 +1,13 @@
 // The ladder that chooses size and bits of the picture, run second by second against a simple model of a line (no browser, a few seconds). Compares nothing with Chrome's own congestion control:
 // it only proves that the ladder does not get stuck small, does not pump, and stays below a line that is really narrow.
-import fs from 'node:fs';
+import fs from 'node:fs'; import { createEngine } from '../public/engine.js';
 export function build(file, {mobile=false, quality='max', patch}={}) {
   let s = fs.readFileSync(file,'utf8'); if (patch) for (const [a,b] of patch) { if(!s.includes(a)) throw new Error('nopatch '+a.slice(0,60)); s=s.replace(a,()=>b); }
   const L = s.split('\n'), from=(re)=>L.findIndex(x=>re.test(x));
   const a = L.slice(from(/^const CEIL = /), from(/^const shareNeed =/)+1).join('\n'), base=L[from(/^const baseScale =/)], b = L.slice(from(/^const RUNGS =/), from(/^\/\/ The other side|^async function adaptTick/)).join('\n');
   const i=from(/^async function adaptTick/); let j=i; while(L[j]!=='}') j++; const c=L.slice(i,j+1).join('\n');
-  return new Function('W', `const {S,peers,performance,window,document,Fx,toast,t,applyPeerQuality,shareCapDown,wantedLayer}=W; const IS_MOBILE=${mobile}, IS_IOS=false, filmFace=()=>false, sharpNow=()=>S.sharp;
-  ${base}\n${a}\n${b}\n${c}\n return {adaptTick,netPlan,capFor,line:(typeof lineFor==='function'?lineFor:capFor)};`);
+  return (W) => new Function('W', `const {S,peers,performance,window,document,Fx,toast,t,applyPeerQuality,shareCapDown,wantedLayer,E}=W; const IS_MOBILE=${mobile}, IS_IOS=false, filmFace=()=>false, camHeld=()=>false, sharpNow=()=>S.sharp;
+  ${base}\n${a}\n${b}\n${c}\n return {adaptTick,netPlan,capFor,line:(typeof lineFor==='function'?lineFor:capFor)};`)({ ...W, E: (W.E ||= createEngine({ now: () => W.performance.now(), ...W.eng })) });
 }
 // line(t, kbps) -> {loss, capacity}
 export async function run(file, o) { const {secs=300, line, rtt=()=>40, codec='video/H264', use=1, target=true, mobile, quality='max', patch, n=1, src=[1920,1080], log, sharp=false, fps0=30, net}=o;
