@@ -124,4 +124,9 @@ function down({ line = 6500, pin = 3, secs = 300, flip = 0 }) {
   for (const C of [4500, 6000, 7500, 9500]) { const r = await sim(NEW, { ...phone, secs: 300, line: () => C }), kb = r.hist.at(-1)[2]; check(r.over <= 8 && r.kb >= C * 0.8, `a phone on ${C} kbit/s: the end of the line is met once (overfull ${r.over} s of 300), ${r.kb} kbit/s on average`); }
   const d = await sim(NEW, { scenes: sc(40, 0.5), secs: 200 }); check(d.hist.filter((x) => x[2] > 6500).length < 45, 'a dark room: twelve megabits bring nothing there and go back'); }
 { const r = await sim(NEW, { ...iphone, line: () => 50000, secs: 200, fpsOf: (kb) => (kb > 6000 ? 19 : 30) }), slow = r.hist.filter((x) => x[2] > 6000).length; check(slow <= 40 && r.hist.at(-1)[2] <= 6000 && r.hist.at(-1)[2] > 3800, `the opened ceiling is too much for the encoder: ${slow} s, then ${r.hist.at(-1)[2]} kbit/s`); }
+{ const phone = { mobile: true, hevc: true, scenes: sc(38, 4.5), rtt: 9 };
+  for (const C of [4500, 7500, 9500]) { const r = await sim(NEW, { ...phone, secs: 600, near: true, line: () => C }); check(r.over <= 9, `a browser that goes on carefully near the end, ${C} kbit/s: met once too (overfull ${r.over} s of 600, ${r.kb} kbit/s)`); }
+  const b = await sim(NEW, { ...phone, secs: 240, loss: (T) => (T === 20 || T === 21 ? 0.1 : 0) }), t = b.hist.findLast((x) => x[2] < 8000)[0]; check(t <= 100, `a burst of losses while the ceiling is filling: 8 Mbit/s again after ${t - 21} s`);
+  const c = await sim(NEW, { ...phone, secs: 600, line: () => 6000, camera: (T) => 'c' + Math.floor(T / 60) }); check(c.over <= 30, `another camera every minute on 6 Mbit/s: overfull ${c.over} s of 600`);
+  const g = await sim(NEW, { ...phone, scenes: sc(38, 1.9), secs: 200 }); check(g.kb > 6000, `a scene that gains a little less than two points per doubling keeps its bits (${g.kb} kbit/s)`); }
 console.log(failed ? `ENGINE FAILED: ${failed}` : 'ENGINE OK'); process.exit(failed ? 1 : 0);
