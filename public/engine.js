@@ -49,7 +49,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
   }
   // Bits that somebody else gave are for a cleaner picture: a bigger size with them only when that looks better too (true: this step up may be made)
   function mayGrow(key, from, to, budget, need) {
-    const x = st.get(key); if (off || !x || x.q == null || ![...st.values()].some((o) => o.top > 0 && o.to === key)) return true; const c = (h) => rough(clamp(x.q + x.b * l2(need(h) / Math.max(budget, 1)), 10, 60)) + 7 * l2(to / h); return c(to) < c(from);
+    const x = st.get(key); if (off || !x || x.q == null || wide > 5 /* (the line is not narrow any more) */ || ![...st.values()].some((o) => o.top > 0 && o.to === key)) return true; const c = (h) => rough(clamp(x.q + x.b * l2(need(h) / Math.max(budget, 1)), 10, 60)) + 7 * l2(to / h); return c(to) < c(from);
   }
   // Once a second, ALL pictures this page sends (an empty list too: an experiment whose picture is gone must not hang). A stream: { key, run: names the connection and its path (a new one starts anew), mem: under which name the device remembers,
   //   src: the camera (another one = another scene), h: lines, kbps: sent, max: its ceiling now, cap: L, avail: what the line has for it (null: this browser does not say), need, q: QP of this second, qp: smoothed, fps, ref: frames that the camera gives, cpu: the encoder says it is short of time, w: weight,
@@ -101,6 +101,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
     if (K) { const b = L.find((s) => s.key === K.b); if (!b) K = null; else if (b.h !== K.hb) { K.hb = b.h; K.at = t; askAt = Math.max(askAt, t + 15000); } else if (K.at && t - K.at > 10000 && b.qp != null) { if (L.reduce((n, s) => n + pts(s), 0) > K.p0 - 0.3) { get(K.a).top = K.top0; say(K.a, 'share back'); askAt = t + (pause = Math.min(pause * 2, MOST)); } K = null; } else if (!K.at && t - K.t > 120000) { pause = 30000; K = null; } } // (the other one made its picture bigger with it: is it still better?)
     if (T || L.length < 2 || !tight || t < askAt || L.some((s) => s.qp == null || t - (get(s.key).born || t) < 25000 || get(s.key).aq.length < 5)) return;
     const v = (s) => ((s.w || 1) * Math.max(0, rough(s.qp) - rough(s.qp - get(s.key).b * 0.32))) / (s.kbps * 0.25), o = [...L].sort((a, b) => v(a) - v(b)), a = o[0], b = o[o.length - 1], x = get(a.key); if (!(b.short || b.low) || a.low || !(v(b) > v(a) * 1.5) || x.q5 + x.b * 0.42 > CLEAN + 1 || a.kbps * 0.75 < a.need * 0.45) return;
+    if (!b.low && v(b) * b.kbps < v(a) * a.kbps + 4) return; // (the one who takes must have something to win, a whole point more than the other loses: beside a face that is almost clean already the question only shook the balance, and a picture got smaller for it)
     G = { a: a.key, b: b.key, top0: x.top, k0: a.kbps, n: L.length, p0: L.reduce((n, s) => n + pts(s), 0), at: t }; x.top = a.kbps * 0.75; x.topAt = t; x.to = b.key; say(a.key, `share x0.75 for ${b.key}`);
   }
   function verdict(list, t) {
