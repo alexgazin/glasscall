@@ -3106,7 +3106,7 @@ const GROUP = [1, 0.75, 0.6, 0.5, 0.45]; // per connection, by number of other p
 const codecK = (c) => (/AV1/i.test(c) ? 0.58 : /H265|VP9/i.test(c) ? 0.75 : 1); // newer codecs need fewer bits for the same picture
 function capFor(p) { // bit/s for one peer's CAMERA line: the encoder's maxBitrate AND what its ladder plans with (one source of truth)
   const old = S.sharing && !p.dual, h = old ? trackShort(p) || 1080 : ladderFor(p).top; // (an older page gets the screen on this line: the old rules)
-  const cap = interp(CEIL, h) * 1000 * codecK(p.codec || '') * (IS_MOBILE ? 0.65 : 1) * (QMUL[S.quality] || 1) * GROUP[Math.min(Math.max(peers.size, 1), 5) - 1] * (old ? 1.3 : p.net?.mr?.k || 1);
+  const base = interp(CEIL, h) * 1000 * codecK(p.codec || '') * (IS_MOBILE ? 0.65 : 1) * (QMUL[S.quality] || 1) * GROUP[Math.min(Math.max(peers.size, 1), 5) - 1] * (old ? 1.3 : 1), cap = old ? base : moreBits(base, p.net?.mr?.k || 1);
   return (S.sharing && p.dual) || filmFace(p) ? Math.min(cap, FACE_BPS * (peers.size > 1 ? 0.75 : 1)) : cap; // presenting: the face is a small tile, the budget belongs to the screen
 }
 // ---- Presenting (protocol 5): the screen has a line of its own and gets the uplink; the camera shrinks to a face-sized picture.
@@ -3266,20 +3266,31 @@ function lossTick(n, kbps, floor, capK, now) {
 }
 // How coarse is the picture? The encoder says so itself: its quantiser (QP, 0-51 in H.264 and H.265; 6 steps up = twice as coarse). Measured on drawn scenes at 1080p: a calm face stops gaining at ~2 Mbit/s,
 // leaves and text still gain at 8, yet both look clean at the same QP of about 24. So a table of bitrates is right for one scene only, and the QP corrects it. Browsers and codecs that do not report it keep the table.
-const QP = { fine: 26, coarse: 30 };
+const QP = { fine: 26, coarse: 30, rough: 33 }, MORE = [1, 1.5, 2.25], moreBits = (base, k) => (k > MORE[1] ? Math.min(base * k, Math.max(base * MORE[1], 8e6)) : base * k); // (more than 8 Mbit/s for a face is never worth it)
 function qpRead(n, out, codec) {
   const f = out.framesEncoded, s = out.qpSum, ok = /H26[45]/i.test(codec), same = ok && n.qf != null && f >= n.qf && n.qh === out.frameHeight, d = f - n.qf; if (!same) n.qp = null;
   n.q = same && d >= 5 && s > n.qs ? (s - n.qs) / d : null; if (n.q != null) n.qp = n.qp == null ? n.q : n.qp * 0.7 + n.q * 0.3; n.qf = f; n.qs = s; n.qh = out.frameHeight;
 }
 // The full picture is still coarse although it uses all the table gives, and the line has room: half as many bits again. It has to pay: a phone in a moving hand gets its detail back (the QP falls by ~2),
 // in a dark room the noise eats any number of bits and the QP stays where it was, then the step is taken back. The first sign of loss, of a queue or of a hot phone ends it as well.
+// (From the log of a real iPhone: 1080p in H.265, QP still 40 with the first step, on a line with twice the room. So a rough picture gets a second step under the same conditions.)
 function moreTick(p, n, { now, warm, kbps, line, avail, plan, rx }) {
-  const M = (n.mr ||= { k: 1, up: 0, at: -1e9, q: 0, till: 0 });
-  const set = (k, wait) => { M.q = k > 1 ? n.qp : 0; M.k = k; M.up = 0; M.at = now; M.till = now + wait; }, on = M.k > 1;
-  if (warm || rx || n.paused || plan.low || S.sharing || peers.size > 1 || !/^(max|ultra)$/.test(S.quality) || n.loss >= (on ? 0.02 : 0.01) || n.rateK || n.rtt > n.low + 100 || (n.ht && n.ht.st !== 'ok')) { M.up = 0; if (on) set(1, 60000); return; }
+  const M = (n.mr ||= { k: 1, up: 0, dn: 0, at: -1e9, q: 0, till: 0, till2: 0 });
+  if (now < (n.still || 0)) { M.up = M.dn = 0; M.at = now; return; } // (no picture for a moment, see adaptTick: no verdict, and what was found out before still holds)
+  const set = (k, wait) => { M.q = k > 1 ? n.qp : 0; M.k = k; M.up = M.dn = 0; M.at = now; M.till = now + wait; }, on = M.k > 1;
+  const hard = warm || n.paused || S.sharing || peers.size > 1 || !/^(max|ultra)$/.test(S.quality), worn = plan.low || (n.ht && n.ht.st !== 'ok'), hurt = rx || n.loss >= (on ? 0.02 : 0.01) || n.rateK || n.rtt > n.low + 100;
+  if (hard || worn || hurt) {
+    M.up = M.dn = 0; if (!on || (!hard && !worn && now - (M.back ?? -1e9) < 6000)) return;
+    if (M.k > MORE[1] && !hard) { M.wait2 = Math.min((M.wait2 || 90000) * 2, 1200000); M.till2 = now + M.wait2; if (!worn) { set(MORE[1], 0); M.q = 0; M.back = now; return; } } // (the line does not carry the second step: back to the first one, which it did carry, and a longer wait each time)
+    return set(1, 60000);
+  }
   if (n.qp == null || now - M.at < 10000) return; // (the encoder and the mean need a few seconds to settle)
-  if (on) { if (M.q && n.qp > M.q - 1.2) return set(1, 180000); M.q = 0; if (n.qp >= QP.fine - 4) M.up = 0; else if (++M.up >= 10) set(1, 0); return; }
-  M.up = now > M.till && n.qp > QP.fine && kbps > line * 0.75 && avail > line * 1.4 ? M.up + 1 : 0; if (M.up >= 5) set(1.5, 0);
+  if (on) {
+    if (M.q && n.qp > M.q - 1.2) { if (M.k === MORE[1]) return set(1, 180000); M.till2 = now + 180000; set(MORE[1], 0); M.q = 0; return; } // (the second step did nothing: the first one has proved itself and stays)
+    M.q = 0; if (n.qp < QP.fine - 4) { M.up = 0; if (++M.dn >= 10) { set(M.k > MORE[1] ? MORE[1] : 1, 0); M.q = 0; } return; } M.dn = 0;
+    const next = (line * moreBits(capFor(p) / M.k, MORE[2])) / capFor(p); M.up = M.k === MORE[1] && now > M.till2 && n.qp > QP.rough && next > line * 1.1 && kbps > line * 0.75 && avail > next * 1.1 ? M.up + 1 : 0; if (M.up >= 5) set(MORE[2], 0); return;
+  }
+  M.up = now > M.till && n.qp > QP.fine && kbps > line * 0.75 && avail > line * 1.4 ? M.up + 1 : 0; if (M.up >= 5) set(MORE[1], 0);
 }
 async function adaptTick() {
   if (S.netBusy || S.sfuMode || !S.live) return; S.netBusy = true;
@@ -3296,7 +3307,8 @@ async function adaptTick() {
       n.src = Math.min(msrc?.width || 0, msrc?.height || 0) || trackShort(p) || n.src || 1080;
       const kbps = n.bytes != null && now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : null; n.bytes = out.bytesSent; n.t = now;
       p.lgOut = { h: Math.min(out.frameWidth, out.frameHeight), fps: out.framesPerSecond, kbps, max: lineFor(p) / 1000, est: (pair?.availableOutgoingBitrate || 0) / 1000, why: out.qualityLimitationReason }; // (for the log)
-      const codec = codecs[out.codecId] || p.codec || '', warm = now - n.t0 < 8000; p.codec = codec; qpRead(n, out, codec); // the first seconds of a call the estimate is still ramping up: no verdicts yet
+      if (S.rawVideo?.muted || (IS_IOS && document.visibilityState === 'hidden')) { n.still = now + 3000; n.deaf = now + 10000; } /* (deaf: the other side counts the pause as a picture that stands, and says so for some seconds more) */ // an iPhone that was put away for a moment (or a call that came in) gives no frames. That says nothing about the line, but the picture came back smaller and coarser, for a minute
+      const codec = codecs[out.codecId] || p.codec || '', warm = now - n.t0 < 8000 || now < (n.still || 0); p.codec = codec; qpRead(n, out, codec); // the first seconds of a call the estimate is still ramping up: no verdicts yet
       // ---- Loss mode. The bitrate estimate tolerates loss (it still allows ~1.7 Mbit/s at 10 %), and H.264/HEVC have no forward error correction: every lost packet stalls the picture for a round trip.
       // A smaller picture is fewer packets per frame, so more frames arrive whole. Only where repairs come late (long round trip): on a short one retransmission copes and the picture stays big.
       const fl = typeof rin?.fractionLost === 'number' ? Math.min(1, Math.max(0, rin.fractionLost)) : null, rtt = (rin?.roundTripTime || pair?.currentRoundTripTime || 0) * 1000;
@@ -3312,7 +3324,7 @@ async function adaptTick() {
       const line = lineFor(p) / 1000, est0 = out.targetBitrate > 0 ? out.targetBitrate / 1000 : avail != null ? avail : why === 'bandwidth' && kbps != null ? kbps : null, est = est0 == null ? null : Math.min(est0, line);
       const estUp = est == null ? null : Math.min(capK, n.rateK || Infinity, Math.max(est, avail ?? 0));
       // What the other side says it sees (see rxHealth). A report older than a few seconds says nothing; few frames over there that are simply all we send (a camera in the dark) are no fault of the link.
-      const hint = p.hint && now - p.hint.at < 7000 ? p.hint : null, rx = !hint || (hint.q && fps != null && hint.f >= fps * 0.7) ? 0 : hint.lv;
+      const hint = p.hint && now - p.hint.at < 7000 ? p.hint : null, rx = !hint || now < (n.deaf || 0) || (hint.q && fps != null && hint.f >= fps * 0.7) ? 0 : hint.lv;
       if (hint && hint.at !== n.rxSeen) { n.rxSeen = hint.at; n.rxBad = rx === 2 && !warm ? n.rxBad + 1 : 0; /* (everybody stutters while a call starts) */ }
       if (rx) n.good = 0; // no climbing while the viewer sees stutter
       // A calm scene is clean at the big size on far fewer bits than NEED says (that table is for a busy one), and sharper than any smaller picture on the same bits: while the QP is good and the frames come, the size stays. (Not while a queue stands in front of the line, and not for a minute after a climb that fell: on a line that comes and goes the small picture is the smooth one. Not while presenting: there the face has to give way, or the screen never gets its turn.) (A phone counts against the camera's own rate: a hot one must still get its smaller picture.)
@@ -4962,7 +4974,7 @@ async function pollStats() {
     }
     if (type === 'relay') dg.push(t('dRelay')); else if (type && !panel.hidden) sideTest(p); if (loss > 2) dg.push(t('dLoss'));
     dgAll.push(...dg);
-    if (o.out && !mine) mine = fact('picture', res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond)) + fact('stream', mbpsTxt(outMbps)) + fact('codec', esc((codecs[o.out.codecId] || '—') + (p.net?.qp ? ` · QP ${Math.round(p.net.qp)}` : '') + (o.out.powerEfficientEncoder === false ? ' · ' + t('swEnc') : '')));
+    if (o.out && !mine) mine = fact('picture', !cs?.height || cs.height > cs.width === o.out.frameHeight > o.out.frameWidth ? res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond) : res(o.out.frameHeight, o.out.frameWidth, o.out.framesPerSecond)) /* (a phone sends it lying down, with a note to turn it) */ + fact('stream', mbpsTxt(outMbps)) + fact('codec', esc((codecs[o.out.codecId] || '—') + (p.net?.qp ? ` · QP ${Math.round(p.net.qp)}` : '') + (o.out.powerEfficientEncoder === false ? ' · ' + t('swEnc') : '')));
     if (o.shOut && !mineSh) mineSh = fact('picture', res(o.shOut.frameWidth, o.shOut.frameHeight, o.shOut.framesPerSecond)) + fact('stream', mbpsTxt(shMbps)) + fact('codec', esc(codecs[o.shOut.codecId] || '—')) + (p.shn?.lvl ? fact('shLevel', esc(t('shLv' + Math.min(p.shn.lvl, 4)))) : '');
     theirs += `<section class="sec"><h3 class="sec-h">${esc(p.name)}</h3><dl class="facts">` + fact('picture', o.in ? res(o.in.frameWidth, o.in.frameHeight, o.in.framesPerSecond) : '—') + fact('stream', mbpsTxt(inMbps)) +
       fact('delay', rtt != null ? `${rtt}\u00a0${t('ms')}` + (p.net?.low < rtt - 40 ? ` (${esc(t('dBest', { n: Math.round(p.net.low) }))})` : '') : '—') + (p.sideRes ? fact('sideWay', `${p.sideRes.ms}\u00a0${t('ms')}` + (p.sideRes.lost >= 1 ? ` · ${esc(t('loss'))} ${num(p.sideRes.lost)}\u00a0%` : '')) : '') + fact('loss', `${num(loss)}\u00a0%`) + fact('path', esc(t(type === 'relay' ? 'relay' : 'direct'))) + (panel.hidden ? '' : sasRow(p)) + fact('cands', esc(`${[...ctypes].sort().join('/') || '—'} – ${[...rtypes].sort().join('/') || '—'}`)) + (o.shIn && p.state.sharing ? fact('theirScreen', res(o.shIn.frameWidth, o.shIn.frameHeight, o.shIn.framesPerSecond) + ` · ${mbpsTxt(shIn)}`) : '') + '</dl></section>';

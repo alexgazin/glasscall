@@ -1,6 +1,6 @@
 // The games and the group photo, on the wire: the secret word reaches nobody but the person who draws it before the round is over; turns, places and limits are checked here; somebody who drops out never freezes a game; a late joiner and a reconnect get the state;
 // a lesson is never replaced; an older page is neither asked nor counted; a photo: a "no" is final, the stills go only to the people of the call, in order, nothing is kept.
-import { spawn } from 'node:child_process'; import { WebSocket } from 'ws'; import { saysWord } from '../server-play.js'; import { WORDS } from '../server-words.js';
+import { spawn } from 'node:child_process'; import { WebSocket } from 'ws'; import { saysWord, norm } from '../server-play.js'; import { WORDS } from '../server-words.js';
 const PORT = +process.env.PORT || 3491, wait = (ms) => new Promise((r) => setTimeout(r, ms)); let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, MINIFY: '0', GAME_DRAW_MS: '10500', GAME_READY_MS: '2500', GAME_TURN_MS: '2500', PHOTO_MS: '4500' }, stdio: 'ignore' }); await wait(900); let ipn = 10;
 const until = async (f, ms = 5000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await wait(20); } return false; };
@@ -8,7 +8,7 @@ const J = (w, o) => w.send(JSON.stringify(o)), all = []; const join = async (roo
 const gm = (w, a) => w.msgs.filter((m) => m.type === 'gm' && (!a || m.a === a)), st = (w) => gm(w, 'st').at(-1), gp = (w, a) => w.msgs.filter((m) => m.type === 'gp' && (!a || m.a === a)), clr = (...ws) => { for (const w of ws) { w.msgs.length = 0; w.raw.length = 0; } }, g = (w, o) => J(w, { type: 'gm', ...o }), p = (w, o) => J(w, { type: 'gp', ...o }), bye = async (...ws) => { for (const w of ws) if (!w.dead) J(w, { type: 'bye' }); await wait(80); for (const w of ws) w.close(); };
 try {
   // the lists
-  const flat = Object.entries(WORDS).flatMap(([l, o]) => Object.values(o).flat().map(([w]) => [l, w])); check(flat.length > 550 && flat.every(([l, w]) => (l === 'ru' ? /^[а-яё]{2,14}$/ : /^[a-z]{2,16}$/).test(w)), `${flat.length} words, each one word`);
+  const flat = Object.entries(WORDS).flatMap(([l, o]) => Object.values(o).flat().map(([w]) => [l, w])); check(saysWord('two cherries', 'cherry') && saysWord('a grape', 'grapes') && saysWord('банки', 'банка') && !saysWord('банк', 'банка') && !saysWord('ворона', 'воронка') && !saysWord('cat', 'cap'), 'more than one, only one, and a word that is another one'); check(flat.length > 3000 && new Set(flat.map(([l, w]) => l + norm(w))).size === flat.length && flat.every(([l, w]) => (l === 'ru' ? /^[а-яё]{2,14}$/ : /^[a-z]{2,16}$/).test(w)), `${flat.length} words, each one word and only once`);
   check(saysWord('это Кот!', 'кот') && saysWord('рисуешь собаку?', 'собака') && saysWord('ЁЖИК', 'ёжик') && saysWord('ежик', 'ёжик') && saysWord('cats', 'cat') && !saysWord('скот', 'кот') && !saysWord('котлета', 'кот') && !saysWord('', 'кот') && !saysWord('сон', 'солнце'), 'a guess: the word itself or another ending of it, not a part of another word');
 
   // Крокодил
