@@ -129,7 +129,7 @@ export class Sfu {
   async rxBytes() { // everything that has reached us from the SFU so far (null = cannot tell)
     try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
   }
-  setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => this.encode(o))); } // one at a time: overlapping getParameters/setParameters pairs throw
+  setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => Promise.race([this.encode(o), new Promise((r) => setTimeout(r, 8000))]))); } // one at a time (and never longer than eight seconds: a browser that does not answer must not hold up all later changes): overlapping getParameters/setParameters pairs throw
   async encode({ videoBps, fBps = videoBps, hBps = 0, half = false, fScale = 1, fps, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
     try {
       const v = this.senders.cam; if (v) {

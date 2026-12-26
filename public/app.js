@@ -3111,7 +3111,7 @@ async function rxTick() {
   try {
     for (const p of [...peers.values()]) {
       const pc = p.pc; if (!pc || !(pcUp(pc) || pc.iceConnectionState === 'disconnected')) { p.rxRun = 0; continue; }
-      let rx = 0, iv = null, pair = null, heard = null; const ivs = []; try { (await pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { rx += r.bytesReceived || 0; if (r.nominated && r.state === 'succeeded') pair = r; } else if (LITE && r.type === 'media-source' && r.kind === 'audio' && r.trackIdentifier === S.audioTrack?.id) S.ownLevel = r.audioLevel; else if (r.type === 'inbound-rtp') { rx += r.packetsReceived || 0; if (r.kind === 'video') ivs.push(r); else if (r.trackIdentifier && r.trackIdentifier === p.aRecv?.track?.id) heard = r; } }); } catch { continue; }
+      let rx = 0, iv = null, pair = null, heard = null; const ivs = []; try { (await statsOf(p)).forEach((r) => { if (r.type === 'candidate-pair') { rx += r.bytesReceived || 0; if (r.nominated && r.state === 'succeeded') pair = r; } else if (LITE && r.type === 'media-source' && r.kind === 'audio' && r.trackIdentifier === S.audioTrack?.id) S.ownLevel = r.audioLevel; else if (r.type === 'inbound-rtp') { rx += r.packetsReceived || 0; if (r.kind === 'video') ivs.push(r); else if (r.trackIdentifier && r.trackIdentifier === p.aRecv?.track?.id) heard = r; } }); } catch { continue; }
       iv = ivs.find((r) => r.trackIdentifier === p.vRecv?.track?.id) || ivs.find((r) => r.trackIdentifier !== p.shRecv?.track?.id) || null; // the FACE's numbers: the screen's own line (when someone presents) has its own, and a still page rightly sends next to nothing
       if (heard?.totalSamplesReceived) { const c = (heard.concealedSamples || 0) - (heard.silentConcealedSamples || 0), a = heard.totalSamplesReceived, w = p.vq; if (w && a - w.a > 0) p.gaps = (p.gaps || 0) * 0.9 + (Math.max(0, c - w.c) / (a - w.a)) * 10; p.vq = { c, a }; } // (how much of the voice had to be made up, in per cent, over about ten seconds: shown in the panel of the connection)
       if (p.state.sharing && isDual(p) && p.shRecv && !p.away && !p.held && pcUp(pc) && !document.hidden && !p.state.pz) { // they show their screen and not one picture of it has come: their line starts again, then a new negotiation
@@ -3133,7 +3133,7 @@ async function quietGroup() {
   try { for (const r of sfu.pc.getReceivers()) for (const x of r.getSynchronizationSources?.() || []) ts = Math.max(ts, x.timestamp); } catch {}
   if (ts !== sfu.qTs) { sfu.qTs = ts; if (!sfu.qAt || now - sfu.qAt > 700) sfu.qSince = now; sfu.qAt = now; sfu.qBytes = null; sfu.qSaid = 0; return; }
   if (!ts || sfu.qSaid > 1 || now - sfu.qAt < 700 || sfu.qAt - sfu.qSince < 4000) return;
-  sfu.qBusy = true; const b = await sfu.rxBytes(); sfu.qBusy = false; if (b == null || b !== sfu.qBytes) { sfu.qBytes = b; sfu.qLast = now; return; } // (something still comes: they are only silent)
+  sfu.qBusy = true; const b = await within(sfu.rxBytes()).catch(() => null); sfu.qBusy = false; if (b == null || b !== sfu.qBytes) { sfu.qBytes = b; sfu.qLast = now; return; } // (something still comes: they are only silent)
   if (!sfu.qSaid) { sfu.qSaid = 1; wsProbe(false, 900); } else if (now - sfu.qLast >= 1500 && S.sfu === sfu && S.ws?.readyState === 1 && !S.probed) { sfu.qSaid = 2; S.bigOk?.clear(); restartSfu(); }
 }
 async function quietTick() {
@@ -3143,7 +3143,7 @@ async function quietTick() {
     try { for (const r of [p.aRecv, p.vRecv]) for (const s of r?.getSynchronizationSources?.() || []) ts = Math.max(ts, s.timestamp); } catch {}
     if (ts !== p.qTs) { p.qTs = ts; if (!p.qAt || now - p.qAt > 500) p.qSince = now; p.qAt = now; p.qBytes = p.qSaid = 0; continue; }
     if (!ts || p.qSaid > 1 || now - p.qAt < 500 || p.qAt - p.qSince < 4000) continue; // (only a stream that has been flowing can fall silent)
-    let rx = 0; p.qBusy = true; try { (await p.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; }); } catch {} p.qBusy = false;
+    let rx = 0; p.qBusy = true; try { (await statsOf(p)).forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; }); } catch { rx = null; } p.qBusy = false; if (rx == null) continue; // (no answer is no silence)
     if (rx !== p.qBytes) { p.qBytes = rx; continue; } // (something still arrives, so the way is there)
     if (!p.qSaid) { p.qSaid = 1; wsProbe(false, 900); } else if (now - p.qAt >= 1400) { p.qSaid = 2; iceRestart(p); }
   }
@@ -3272,9 +3272,10 @@ function applyQuality() {
 }
 const baseScale = (n) => (S.quality === 'saver' ? 2 : IS_MOBILE && n >= 2 ? 1.5 : S.quality === 'ultra' ? (n >= 4 ? 2 : n >= 3 ? 1.5 : 1) : n >= 5 || (S.quality === 'balanced' && n >= 3) ? 1.5 : 1); // (a phone in a 3-person call runs two encoders: 720p each)
 function applyPeerQuality(p) { // one at a time per peer: overlapping getParameters/setParameters pairs throw and would leave stale settings behind
-  const part = async (fn) => { try { await fn(); } catch { /* not negotiated yet; retried on connect */ } }; // (each line by itself: one refused setting must not leave the others as they were)
-  return (p.qChain = (p.qChain || Promise.resolve()).then(async () => {
-    try {
+  const part = async (fn) => { try { await within(fn(), 4000); } catch (e) { if (e.message === 'no answer' && p.net) { p.net.key = null; p.setTill = performance.now() + 10000; } /* else: not negotiated yet; retried on connect */ } }; // (each line by itself: one refused setting must not leave the others as they were)
+  if (p.qNext) return p.qNext; // (one is waiting already, and reads the newest plan when its turn comes)
+  return (p.qNext = p.qChain = (p.qChain || Promise.resolve()).then(async () => {
+    p.qNext = null; try {
       if (!p.vSender || !peers.has(p.id)) return;
       try { p.red = !!p.redSdp || /red/i.test(p.aSender.getParameters().codecs?.[0]?.mimeType || ''); } catch {} // redundant audio is in use: the voice budget is per frame, and every frame goes out twice
       const plan = netPlan(p), vp = p.vSender.getParameters(); if (!vp.encodings?.length) vp.encodings = [{}];
@@ -3289,7 +3290,7 @@ function applyPeerQuality(p) { // one at a time per peer: overlapping getParamet
       if (p.shSender) { // the screen's line: switched off (no bits reserved) unless a screen is on it
         const hp = p.shSender.getParameters(); if (!hp.encodings?.length) hp.encodings = [{}]; const on = S.sharing && !!S.screenTrack, pl = sharePlan(p.shn?.lvl || 0, peers.size);
         Object.assign(hp.encodings[0], on ? { active: true, maxBitrate: Math.round(pl.bps * codecK(p.codec || '')), maxFramerate: pl.fps, scaleResolutionDownBy: pl.scale, priority: 'high', networkPriority: 'high' } : { active: false });
-        hp.degradationPreference = pl.motion ? 'maintain-framerate' : 'maintain-resolution'; await p.shSender.setParameters(hp);
+        hp.degradationPreference = pl.motion ? 'maintain-framerate' : 'maintain-resolution'; await part(() => p.shSender.setParameters(hp));
       }
     } catch { /* not negotiated yet; retried on connect */ }
   }));
@@ -3311,6 +3312,9 @@ const rungFps = (h, top) => (h >= top ? 30 : sharpNow() ? (h >= 500 ? 20 : 15) :
 const rungAbove = (h) => { let r = Infinity; for (const x of RUNGS) if (x >= h) r = x; return r; }; // the smallest standard size that is not below h
 const trackShort = (p) => { const s = p.vSender?.track?.getSettings?.() || {}; return Math.min(s.width || 0, s.height || 0) || 0; }; // the track really on the wire (camera or effects canvas)
 const pcUp = (pc) => (typeof pc.connectionState === 'string' ? pc.connectionState === 'connected' : ['connected', 'completed'].includes(pc.iceConnectionState)); // up = ICE AND DTLS are done (connectionState). ICE alone is not enough: 'connected' with a DTLS handshake that never completes (a path that drops big packets) carries nothing. Only a browser without connectionState falls back to the ICE state
+// A browser call that never answers (one hanging connection is enough) must not stop the care for everybody else: every one that the loops wait for has a time limit, and a connection that let it pass is asked again after ten seconds.
+const within = (pr, ms = 2500) => { let to; return Promise.race([pr, new Promise((_, no) => { to = setTimeout(() => no(new Error('no answer')), ms); })]).finally(() => clearTimeout(to)); };
+async function statsOf(p, ...a) { if (performance.now() < (p.mute || 0)) throw new Error('no answer'); try { return await within(p.pc.getStats(...a)); } catch (e) { if (e.message === 'no answer') p.mute = performance.now() + 10000; throw e; } }
 // The ladder of one peer: the full picture this preset sends (source / preset scale, and never more than the other side can show: hint.cap), then the standard sizes clearly below it.
 function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity, S.sharing && p.dual ? (p.shn?.lvl > 0 ? 180 : peers.size > 1 ? 360 : FACE_TOP) : filmFace(p) ? FACE_TOP : Infinity, IS_IOS && /VP8|VP9|AV1/i.test(p.codec || '') ? 720 : Infinity); /* (an iPhone has no chip for these: 1080p on the processor would only heat it) */ return { src, top, hs: [top, ...(IS_MOBILE && top >= 1000 && top <= 1200 ? [900] : []), ...RUNGS.filter((h) => h <= top * 0.8)] }; }
 // Voice bitrate by state of the link: fine, weak, very weak, video paused. With redundant audio every frame is sent twice, so the frame itself gets fewer bits (Opus speech is still clean there).
@@ -3388,7 +3392,7 @@ function heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link, src }
 }
 const VOICE_ONLY = [64000, 40000, 28000, 16000];
 async function voiceTick(p) {
-  let pair, out, rin; try { const rep = await p.pc.getStats(p.aSender.track); rep.forEach((r) => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; else if (r.type === 'outbound-rtp' && r.kind === 'audio') out = r; }); rep.forEach((r) => { if (r.type === 'remote-inbound-rtp' && r.localId === out?.id) rin = r; }); } catch { return; }
+  let pair, out, rin; try { const rep = await statsOf(p, p.aSender.track); rep.forEach((r) => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; else if (r.type === 'outbound-rtp' && r.kind === 'audio') out = r; }); rep.forEach((r) => { if (r.type === 'remote-inbound-rtp' && r.localId === out?.id) rin = r; }); } catch { return; }
   const now = performance.now(), v = (p.vc ||= { l: 0, bad: 0, good: 0, hold: 20, at: now, t0: now, low: 1e9 }); if (now - v.t0 < 4000) return;
   const av = (pair?.availableOutgoingBitrate || 0) / 1000, by = (out?.bytesSent || 0) + (out?.headerBytesSent || 0), kb = v.by != null && by >= v.by ? ((by - v.by) * 8) / (now - v.t) : 0; v.kb = v.kb ? v.kb * 0.6 + kb * 0.4 : kb; v.by = by; v.t = now;
   const fresh = rin?.roundTripTime > 0 && rin.timestamp !== v.ts; if (fresh) { v.ts = rin.timestamp; v.rtt = rin.roundTripTime * 1000; if (pair && pair.id !== v.pair) { v.pair = pair.id; v.low = 1e9; } v.low = Math.min(v.low + 3, v.rtt); v.loss = rin.fractionLost || 0; }
@@ -3457,7 +3461,7 @@ async function adaptTick() {
     for (const p of [...peers.values()]) {
       const cam = !!p.vSender?.track && !(S.sharing && !p.dual), scr = S.sharing && p.dual && !!p.shSender?.track; // an older page's camera line carries the screen: that is never planned or paused (as before)
       if (p.pc && pcUp(p.pc) && !(cam || scr)) voiceTick(p); else if (p.vc) { const l = p.vc.l; p.vc = null; if (l) applyPeerQuality(p); } if (!p.pc || !(cam || scr) || !pcUp(p.pc)) { const n = p.net; if (n) { n.bad = n.good = n.soft = n.starve = 0; if (n.ask) n.ask.on = 0; if (n.paused) { n.paused = false; applyPeerQuality(p); } } continue; }
-      let rep; try { rep = await p.pc.getStats(); } catch { continue; }
+      let rep; try { rep = await statsOf(p); } catch { continue; }
       if (scr) shareTick(p, rep); if (!cam) continue; // the screen has its own plan, checked first: its verdict looks at what the face line is doing
       const { out, pair, msrc, rin, codecs } = senderStats(rep, p.vSender);
       const now = performance.now(); if (!out && p.net?.paused && now - p.net.pausedAt > p.net.pauseHold) { p.net.paused = false; p.net.resumedAt = now; applyPeerQuality(p); } // a browser that reports nothing about a switched-off encoding must not leave the camera paused for good
@@ -3536,7 +3540,7 @@ async function adaptTick() {
     }
     try { E.step(list); } catch (e) { if (!S.engErr) { S.engErr = 1; console.warn('engine', e); logRow('engine: ' + e.message); } } // (the last plan stays)
     for (const { key: id } of list) { const p = peers.get(id), n = p?.net; if (!n) continue;
-      const pl = netPlan(p), key = [Math.round(pl.h), pl.fps, pl.audio, pl.paused ? 1 : 0, Math.round(lineFor(p) / 1000)].join('/'); if (key !== n.key) { n.key = key; applyPeerQuality(p); } // also follows a changed source (camera switch, effects, someone joining), codec or tile size over there
+      const pl = netPlan(p), key = [Math.round(pl.h), pl.fps, pl.audio, pl.paused ? 1 : 0, Math.round(lineFor(p) / 1000)].join('/'); if (key !== n.key && !(performance.now() < p.setTill)) { n.key = key; applyPeerQuality(p); } // also follows a changed source (camera switch, effects, someone joining), codec or tile size over there
     }
   } finally { S.netBusy = false; }
 }
@@ -5107,7 +5111,7 @@ async function pollStats() {
   if (S.sfuMode) return pollStatsSfu();
   const panel = $('#stats'); let mine = '', mineSh = '', theirs = ''; const dgAll = []; let weak = false;
   for (const p of peers.values()) {
-    let rep; try { rep = await p.pc.getStats(); } catch { continue; }
+    let rep; try { rep = await statsOf(p); } catch { continue; }
     const now = performance.now(); const st = p.stats; const o = {}; let pair; const codecs = {}, locals = {};
     rep.forEach((r) => {
       if (r.type === 'codec') codecs[r.id] = r.mimeType?.replace('video/', ''); if (r.type === 'local-candidate') locals[r.id] = r;
