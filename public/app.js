@@ -2489,7 +2489,7 @@ let standCv = null; function standIn(kind) {
 }
 function startSfu() {
   if (S.sfu) return; clearTimeout(S.sfuRetryT); S.sfuRetryT = null; S.sfuUp = false; S.sfuAt = performance.now(); S.sfuTry = (S.sfuTry || 0) + 1;
-  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, START_K, false), onTrack: onSfuTrack, stand: standIn, known: (S.bigOk ||= new Map()),
+  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, sfu.startK, false), onTrack: onSfuTrack, stand: standIn, known: (S.bigOk ||= new Map()),
     onLost: (e) => { console.warn('sfu', e.message); if (S.sfu === sfu) restartSfu(0.5); }, onStale: () => { if (S.sfu === sfu) restartSfu(); }, onState: (st) => {
       if (S.sfu !== sfu) return; clearTimeout(sfu.dcT);
       if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; S.sfuTry = 0; sfu.okT = setTimeout(() => { if (S.sfu === sfu) S.sfuBad = 0; }, 20000); applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
@@ -2497,6 +2497,7 @@ function startSfu() {
       // The SFU knows no ICE restart and keeps a session that went silent for 30 s only: not waiting the 15-30 s until 'failed', a new session after 3 s
       else if (st === 'disconnected' && S.sfuUp) sfu.dcT = setTimeout(() => { if (S.sfu === sfu && !sfu.sound()) { S.bigOk?.clear(); restartSfu(); } }, 3000);
     } }));
+  const k0 = groupOf(sfu, performance.now(), true).k0; sfu.startK = Math.round(k0 < START_K ? Math.max(150, k0 * 0.8) : START_K); // (one value for the whole life of the session)
   S.sfuReady = (async () => { await freshIce(); sfu.ice = S.ice; await sfu.start(); S.sfuDual = sfuDualOk(); await sfu.publish({ audio: S.audioTrack, video: camTrackFor(null), shareAudio: S.shareAudio, screen: S.sharing && S.sfuDual ? S.screenTrack : null });
     S.sfuDual = sfuDualOk(); for (const [k, tr] of [['mic', S.audioTrack], ['cam', camTrackFor(null)], ['share', S.shareAudio], ['sharev', S.sharing && S.sfuDual ? S.screenTrack : null]]) if ((sfu.real[k] || null) !== (tr || null)) sfu.replace(k, tr || null); // camera or microphone switched while the publish was on its way
     if (S.fxHeld) sfu.mark('cam', false); applySfuQuality(); })();
@@ -2516,7 +2517,7 @@ function restartSfu(w = 0) {
   const n = S.sfuTry || 0, d = Math.max(n ? Math.min(500 * 2 ** n, 8000) : 0, 2000 - (performance.now() - (S.sfuAt || 0)), 0); // (and never two sessions within 2 s)
   S.sfuRetryT = setTimeout(() => { S.sfuRetryT = null; startSfu(); }, window.__sfuFast ? Math.min(d, 300) : d);
 }
-async function sfuCheck() { if (S.netChanged) S.bigOk?.clear(); // the network changed or the page is back in front: is the SFU still there? Asked, not assumed: replacing a healthy session would cut this person off and make everyone pull again
+async function sfuCheck() { if (S.netChanged) { S.bigOk?.clear(); groupForget(); } // the network changed or the page is back in front: is the SFU still there? Asked, not assumed: replacing a healthy session would cut this person off and make everyone pull again
   if (!S.sfuMode || S.leaving || !S.live) return; const sfu = S.sfu; if (!sfu) { if (S.sfuRetryT) startSfu(); return; } // a retry was waiting: now
   if (!S.sfuUp || sfu.checking) return; sfu.checking = true; const a = await sfu.rxBytes(); await sleep(1500); const b = await sfu.rxBytes(); sfu.checking = false;
   if (S.sfu === sfu && (!sfu.sound() || (a != null && b != null && b <= a))) restartSfu(); // nothing at all came in for 1.5 s (on a live link reports and keep-alives arrive several times a second)
@@ -3146,10 +3147,25 @@ function groupLines(sfu, rep, trs, flows, now) { // picture and voice of everybo
   }
 }
 // Every two seconds, what goes up (three copies) and what comes down from each person. It keeps the copies as big as the tiles need them (Sfu.judge) and writes the log
+// What was found out about the line outlives the session with the group server (10 minutes, this network only): how much it carries, which copies fit, how much the voice may have. A new session, the way from a direct call into a group, a reload: each began with everything at full size on a line known to be narrow, and squeezed the voice for a quarter of a minute until all of it had been found out again.
+function groupOf(sfu, now, begin) {
+  let G = S.grp?.sfu === sfu ? S.grp : null; if (!G) { const w = groupWas(now); G = S.grp = { sfu, n: 0, low: 1e9, in: new Map(), up: {}, kb: {}, loss: 0, vDn: 0, vUp: 0, k0: w?.k }; if (w) { Object.assign(G, { v: w.v, cp: { ...w.cp, hold: 10, upAt: undefined }, half: !w.cp.f, fs: w.cp.fs }); if (!w.cp.h) G.hAt = -1e9; if (!w.cp.f && !w.cp.short) G.fAt = -1e9; if (w.pz && now - w.at < 60000) Object.assign(G, { pz: true, pzAt: now, pzHold: w.pz }); } }
+  if (!begin) G.t0 ??= now; return G; // (the clock starts with the first report, not with the first try to connect)
+}
+function groupWas(now) {
+  if (S.netChanged) return null; if (S.gWas) return now - S.gWas.at < 600000 ? S.gWas : null; try { const x = JSON.parse(localStorage.getItem('gc-group') || 'null'), age = Date.now() - x?.at, c = x?.cp; if (age >= 0 && age < 600000 && x.k > 0 && [0, 1, 2, 3].includes(x.v) && [1, 1.2, 1.5].includes(c?.fs) && c.hB > 0 && c.qB > 0) return x; } catch {}
+  const k = lineWas(), T = k / 0.9 + 110; return k ? { k: T, at: now, v: T < 120 ? 3 : T < 200 ? 2 : T < 320 ? 1 : 0, cp: { f: false, h: true, fs: 1, hB: 1040, qB: 120, short: true } } : null; // (a direct call just before: what it knew)
+}
+function groupNote(G, pair, now) {
+  const k = (pair?.availableOutgoingBitrate || 0) / 1000, C = G.cp; if (!(k > 0) || !C || now - G.t0 < 12000 || S.sharing || !camTrackFor(null) || now < (G.still || 0)) return; const less = G.v > 0 || G.pz || C.short || C.fs > 1; // (less than we would like to send: only then the number is the line's and not ours)
+  S.gWas = { k: less || k >= START_K ? k : START_K, at: now, v: G.v || 0, cp: { f: C.f, h: C.h, fs: C.fs, hB: C.hB, qB: C.qB, short: C.short }, pz: G.pz ? G.pzHold : 0 }; if (now - (S.gWasAt ?? -1e9) < 8000) return; S.gWasAt = now;
+  try { if (less) localStorage.setItem('gc-group', JSON.stringify({ ...S.gWas, k: Math.round(k), at: Date.now(), pz: 0 })); else localStorage.removeItem('gc-group'); } catch {} if (less || k >= START_K) lineSay(less ? Math.max(60, (k - 110) * 0.9) : Infinity); // (and a direct call after it knows it as well)
+}
+const groupForget = () => { S.gWas = null; try { localStorage.removeItem('gc-group'); } catch {} }; // another network: nothing of it holds
 async function groupTick(now) {
   const sfu = S.sfu; if (!S.sfuMode || !S.sfuUp || !sfu?.pc || (S.grpBusy && now - S.grpAt < 6000) || now - (S.grpAt || 0) < 900) return; S.grpBusy = true; S.grpAt = now;
   try {
-    const rep = await sfu.pc.getStats(); if (S.sfu !== sfu) return; const G = S.grp?.sfu === sfu ? S.grp : (S.grp = { sfu, n: 0, low: 1e9, in: new Map(), up: {}, kb: {}, t0: now, loss: 0, vDn: 0, vUp: 0, halfN: 0 }), st = senderStats(rep, sfu.senders?.cam), { all, pair } = st, byTr = new Map(); sfu.idleCheck?.(rep); if (S.sfu !== sfu) return; groupSend(sfu, G, st, now); if (groupCare(sfu, G, rep, st, now)) applySfuQuality(); if (now - (G.t || 0) < 1900) return; const dt = G.t ? (now - G.t) / 1000 : 0; G.t = now;
+    const rep = await sfu.pc.getStats(); if (S.sfu !== sfu) return; const G = groupOf(sfu, now), st = senderStats(rep, sfu.senders?.cam), { all, pair } = st, byTr = new Map(); sfu.idleCheck?.(rep); if (S.sfu !== sfu) return; groupSend(sfu, G, st, now); if (groupCare(sfu, G, rep, st, now)) applySfuQuality(); groupNote(G, pair, now); if (now - (G.t || 0) < 1900) return; const dt = G.t ? (now - G.t) / 1000 : 0; G.t = now;
     rep.forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'video') byTr.set(r.trackIdentifier, r); });
     const rtt = G.rtt; const trs = sfu.pc.getTransceivers(), list = [], seen = []; let lost = 0, recv = 0, frz = 0, some = 0;
     for (const p of peers.values()) {
