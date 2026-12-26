@@ -3346,17 +3346,23 @@ function shareTick(p, rep) {
 // The next step of a screen picture: true = the level has changed. What counts is what the line gives (est) against what a readable picture of that size needs, and never more than the picture may spend at all (top): against the need alone,
 // two students were enough that the way back up never opened, and between 0.9 and 2 Mbit/s nothing happened although the text was starving.
 function shareTold(n) { shareCapUp(n.lvl); n.lowN = n.lvl >= 2 ? (n.lowN || 0) + 1 : 0; if (n.lowN === 5 && S.shareTold !== S.screenTrack?.id) { S.shareTold = S.screenTrack?.id; toast(t('shareSlow'), 6000); } } // (once in a share)
+// The way back: every level has a proof of its own, four seconds in which the line would have carried it (after a climb that fell: longer), and the best proven one is taken at once. One step at a time took 31-58 s after a dip of twenty seconds.
+// null: not even the next one is in sight; the level of now: not proven yet. A browser that gives no estimate looks at the next step only, and that by trying it.
+function shareProof(n, ok, est, why, need) {
+  let to = n.lvl, some = false; const least = est == null ? n.hold : Math.max(4, n.hold / 2); for (let l = n.lvl - 1; l >= (n.min || 0); l--) { const y = est != null ? est >= need(l) : why === 'none' && l === n.lvl - 1; ok[l] = y ? (ok[l] || 0) + 1 : 0; some ||= y; if (ok[l] >= least) to = l; }
+  return some ? to : null;
+}
 function shareStep(n, { now, est, kbps, why, fps, src, faceLow, face, lines, codec }) {
   const pl = sharePlan(n.lvl, lines), top = (pl.bps * codecK(codec)) / 1000, want = (l) => Math.min(shareNeed(sharePlan(l, lines)), top), need = want(n.lvl), last = SHARE_LV.length - 1, was = n.lvl; n.est = est; n.why = why; n.need = need;
   const short = est != null ? est < need * 0.85 && (kbps > est * 0.7 || why === 'bandwidth') : why === 'bandwidth'; // the encoder is held back by the link (a still page that sends next to nothing is no verdict)
   if (n.min > n.lvl) { n.lvl = n.min; n.downAt = now; n.good = 0; return true; }
-  const roomy = n.lvl > (n.min || 0) && est != null && est >= Math.min(shareNeed(sharePlan(n.lvl - 1, lines)) * 1.4, top * 0.9); // the link would carry the next step up, whatever the (heavy) picture makes the encoder say
+  const ok = (n.ok ||= []), to = shareProof(n, ok, est, why, (l) => Math.min(shareNeed(sharePlan(l, lines)) * 1.15, top * 0.9)), roomy = to != null; // the link would carry a step up, whatever the (heavy) picture makes the encoder say
   if (n.lvl && now - n.upAt > 60000 && now - n.downAt > 60000) n.hold = Math.min(n.hold, 8);
   if (why === 'cpu') { n.cpuN = (n.cpuN || 0) + 1; if (n.cpuN === 4) shareCapDown('cpu'); else if (n.cpuN >= 12 && fps != null && fps < Math.min(pl.fps, src || 0) * 0.6 && n.lvl < last) { n.lvl++; n.cpuN = 4; n.good = 0; n.downAt = now; n.hold = 32; return true; } } else n.cpuN = 0; // (the processor cannot keep up with this size: the capture itself steps down once, then there are fewer frames)
-  if (roomy) { n.bad = 0; if (++n.good >= n.hold && now - n.downAt > n.hold * 1000) { n.lvl--; n.good = 0; n.upAt = now; } }
+  if (roomy) { n.bad = 0; if (to < n.lvl && now - n.downAt > n.hold * 1000) { n.lvl = to; n.upAt = now; } }
   else if (short) {
     n.good = 0; n.bad++; if (est != null && est < need * 0.4) n.bad++;
-    if (n.bad >= (faceLow ? 3 : 6) && n.lvl < last) { if (n.lvl >= 1 && (lines === 1 || [...peers.values()].every((x) => !x.shn || x.shn.lvl >= 1))) shareCapDown('link'); /* (one weak line of several gets a smaller copy, the others keep the full one) */ do n.lvl++; while (n.lvl < last && est != null && want(n.lvl) * 0.85 > est + (faceLow ? 0 : face)); n.bad = 0; n.downAt = now; n.stepAt ||= now; if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 64); } // (a line that is suddenly narrow: straight to the level that fits, not one after the other)
+    if (n.bad >= (faceLow ? 3 : 6) && n.lvl < last) { if (n.lvl >= 1 && (lines === 1 || [...peers.values()].every((x) => !x.shn || x.shn.lvl >= 1))) shareCapDown('link'); /* (one weak line of several gets a smaller copy, the others keep the full one) */ do n.lvl++; while (n.lvl < last && est != null && want(n.lvl) * 0.85 > est + (faceLow ? 0 : face)); n.bad = 0; n.ok = null; n.downAt = now; n.stepAt ||= now; if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 64); } // (a line that is suddenly narrow: straight to the level that fits, not one after the other)
   } else { n.bad = 0; n.good = 0; }
   return n.lvl !== was;
 }
