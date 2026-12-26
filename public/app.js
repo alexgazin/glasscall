@@ -3015,7 +3015,8 @@ function heal(force, only) {
 // After 2 s of silence on a path that was busy, check signalling and restart ICE straight away.
 // One engine for every call (engine.js). It remembers what this device proved, for 30 days: how much more bits helped, per codec and size; nothing about the line, a room or a person.
 const E = createEngine({ now: () => performance.now(), off: localStorage.getItem('gc-engine') === '0', load: (k) => { const m = devMem()[k]; return m && Date.now() - m.at < 2592e6 ? m : null; }, save: (k, v) => { const m = devMem(); m[k] = { ...v, at: Date.now() }; put('gc-dev', JSON.stringify(m)); },
-  say: (key, txt) => logRow(`engine ${key === 'sfu' ? 'group' : '#' + ([...peers.keys()].indexOf(key) + 1)} ${txt}`) });
+  times: window.__heat, eye: { light: () => camLight(), cam: () => camGave(), press: () => pressNow() },
+  say: (key, txt) => logRow(`engine ${key === 'device' ? 'device' : key === 'sfu' ? 'group' : '#' + ([...peers.keys()].indexOf(key) + 1)} ${txt}`) });
 function devMem() { try { const m = JSON.parse(localStorage.getItem('gc-dev') || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch { return {}; } }
 // The log of the connection: a line of numbers every five seconds, kept on this device only (this call and the one before), copied by a button in the panel. No names, no addresses, no room.
 const LOG_HEAD = 'time | sent: lines, frames/s, kbit/s, ceiling, estimate, limited by | loss %, round trip ms | received: lines, frames/s, kbit/s, frozen s, voice made up % | asked for, heat/link state | best round trip, through a server | how coarse (QP), more bits, what holds the picture back | the picture waits, the voice waits, ms\ngroup: three copies sent (lines, frames/s, kbit/s), then for each person: copy asked for (! = without the judgement of the server), lines, frames/s, kbit/s';
@@ -3361,30 +3362,29 @@ function shareStep(n, { now, est, kbps, why, fps, src, faceLow, face, lines, cod
   return n.lvl !== was;
 }
 const weakToast = (now) => { if (now - (S.weakAt || -1e9) > 120000) { S.weakAt = now; toast(t('netWeak'), 4500); } };
-const HEAT = { low: 8, judge: 10000, hold: 150000, max: 1200000, up: 60000, mute: 300000, rx: 90000, ...window.__heat }; // seconds and milliseconds (__heat: for tests)
-function heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link, src }) { // a phone that gets hot: fewer frames leave the encoder although camera and link are fine, and no browser calls it 'cpu'
-  if (!n.ht && S.heat?.h < Infinity && now - S.heat.at < 600000) n.cpuH = S.heat.h; // (it is the device that is hot, not the connection: the next one starts from there)
-  const H = (n.ht ||= { st: n.cpuH < Infinity ? 'held' : 'ok', low: 0, good: 0, at: now, mute: 0 }), set = (st, h) => { H.st = st; H.at = now; H.low = H.good = 0; if (h !== undefined) { n.cpuH = h; S.heat = { h, at: now }; } }, i = Math.max(0, hs.findIndex((x) => x <= Math.min(n.cpuH, plan.top)));
-  if (warm || n.paused || fps == null || document.visibilityState === 'hidden') { H.low = H.good = 0; H.fa = null; if (H.st === 'try' || H.st === 'up') H.at = now; return; }
-  const cam = p.vSender.track.getSettings?.().frameRate || 30, ref = Math.min(Fx.running() ? src || cam : cam, plan.fps); // the camera's own rate: 'media-source' counts what the encoder let in and falls together with it
-  H.fa = H.fa == null ? fps : H.fa * 0.8 + fps * 0.2; if (src > 0) H.sa = H.sa == null ? src : H.sa * 0.8 + src * 0.2;
-  const net = link || why === 'bandwidth' || n.loss >= 0.03 || now - n.downAt < 10000 || (est != null && est < Math.min(needFor(plan.h, codec), capFor(p) / 1000) * 0.9), short = !net && H.fa < ref * 0.88; // the link's business is the ladder's
-  if (short) { H.low += why === 'cpu' ? 2 : 1; H.good = 0; } else { H.low = Math.max(0, H.low - 2); H.good = H.fa >= ref * 0.94 ? H.good + 1 : 0; }
-  if (net) { if (H.st === 'try' || H.st === 'up') H.at = now; return; }
-  const at = (h) => { const k = hs.findIndex((x) => x <= h); return k < 0 ? hs.length - 1 : k; }, end = at(plan.top >= 1000 && !H.deep ? 720 : 540);
-  const down = (k) => { H.f0 = H.fa; H.enc = !Fx.running() && H.sa >= cam * 0.93; set('try', hs[k]); }; // (enc: the camera gives all its frames and fewer are sent, so it is the encoder and no dark room)
-  if (H.st === 'ok' || H.st === 'held') {
-    if (H.st === 'ok' && now - H.at > 600000 && S.heatHold > HEAT.hold) { S.heatHold = Math.max(HEAT.hold, S.heatHold / 2); H.at = now; } // (ten cool minutes)
-    if (H.fm && H.fa < H.fm * 0.8) H.mute = H.fm = 0; // (even fewer frames than at the false alarm: this time it is real)
-    if (H.low >= HEAT.low && now >= H.mute && E.cool(p.id)) { H.low = 0; applyPeerQuality(p); }
-    else if (H.low >= HEAT.low && now >= H.mute && i < end) down(H.fa < ref * 0.7 ? end : i + 1);
-    else if (H.low >= HEAT.low && now >= H.mute && H.st === 'held' && !H.deep && at(540) > i && H.fa < ref * 0.8) { H.deep = true; down(at(540)); } // very hot: even 720 lines are too many
-    else if (H.st === 'held' && H.good >= 30 && now - H.at > (S.heatHold ||= HEAT.hold)) { H.deep = false; set('up', i <= 1 ? Infinity : hs[i - 1]); }
-  } else if (H.st === 'try') {
-    if (now - H.at <= HEAT.judge) return; if (H.fa >= ref * 0.93) set('held'); else if (i < end) down(i + 1); else if (H.enc || H.fa >= H.f0 + 2) set('held');
-    else { H.mute = now + (H.gap = Math.min((H.gap || HEAT.mute / 2) * 2, HEAT.max)); H.fm = H.fa; H.deep = false; set('ok', Infinity); } // no gain from a smaller picture: the size was not the reason (a dark room, a slow effect), so it comes back
-  } else if (H.low >= 5) { S.heatHold = Math.min(S.heatHold * 2, HEAT.max); set('held', hs[Math.min(i + 1, end)]); }
-  else if (now - H.at > HEAT.up) set(n.cpuH === Infinity ? 'ok' : 'held');
+const HEAT = { rx: 90000, ...window.__heat }; // milliseconds (__heat: for tests, the engine's own clock is set by it too)
+// Does this device keep up with what it sends? The verdict is the engine's (engine.js, createCare), once a second and one for all lines; here it only gets its numbers, from the line that says most: one that is held back by nothing else.
+function careTick(dev) {
+  if (!dev?.length) return; const load = Math.sqrt(dev.length), cool = () => { let c = false; for (const x of dev) if (E.cool(x.id)) c = true; return c; };
+  E.care.step({ ...(dev.find((x) => !x.idle && !x.net) || dev[0]), load, cool }); for (const { n, top } of dev) { n.cpuH = E.care.lim(top, load).h; n.ht = E.care.H; }
+}
+function careOf(p, n, { now, warm, fps, why, est, plan, codec, link, msrc, out }) { // the numbers of one line. net: the line's business is the ladder's
+  const cam = p.vSender.track.getSettings?.().frameRate || 30, src = msrc?.framesPerSecond || 0, fx = Fx.running();
+  return { id: p.id, n, top: plan.top, h: Math.round(plan.h), fps, ref: Math.min(fx ? src || cam : cam, plan.fps), cam: src, src: S.rawVideo?.id, cpu: why === 'cpu', en: out.framesEncoded, et: out.totalEncodeTime, idle: warm || n.paused || fps == null || document.visibilityState === 'hidden',
+    net: link || why === 'bandwidth' || n.loss >= 0.03 || now - n.downAt < 10000 || (est != null && est < Math.min(needFor(plan.h, codec), capFor(p) / 1000) * 0.9) };
+}
+// What only the page can see of the camera. How many frames it has given: the browser's own count of the track, or of our small window ('media-source' in the statistics counts what the encoder let in and falls together with it).
+function camGave() { if (Fx.running()) return null; const tr = S.rawVideo, d = tr?.stats?.deliveredFrames, v = tiles.get('self')?.video; if (d > 0) return { id: tr.id, n: d }; const n = v?.getVideoPlaybackQuality?.().totalVideoFrames; return n > 0 ? { id: 'own' + tr?.id, n } : null; }
+// How bright its picture is, 0-255: 24 x 16 points of our own small window, every quarter of a minute at most.
+function camLight() {
+  const v = tiles.get('self')?.video; if (Fx.running() || !S.videoTrack || camHeld() || !(v?.videoWidth > 0) || v.paused) return null;
+  try { const g = darkEye.getContext('2d', { willReadFrequently: true }); g.drawImage(v, 0, 0, 24, 16); const d = g.getImageData(0, 0, 24, 16).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += 0.21 * d[i] + 0.72 * d[i + 1] + 0.07 * d[i + 2]; return a / 384; } catch { return null; }
+}
+// How hard the processor is pressed, where the browser tells it (Chrome): 0 not at all ... 3 critical. Watched only during a call.
+let press = 0, pressOn = false;
+function pressNow() {
+  if (!pressOn && S.live && window.PressureObserver) { pressOn = true; try { const w = new PressureObserver((r) => { press = Math.max(0, ['nominal', 'fair', 'serious', 'critical'].indexOf(r.at(-1)?.state)); if (!S.live) { w.disconnect(); pressOn = false; press = 0; } }); w.observe('cpu', { sampleInterval: 2000 })?.catch?.(() => {}); } catch {} }
+  return press;
 }
 const VOICE_ONLY = [64000, 40000, 28000, 16000];
 async function voiceTick(p) {
@@ -3479,7 +3479,7 @@ async function adaptTick() {
       if (hint && hint.at !== n.rxSeen) { n.rxSeen = hint.at; n.rxBad = rx === 2 && !warm ? n.rxBad + 1 : 0; /* (everybody stutters while a call starts) */ }
       if (rx) n.good = 0; // no climbing while the viewer sees stutter
       // A calm scene is clean at the big size on far fewer bits than NEED says (that table is for a busy one), and sharper than any smaller picture on the same bits: while the QP is good and the frames come, the size stays. (Not while a queue stands in front of the line, and not for a minute after a climb that fell: on a line that comes and goes the small picture is the smooth one. Not while presenting: there the face has to give way, or the screen never gets its turn.) (A phone counts against the camera's own rate: a hot one must still get its smaller picture.)
-      const flows = fps != null && fps >= (IS_MOBILE ? Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps) : refFps) * 0.85, clean = (q, k) => flows && !rx && !S.sharing && rtt < n.low + 100 && now - (n.fell ?? -1e9) > 60000 && n.loss < 0.02 && n.qp != null && Math.max(n.qp, n.q ?? 0) <= q && est >= needFor(hs[k], codec) * 0.4;
+      const flows = fps != null && fps >= (IS_MOBILE ? E.care.goal(Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps)) : refFps) * 0.85, clean = (q, k) => flows && !rx && !S.sharing && rtt < n.low + 100 && now - (n.fell ?? -1e9) > 60000 && n.loss < 0.02 && n.qp != null && Math.max(n.qp, n.q ?? 0) <= q && est >= needFor(hs[k], codec) * 0.4;
       // a size fits when the budget covers its need, or (for presets whose own ceiling is below that) when the budget has reached the ceiling
       const fit = (budget, margin) => { let i = floor; while (i < last && Math.min(needFor(hs[i], codec) * margin, capK * 0.9) > budget) i++; return n.qp == null || rx || S.sharing || n.loss >= 0.02 || rtt > n.low + 100 || !flows || now - (n.fell ?? -1e9) < 60000 ? i : E.pick(p.id, { hs, floor, table: i, budget: budget / margin, need: (h) => needFor(h, codec) }); }; // (the table is for a busy scene; what the engine has learnt about this one may keep a bigger picture)
       const starving = why === 'bandwidth' || (fps != null && fps < refFps * 0.6);
@@ -3510,9 +3510,9 @@ async function adaptTick() {
       if (!warm && !n.paused && n.rxBad >= 3 && next === cur && cur < last && hs[cur + 1] >= 350 && now - (n.rxAt || -1e9) > 10000) { next = cur + 1; n.rxAt = now; n.rxBad = 0; if (n.ask) { n.ask.no = Infinity; n.ask.gap = 15000; askLater(n.ask, now); } } // (our line said "fine" all the time: asking it again proves nothing, the slow climb has to do it)
       // the processor cannot encode this size at full frame rate: one rung smaller, and try again in a couple of minutes
       let byCpu = false, asked = false; if (!warm && !n.paused && !S.sharing && next >= cur) { const i = askTick(n, { now, avail, hs, floor, cur, clean: next === cur && ![...peers.values()].some((x) => x !== p && x.net?.ask?.on) && why !== 'cpu' && !rx && n.loss < 0.06 && !(fl >= (n.own ? 0.01 : 0.05)) && rtt < n.low + 80 && now - n.downAt > 2000, need: (i) => Math.min(needFor(hs[i], codec) * (i === cur - 1 ? 0.8 : 1.15), capK * 0.9) /* (one step up is tried on a tight answer too: a size that turns out too big goes back and is not tried again soon) */ }); if (i >= 0 && i < cur) { next = i; asked = true; } }
-      if (IS_MOBILE) heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link: next !== cur, src: msrc?.framesPerSecond });
+      if (IS_MOBILE) (list.dev ||= []).push(careOf(p, n, { now, warm, fps, why, est, plan, codec, link: next !== cur, msrc, out }));
       else if (!warm && why === 'cpu' && fps > 0 && fps < Math.min(Fx.running() ? refFps : p.vSender.track.getSettings?.().frameRate || refFps, plan.fps) * 0.6) n.cpu++; /* (against the camera's own rate: 'media-source' counts what the encoder let in and falls together with it) */ else n.cpu = Math.max(0, n.cpu - 1);
-      if (IS_MOBILE) { /* heatTick has its own clock */ } else if (n.cpu >= 8 && cur < last - 1) { n.cpuH = hs[cur + 1]; n.cpuHold = now - (n.cpuUp ?? -1e9) < 60000 ? Math.min((n.cpuHold || 120000) * 2, 1200000) : 120000; n.cpuAt = now; n.cpu = 0; if (cur + 1 > next) { next = cur + 1; byCpu = true; } }
+      if (IS_MOBILE) { /* careTick, below */ } else if (n.cpu >= 8 && cur < last - 1) { n.cpuH = hs[cur + 1]; n.cpuHold = now - (n.cpuUp ?? -1e9) < 60000 ? Math.min((n.cpuHold || 120000) * 2, 1200000) : 120000; n.cpuAt = now; n.cpu = 0; if (cur + 1 > next) { next = cur + 1; byCpu = true; } }
       else if (n.cpuH < Infinity && now - n.cpuAt > (n.cpuHold || 120000)) { const i = idx(n.cpuH); n.cpuH = i <= 1 ? Infinity : hs[i - 1]; n.cpuAt = n.cpuUp = now; }
       if (IS_MOBILE && next < cur && next > 0 && hs[next] === 900 && n.cpuH > 900) next = 0; // (that step is there for a hot phone: a link that has recovered goes past it)
       if (next !== cur) {
@@ -3520,8 +3520,9 @@ async function adaptTick() {
         n.h = next === 0 ? Infinity : hs[next]; n.bad = n.good = n.soft = 0; n.est = null;
         if (next > cur && !byCpu) weakToast(now);
       } else if (n.hold > 6 && ((cur === floor && !S.sharing) || (now - n.upAt > 30000 && (cur === floor || n.upAt > n.downAt)))) n.hold = 6; // a climb that held (or the full picture): back to the normal pace
-      list.push(streamOf(p, n, { warm, kbps, line: lineFor(p) / 1000, avail, plan: netPlan(p), rx, fps, ref: Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps), cpu: why === 'cpu' }));
+      list.push(streamOf(p, n, { warm, kbps, line: lineFor(p) / 1000, avail, plan: netPlan(p), rx, fps, ref: E.care.goal(Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps)), cpu: why === 'cpu' }));
     }
+    try { careTick(list.dev); } catch (e) { if (!S.careErr) { S.careErr = 1; console.warn('device', e); logRow('device: ' + e.message); } }
     try { E.step(list); } catch (e) { if (!S.engErr) { S.engErr = 1; console.warn('engine', e); logRow('engine: ' + e.message); } } // (the last plan stays)
     for (const { key: id } of list) { const p = peers.get(id), n = p?.net; if (!n) continue;
       const pl = netPlan(p), key = [Math.round(pl.h), pl.fps, pl.audio, pl.paused ? 1 : 0, Math.round(lineFor(p) / 1000)].join('/'); if (key !== n.key) { n.key = key; applyPeerQuality(p); } // also follows a changed source (camera switch, effects, someone joining), codec or tile size over there
