@@ -48,7 +48,7 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
   }
   // Bits that somebody else gave are for a cleaner picture: a bigger size with them only when that looks better too (true: this step up may be made)
   function mayGrow(key, from, to, budget, need) {
-    const x = st.get(key); if (off || !x || x.q == null || ![...st.values()].some((o) => o.top > 0 && o.to === key)) return true; const c = (h) => rough(clamp(x.q + x.b * l2(need(h) / Math.max(budget, 1)), 10, 60)) + 7 * l2(to / h); return c(to) < c(from);
+    const x = st.get(key); if (off || !x || x.q == null || wide > 5 /* (the line is not narrow any more) */ || ![...st.values()].some((o) => o.top > 0 && o.to === key)) return true; const c = (h) => rough(clamp(x.q + x.b * l2(need(h) / Math.max(budget, 1)), 10, 60)) + 7 * l2(to / h); return c(to) < c(from);
   }
   // Once a second, ALL pictures this page sends (an empty list too: an experiment whose picture is gone must not hang). A stream: { key, run: names the connection and its path (a new one starts anew), mem: under which name the device remembers,
   //   src: the camera (another one = another scene), h: lines, kbps: sent, max: its ceiling now, cap: L, avail: what the line has for it (null: this browser does not say), need, q: QP of this second, qp: smoothed, fps, ref: frames that the camera gives, cpu: the encoder says it is short of time, w: weight,
