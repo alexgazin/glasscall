@@ -45,11 +45,11 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
   function newWord(g) { const all = WORDS[g.lg][g.lv]; let from = all.filter(([w]) => !g.used.has(w) && (g.k !== 'word' || (w.length >= 4 && w.length <= 11))); if (!from.length) { g.used.clear(); from = all.filter(([w]) => g.k !== 'word' || (w.length >= 4 && w.length <= 11)); } const [w, th] = pick(from); g.used.add(w); g.word = w; g.th = th; }
   const nextOf = (room, id) => { const g = room.gm, l = seats(room).filter(([k]) => k !== id && here(room, k)), n = room.peers.get(id)?.n ?? g.ns.get(id) ?? 0; for (const [k, p] of l) g.ns.set(k, p.n); return (l.find(([, p]) => p.n > n) || l[0])?.[0] || (here(room, id) ? id : null); }; // (in the order of the seats, also when the one before has just left)
   // "Крокодил": ready (the person has not seen the word yet) -> draw -> over -> the next person
-  function crocReady(room, id) { const g = room.gm; if (!id) { clock(g, 0); g.ph = 'ready'; return show(room); } g.dr = id; g.ph = 'ready'; g.word = ''; g.win = null; g.ink = []; g.pts = 0; clock(g, ++g.idle > inGame(room).length ? 0 : READY_MS, () => { if (room.gm === g) crocReady(room, nextOf(room, g.dr)); }); show(room); } // (nobody answers at all: the game waits instead of going round for ever)
+  function crocReady(room, id) { const g = room.gm; if (!id) { clock(g, 0); g.ph = 'ready'; return show(room); } g.dr = id; g.ph = 'ready'; g.word = ''; g.win = null; g.ink = []; g.pts = 0; clock(g, ++g.idle > inGame(room).length || inGame(room).filter((k) => here(room, k)).length < 2 ? 0 : READY_MS, () => { if (room.gm === g) crocReady(room, nextOf(room, g.dr)); }); show(room); } // (nobody answers at all: the game waits instead of going round for ever)
   function crocOver(room, win) { const g = room.gm; clock(g, 0); g.ph = 'over'; g.win = win; g.idle = 0; if (win) { const add = (id) => g.sc.set(id, (g.sc.get(id) || 0) + 1); if (win !== 'all') add(win); add(g.dr); } show(room); }
   // "Угадай слово": everybody opens the letters of one word in turn; a miss puts out one of seven lamps
   function wordNew(room) { const g = room.gm; newWord(g); g.ph = 'play'; g.tried = []; g.lamps = LAMPS; g.win = null; g.last = g.late = null; g.rn++; g.idle = 0; wordTurn(room, here(room, g.turn) ? g.turn : nextOf(room, g.turn)); }
-  function wordTurn(room, id) { const g = room.gm; g.turn = id; const many = inGame(room).filter((k) => here(room, k)).length > 1; clock(g, many && id && g.idle <= inGame(room).length ? TURN_MS : 0, () => { if (room.gm === g) { g.idle++; g.late = g.turn; /* (whose time has run out: the pages say so, a turn that moves on without a word looked like a fault) */ wordTurn(room, nextOf(room, g.turn)); } }); show(room); }
+  function wordTurn(room, id) { const g = room.gm; g.turn = id; const many = inGame(room).filter((k) => here(room, k)).length > 1; clock(g, many && id && g.idle <= inGame(room).length ? TURN_MS : 0, () => { if (room.gm === g) { g.idle++; const n = nextOf(room, g.turn); g.late = n && n !== g.turn ? g.turn : null; /* (whose time has run out: the pages say so, a turn that moves on without a word looked like a fault) */ wordTurn(room, n); } }); show(room); }
   // "Крестики-нолики"
   const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
   const tttNew = (g) => { g.b = '.........'; g.line = null; g.win = null; g.ph = 'play'; };
@@ -68,6 +68,7 @@ export function createPlay({ send, take, cleanLine, V, film }) { // V: the proto
   function lost(room, pid) { // somebody has been gone for a while, or has left the game: whatever waited for them goes on
     const g = room.gm; if (!g) return;
     if (g.k === 'croc' && g.dr === pid && g.ph !== 'over') { g.idle = 0; return crocReady(room, nextOf(room, pid)); }
+    if (g.k === 'word' && (pid === g.late || pid === g.turn)) g.late = null; // (the turn moves because somebody has gone, not because of a clock)
     if (g.k === 'word' && g.turn === pid && g.ph === 'play') return wordTurn(room, nextOf(room, pid));
     show(room); // (noughts and crosses: the place is free, anybody may take it; view() says which)
   }
