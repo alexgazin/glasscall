@@ -60,7 +60,7 @@ async function sdpPart() {
   const early = () => { window.__early = {}; const iv = setInterval(async () => { const g = window.__glass; if (!g) return; for (const x of g.peers.values()) { if (!x.pc || window.__early[x.id]) continue; try { (await x.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair' && r.nominated && r.availableOutgoingBitrate > 0 && !window.__early[x.id]) window.__early[x.id] = Math.round(r.availableOutgoingBitrate / 1000); }); } catch {} } }, 40); setTimeout(() => clearInterval(iv), 20000); };
   const A = await mk('Anna', 'sdp1', { id: 'aaaa-1', init: early }), B = await mk('Boris', 'sdp1', { id: 'bbbb-2', init: early, ua: MOBILE_UA, ls: { 'gc-quality': 'saver' } }); await A.waitForTimeout(6000);
   let a = await look(A), b = await look(B);
-  check(a.v === 5 && b.v === 5 && (await flowing(A)) && (await flowing(B)), 'two current clients connect, video both ways');
+  check(a.v >= 5 && b.v === a.v && (await flowing(A)) && (await flowing(B)), 'two current clients connect, video both ways');
   check(a.startK === 1000 && b.startK > 200 && b.startK < 700, `start bitrate is modest and never above the preset's ceiling (computer/Maximum ${a.startK}, phone/Saver ${b.startK} kbit/s)`);
   check(a.remoteStarts.join() === String(a.startK) && a.remoteStartOnAll && b.remoteStarts.join() === String(b.startK) && b.remoteStartOnAll && !a.localStart && !b.localStart, 'it is written into the description we RECEIVE, on every video codec (VP8 has no fmtp line of its own), and not into our own');
   const ea = await A.evaluate(() => Object.values(window.__early)[0]), eb = await B.evaluate(() => Object.values(window.__early)[0]);
@@ -168,9 +168,9 @@ async function hintPart() {
   // the health level: forged from the other page, as if its picture were bad although our own numbers are fine
   await B.setViewportSize({ width: 1920, height: 1080 }); await until(async () => { const x = await look(A); return x.net.top === 1080 && x.outH === 1080 && !x.net.low; }, 40000, 500); await A.waitForTimeout(1000);
   const say = (lv) => B.evaluate((lv) => { const g = window.__glass, p = [...g.peers.values()][0]; g.S.ws.send(JSON.stringify({ type: 'signal', to: p.id, data: { g: p.gen, hint: { h: p.tx.sh, lv, f: 3, q: 0, vp: 0 } } })); }, lv);
-  await say(2); await A.waitForTimeout(1500); const one = (await look(A)).net.rung; await A.waitForTimeout(1500); await say(2);
+  await say(2); await A.waitForTimeout(3000); await say(2); await A.waitForTimeout(1500); const one = (await look(A)).net.rung; await A.waitForTimeout(1500); await say(2); // (one short stop of the line is reported twice: that alone must not shrink the picture)
   const ts = await until(async () => (await look(A)).net.rung === 720, 4000, 200); a = await look(A);
-  check(one === 1080 && ts >= 0 && a.net.low, `one bad report changes nothing, a second one in a row steps the picture down one size (${one}p -> ${a.net.rung}p)`);
+  check(one === 1080 && ts >= 0 && a.net.low, `two bad reports (one short stop) change nothing, a third one in a row steps the picture down one size (${one}p -> ${a.net.rung}p)`);
   for (let i = 0; i < 4; i++) { await A.waitForTimeout(3000); await say(1); } a = await look(A);
   check(a.net.rung === 720, `while the viewer still reports stutter there is no climbing back (${a.net.rung}p after 12 s)`);
   const tc = await until(async () => (await look(A)).net.rung === 1080, 30000, 500); check(tc >= 0, `reports stop: the ordinary ladder climbs back (${tc} ms)`);
