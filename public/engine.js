@@ -111,14 +111,15 @@ export function createEngine({ now, load = () => null, save = () => {}, say = ()
 // eye: what only the page can see. light() = how bright the camera's picture is (0-255, null = cannot tell; asked rarely), cam() = { id, n: frames the camera has given so far }, press() = pressure on the processor (0 none ... 3 critical).
 export function createCare({ now, load = () => null, save = () => {}, say = () => {}, eye = {}, times = {} }) {
   const C = { low: 8, judge: 10000, hold: 150000, max: 1200000, up: 60000, mute: 300000, ...times }, FIT = 1.17; // (G; FIT: a step between two sizes is at least 1.2)
-  const H = { st: 'ok', q: Infinity, low: 0, good: 0, at: 0, mute: -1e9, gap: 0, hold: C.hold, fa: null, ca: null, sp: [], lum: null, lumOk: null, lumAt: -1e9, dim: null, enc: {}, cpuN: 0 }; // q: the most this device carries, as the lines of ONE picture
-  const word = (x) => say('device', x), lim0 = () => ({ q: H.q }), put = (l) => Object.assign(H, l);
+  const H = { st: 'ok', q: Infinity, f: Infinity, tiny: false, low: 0, good: 0, at: 0, mute: -1e9, gap: 0, hold: C.hold, fa: null, ca: null, sp: [], lum: null, lumOk: null, lumAt: -1e9, dim: null, enc: {}, cpuN: 0 }; // q: the most this device carries, as the lines of ONE picture; f: the most frames; tiny: 360 lines, the last step
+  const word = (x) => say('device', x), lim0 = () => ({ q: H.q, f: H.f, tiny: H.tiny }), put = (l) => Object.assign(H, l), told = (l, h) => (l.tiny ? 360 : h) + ' lines' + (l.f < Infinity ? `, ${l.f} frames` : '');
   const sizes = (top) => [top, ...[1440, 1080, 900, 720, 540].filter((x) => x <= top * 0.87 && (x !== 900 || top <= 1200))];
   // the limit as lines of the picture. top = the full picture here, load = how much more work it is than one picture of that size (two people: two encoders)
-  function lim(top, load = 1) { const sz = sizes(top); let i = sz.findIndex((x) => x * load <= H.q * FIT); if (i < 0) i = sz.length - 1; return { h: i ? sz[i] : Infinity, i, sz }; }
+  function lim(top, load = 1) { const sz = sizes(top); let i = sz.findIndex((x) => x * load <= H.q * FIT); if (i < 0 || H.f < Infinity || H.tiny) i = sz.length - 1; return { h: H.tiny && top > 360 ? 360 : i ? sz[i] : Infinity, i, sz, f: H.f }; }
   const set = (st, l) => { H.st = st; H.at = now(); H.low = H.good = 0; if (l) { put(l); H.fa = H.ca = H.e = null; H.sp = []; H.skip = 2; } };
+  const free = () => H.q === Infinity && H.f === Infinity && !H.tiny;
   const range = () => Math.max(...H.sp) - Math.min(...H.sp), even = () => H.sp.length >= 5 && range() <= 3, ema = (a, v, k = 0.2) => (a == null ? v : a * (1 - k) + v * k);
-  const goal = (ref) => Math.min(ref, H.dim?.f ?? Infinity);
+  const goal = (ref) => Math.min(ref, H.f, H.dim?.f ?? Infinity);
   function look(t, ms) { if (t - H.lumAt < ms) return; H.lumAt = t; const l = eye.light?.(); H.lum = l > 0 ? l : null; }
   function measure(o, t) {
     if (o.src !== H.src) { H.src = o.src; H.cn = null; H.dim = null; H.lumOk = null; H.lumAt = -1e9; } // (the other camera sees another light)
@@ -128,23 +129,33 @@ export function createCare({ now, load = () => null, save = () => {}, say = () =
     const e = o.en > H.en && o.et >= H.et ? ((o.et - H.et) * 1000) / (o.en - H.en) : null; H.en = o.en; H.et = o.et; if (e > 0) H.e = ema(H.e, e); // (milliseconds for one frame)
   }
   function signs(o) { // what speaks for the device and not for the light
-    const b = H.enc[o.h]; return H.ca != null && H.fa < Math.min(H.ca, o.ref) * 0.88 ? 'frames' : H.cpuN >= 3 ? 'cpu' : b && H.e > b * 1.6 && H.e > 10 ? 'time' : eye.press?.() >= 2 ? 'pressure' : '';
+    const b = H.enc[o.h]; return H.ca != null && H.fa < Math.min(H.ca, o.ref, H.f) * 0.88 ? 'frames' : H.cpuN >= 3 ? 'cpu' : b && H.e > b * 1.6 && H.e > 10 ? 'time' : eye.press?.() >= 2 ? 'pressure' : '';
   }
   // Fewer frames and no sign of the device: is it the light? Even frames from 22 a second on are no trouble at all; the room got darker together with them; or this very light was tried before.
   function lightOnly(o) { return even() && (H.fa >= 22 || (H.lum != null && H.lumOk != null && H.lum < H.lumOk * 0.75) || (H.no && H.fa >= H.no.f * 0.88 && !(H.lum > H.no.lum * 1.5))); }
   function dim(o) { H.dim = { f: Math.min(o.ref, H.fa), lum: H.lum }; H.low = 0; if (!(Math.abs(H.fa - H.said) < 3)) { H.said = H.fa; word(`light: ${H.fa.toFixed(0)} frames, brightness ${H.lum == null ? '-' : H.lum.toFixed(0)}`); } }
+  // The next step down: a smaller size, to 540 lines. Very hot: fewer frames there, 24, 20, 15 (even ones look better than many that come in jerks), then 360 lines with 20. And the way back: the same steps, one at a time.
+  function lower(o, first) {
+    const { i, sz } = lim(o.top, o.load), n = sz.length - 1, k = Math.min(n, Math.max(i + 1, first && H.fa < goal(o.ref) * 0.7 ? sz.findIndex((x) => x <= 720) : 0)); if (i < n) return { q: sz[k] * o.load, f: Infinity, tiny: false, h: sz[k] };
+    if (H.tiny || o.top <= 360) return null; const f = [24, 20, 15].find((x) => x < Math.min(goal(o.ref), 25) - 1 && x <= H.fa + 4); return f ? { q: H.q, f, tiny: false, h: sz[n] } : o.top > 400 && H.fa < 18 ? { q: H.q, f: 20, tiny: true, h: 360 } : null;
+  }
+  function higher(o) {
+    const { i, sz } = lim(o.top, o.load), n = sz.length - 1; if (H.tiny) return { q: H.q, f: 20, tiny: false, h: sz[n] }; if (H.f < Infinity) { const f = [20, 24].find((x) => x > H.f && x < goal30(o) - 1 && !H.won) || Infinity; return { q: H.q, f, tiny: false, h: sz[n] }; }
+    return { q: i > 1 ? sz[i - 1] * o.load : Infinity, f: Infinity, tiny: false, h: sz[Math.max(0, i - 1)] };
+  }
+  const goal30 = (o) => Math.min(o.ref, H.dim?.f ?? Infinity);
   function down(o, first, t = now()) {
-    const { i, sz } = lim(o.top, o.load), n = sz.length - 1; if (i >= n) return false; const far = first && H.fa < goal(o.ref) * 0.7 ? sz.findIndex((x) => x <= 720) : 0, k = Math.min(n, Math.max(i + 1, far));
+    const l = lower(o, first); if (!l) return false;
     if (first && H.won) { H.won = false; if (t - H.upAt < 300000) H.hold = Math.min(H.hold * 2, C.max); } // (the bigger picture held for a minute and then heated it again: that was too early as well)
-    if (first) H.ch = { from: lim0(), f0: H.fa, sign: signs(o), seen: [] }; word(`${Math.round(H.fa)} of ${Math.round(goal(o.ref))} frames${H.ch.sign ? ' (' + H.ch.sign + ')' : ''}: ${sz[k]} lines`); set('try', { q: sz[k] * o.load }); return true;
+    if (first) H.ch = { from: lim0(), f0: Math.min(H.fa, H.sp.reduce((a, x) => a + x, 0) / H.sp.length), sign: signs(o), seen: [] }; word(`${Math.round(H.fa)} of ${Math.round(goal(o.ref))} frames${H.ch.sign ? ' (' + H.ch.sign + ')' : ''}: ${told(l, l.h)}`); set('try', { q: l.q, f: l.f, tiny: l.tiny }); return true;
   }
   function judge(o, t) { // ten seconds at the smaller size: did it help?
-    const c = H.ch, sign = signs(o); let ok = H.fa >= goal(o.ref) * 0.93; if (!ok && !sign && lightOnly(o) && H.fa >= 22) { dim(o); ok = true; } /* (what is left is the light) */ c.seen.push({ l: lim0(), f: H.fa });
+    const c = H.ch, sign = signs(o); let ok = H.fa >= goal(o.ref) * 0.93 && (H.f === Infinity || range() <= 4); if (!ok && !sign && lightOnly(o) && H.fa >= 22) { dim(o); ok = true; } /* (what is left is the light) */ c.seen.push({ l: lim0(), f: H.fa });
     if (ok) return keep(o); if ((c.sign || sign || H.fa >= c.f0 + 1) && down(o)) return; // (a dark camera answers at once: nothing changes. Then one size is enough of a question)
-    const best = Math.max(...c.seen.map((x) => x.f)); if (best >= c.f0 + 2) { const x = c.seen.find((x) => x.f >= best - 1.5); if (x.l.q !== H.q) { set('held', x.l); H.mute = t + C.mute; H.fm = x.f; } return keep(o); } // (the biggest picture of those that were about as good)
-    H.gap = Math.min(Math.max(H.gap * 2, C.mute), C.max); H.fm = c.f0; if (!c.sign) { H.no = { f: c.f0, lum: H.lum ?? Infinity }; H.dim = { f: c.f0, lum: H.lum }; } word('a smaller picture brings nothing: back'); set(c.from.q < Infinity ? 'held' : 'ok', c.from); H.mute = t + H.gap;
+    const all = c.seen.filter((x) => x.l.f === c.from.f && !x.l.tiny) /* (fewer frames were asked for in the others: they count only when they came evenly) */, best = Math.max(0, ...all.map((x) => x.f)), last = c.seen.at(-1); if (last.l.tiny && H.fa >= c.f0 + 2) return keep(o); if (best >= c.f0 + 2) { const x = all.find((x) => x.f >= best - 1.5); if (x.l.q !== H.q || x.l.f !== H.f || H.tiny) { set('held', x.l); H.mute = t + C.mute; H.fm = x.f; } return keep(o); } // (the biggest picture of those that were about as good)
+    H.gap = Math.min(Math.max(H.gap * 2, C.mute), C.max); H.fm = c.f0; if (!c.sign) { H.no = { f: c.f0, lum: H.lum ?? Infinity }; H.dim = { f: c.f0, lum: H.lum }; } word('a smaller picture brings nothing: back'); set('ok', c.from); if (!free()) H.st = 'held'; H.mute = t + H.gap;
   }
-  const keep = (o) => { set('held'); word(`kept: ${lim(o.top, o.load).h} lines`); };
+  const keep = (o) => { set('held'); word('kept: ' + told(H, Math.min(o.top, lim(o.top, o.load).h))); };
   // once a second. o: { fps: sent, ref: what the camera should give, cam: what the browser says it gives, top, h: lines now, load, src: the camera, cpu, en/et: frames encoded and the seconds they took, idle: no verdicts now, net: the line is the limit, cool(): the engine gives its extra bits back first }
   function step(o) {
     const t = now(); if (o.idle || o.fps == null) { H.low = H.good = 0; H.fa = H.ca = null; H.sp = []; H.cn = null; if (H.st === 'try' || H.st === 'up') H.at = t; return; }
@@ -156,11 +167,11 @@ export function createCare({ now, load = () => null, save = () => {}, say = () =
     if (H.dim) { if (H.fa > H.dim.f * 1.1 || (H.dim.f < 22 && H.lum > H.dim.lum * 1.5)) { if (++H.lit >= 5) { H.lit = 0; H.dim = H.fa >= o.ref * 0.88 || H.fa <= H.dim.f * 1.1 ? null : { f: H.fa, lum: H.lum }; } } else H.lit = 0; } // (the lamp is on: the camera gives more again, or should)
     if (H.st === 'ok' || H.st === 'held') {
       if (H.low >= C.low) { const sign = signs(o); if (!sign && lightOnly(o)) return dim(o); if (t < H.mute && !(H.fa < H.fm * 0.8)) return; if (H.fa < H.fm * 0.8) { H.gap = 0; H.fm = 0; } if (o.cool?.()) { H.low = 0; return; } down(o, true); }
-      else if (H.st === 'held' && !(lim(o.top, o.load).h < o.top)) H.at = t; // (a small window over there: nothing to be learnt about the big picture now)
-      else if (H.st === 'held' && H.good >= 30 && t - H.at > (H.won ? Math.min(H.hold, C.up) : H.hold)) { const { i, sz } = lim(o.top, o.load); H.prev = lim0(); word(`asks for ${sz[i - 1]} lines again`); set('up', { q: i > 1 ? sz[i - 1] * o.load : Infinity }); }
+      else if (H.st === 'held' && !(lim(o.top, o.load).h < o.top || H.f < o.ref)) H.at = t; // (a small window over there: nothing to be learnt about the big picture now)
+      else if (H.st === 'held' && H.good >= 30 && t - H.at > (H.won ? Math.min(H.hold, C.up / 2) : H.hold)) { const l = higher(o); H.prev = lim0(); word(`asks for ${told(l, l.h)} again`); set('up', { q: l.q, f: l.f, tiny: l.tiny }); }
     } else if (H.st === 'try') { if (t - H.at > C.judge) judge(o, t); }
     else if (H.low >= 5) { H.hold = Math.min(H.hold * 2, C.max); H.won = false; word('still too much: back'); set('held', H.prev); }
-    else if (t - H.at > C.up) { H.won = true; H.upAt = t; set(H.q === Infinity ? 'ok' : 'held'); } // (it cools down: the next question soon)
+    else if (t - H.at > (H.won ? C.up / 2 : C.up)) { H.won = true; H.upAt = t; set(free() ? 'ok' : 'held'); } // (it cools down: the next question soon)
   }
   return { H, step, lim, k: (top, load) => top / Math.min(top, lim(top, load).h), goal };
 }

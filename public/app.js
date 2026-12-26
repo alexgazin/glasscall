@@ -3320,7 +3320,7 @@ const VOICE = { studio: [192000, 96000, 64000, 32000], plain: [96000, 56000, 400
 function netPlan(p) {
   const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, n.lossH, top) : top, low = h < top, paused = !!n?.paused, heat = low && n.cpuH <= Math.min(n.h, n.lossH); // (heat: the device is the limit and not the link)
   const voice = (S.studio ? VOICE.studio : p.red ? VOICE.red : VOICE.plain)[paused ? 3 : !low ? 0 : h <= 200 ? 2 : h <= 380 ? 1 : 0]; // on a weak link the voice gives a little room to the picture
-  return { h, top, low, heat, paused, scale: src / h, fps: rungFps(h, top), audio: S.quality === 'saver' ? Math.min(voice, p.red ? 32000 : 40000) : voice, hs };
+  return { h, top, low, heat, paused, scale: src / h, fps: Math.min(rungFps(h, top), n?.fpsH || 60) /* (a very hot phone: fewer, but even ones) */, audio: S.quality === 'saver' ? Math.min(voice, p.red ? 32000 : 40000) : voice, hs };
 }
 function senderStats(rep, sender) { // the numbers of ONE video line (a call with a presenter has two): found by the track on the sender, never by "the" video stream
   const tid = sender?.track?.id; let out, pair, msrc, rin; const codecs = {}, vids = [];
@@ -3366,11 +3366,11 @@ const HEAT = { rx: 90000, ...window.__heat }; // milliseconds (__heat: for tests
 // Does this device keep up with what it sends? The verdict is the engine's (engine.js, createCare), once a second and one for all lines; here it only gets its numbers, from the line that says most: one that is held back by nothing else.
 function careTick(dev) {
   if (!dev?.length) return; const load = Math.sqrt(dev.length), cool = () => { let c = false; for (const x of dev) if (E.cool(x.id)) c = true; return c; };
-  E.care.step({ ...(dev.find((x) => !x.idle && !x.net) || dev[0]), load, cool }); for (const { n, top } of dev) { n.cpuH = E.care.lim(top, load).h; n.ht = E.care.H; }
+  E.care.step({ ...(dev.find((x) => !x.idle && !x.net) || dev[0]), load, cool }); for (const { n, top } of dev) { const l = E.care.lim(top, load); n.cpuH = l.h; n.fpsH = l.f; n.ht = E.care.H; }
 }
 function careOf(p, n, { now, warm, fps, why, est, plan, codec, link, msrc, out }) { // the numbers of one line. net: the line's business is the ladder's
   const cam = p.vSender.track.getSettings?.().frameRate || 30, src = msrc?.framesPerSecond || 0, fx = Fx.running();
-  return { id: p.id, n, top: plan.top, h: Math.round(plan.h), fps, ref: Math.min(fx ? src || cam : cam, plan.fps), cam: src, src: S.rawVideo?.id, cpu: why === 'cpu', en: out.framesEncoded, et: out.totalEncodeTime, idle: warm || n.paused || fps == null || document.visibilityState === 'hidden',
+  return { id: p.id, n, top: plan.top, h: Math.round(plan.h), fps, ref: Math.min(fx ? src || cam : cam, rungFps(plan.h, plan.top)), cam: src, src: S.rawVideo?.id, cpu: why === 'cpu', en: out.framesEncoded, et: out.totalEncodeTime, idle: warm || n.paused || fps == null || document.visibilityState === 'hidden',
     net: link || why === 'bandwidth' || n.loss >= 0.03 || now - n.downAt < 10000 || (est != null && est < Math.min(needFor(plan.h, codec), capFor(p) / 1000) * 0.9) };
 }
 // What only the page can see of the camera. How many frames it has given: the browser's own count of the track, or of our small window ('media-source' in the statistics counts what the encoder let in and falls together with it).
