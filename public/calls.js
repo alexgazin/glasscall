@@ -59,7 +59,7 @@ async function kv(fn, mode = 'readwrite') { const d = await db(); try { return a
 
 export async function createCalls(x) { // x: what the page lends (see callsLoad in app.js)
   const { $, $$, t, esc, svg, toast, live, S, peers } = x, store = localStorage;
-  await new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/calls.css'; l.onload = l.onerror = ok; document.head.append(l); });
+  await new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/calls.css?v=1'; l.onload = l.onerror = ok; document.head.append(l); });
   const sheet = document.createElement('aside'); sheet.className = 'panel'; sheet.id = 'peopleSheet'; sheet.hidden = true; sheet.setAttribute('aria-labelledby', 'peopleT');
   sheet.innerHTML = `<div class="grab only-sheet" aria-hidden="true"><i></i></div><header class="panel-head"><h2 class="panel-title" id="peopleT"></h2><button class="ib ib-quiet" type="button" data-close>${svg('x')}</button></header><div class="panel-body" id="peopleBody"></div>`; $('#layer').append(sheet);
   const dlg = document.createElement('dialog'); dlg.className = 'ringing'; dlg.id = 'ringing'; dlg.setAttribute('aria-labelledby', 'ringN'); document.body.append(dlg);

@@ -100,17 +100,18 @@ async function icePart() {
 
 // ---------- browser helpers ----------
 let browser;
-const mk = async (name, room, { id, port = PORT, join = true, init, route, pause = 1200 } = {}) => {
+const mk = async (name, room, { id, port = PORT, join = true, init, route, pause = 1200, noGift } = {}) => { // noGift: the relay list inside 'joined' is taken out, as when the server has none at hand (the page then asks /api/ice)
   const ctx = await browser.newContext({ permissions: ['camera', 'microphone'], viewport: { width: 1100, height: 760 } });
+  if (noGift) await ctx.addInitScript(() => { window.__noGift = true; });
   await ctx.addInitScript((id) => {
     window.__noIdle = window.__robot = true; if (id && !sessionStorage.getItem('gc-id')) sessionStorage.setItem('gc-id', id);
     // every socket of the page is recorded; __net.down = no new socket ever opens (dead network); ws.__stall = an open socket that passes nothing (stalled TCP)
     window.__sock = []; window.__net = { down: false }; const OW = window.WebSocket;
     class W extends OW {
-      constructor(...a) { super(...a); const probe = /netcheck\.js/.test(new Error().stack), rec = (this.__rec = { sent: [], recv: [], closed: false, probe }); if (!probe) for (const x of window.__sock) if (x.probe && !x.closed && !x.closing) window.__leak = (window.__leak || 0) + 1; window.__sock.push(rec); this.addEventListener('message', (e) => { if (this.__stall) return; try { const m = JSON.parse(e.data); rec.recv.push(m.type + (m.resumed ? ':resumed' : '')); } catch {} }); this.addEventListener('close', () => (rec.closed = true)); }
+      constructor(...a) { super(...a); const probe = /netcheck\.js/.test(new Error().stack), rec = (this.__rec = { sent: [], recv: [], closed: false, probe }); window.__sock.push(rec); this.addEventListener('message', (e) => { if (this.__stall) return; try { const m = JSON.parse(e.data); rec.recv.push(m.type + (m.resumed ? ':resumed' : '')); } catch {} }); this.addEventListener('close', () => (rec.closed = true)); }
       close(...a) { this.__rec.closing = true; super.close(...a); }
-      send(d) { if (this.__stall) return; try { const m = JSON.parse(d); this.__rec.sent.push(m.type === 'signal' ? 'signal:' + (m.data.description ? m.data.description.type : m.data.candidate ? 'cand' : m.data.reset ? 'reset' : '?') : m.type === 'join' ? 'join:' + !!m.resume : m.type); } catch {} super.send(d); }
-      set onmessage(f) { super.onmessage = f ? (e) => { if (!this.__stall) f.call(this, e); } : null; } get onmessage() { return super.onmessage; }
+      send(d) { if (this.__stall) return; try { const m = JSON.parse(d); if (m.type === 'join') for (const x of window.__sock) if (x.probe && !x.closed && !x.closing) window.__leak = (window.__leak || 0) + 1; this.__rec.sent.push(m.type === 'signal' ? 'signal:' + (m.data.description ? m.data.description.type : m.data.candidate ? 'cand' : m.data.reset ? 'reset' : '?') : m.type === 'join' ? 'join:' + !!m.resume : m.type); } catch {} super.send(d); }
+      set onmessage(f) { super.onmessage = f ? (e) => { if (this.__stall) return; if (window.__noGift && e.data.includes('"ice":')) { const m = JSON.parse(e.data); delete m.ice; e = { data: JSON.stringify(m) }; } f.call(this, e); } : null; } get onmessage() { return super.onmessage; }
     }
     window.WebSocket = function (...a) { if (window.__net.down) { window.__sock.push({ fake: true, sent: [], recv: [], closed: true }); return { readyState: 0, send() {}, close() { this.readyState = 3; } }; } return new W(...a); };
   }, id);
@@ -189,7 +190,7 @@ async function ghostPart() {
   // going back into the same room afterwards: one socket, no eviction loop
   const n0 = (await socks(A)).length; await A.evaluate(() => { if (!document.querySelector('#ended').hidden) document.querySelector('#endedHome').click(); }); await A.click('#haveCode'); await A.waitForTimeout(300); await A.fill('#joinCode', 'ghost1'); await A.evaluate(() => document.querySelector('#joinForm').requestSubmit()); await A.waitForTimeout(1500); await A.click('#joinBtn'); await A.waitForTimeout(9000);
   const after = (await socks(A)).slice(n0); check(after.length === 1 && !after[0].closed && after[0].recv.filter((x) => x.startsWith('joined')).length === 1, `re-entering the room uses exactly one socket (${after.length})`);
-  const pr = await probes(A); check(pr.n >= 1 && !pr.open && !pr.leak && !pr.other, 'the connection check of the lobby used sockets of its own, sent only pings, and let go of them before the call opened its socket (' + JSON.stringify(pr) + ')');
+  const pr = await probes(A); check(pr.n >= 1 && !pr.open && !pr.leak && !pr.other, 'the connection check of the lobby used sockets of its own, sent only pings, and let go of them before the call was joined (' + JSON.stringify(pr) + ')');
   // joining at once, while that check is still in the middle of its pings
   const F = await mk('Fast', 'ghost2', { join: false, pause: 0 }); await until(async () => (await probes(F)).n > 0, 6000, 20); await F.click('#joinBtn'); await F.waitForTimeout(1500); const pf = await probes(F), sf = await socks(F);
   check(pf.n >= 1 && !pf.open && !pf.leak && sf.length === 1 && sf[0].recv.includes('joined'), 'joining in the middle of the check: it is cut short, one socket is left (' + JSON.stringify(pf) + ')'); await close(F);
@@ -229,8 +230,8 @@ async function stallPart() {
 async function iceFetchPart() {
   console.log('--- /api/ice hanging or failing');
   const hasTurn = (p) => p.evaluate(() => ({ S: JSON.stringify(window.__glass.S.ice).includes('turn:192.0.2.1'), pcs: [...window.__glass.peers.values()].map((x) => JSON.stringify(x.pc.getConfiguration().iceServers).includes('turn:192.0.2.1')), size: [...window.__glass.peers.values()].map((x) => x.pc.getConfiguration().iceCandidatePoolSize) }));
-  const B = await mk('B', 'ice1');
-  let n = 0; const A = await mk('A', 'ice1', { join: false, pause: 300, route: (p) => p.route('**/api/ice', (r) => (n++ === 0 ? null : r.continue())) }); // the first request never gets an answer
+  let asks = 0; const B = await mk('B', 'ice1', { route: (p) => p.on('request', (r) => { if (/\/api\/ice/.test(r.url())) asks++; }) }); check(await B.evaluate(() => JSON.stringify(window.__glass.S.ice).includes('turn:192.0.2.1')) && asks === 0, `the relay list comes with the answer to 'join', nothing is asked for (${asks})`);
+  let n = 0; const A = await mk('A', 'ice1', { join: false, noGift: true, pause: 300, route: (p) => p.route('**/api/ice', (r) => (n++ === 0 ? null : r.continue())) }); // the first request never gets an answer
   const t0 = Date.now(); await A.click('#joinBtn'); const up = await until(async () => (await peersOf(A)).length === 1, 6000, 100);
   check(up >= 0 && up < 3500, `a hanging credentials request does not block joining (in the room after ${up} ms)`);
   const early = await hasTurn(A); check(!early.S && early.pcs[0] === false, 'the call starts with STUN only'); check(early.size[0] === 1, 'candidate pool size is 1');
@@ -240,7 +241,7 @@ async function iceFetchPart() {
   const n1 = n; await A.evaluate(() => { const g = window.__glass; g.S.iceAt = Date.now() - 31 * 60e3; g.S.ice = [{ urls: 'stun:stun.cloudflare.com:3478' }]; });
   const ref = await until(async () => { const h = await hasTurn(A); return n > n1 && h.S && h.pcs.every(Boolean) && (await A.evaluate(() => Date.now() - window.__glass.S.iceAt < 20000)); }, 9000, 300);
   check(ref >= 0, `after 30 min the list is renewed during the call and applied to the connections (${ref} ms)`);
-  let m = 0, asked = []; const C = await mk('C', 'ice1', { join: false, pause: 800, route: async (p) => { p.on('request', (r) => { if (/\/api\/ice/.test(r.url())) asked.push(r.headers()['x-peer'] || ''); }); await p.route('**/api/ice', (r) => (m++ < 3 ? r.abort() : r.continue())); } }); // the three tries made at join all fail
+  let m = 0, asked = []; const C = await mk('C', 'ice1', { join: false, noGift: true, pause: 800, route: async (p) => { p.on('request', (r) => { if (/\/api\/ice/.test(r.url())) asked.push(r.headers()['x-peer'] || ''); }); await p.route('**/api/ice', (r) => (m++ < 3 ? r.abort() : r.continue())); } }); // the three tries made at join all fail
   await C.click('#joinBtn'); const cu = await until(async () => (await peersOf(C)).length === 2, 9000, 100); const hc = await hasTurn(C);
   check(asked.length > 0 && asked.every((x) => x.length >= 30), `the credentials are only asked for after joining, with the seat token (${asked.length} tries, all with a token)`);
   check(cu >= 0 && !hc.S, 'when every try fails the call still starts, with STUN only');

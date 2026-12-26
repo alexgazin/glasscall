@@ -363,10 +363,10 @@ details.adv[open] > summary{border-bottom-color:transparent}
 /* the one orchestrated entrance: once per visit, only when scripting runs, from a visible default */
 .js.enter .display .ln > span{animation:line-up 900ms var(--ease-out) both}
 .js.enter .display .ln:nth-child(2) > span{animation-delay:90ms}
-.js.enter .rise{animation:rise 800ms var(--ease-out) both}
-.js.enter .rise.r2{animation-delay:200ms;--rise:10px}
-.js.enter .rise.r3{animation-delay:290ms;--rise:8px}
-.js.enter .rise.r4{animation-delay:420ms;--rise:0px}
+.js.enter .rise{animation:rise 420ms var(--ease-out) both} /* (short, and hardly waiting: the name field and the button are what one came for) */
+.js.enter .rise.r2{animation-delay:40ms;--rise:10px}
+.js.enter .rise.r3{animation-delay:70ms;--rise:8px}
+.js.enter .rise.r4{animation-delay:140ms;--rise:0px}
 .js.enter .masthead{animation:rise 700ms var(--ease-out) both;--rise:0px}
 /* arriving on a screen later in the visit: lead first and furthest, support after, shorter; solid things arrive by moving, not by fading through */
 .view.arrive .lobby-stage,.view.arrive .home-body,.view.arrive .ended-body{animation:arrive-solid 620ms var(--ease-out) 60ms both}
@@ -1278,6 +1278,8 @@ video.media{display:block;background:transparent}
 .dg{font-size:var(--t-15);line-height:1.45;color:var(--ivory-2);text-wrap:pretty}
 .verdict + .dg{margin-top:calc(-1 * var(--s-16))}
 .dg + .dg{margin-top:calc(-1 * var(--s-24))}
+#statsBody{display:grid;gap:var(--s-32)}
+#linkLog{justify-self:start}
 #statsBody .facts dd{text-align:right;font-variant-numeric:tabular-nums}
 .caps p.interim{color:var(--ivory-2)}
 #lobbyRows{border-top:1px solid var(--line)}

@@ -1,7 +1,7 @@
 // Face-effect engine (lazy-loaded): smooth mesh warp on the GPU + skin restyle + vector overlays that follow the warped face.
 // An effect is { warp(F), skin(F)->params|null, draw(F, ctx), comic?, gl? }; see effects.js. F is the per-frame environment built here. The moulded faces ({ b: brushes, eyes, mouth … }, funny.js) go through mold.js.
 import { createGL } from './gl.js';
-import { makeExpr, headPose, Spring } from './track.js';
+import { makeExpr, headPose, Spring } from './track.js?v=1';
 import { EFFECTS } from './effects.js';
 import { createMold, shape, compile, mesh } from './mold.js';
 import { FUNNY, CYCLE, TURN } from './funny.js';

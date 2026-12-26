@@ -2,8 +2,8 @@
 // Pipeline: raw camera track -> <video> -> 2D canvas (+MediaPipe face/segmentation) -> canvas.captureStream().
 // Everything runs locally in the browser; models are served from this server.
 
-import { FACE_ITEMS, MASK_ITEMS, FACE_GROUPS, MASK_GROUPS, ITEMS } from './fxlib/funcat.js';
-import { makeTracker } from './fxlib/track.js';
+import { FACE_ITEMS, MASK_ITEMS, FACE_GROUPS, MASK_GROUPS, ITEMS } from './fxlib/funcat.js?v=1';
+import { makeTracker } from './fxlib/track.js?v=1';
 
 export const CATALOG = {
   bg: [

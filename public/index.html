@@ -83,14 +83,14 @@
 <!--hero-->
 <!-- the page's code and its static imports are fetched side by side, not one level after another (the URLs match the imports exactly, the server puts the build id into every ?v=) -->
 <link rel="modulepreload" href="/app.js?v=55">
-<link rel="modulepreload" href="/fx.js">
-<link rel="modulepreload" href="/audio.js">
-<link rel="modulepreload" href="/sfu.js">
+<link rel="modulepreload" href="/fx.js?v=1">
+<link rel="modulepreload" href="/audio.js?v=1">
+<link rel="modulepreload" href="/sfu.js?v=1">
 <link rel="modulepreload" href="/ambient.js?v=1">
 <link rel="modulepreload" href="/art.js?v=1">
 <link rel="modulepreload" href="/motion.js?v=1">
-<link rel="modulepreload" href="/fxlib/funcat.js">
-<link rel="modulepreload" href="/fxlib/track.js">
+<link rel="modulepreload" href="/fxlib/funcat.js?v=1">
+<link rel="modulepreload" href="/fxlib/track.js?v=1">
 </head>
 <body data-view="home">
 <div id="noapp"><p>Страница не загрузилась до конца. Проверьте интернет и обновите её.</p><p lang="en">The page did not load completely. Check the internet and reload it.</p><a class="btn primary lg" href="">Обновить</a></div>
@@ -668,7 +668,7 @@
   <aside class="panel" id="stats" aria-labelledby="statsH" hidden>
     <div class="grab only-sheet" aria-hidden="true"><i></i></div>
     <header class="panel-head"><h2 class="panel-title" id="statsH" data-i18n="stats">Связь и качество</h2><button class="ib ib-quiet" type="button" id="statsClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
-    <div class="panel-body" id="statsBody" tabindex="0" role="group" aria-labelledby="statsH"></div>
+    <div class="panel-body" tabindex="0" role="group" aria-labelledby="statsH"><div id="statsBody"></div><button class="btn ghost sm" type="button" id="linkLog" data-i18n="linkLog">Скопировать журнал связи</button></div>
   </aside>
 
   <!-- ROOM PROTECTION, host only -->

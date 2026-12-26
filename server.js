@@ -119,7 +119,7 @@ async function upstream(name, maxAgeMs, fn) {
   const c = (upCache[name] ||= { at: 0, val: null, busy: null });
   if (c.val && Date.now() - c.at < 10 * 60e3) return c.val;
   c.busy ||= fn().then((v) => { c.val = v; c.at = Date.now(); }).catch((e) => console.warn(name, e.message)).finally(() => { c.busy = null; });
-  await c.busy; return c.val && Date.now() - c.at < maxAgeMs ? c.val : null;
+  if (!(c.val && Date.now() - c.at < maxAgeMs)) await c.busy; return c.val && Date.now() - c.at < maxAgeMs ? c.val : null; // (a value that is still good is given at once and renewed meanwhile)
 }
 // A short list (every extra URL costs relay allocations on every network interface): UDP 3478 and TLS 443 in their query-less forms ("turn:" is UDP and "turns:" is TCP by default;
 // some WebKit builds throw on any "?transport=" URL), plus plain TCP in an entry of its own, which the client drops when the browser rejects it. Never port 53: browsers block it.
@@ -180,13 +180,13 @@ const GZ_EXT = ['.html', '.js', '.mjs', '.css', '.svg', '.json', '.webmanifest',
 const minCache = new Map(); // file + size + mtime -> Buffer (minified) | null (failed: serve the source)
 let esb = null; if (process.env.MINIFY !== '0') esb = import('esbuild').then((m) => m.transform || m.default?.transform, () => null).catch(() => null);
 const minKey = (file, st) => `${file}|${st.size}|${Math.round(st.mtimeMs)}`;
-const minifiable = (file) => /\.js$/.test(file) && file.startsWith(PUBLIC + path.sep) && !file.startsWith(path.join(PUBLIC, 'vendor') + path.sep);
+const minifiable = (file) => /\.(js|css)$/.test(file) && file.startsWith(PUBLIC + path.sep) && !file.startsWith(path.join(PUBLIC, 'vendor') + path.sep);
 async function minifyFile(file, st) {
   const key = minKey(file, st); if (minCache.has(key)) return;
-  try { const tr = await esb; if (!tr) { minCache.set(key, null); return; } const src = await fs.promises.readFile(file, 'utf8'); const r = await tr(src, { minify: true, target: 'es2020', legalComments: 'none', sourcefile: path.basename(file) }); const out = Buffer.from(r.code); minCache.set(key, out.length > 0 && out.length < Buffer.byteLength(src) ? out : null); }
+  try { const tr = await esb; if (!tr) { minCache.set(key, null); return; } const src = await fs.promises.readFile(file, 'utf8'); const r = await tr(src, { minify: true, ...(file.endsWith('.css') ? { loader: 'css' } : { target: 'es2020' }), charset: 'utf8', legalComments: 'none', sourcefile: path.basename(file) }); const out = Buffer.from(r.code); minCache.set(key, out.length > 0 && out.length < Buffer.byteLength(src) ? out : null); }
   catch (e) { minCache.set(key, null); console.warn('minify', path.basename(file), String(e.message).split('\n')[0]); }
 }
-const minifyAll = async () => { if (!esb) return; for (const f of fs.readdirSync(PUBLIC)) { const file = path.join(PUBLIC, f); try { if (minifiable(file)) await minifyFile(file, fs.statSync(file)); } catch {} } };
+const minifyAll = async () => { if (!esb) return; for (const f of [...fs.readdirSync(PUBLIC), ...fs.readdirSync(path.join(PUBLIC, 'fxlib')).map((x) => 'fxlib/' + x)]) { const file = path.join(PUBLIC, f); try { if (minifiable(file)) await minifyFile(file, fs.statSync(file)); } catch {} } };
 const etagOf = (st, ext, pinned) => `W/"${st.size}-${Math.round(st.mtimeMs)}${pinned ? '-' + BUILD : ''}"`;
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' ws: wss:; worker-src 'self' blob:; font-src 'self' data:; frame-src 'self' https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"; // (frame-src: the YouTube player of "Смотрим вместе", the privacy-enhanced host only and no script of theirs in this page; 'self' is /film.html)
 const SEC_HEADERS = {
@@ -199,7 +199,7 @@ const FILM_HEADERS = { ...SEC_HEADERS, 'X-Frame-Options': 'SAMEORIGIN', 'Content
 const etags = new Map();
 // The build id: what a page compares to know that a newer one is out. BUILD_ID (env) wins; otherwise a hash of the text assets (their content) and of the other files (name + size), computed once at start.
 const BUILD = String(process.env.BUILD_ID || '').replace(/[^\w.-]/g, '').slice(0, 24) || (() => {
-  const h = crypto.createHash('sha1'); const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const rel = path.relative(PUBLIC, f); h.update(rel + '\0'); if (/\.(html|js|mjs|css|svg|webmanifest|json)$/.test(e.name)) h.update(fs.readFileSync(f)); else h.update(String(fs.statSync(f).size)); } } };
+  const h = crypto.createHash('sha1'); h.update(process.env.MINIFY === '0' ? 'plain' : 'min2'); /* (what is sent also depends on the minifier: raise the number when its options change) */ const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const rel = path.relative(PUBLIC, f); h.update(rel + '\0'); if (/\.(html|js|mjs|css|svg|webmanifest|json)$/.test(e.name)) h.update(fs.readFileSync(f)); else h.update(String(fs.statSync(f).size)); } } };
   try { walk(PUBLIC); } catch {} return h.digest('hex').slice(0, 12);
 })();
 // The service worker (public/sw.js: notifications and the "no internet" screen, never a copy of the site). SW=0 takes it away everywhere: the address then serves a worker that removes itself, and every page that is opened removes it too.
@@ -278,9 +278,9 @@ const server = http.createServer(async (req, res) => {
       if (e1 || !st.isFile()) return notFound(res, headers);
       const ext = path.extname(file), pinned = ['.html', '.js', '.mjs'].includes(ext) && !rel.startsWith('/vendor/'); // pinned: the "?v=" tokens inside carry the build id (see below)
       const qv = url.searchParams.get('v'); if ((ext === '.js' || ext === '.mjs') && qv && qv !== BUILD && !/^\d{1,4}$/.test(qv)) { res.writeHead(409, { ...headers, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); return res.end('stale build'); } // a page of an older build asks for a module of its own build: it is not given the new one (it would run next to an old app.js); the page shows "new version available"
-      const mined = ext === '.js' && minifiable(file) ? minCache.get(minKey(file, st)) : null; // (the minified copy, when it is ready)
+      const mined = minifiable(file) ? minCache.get(minKey(file, st)) : null; // (the minified copy, when it is ready)
       const tag = etagOf(st, ext, pinned).replace(/"$/, (mined ? '-m' : '') + (ext === '.html' ? SHELL_TAG + (homeCard ? 'h' : '') + wayOf(req).slice(0, 1) : '') + '"'); // revalidate cheaply instead of re-downloading
-      const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' || rel.startsWith('/art/v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name), and neither does a drawing (a new one gets a new folder, see public/art.js)
+      const h = { ...headers, 'content-type': MIME[ext] || 'application/octet-stream', etag: tag, 'cache-control': qv === BUILD && !process.env.BUILD_ID && (!esb || !minifiable(file) || minCache.has(minKey(file, st))) && ['.js', '.mjs', '.css'].includes(ext) ? 'public, max-age=31536000, immutable' : ['.html', '.webmanifest', '.js', '.css', '.mjs'].includes(ext) ? 'no-cache' : ext === '.woff2' || rel.startsWith('/art/v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400' }; // a font file never changes under its name (a new cut gets a new name), and neither does a drawing (a new one gets a new folder, see public/art.js)
       if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
       (mined ? Promise.resolve(mined) : fs.promises.readFile(file)).then((data) => {
         if (pinned) { let txt = data.toString('utf8').replace(/\?v=[\w.-]+/g, '?v=' + BUILD); if (ext === '.html') txt = txt.replace(/__BUILD__/g, BUILD).replace(/__SITE__/g, SITE).replace(/__CARD__/g, homeCard ? CARD_HOME : CARD_CALL).replace('__CALLS__', calls.key).replace('__MOVED__', wayOf(req)).replace('__SW__', SW_ON ? '1' : '0').replace('<!--hero-->', homeCard ? HERO : ''); data = Buffer.from(txt); } // every module URL of a page carries ITS build, and the page knows which build it is (the tag also changes with it, see above)
@@ -865,6 +865,9 @@ function moveSeat(c) { const e = typeof c === 'string' && /^[\w-]{22}$/.test(c) 
 
 // Per-kind limits per socket: [burst, refill window in ms] (a token bucket: `burst` at once, `burst` per window afterwards). Honest use stays far below these.
 const TYPE_LIMITS = { move: [6, 60000], snap: [4, 30000], react: [10, 5000], meta: [30, 10000], 'chat-react': [20, 10000], protect: [10, 10000], mod: [20, 10000], admit: [30, 10000], line: [6, 30000], 'line-st': [30, 10000], 'line-got': [20, 10000] };
+// The relay list travels inside 'joined' (one question less while somebody waits for the call). Asked for ahead of time and renewed in the background; without a relay in it, or with less than an hour left, nothing is sent and the page asks /api/ice as before.
+let iceNow = null; const iceWarm = () => iceServers().then((x) => { iceNow = { ...x, at: Date.now() }; }).catch(() => {}); iceWarm(); setInterval(iceWarm, 10 * 60e3 + 5000).unref();
+const iceGift = () => { if (!iceNow || iceNow.list.length < 2) return {}; const ttl = iceNow.ttl == null ? null : Math.round(iceNow.ttl - (Date.now() - iceNow.at) / 1000); return ttl != null && ttl < 3600 ? {} : { ice: { list: iceNow.list, ttl, max: MAX_PEERS } }; };
 wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.raw = 400; ws.tokens = 20; ws.sig = 300; ws.drops = 0; ws.lastRefill = Date.now(); ws.gotBytes = ws._socket?.bytesRead || 0; const ip = ipOf(req); ws.ip = ip;
   { let n = 0; for (const o of wss.clients) if (o.ip === ip) n++; if (n > IP_SOCKETS_MAX) { ws.close(1013, 'too many connections'); return; } } // sockets one address may hold open (a classroom behind one address fits easily)
@@ -991,7 +994,7 @@ wss.on('connection', (ws, req) => {
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       if (m.resume !== true) filesGone(room, pid);
-      send(ws, { type: 'joined', peers, host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken }); send(ws, info(room));
+      send(ws, { type: 'joined', peers, host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken, ...iceGift() }); send(ws, info(room));
       sendHist(ws, room, m, pid); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v, ...(m.resume === true ? {} : { np: 1 }) }, pid); if (peers.length) calls.joined(id);
