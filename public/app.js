@@ -2559,7 +2559,7 @@ const phoneK = () => (IS_MOBILE && S.sfuMode ? 1.5 : 1) * (S.sfuMode && S.grp?.s
 const camScaleNow = () => (S.sharing ? (S.sfuDual ? 2 : 1) /* (one old page in the room: the camera's line carries the screen, and its letters need every point) */ : phoneK() * (S.sfuMode && S.quality === 'saver' ? 2 : 1));
 const bigScale = () => (S.sharing && !S.sfuDual) || S.grp?.sfu !== S.sfu ? 1 : S.grp?.fs || 1; // how much smaller the big copy of the camera is made (a screen on the camera's line: never)
 const LOW = [[8, 4.5e5], [4, 2.5e5], [2, 1.3e5]], lowPlan = (G) => { const pl = sharePlan(0, 1), [fps, bps] = LOW[G.lo?.lvl || 0]; return { fps, bps, scale: pl.scale * Math.max(1, Math.min(1.5, pl.short / 720)) }; }; // the smaller copy of a screen (see lowCare): fewer pictures before fewer lines
-const screenPlan = (G) => { const pl = sharePlan(G.sh?.lvl || 0, 1); return { ...pl, bps: shareBits(pl, '', moreSh('sfu/s', G.sh)) }; };
+const screenPlan = (G) => { const pl = sharePlan(G.sh?.lvl || 0, 1); return { ...pl, bps: shareBits(pl, '', moreSh('sfu/s', G.sh)) * askK(G.sh) }; };
 function applySfuQuality() {
   adaptLayers();
   if (!S.sfu) return; const n = peers.size + 1;
@@ -3077,7 +3077,8 @@ function groupCare(sfu, G, rep, st, now) {
     const { out, msrc, rin, pair, codecs } = senderStats(rep, sfu.senders?.sharev), n = (G.sh ||= { lvl: 0, bad: 0, good: 0, downAt: -1e9, upAt: -1e9, t: now, t0: now, bytes: out?.bytesSent || 0, hold: 8 });
     if (out) { const kbps = now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : 0; n.t = now; n.bytes = out.bytesSent; n.kbps = kbps; n.fps = out.framesPerSecond ?? null; if (now - n.t0 > 8000 && kbps >= 0) ch = shareStep(n, { now, est: out.targetBitrate > 0 ? out.targetBitrate / 1000 : total, kbps, why: out.qualityLimitationReason || 'none', fps: n.fps, src: msrc?.framesPerSecond, faceLow: n.lvl > 0, face: 0, lines: 1, codec: '' }); }
     shareTold(n); if (typeof rin?.fractionLost === 'number') n.loss = (n.loss || 0) * 0.7 + Math.min(1, Math.max(0, rin.fractionLost)) * 0.3;
-    if (out) { G.scr = [screenOf('sfu/s', n, out, { run: n, now, codec: codecs[out.codecId] || '', pl: sharePlan(n.lvl, 1), kbps: n.kbps, avail: total == null ? null : Math.max(0, total * 0.9 - 110 - (G.kb.f || 0) - (G.kb.h || 0) - (G.kb.q || 0)), rin, pair, hurt: screenHurt(n, now) })]; const k = moreSh('sfu/s', n); if (k !== (n.k || 1)) { n.k = k; ch = true; } } // (the engine looks after the letters here as well: it is given this with its next step)
+    const avail = total == null ? null : Math.max(0, total * 0.9 - 110 - (G.kb.f || 0) - (G.kb.h || 0) - (G.kb.q || 0)); if (out && now - n.t0 > 8000 && screenAsk(n, { now, avail, why: n.why, lines: 1, codec: '', busy: false })) ch = true;
+    if (out) { G.scr = [screenOf('sfu/s', n, out, { run: n, now, codec: codecs[out.codecId] || '', pl: sharePlan(n.lvl, 1), kbps: n.kbps, avail, rin, pair, hurt: screenHurt(n, now) })]; const k = moreSh('sfu/s', n); if (k !== (n.k || 1)) { n.k = k; ch = true; } } // (the engine looks after the letters here as well: it is given this with its next step)
     if (out && lowCare(sfu, G, n, out, now)) ch = true;
   } else if (G.sh) { G.sh = G.scr = G.lo = null; if (sfu.real.sharel) sfu.replace('sharel', null); ch = true; }
   if (!warm && total != null) { // the voice
@@ -3365,7 +3366,7 @@ function applyPeerQuality(p) { // one at a time per peer: overlapping getParamet
       await part(async () => { const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; Object.assign(sp.encodings[0], { maxBitrate: 128000, active: !!S.shareAudio }); await p.sSender.setParameters(sp); });
       if (p.shSender) { // the screen's line: switched off (no bits reserved) unless a screen is on it
         const hp = p.shSender.getParameters(); if (!hp.encodings?.length) hp.encodings = [{}]; const on = S.sharing && !!S.screenTrack, pl = sharePlan(p.shn?.lvl || 0, peers.size);
-        Object.assign(hp.encodings[0], on ? { active: true, maxBitrate: Math.round(shareBits(pl, p.codec || '', moreSh(p.id + '/s', p.shn))), maxFramerate: pl.fps, scaleResolutionDownBy: pl.scale, priority: 'high', networkPriority: 'high' } : { active: false });
+        Object.assign(hp.encodings[0], on ? { active: true, maxBitrate: Math.round(shareBits(pl, p.codec || '', moreSh(p.id + '/s', p.shn)) * askK(p.shn)), maxFramerate: pl.fps, scaleResolutionDownBy: pl.scale, priority: 'high', networkPriority: 'high' } : { active: false });
         hp.degradationPreference = pl.motion ? 'maintain-framerate' : 'maintain-resolution'; await p.shSender.setParameters(hp);
       }
     } catch { /* not negotiated yet; retried on connect */ }
@@ -3420,15 +3421,16 @@ function shareTick(p, rep) {
   shareTold(n);
   if (shareStep(n, { now, est, kbps, why, fps: n.fps, src: msrc?.framesPerSecond, faceLow, face: cn?.paused ? 0 : cn?.est || 0, lines: peers.size, codec: p.codec || '' })) applyPeerQuality(p);
   const cap = pair?.availableOutgoingBitrate / 1000, torn = p.hint?.vg >= 5 && now - p.hint.at < 25000;
+  if (screenAsk(n, { now, avail: cap > 0 ? Math.max(0, cap * 0.9 - 80 - (cn?.paused ? 0 : cn?.est || 0)) : null, why, lines: peers.size, codec: p.codec || '', busy: torn || [...peers.values()].some((x) => x !== p && x.shn?.ask?.on) })) applyPeerQuality(p);
   return screenOf(p.id + '/s', n, out, { run: n, now, codec: codecs[out.codecId] || p.codec || '', pl: sharePlan(n.lvl, peers.size), kbps, avail: cap > 0 ? Math.max(0, cap * 0.9 - 80 - (!p.vSender?.track || cn?.paused ? 0 : lineFor(p) / 1000)) : null, rin, pair, hurt: torn, seen: p.hint });
 }
 // The screen for the engine: a picture of its own, and the one that counts most. Letters are what a screen is for, and how coarse they are the encoder says itself. Only the seconds in which the page moves count (pulse): one that stands
 // still sends next to nothing whatever it may spend, so more bits are a permission that costs nothing until somebody scrolls.
-const moreSh = (key, n) => (n?.eng ? E.k(key) : 1), shareBits = (pl, codec, k) => moreBits(pl.bps * codecK(codec), k); // bit/s for the screen: the table's first guess times what the engine has found out
+const moreSh = (key, n) => (n?.eng ? E.k(key) : 1), askK = (n) => (n?.ask?.on ? 1.3 : 1) /* (a question is a ceiling above the ordinary one, or no probe is sent) */, shareBits = (pl, codec, k) => moreBits(pl.bps * codecK(codec), k); // bit/s for the screen: the table's first guess times what the engine has found out
 function screenOf(key, n, out, { run, now, codec, pl, kbps, avail, rin, pair, hurt, cpu }) {
   const h = Math.round(pl.short), base = shareBits(pl, codec, 1) / 1000, max = shareBits(pl, codec, moreSh(key, n)) / 1000, rtt = (rin?.roundTripTime || pair?.currentRoundTripTime || 0) * 1000; n.eng = 1; qpRead(n, out, codec);
   if (rtt > 0) { n.rtt = n.rtt ? n.rtt * 0.7 + rtt * 0.3 : rtt; n.low = Math.min((n.low ?? 1e9) + 1, rtt); } const queue = (n.rtt || 0) > (n.low || 0) + 100, loss = n.loss || 0, own = !!hurt || queue || (avail != null && kbps > 0 && avail < kbps * 1.15), busy = kbps > Math.min(base, avail ?? base) * 0.5;
-  return { key, pulse: true, run, mem: `${codec.replace(/^video\//i, '') || '-'}/${h}/${pl.motion ? 'v' : 's'}`, src: S.screenTrack?.id, h, kbps, max, cap: Math.max(max, shareBits(pl, codec, 4) / 1000), avail, need: shareNeed(pl), q: n.q, qp: n.qp, fps: null, ref: 0, cpu: n.why === 'cpu', w: 3, still: !!S.frozen || n.q == null || !busy, lost: loss, own, held: loss >= 0.03,
+  return { key, pulse: true, run, mem: `${codec.replace(/^video\//i, '') || '-'}/${h}/${pl.motion ? 'v' : 's'}`, src: S.screenTrack?.id, h, kbps, max, cap: Math.max(max, shareBits(pl, codec, 4) / 1000), avail, need: shareNeed(pl), q: n.q, qp: n.qp, fps: null, ref: 0, cpu: n.why === 'cpu', w: 3, still: !!S.frozen || n.q == null || !busy, lost: loss, own, held: loss >= 0.03 || !!n.ask?.on,
     small: false, hard: now - n.t0 < 8000 || !/^(max|ultra)$/.test(S.quality), worn: n.lvl > 0, heat: false, loss: loss >= 0.03, rx: !!hurt, hurt: !!hurt || queue || loss >= (own ? 0.02 : 0.15), quiet: loss < 0.005 && !queue, short: avail != null && avail < max * 0.97 && kbps > avail * 0.7 };
 }
 // The next step of a screen picture: true = the level has changed. What counts is what the line gives (est) against what a readable picture of that size needs, and never more than the picture may spend at all (top): against the need alone,
@@ -3439,6 +3441,12 @@ function shareTold(n) { shareCapUp(n.lvl); n.lowN = n.lvl >= 2 ? (n.lowN || 0) +
 function shareProof(n, ok, est, why, need) {
   let to = n.lvl, some = false; const least = est == null ? n.hold : Math.max(4, n.hold / 2); for (let l = n.lvl - 1; l >= (n.min || 0); l--) { const y = est != null ? est >= need(l) : why === 'none' && l === n.lvl - 1; ok[l] = y ? (ok[l] || 0) + 1 : 0; some ||= y; if (ok[l] >= least) to = l; }
   return some ? to : null;
+}
+// ... and the line is asked, as it is for a face (askTick): the estimate alone climbs by 8 % a second after a dip, a quarter of a minute until the full screen is proven. true = something has changed
+function screenAsk(n, { now, avail, why, lines, codec, busy }) {
+  const was = n.lvl, on = !!n.ask?.on, top = (sharePlan(0, lines).bps * codecK(codec)) / 1000; if (n.ask && n.downAt > (n.fellAt || 0)) { n.fellAt = n.downAt; if (n.downAt - n.upAt < 25000) askFell(n.ask, now); }
+  const i = askTick(n, { now, avail, hs: SHARE_LV, floor: n.min || 0, cur: n.lvl, clean: !busy && why !== 'cpu' && (n.loss || 0) < 0.03 && !(n.rtt > n.low + 80) && now - n.downAt > 2000, need: (l) => Math.min(shareNeed(sharePlan(l, lines)) * 1.15, top * 0.9) });
+  if (i >= 0 && i < n.lvl) { n.lvl = i; n.ok = null; } return n.lvl !== was || !!n.ask?.on !== on;
 }
 function shareStep(n, { now, est, kbps, why, fps, src, faceLow, face, lines, codec }) {
   const pl = sharePlan(n.lvl, lines), top = (pl.bps * codecK(codec)) / 1000, want = (l) => Math.min(shareNeed(sharePlan(l, lines)), top), need = want(n.lvl), last = SHARE_LV.length - 1, was = n.lvl; n.est = est; n.why = why; n.need = need;
