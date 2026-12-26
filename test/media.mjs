@@ -100,7 +100,7 @@ async function sdpPart() {
   check(tp >= 0 && stereo(a.sendOpus) === '0' && b.sendAudio === 'audio/opus', `Studio from the other role works the same (${a.polite ? 'offering' : 'asking'} side toggled, ${tp} ms)`);
   check((await audible(A)) && (await audible(B)) && (await flowing(A)) && (await flowing(B)), 'sound and picture go on both ways');
   await B.evaluate(() => document.querySelector('#bCam').click()); await B.waitForTimeout(1500); await B.evaluate(() => document.querySelector('#studioBtn').click()); // (without a camera the picture ladder does not look at this connection at all)
-  const tn = await until(async () => { const x = await look(B); return x.sendAudio === 'audio/red' && x.audioMax === 32000; }, 6000, 200); b = await look(B); // (this side is on Saver: 32 with RED, 40 without)
+  const tn = await until(async () => { const x = await look(B); return x.sendAudio === 'audio/red' && x.audioMax === 40000; }, 6000, 200); b = await look(B); // (this side is on Saver, and without a camera the voice has the line for itself: 40)
   check(tn >= 0 && stereo(b.sendOpus) === '0' && (await audible(A)), `leaving Studio with the camera off: the voice is back at the RED budget all the same (${b.audioMax / 1000} kbit/s after ${tn} ms)`);
   await close(A, B);
   // a browser that does not offer redundant audio at all (Firefox): plain Opus towards it, at the plain budget
