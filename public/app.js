@@ -5388,6 +5388,7 @@ function statsVerdict(dg, less) { const u = [...new Set(dg)], kin = kinN() > 1 ?
 function netState(weak) { // the words that say it: the top chip, the More row, a chip on a person's tile
   $('#netFlag').hidden = !weak; $('#roomWrap').classList.toggle('has-net', weak); $('#mStatsV').textContent = t(weak ? 'statsWeak' : 'statsGood');
 }
+const jerky = (p, r) => (r.framesPerSecond || 0) < Math.min(12, (p.state.camRes?.[2] || 30) * 0.7); // (a camera that itself gives twelve a second is no trouble on the way)
 const seenOf = (p) => camOn(p) || (!!p.state.sharing && !isDual(p)); // something real comes on their camera's line (an older page puts its screen there)
 function fits(p, r) { // their picture is smaller than their camera gives, because this window shows no more of it: that is what we asked for and got
   const c = p.state.camRes, full = c ? Math.min(c[0], c[1]) : 0, g = Math.min(r.frameWidth || 0, r.frameHeight || 0); if (!g || !full || g > full * 0.9 || p.rxCap || S.scrTight > performance.now()) return false;
@@ -5410,7 +5411,7 @@ async function pollStatsSfu() {
   for (const r of ins) {
     const who = sfu.midMap.get(r.mid); const p = who && peers.get(who.owner); if (!p) continue; const m = mbps(r.bytesReceived, st.recv[r.mid]); st.recv[r.mid] = r.bytesReceived;
     if (who.name !== 'cam') { if (!p.state.sharing || !p.state.sv || who.name !== scrNow(p)) continue; /* (nobody presents any more: only the stand-in comes; or the other copy of the screen is the one that is shown) */ html += `<section class="sec"><h3 class="sec-h">${esc(t('sharesScreen', { name: p.name }))}</h3><dl class="facts">` + fact('picture', res(r.frameWidth, r.frameHeight, r.framesPerSecond)) + fact('stream', mbpsTxt(m)) + '</dl></section>'; continue; }
-    const tl = tiles.get(p.id), bad = (r.framesPerSecond || 0) <= 12 && camOn(p) && !!r.frameHeight; if (tl) setState(tl, 'weak', (tl.weakSeen = bad && !tl.isSelf) || !!p.rxh?.mute); weak ||= bad; if (bad && !p.vp) slow.push(p.name);
+    const tl = tiles.get(p.id), bad = (r.framesPerSecond || 0) <= 12 && camOn(p) && !!r.frameHeight; if (tl) setState(tl, 'weak', (tl.weakSeen = bad && !tl.isSelf) || !!p.rxh?.mute); weak ||= bad; if (bad && !p.vp && jerky(p, r)) slow.push(p.name);
     html += `<section class="sec"><h3 class="sec-h">${esc(p.name)}</h3><dl class="facts">` + fact('picture', seenOf(p) ? res(r.frameWidth, r.frameHeight, r.framesPerSecond) + (fits(p, r) ? ` (${esc(t('fitWin'))})` : '') : '—') + fact('stream', mbpsTxt(seenOf(p) ? m : 0)) + '</dl></section>';
   }
   if (slow.length) dg.push(`${listNames(slow)}: ${t('dSlow')}`); netState(weak); // (the sign of a weak line at the top and "all good" here would contradict each other)
@@ -5456,7 +5457,7 @@ async function pollStats() {
       else if (S.sfuMode && pc) { /* (a phone reports what it sends to the group, not what its camera can) */ } else if (pc && pc[1] < 1000) dg.push(`${nm}: ${t('dPeerCam')} ${n2(pc[0])}×${n2(pc[1])}`); else if (!pc) dg.push(`${nm}: ${t('dPeerLow')}`);
       else dg.push(`${nm}: ${t('dPeerSends')} ${o.in.frameWidth}×${o.in.frameHeight}`);
     }
-    if ((choppy || (p.rxh?.lv || 0) >= 2) && camOn(p) && !p.vp) dg.push(`${p.name}: ${t('dSlow')}`);
+    if (((choppy && jerky(p, o.in)) || (p.rxh?.lv || 0) >= 2) && camOn(p) && !p.vp) dg.push(`${p.name}: ${t('dSlow')}`);
     if (type === 'relay') dg.push(t('dRelay')); else if (type && !panel.hidden) sideTest(p); if (loss > 2) dg.push(t('dLoss'));
     dgAll.push(...dg);
     const why = sizeWhy(p); less ||= why; const pic = !o.out || !p.vSender?.track ? '' : !cs?.height || cs.height > cs.width === o.out.frameHeight > o.out.frameWidth ? res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond) : res(o.out.frameHeight, o.out.frameWidth, o.out.framesPerSecond); /* (a phone sends it lying down, with a note to turn it) */ const size = pic ? Math.min(o.out.frameWidth || 0, o.out.frameHeight || 0) : -1;
