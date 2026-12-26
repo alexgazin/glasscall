@@ -105,7 +105,7 @@ const I18N = {
     viewingSelf: 'Ваша камера', selfBack: 'Назад', selfBackAria: 'Вернуться к обычному виду', liveSelfOn: 'Показана ваша камера', liveSelfOff: 'Обычный вид',
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
-    stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
+    stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stTorn: 'Голос прерывается', stRec: 'Записывает',
     reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', boardEmpty0: 'Доска пока пустая.', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFailS: 'Не~соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', fxHeavy: 'Эффект слишком тяжёлый для этого устройства: картинка идёт рывками', fxHeavyOff: 'Выключить', shareSlow: 'Связь слабая: у других экран обновляется реже. Листайте помедленнее', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
@@ -277,7 +277,7 @@ const I18N = {
     viewingSelf: 'Your camera', selfBack: 'Back', selfBackAria: 'Back to the normal view', liveSelfOn: 'Showing your camera', liveSelfOff: 'Normal view',
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
-    stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
+    stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stTorn: 'Voice is breaking up', stRec: 'Recording',
     reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', boardEmpty0: 'The board is empty.', connWait: 'Connecting…', connFailT: 'Cannot connect', connFailS: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', fxHeavy: 'This effect is too heavy for the device: the picture jerks', fxHeavyOff: 'Turn it off', shareSlow: 'The connection is weak: the others see your screen refresh more slowly. Scroll slowly', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
@@ -1169,13 +1169,13 @@ function syncScreen(p, want) { // the screen tile of a person whose screen has i
   if (sc.video.srcObject !== p.shStream && (p.shStream.getVideoTracks().length || !sc.video.srcObject)) { sc.video.srcObject = p.shStream; playTile(sc); }
 }
 let AN = null, anP = null; const anQ = []; // the drawing engine (public/annot.js), loaded the first time a share or a board starts
-const STATE = { pinned: { ico: 'pin-on', key: 'stPinned' }, hand: { ico: 'hand', key: 'stHand', accent: true }, share: { ico: 'share', key: 'stShare' }, weak: { ico: 'signal-low', key: 'stWeak' }, rec: { ico: 'rec', key: 'stRec' } };
+const STATE = { pinned: { ico: 'pin-on', key: 'stPinned' }, hand: { ico: 'hand', key: 'stHand', accent: true }, share: { ico: 'share', key: 'stShare' }, weak: { ico: 'signal-low', key: 'stWeak' }, torn: { ico: 'signal-low', key: 'stTorn' }, rec: { ico: 'rec', key: 'stRec' } };
 function setState(tl, key, on) { // the state chips beside the name: one recipe, one class each
   const el = tl.el || tl, have = el.querySelector(`.state[data-s="${key}"]`);
   if (key === 'pinned' || key === 'hand') el.classList.toggle(key, !!on);
   if (!!have === !!on) return;
   if (!on) { have.remove(); return; }
-  const s = STATE[key], c = document.createElement('span'); if (key === 'weak') { c.setAttribute('role', 'img'); c.setAttribute('aria-label', t(s.key)); c.title = t(s.key); }
+  const s = STATE[key], c = document.createElement('span'); if (key === 'weak' || key === 'torn') { c.setAttribute('role', 'img'); c.setAttribute('aria-label', t(s.key)); c.title = t(s.key); }
   c.className = 'chip chip-sm state' + (s.accent ? ' chip-accent' : '') + (S.entered && !RM.matches ? ' arrive' : ''); c.dataset.s = key;
   c.innerHTML = (key === 'hand' ? `<img class="stk hand-stk" src="${ART2}r/raised.webp" alt="" width="128" height="128" draggable="false" decoding="async">` : svg(s.ico, 'ic-s')) + (key === 'weak' ? '' : `<span class="lbl">${esc(t(s.key))}</span>`); el.querySelector('.badges').appendChild(c);
 }
@@ -3022,7 +3022,7 @@ const LOG_HEAD = 'time | sent: lines, frames/s, kbit/s, ceiling, estimate, limit
 function logTick(p, iv, pair, now) {
   const g = (p.lg ||= { n: 0 }); if (++g.n % 5) return; const n = p.net || {}, o = p.lgOut || {}, q = g.q, c = (g.q = { t: now, dec: iv?.framesDecoded || 0, by: iv?.bytesReceived || 0, fz: iv?.totalFreezesDuration || 0 }), dt = q ? (now - q.t) / 1000 : 0; if (!dt || dt > 30) return;
   const L = (S.linkLog ||= { at: new Date().toISOString().slice(0, 16), rows: [] }), r = (x) => (Number.isFinite(x) ? Math.round(x) : '-'), k = [...peers.keys()].indexOf(p.id), sec = Math.round((Date.now() - S.startedAt) / 1000);
-  L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${peers.size > 1 ? ' #' + (k + 1) : ''} | ${r(o.h)} ${r(o.fps)} ${r(o.kbps)} ${r(o.max)} ${r(o.est)} ${o.why || '-'} | ${r((n.loss || 0) * 100)} ${r(p.rxh?.rtt)} | ${r(iv?.frameHeight && Math.min(iv.frameWidth, iv.frameHeight))} ${r((c.dec - q.dec) / dt)} ${r(((c.by - q.by) * 8) / dt / 1000)} ${(c.fz - q.fz).toFixed(1)} ${r(p.gaps)} | ${r(p.tx?.h)} ${n.ht?.st || ''}/${n.ls?.st || ''}${n.top ? ' below ' + r(n.top) : ''}${n.lossH < Infinity ? ' loss' : ''}${document.hidden ? ' hidden' : ''}${Fx.running() ? ' effects' : ''}${pair && p.path ? ' ' + p.path : ''} | ${r(n.low < 1e8 ? n.low : NaN)} ${r(p.sideRes?.ms)} | ${r(n.qp ?? NaN)} ${+E.k(p.id).toFixed(2)} ${E.why(p.id) || '-'} | ${r(p.rxh?.jb ?? NaN)} ${r(p.lip?.set ?? NaN)}`);
+  L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${peers.size > 1 ? ' #' + (k + 1) : ''} | ${r(o.h)} ${r(o.fps)} ${r(o.kbps)} ${r(o.max)} ${r(o.est)} ${o.why || '-'} | ${r((n.loss || 0) * 100)} ${r(p.rxh?.rtt)} | ${r(iv?.frameHeight && Math.min(iv.frameWidth, iv.frameHeight))} ${r((c.dec - q.dec) / dt)} ${r(((c.by - q.by) * 8) / dt / 1000)} ${(c.fz - q.fz).toFixed(1)} ${r(p.gaps)} | ${r(p.tx?.h)} ${n.ht?.st || ''}/${n.ls?.st || ''}${n.top ? ' below ' + r(n.top) : ''}${n.vk ? ' voice ' + r(n.vk) : ''}${n.lossH < Infinity ? ' loss' : ''}${document.hidden ? ' hidden' : ''}${Fx.running() ? ' effects' : ''}${pair && p.path ? ' ' + p.path : ''} | ${r(n.low < 1e8 ? n.low : NaN)} ${r(p.sideRes?.ms)} | ${r(n.qp ?? NaN)} ${+E.k(p.id).toFixed(2)} ${E.why(p.id) || '-'} | ${r(p.rxh?.jb ?? NaN)} ${r(p.lip?.set ?? NaN)}`);
   logKeep(L);
 }
 function logKeep(L) { if (L.rows.length > 900) L.rows.splice(0, 100); if (L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L)); }
@@ -3220,9 +3220,9 @@ function sendHint(p, now) { // at most one small message per 2.5 s and peer; rep
   else if (w > s.h * 1.1) { s.dn = 0; if (++s.up >= 2) { s.h = w; s.up = 0; } }
   else if (w && w < s.h * 0.8) { s.up = 0; if (++s.dn >= 6) { s.h = w; s.dn = 0; } }
   else s.up = s.dn = 0;
-  const vp = p.net?.paused ? 1 : 0, lv = h.lv || 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv || Math.abs(g - (s.sg || 0)) > g * 0.3;
-  if (!(s.svp !== vp || (changed && due >= 2500) || ((lv || vp) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp)) return;
-  if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.rxCap ? { hot: 1 } : {}), ...(p.gaps >= 5 ? { vg: Math.min(100, Math.round(p.gaps)) } : {}), ...(p.sfuMode ? { g } : {}) } })) { s.at = now; s.sh = s.h; s.slv = lv; s.svp = vp; s.sg = g; }
+  const vp = p.net?.paused ? 1 : 0, lv = h.lv || 0, vg = p.gaps >= 5 && p.state.mic !== false ? 1 : 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv || (s.svg || 0) !== vg || Math.abs(g - (s.sg || 0)) > g * 0.3;
+  if (!(s.svp !== vp || (changed && due >= 2500) || ((lv || vp || vg) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp && !vg)) return;
+  if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.rxCap ? { hot: 1 } : {}), ...(vg ? { vg: Math.min(100, Math.round(p.gaps)) } : {}), ...(p.sfuMode ? { g } : {}) } })) { s.at = now; s.sh = s.h; s.slv = lv; s.svp = vp; s.svg = vg; s.sg = g; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; S.unseenAt = 0; for (const p of peers.values()) if (p.tx?.sh === 360 && p.tx.h === 360) { p.tx.h = 0; p.tx.at = -1e9; sendHint(p, performance.now()); } }); // (back again: the full picture at once)
 // Frames arrive and are thrown away undecoded: this device cannot keep up (a hot phone). It asks for a smaller picture, and after a while for the full one again.
@@ -3405,7 +3405,7 @@ async function voiceTick(p) {
 function lineFor(p) {
   const full = capFor(p), n = p.net; if (!n || (S.sharing && !p.dual)) return full;
   const { h, top, hs } = netPlan(p); let k = full; if (h < top * 0.95) k = needFor(h >= n.lossH ? h : hs.filter((x) => x > h).pop() || top, p.codec || '') * (h >= n.lossH && n.wide && n.qp > 32 ? 3200 : 1600); /* (small and coarse on a wide line: that would be neither) */
-  return Math.min(full, n.ask?.on ? Math.max(n.ask.k * 1000, k * 1.3) /* (a question is always above the ordinary ceiling, or no probe is sent) */ : Math.min(k, n.rateK ? n.rateK * 1000 : Infinity), n.top ? n.top * 1000 : Infinity);
+  return Math.min(full, n.ask?.on ? Math.max(n.ask.k * 1000, k * 1.3) /* (a question is always above the ordinary ceiling, or no probe is sent) */ : Math.min(k, n.rateK ? n.rateK * 1000 : Infinity), n.top ? n.top * 1000 : Infinity, n.vk ? n.vk * 1000 : Infinity);
 }
 // A dip of the line is over long before the ladder has climbed back: the browser's estimate cannot grow far above what is really sent, and a small picture sends little (measured: from 14 s to more than half a minute until the full picture was back).
 // So the line is asked: the ceiling goes up for two seconds at most, that alone makes the browser send a probe of a few hundredths of a second, and its new estimate is the answer. Yes: straight to the size that fits. No: everything as it was, and the next question waits longer, unless the estimate has begun to grow.
@@ -3419,6 +3419,15 @@ function askTick(n, { now, clean, avail, hs, floor, cur, need }) { // -> the ind
   if (avail >= need(floor)) { A.on = A.ok = 0; A.no = Infinity; A.next = now + A.gap; n.rateK = 0; if (n.ls) n.ls.st = 'ok'; n.upAt = now; return floor; }
   if (now - A.on < 1600) return -1;
   let i = cur; while (i > floor && avail >= need(i - 1)) i--; A.no = avail; askLater(A, now, 15000); if (n.rateK) n.rateK = Math.max(n.rateK, avail * 0.85); return i < cur ? i : -1;
+}
+// Their browser has to make up a part of our voice (their page says so: vg, per cent): then the picture gives way and not the voice, and not only the engine's extra bits. Half of what is sent, and after eight seconds their word is the answer. Better: that stays, and comes back in small steps once the voice has been whole for a quarter of a minute;
+// torn again on the way up: back to the last step that was good, and the next look waits twice as long. No better after four of them: it is not our picture that crowds the voice (their own radio), so all of it comes back, and that is asked again after a minute, then two ...
+function voiceGive(n, vg, now, kbps, full) { // n.vk: the most the picture may take meanwhile, kbit/s (0: no limit)
+  const V = (n.vg ||= { st: 'ok', hold: 15, wait: 30000, till: 0 }), floor = 250, torn = vg >= 5, less = (from) => { n.vk = Math.max(floor, from * 0.5); V.st = 'try'; V.at = now; V.v0 = vg; V.ok = V.good = 0; };
+  if (V.st === 'ok') { if (torn && now > V.till && kbps > floor * 1.2) { V.n = 1; less(kbps); } }
+  else if (V.st === 'try') { if (now - V.at < 3500) V.v0 = Math.max(V.v0, vg); /* (their number is a mean of about ten seconds) */ if (now - V.at < 8000) return; if (!torn || vg <= V.v0 * 0.65) { V.st = 'held'; V.at = now; V.wait = 30000; } else if (V.n < 4 && n.vk > floor) { V.n++; less(n.vk); } else { n.vk = 0; V.st = 'ok'; V.wait = Math.min(V.wait * 2, 600000); V.till = now + V.wait; } }
+  else if (torn) { V.ok = 0; if (now - V.at > 10000) { V.at = now; if (V.good && V.good < n.vk * 0.97) { n.vk = V.good; V.good = 0; V.hold = Math.min(V.hold * 2, 120); } else if (n.vk > floor) { V.n = 1; less(n.vk); } } }
+  else { if (++V.ok % 4 === 0 && V.ok >= 8) V.good = n.vk; if (V.ok >= V.hold && V.ok % 4 === 0) { V.at = now - 10000; n.vk *= 1.15; if (n.vk >= full) { n.vk = 0; V.st = 'ok'; V.hold = 15; } } }
 }
 // Where this line began to lose (n.top, kbit/s; for this path only): below it the line is clean, so the way up ends there and not at the full rate. Without it the full stream, and the losses with it, came back every half a minute;
 // and the browser's "there is room" is no answer here: its estimate does not see a line that simply drops what is too much. A loss out of the blue may as well be the radio: a look above it after ten seconds, in big steps. A loss right after a step up (sure) is the line's edge:
@@ -3451,7 +3460,7 @@ function qpRead(n, out, codec) {
 // What the engine (engine.js) is told about the picture that goes to one person. More bits, a bigger size on the same bits, one experiment at a time for all lines of this page: that is decided there.
 function streamOf(p, n, { warm, kbps, line, avail, plan, rx, fps, ref, cpu }) {
   const heat = (!!n.ht && n.ht.st !== 'ok') || plan.heat || !!p.hint?.hot, torn = p.hint?.vg >= 5 && now0() - p.hint.at < 25000 /* (their browser has to make up a part of our voice: no more bits for the picture now) */, loss = n.loss >= (n.own ? 0.02 : 0.15), film = filmFace(p);
-  return { key: p.id, run: `${n.t0}/${n.pid}`, mem: `${/H26[45]/i.exec(p.codec)?.[0] || '-'}/${Math.round(plan.h)}`, src: p.vSender?.track?.id, h: plan.h, kbps: kbps ?? 0, max: line, cap: Math.max(line, moreBits(capFor(p) / E.k(p.id), 4) / 1000), avail: n.top ? Math.min(avail ?? Infinity, n.top) : avail, need: needFor(plan.h, p.codec || ''), q: n.q, qp: n.qp, fps, ref, cpu, still: now0() < (n.still || 0), lost: n.loss, own: n.own, held: !!n.rateK || !!n.ask?.on || !!n.tm?.old || n.loss >= 0.03, small: p.hint?.h > 0 && p.hint.h <= 360,
+  return { key: p.id, run: `${n.t0}/${n.pid}`, mem: `${/H26[45]/i.exec(p.codec)?.[0] || '-'}/${Math.round(plan.h)}`, src: p.vSender?.track?.id, h: plan.h, kbps: kbps ?? 0, max: line, cap: Math.max(line, moreBits(capFor(p) / E.k(p.id), 4) / 1000), avail: n.top ? Math.min(avail ?? Infinity, n.top) : avail, need: needFor(plan.h, p.codec || ''), q: n.q, qp: n.qp, fps, ref, cpu, still: now0() < (n.still || 0), lost: n.loss, own: n.own, held: !!n.rateK || !!n.vk || !!n.ask?.on || !!n.tm?.old || n.loss >= 0.03, small: p.hint?.h > 0 && p.hint.h <= 360,
     hard: warm || n.paused || S.sharing || film || !/^(max|ultra)$/.test(S.quality), worn: plan.low || heat, heat, loss: n.loss >= 0.03, rx: !!rx, hurt: !!rx || loss || torn || n.rtt > n.low + 100, full: n.rtt > n.low + 100, quiet: n.loss < 0.005 && n.rtt < n.low + 40, short: avail != null && avail < line * 0.97 && kbps > avail * 0.7 };
 }
 const freshNet = (now, h = Infinity) => ({ h, cpuH: Infinity, lossH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now, loss: 0, rtt: 0, lossN: 0, cleanN: 0, starve: 0, rxBad: 0 });
@@ -3480,7 +3489,7 @@ async function adaptTick() {
       // Whose fault is a loss? Seen on a real call to another country: 5-17 % lost for some seconds, no queue, the line good for 7 Mbit/s, and the other side saw no stutter: its browser had repaired everything. Yet the picture went to 540, then to 360 lines and stayed there.
       // So a loss counts only when something says that it hurts: the viewer (who tells us), a queue, or an estimate of the line that has come down to what we send. A page that cannot tell (an old one) and a really long way (200 ms: a repair comes too late) are treated carefully, as before.
       const tells = p.v >= 3, hint = p.hint && now - p.hint.at < 7000 ? p.hint : null, rx = !hint || now < (n.deaf || 0) || (hint.q && out.framesPerSecond != null && hint.f >= out.framesPerSecond * 0.7) ? 0 : hint.lv, room = pair?.availableOutgoingBitrate / 1000 || 0;
-      n.own = !tells || !!rx || n.rtt > n.low + 100 || (room > 0 && kbps > 0 && room < kbps * 1.15); n.wide = room > 2500;
+      n.own = !tells || !!rx || n.rtt > n.low + 100 || (room > 0 && kbps > 0 && room < kbps * 1.15); n.wide = room > 2500; if (!warm && !n.paused) voiceGive(n, p.hint && now - p.hint.at < 25000 ? p.hint.vg || 0 : 0, now, kbps || 0, capFor(p) / 1000);
       const cut = !warm && !n.paused && lossTick(n, kbps, needFor(360, codec) * 1.6, capFor(p) / 1000, now, n.own); if (cut) { if (now - n.upAt < 25000) { n.fell = now; if (n.ask) askFell(n.ask, now); } const hs = ladderFor(p).hs, i = hs.findIndex((h) => needFor(h, codec) * 1.2 <= n.rateK), h = hs[i < 0 ? hs.length - 1 : i]; if (h < Math.min(n.h, hs[0])) { n.h = h; n.downAt = now; n.good = n.bad = n.soft = 0; n.est = null; } }
       const testing = !!n.ls && (n.ls.st !== 'ok' || n.ls.can); /* (fewer bits are tried first) */ if (testing) n.lossN = 0; if (!testing && !warm && !window.__noLoss && n.loss >= 0.05 && n.rtt >= 120 && (!tells || rx || n.low >= 180)) { n.cleanN = n.fineN = 0; const cap = n.loss >= 0.08 && n.rtt >= 200 && n.low >= 160 /* (a queue is no long way) */ ? 360 : 540; if (++n.lossN >= 4 && cap < n.lossH) { if (cap < netPlan(p).h) weakToast(now); n.lossH = cap; n.lossWait = now - (n.lossUp ?? -1e9) < 30000 ? Math.min((n.lossWait || 8) * 2, 64) : 8; } }
       else { if (n.loss < 0.02) { n.lossN = 0; n.cleanN++; } n.fineN = rx ? 0 : (n.fineN || 0) + 1; /* (losses go on, but nobody sees them: that is good enough as well. Waiting for a clean line kept the picture at 360 for minutes) */ n.midN = n.loss < 0.045 ? (n.midN || 0) + 1 : 0; if (n.lossH < Infinity && (n.cleanN >= 10 || n.midN >= (n.rtt < 100 ? 10 : 30) || (tells && n.low < 180 && n.fineN >= n.lossWait))) { n.h = Math.min(n.h, n.lossH); n.lossH = Infinity; n.lossUp = now; n.lossN = n.good = 0; } } // clean again: the ordinary ladder takes over from this size and climbs as the estimate allows
@@ -3490,7 +3499,7 @@ async function adaptTick() {
       // What the encoder may spend on video. Shrinking trusts the encoder target; climbing also trusts the transport estimate (hardware encoders cap their target by the CURRENT size, so the target alone could never show room for the next one).
       const avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, pair.availableOutgoingBitrate / 1000 - plan.audio * (p.red ? 2 : 1) / 800 - (scr ? p.shn?.est || 0 : 0)) * 0.9 : null; // minus the voice with its packet overhead
       const line = lineFor(p) / 1000, est0 = out.targetBitrate > 0 ? out.targetBitrate / 1000 : avail != null ? avail : why === 'bandwidth' && kbps != null ? kbps : null, est = est0 == null ? null : Math.min(est0, line);
-      const estUp = est == null ? null : Math.min(capK, n.rateK || Infinity, n.top || Infinity, Math.max(est, avail ?? 0));
+      const estUp = est == null ? null : Math.min(capK, n.rateK || Infinity, n.top || Infinity, n.vk || Infinity, Math.max(est, avail ?? 0));
       // What the other side says it sees (see rxHealth). A report older than a few seconds says nothing; few frames over there that are simply all we send (a camera in the dark) are no fault of the link.
       if (hint && hint.at !== n.rxSeen) { n.rxSeen = hint.at; n.rxBad = rx === 2 && !warm ? n.rxBad + 1 : 0; /* (everybody stutters while a call starts) */ }
       if (rx) n.good = 0; // no climbing while the viewer sees stutter
@@ -3525,7 +3534,7 @@ async function adaptTick() {
       // The viewer reports a bad picture three times in a row (6 to 7 s: one short stop is told twice) although our numbers look fine (frames arrive too late, or their device cannot decode this size): one size smaller, then look again. Not below 360p: nothing left to win there.
       if (!warm && !n.paused && n.rxBad >= 3 && next === cur && cur < last && hs[cur + 1] >= 350 && now - (n.rxAt || -1e9) > 10000) { next = cur + 1; n.rxAt = now; n.rxBad = 0; if (n.ask) { n.ask.no = Infinity; n.ask.gap = 15000; askLater(n.ask, now); } } // (our line said "fine" all the time: asking it again proves nothing, the slow climb has to do it)
       // the processor cannot encode this size at full frame rate: one rung smaller, and try again in a couple of minutes
-      let byCpu = false, asked = false; if (!warm && !n.paused && !S.sharing && next >= cur) { const i = askTick(n, { now, avail, hs, floor, cur, clean: next === cur && ![...peers.values()].some((x) => x !== p && x.net?.ask?.on) && why !== 'cpu' && !rx && n.loss < 0.06 && !(fl >= (n.own ? 0.01 : 0.05)) && rtt < n.low + 80 && now - n.downAt > 2000, need: (i) => Math.min(needFor(hs[i], codec) * (i === cur - 1 ? 0.8 : 1.15), capK * 0.9) /* (one step up is tried on a tight answer too: a size that turns out too big goes back and is not tried again soon) */ }); if (i >= 0 && i < cur) { next = i; asked = true; } }
+      let byCpu = false, asked = false; if (!warm && !n.paused && !S.sharing && next >= cur) { const i = askTick(n, { now, avail, hs, floor, cur, clean: next === cur && !n.vk && ![...peers.values()].some((x) => x !== p && x.net?.ask?.on) && why !== 'cpu' && !rx && n.loss < 0.06 && !(fl >= (n.own ? 0.01 : 0.05)) && rtt < n.low + 80 && now - n.downAt > 2000, need: (i) => Math.min(needFor(hs[i], codec) * (i === cur - 1 ? 0.8 : 1.15), capK * 0.9) /* (one step up is tried on a tight answer too: a size that turns out too big goes back and is not tried again soon) */ }); if (i >= 0 && i < cur) { next = i; asked = true; } }
       if (IS_MOBILE) heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link: next !== cur, src: msrc?.framesPerSecond });
       else if (!warm && why === 'cpu' && fps > 0 && fps < Math.min(Fx.running() ? refFps : p.vSender.track.getSettings?.().frameRate || refFps, plan.fps) * 0.6) n.cpu++; /* (against the camera's own rate: 'media-source' counts what the encoder let in and falls together with it) */ else n.cpu = Math.max(0, n.cpu - 1);
       if (IS_MOBILE) { /* heatTick has its own clock */ } else if (n.cpu >= 8 && cur < last - 1) { n.cpuH = hs[cur + 1]; n.cpuHold = now - (n.cpuUp ?? -1e9) < 60000 ? Math.min((n.cpuHold || 120000) * 2, 1200000) : 120000; n.cpuAt = now; n.cpu = 0; if (cur + 1 > next) { next = cur + 1; byCpu = true; } }
@@ -5129,7 +5138,7 @@ async function pollStats() {
     const choppy = !!o.in?.frameHeight && camOn(p) && (o.in.framesPerSecond || 0) > 0 && o.in.framesPerSecond < 12;
     const level = rtt == null ? '' : (st.recentLoss || 0) > 30 || choppy || rtt > 1000 ? 'poor' : rtt > 150 || (st.recentLoss || 0) > 8 ? 'fair' : 'good';
     const small = !!o.in?.frameHeight && Math.min(o.in.frameWidth, o.in.frameHeight) < (p.tx?.sh ? rungAbove(Math.max(p.tx.sh, 360)) : Infinity) * 0.95; // smaller than this screen asked for (a picture sized to its tile is no fault)
-    const tl = tiles.get(p.id), pWeak = level === 'poor' || (p.rxh?.lv || 0) >= 2 || p.state.out?.[2] === 'net'; if (tl) setState(tl, 'weak', pWeak); // a word on that person's tile, never a coloured dot or "360p"
+    const tl = tiles.get(p.id), pWeak = level === 'poor' || (p.rxh?.lv || 0) >= 2 || p.state.out?.[2] === 'net'; p.torn = p.state.mic !== false && p.gaps >= (p.torn ? 3 : 5); /* (more than one word in twenty is missing) */ if (tl) { setState(tl, 'torn', p.torn); setState(tl, 'weak', pWeak && !p.torn); } // a word on that person's tile, never a coloured dot or "360p"
     if (o.out && o.out.frameHeight) { const cur = [o.out.frameWidth, o.out.frameHeight, netPlan(p).heat ? 'cpu' : netPlan(p).low ? 'net' : o.out.qualityLimitationReason || 'none']; const prev = S.myOut; if (!prev || prev[1] !== cur[1] || prev[2] !== cur[2]) { S.myOut = cur; if (!S.outAt || now - S.outAt > 4000) { S.outAt = now; broadcastState(); } } }
     weak ||= pWeak || (netPlan(p).low && !netPlan(p).heat);
     const dg = [];
@@ -5140,9 +5149,9 @@ async function pollStats() {
       if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow') + (/Mac/.test(navigator.platform || UA) ? ' ' + t('dCamMac') : '')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
       if ((!why || why === 'none') && o.out.frameHeight && cs?.height && Math.min(o.out.frameWidth, o.out.frameHeight) < Math.min(cs.width, cs.height) * 0.7 && !dg.length && !(p.hint?.cap <= netPlan(p).top)) dg.push(t('dRes')); // short sides: phones report the camera rotated
     }
+    if (p.gaps >= 3 && p.state.mic !== false) dg.push(`${p.name}: ${t('dVoice', { n: Math.round(p.gaps) })}`); // (whatever the size of the picture)
     if (small && o.in.frameHeight < 1000 && inMbps > 0 && camOn(p)) { // why is THEIR picture soft?
       const po = p.state.out, pc = p.state.camRes, nm = p.name; const n2 = (v) => Math.round(Number(v) || 0);
-      if (p.gaps >= 3) dg.push(`${nm}: ${t('dVoice', { n: Math.round(p.gaps) })}`);
       if (po?.[2] === 'net') dg.push(`${nm}: ${t('dPeerNet')}`); else if (po?.[2] === 'cpu') dg.push(`${nm}: ${t('dPeerCpu')}`); else if (po?.[2] === 'bandwidth') dg.push(`${nm}: ${t('dPeerBw')}`);
       else if (S.sfuMode && pc) { /* (a phone reports what it sends to the group, not what its camera can) */ } else if (pc && pc[1] < 1000) dg.push(`${nm}: ${t('dPeerCam')} ${n2(pc[0])}×${n2(pc[1])}`); else if (!pc) dg.push(`${nm}: ${t('dPeerLow')}`);
       else dg.push(`${nm}: ${t('dPeerSends')} ${o.in.frameWidth}×${o.in.frameHeight}`);
