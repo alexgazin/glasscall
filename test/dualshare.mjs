@@ -1,10 +1,11 @@
 // The presenter's face stays on air while the screen is shared (protocol 5): the screen goes on a line of its own (mesh: a 4th m-line), the camera never leaves its line.
 //   node test/dualshare.mjs            -> everything
-//   node test/dualshare.mjs mesh old   -> only these parts (mesh old resil budget weak)
+//   node test/dualshare.mjs mesh old   -> only these parts (mesh old resil seen budget weak)
 // mesh   : viewer has BOTH a live face tile and a live, large screen tile; the camera never stops when a share starts or ends (no renegotiation, same track, no frame gap); the presenter's camera toggles while sharing;
 //          a third person joining mid-share gets both; the presenter sees every face; the drawing layer sits on the screen tile.
 // old    : a page of the previous version (whole old client, served by the test) next to the new ones: it sees the share as before (screen instead of the face), the others see both; and the other way round.
 // resil  : ICE restart, a lost socket and a rebuilt connection keep both streams (and the 4th line).
+// seen   : a screen that does not arrive: words at the viewer and at the presenter, and it comes back.
 // budget : the uplink rules while presenting (face <= 540p / 600 kbit/s, the screen gets the budget with maintain-resolution, idle share line switched off).
 // weak   : the link is squeezed while sharing: the face degrades first, the screen stays readable (needs root + tc, else skipped).
 // The SFU side (4+ people, the track 'sharev') is in test/sfu.mjs local.
@@ -127,6 +128,15 @@ async function resilPart() {
   await close(A, B);
 }
 
+async function seenPart() {
+  console.log('--- a screen that does not arrive: words on both sides, and it is brought back');
+  const A = await mk('Маша', 'ds-seen'), B = await mk('Петя', 'ds-seen'); await wait(3000); const lab = () => B.evaluate(() => document.querySelector('.scr-lab')?.textContent || ''), said = () => A.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).find((x) => /не.видит ваш экран/.test(x)) || '');
+  await A.evaluate(() => { const s = [...window.__glass.peers.values()][0].shSender, f = s.replaceTrack.bind(s); window.__hold = 1; s.replaceTrack = (t) => f(window.__hold ? null : t); }); await share(A, true); // (the encoder of the screen gives nothing)
+  const t1 = await until(async () => /Экран/.test(await lab()), 15000), t2 = await until(async () => /Петя/.test(await said()), 5000); check(t1 > 5000 && t2 >= 0, `after ${Math.round(t1 / 1000)} s the viewer reads "${await lab()}", the presenter "${await said()}"`);
+  await A.evaluate(() => { window.__hold = 0; }); const t3 = await until(async () => !(await lab()) && (await flowing(B, SCREEN, 1000, 3)), 45000); check(t3 >= 0, `the encoder works again: the screen comes back by itself and the words go (${t3} ms)`);
+  await wait(12000); check(!(await lab()), 'and none come while it plays'); await A.evaluate(() => clearInterval(window.__shareTimer)); await wait(14000); check(!(await lab()), 'nor while the page stands still'); await close(A, B);
+}
+
 async function budgetPart() {
   console.log('--- the uplink budget while presenting');
   const A = await mk('Маша', 'ds-bud'), B = await mk('Петя', 'ds-bud'); const aid = await idOf(A); await wait(3500);
@@ -179,7 +189,7 @@ async function weakPart() {
 }
 
 try {
-  if (want('mesh')) await meshPart(); if (want('old')) await oldPart(); if (want('resil')) await resilPart(); if (want('budget')) await budgetPart(); if (want('weak')) await weakPart();
+  if (want('mesh')) await meshPart(); if (want('old')) await oldPart(); if (want('resil')) await resilPart(); if (want('seen')) await seenPart(); if (want('budget')) await budgetPart(); if (want('weak')) await weakPart();
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + [...new Set(errs)].slice(0, 4).join(' | ') : ''));
 } catch (e) { console.error(e); ok = false; }
 await b.close(); srv.kill(); console.log(ok ? 'DUALSHARE OK' : 'DUALSHARE FAILED'); process.exit(ok ? 0 : 1);

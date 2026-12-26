@@ -6,9 +6,11 @@
 //   TIMEOUT=300 node test/run.mjs design       one limit for every named suite, in seconds
 //   RETRY=1 node test/run.mjs features         run a failed suite once more; passing on the retry is reported as FLAKY (exit code 0, listed at the end)
 //   node test/run.mjs --all                    every suite except the manual ones (sfu, badnet, fx, fxall need extra tools or fixtures)
+//   node test/run.mjs --release                everything a release needs, one after another (npm run release): the models, the server, direct calls, the group on its stand-in, the bad network. About half an hour. Exit code 3: nothing failed, but
+//                                              something was left out (it says what and why); ALLOW_SKIP=1 accepts that. --release sfu:move room = only these of it. WRAP="flock /tmp/lock" goes before every suite (a machine shared with other runs)
 //   LOAD_SCALE=2 node test/run.mjs signal      multiply every time limit (a slow or loaded machine)
 // Exit code 0 only if every named suite passed. Suites needing special tools (badnet: root + tc) are not in the list.
-import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const SUITES = { // name: [file, seconds, flag]  (flag 'manual': needs special tools or a fixture, never in --all)
   smoke: ['smoke.mjs', 200], security: ['security.mjs', 240], 'swarm-fix1': ['swarm-fix1.mjs', 300], 'swarm-fix1-ui': ['swarm-fix1-ui.mjs', 300], 'swarm-fix2': ['swarm-fix2.mjs', 400], 'swarm-fix3': ['swarm-fix3.mjs', 400],
@@ -23,27 +25,35 @@ const SUITES = { // name: [file, seconds, flag]  (flag 'manual': needs special t
   sfu: ['sfu.mjs', 400, 'manual'], badnet: ['badnet.mjs', 580, 'manual'], fx: ['fx.mjs', 580, 'manual'], fxall: ['fxall.mjs', 580, 'manual'],
 };
 const QUICK = ['engine', 'device', 'cases', 'room', 'ladder', 'layers', 'security', 'final-b-server', 'final2-c1-server', 'text-server', 'f2-server', 'f3-server', 'f4-server', 'f5-server', 'f7-server', 'rooms', 'lessonnet', 'swarm-fix1', 'smoke']; // (server-only suites and the short smoke: what `npm test` runs)
+// name:part = the suite with that argument. What a release changes most often breaks first in the cheap ones, so they come first
+const RELEASE = ['engine', 'device', 'cases', 'room', 'ladder', 'layers', 'security', 'final-b-server', 'final2-c1-server', 'text-server', 'f2-server', 'f3-server', 'f4-server', 'f5-server', 'f7-server', 'rooms', 'lessonnet', 'swarm-fix1', 'smoke', 'qp', 'heat', 'link', 'restart', 'bgvoice', 'lobbymic', 'resilience', 'dualshare', 'sfu:local', 'sfu:move', 'sfu:fallback', 'media', 'badnet'];
+const NEVER = ['the real group server and the real relay (they need the keys of the live site): a call of four there, by hand', 'real phones: an iPhone and an Android, by hand', 'fx, fxall (they need pictures of faces that are not in the project): only after a change of the effects']; // (no program here can do these: said at the end of every release run, so that nobody takes green for everything)
 const args = process.argv.slice(2);
 if (args.includes('--list') || !args.length) { for (const [n, [f, s, fl]] of Object.entries(SUITES)) console.log(n.padEnd(18), f.padEnd(24), (s + ' s').padEnd(7), (QUICK.includes(n) ? 'quick ' : '') + (fl || '')); process.exit(args.length ? 0 : 2); }
-const names = args.includes('--quick') ? QUICK : args.includes('--all') ? Object.keys(SUITES).filter((n) => SUITES[n][2] !== 'manual') : args.filter((a) => !a.startsWith('--'));
-const bad = names.filter((n) => !SUITES[n]); if (bad.length) { console.error('unknown suite:', bad.join(', '), '(node test/run.mjs --list)'); process.exit(2); }
+const release = args.includes('--release'), some = args.filter((a) => !a.startsWith('--')), names = release ? (some.length ? some : RELEASE) : args.includes('--quick') ? QUICK : args.includes('--all') ? Object.keys(SUITES).filter((n) => SUITES[n][2] !== 'manual') : args.filter((a) => !a.startsWith('--'));
+const bad = names.filter((n) => !SUITES[n.split(':')[0]]); if (bad.length) { console.error('unknown suite:', bad.join(', '), '(node test/run.mjs --list)'); process.exit(2); }
 const override = Number(process.env.TIMEOUT) > 0 ? Number(process.env.TIMEOUT) : 0, retry = Number(process.env.RETRY) || 0;
 const BASE = Number(process.env.PORT) || 3600, LOAD = Math.max(1, Math.min(3, Number(process.env.LOAD_SCALE) || 1)); // every suite gets its own port block (BASE + 10 * its place in the list), so a server left behind by an earlier run cannot answer for a new one
 const runOne = (name) => new Promise((resolve) => {
-  const [file, secs] = SUITES[name]; const limit = (override || secs) * 1000 * LOAD, t0 = Date.now(), port = BASE + 10 * (Object.keys(SUITES).indexOf(name) + 1);
+  const [key, part] = name.split(':'), [file, secs] = SUITES[key], [cmd, ...pre] = [...(process.env.WRAP || '').split(' ').filter(Boolean), 'node']; const limit = (override || secs) * 1000 * LOAD, t0 = Date.now(), at = BASE + 10 * (Object.keys(SUITES).indexOf(key) + 1), port = [4190, 5060, 6000, 10080].includes(at) ? at + 5 : at; /* (ports that Chromium refuses to open: 'heat' had one of them) */
   if (!fs.existsSync(path.join(dir, file))) return resolve({ name, status: 'MISSING', ms: 0 });
-  const p = spawn('node', [path.join(dir, file)], { cwd: path.dirname(dir), env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); let out = ''; const killAll = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { try { p.kill('SIGKILL'); } catch {} } }; // (the whole process group: the suite's own server and browser go too)
+  const p = spawn(cmd, [...pre, path.join(dir, file), ...(part ? [part] : [])], { cwd: path.dirname(dir), env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'], detached: true }); let out = ''; const killAll = () => { try { process.kill(-p.pid, 'SIGKILL'); } catch { try { p.kill('SIGKILL'); } catch {} } }; // (the whole process group: the suite's own server and browser go too)
   p.stdout.on('data', (d) => { out += d; process.stdout.write(d); }); p.stderr.on('data', (d) => { out += d; process.stderr.write(d); });
-  const timer = setTimeout(() => { killAll(); resolve({ name, status: 'TIMEOUT', ms: Date.now() - t0 }); }, limit);
-  p.on('close', (code) => { clearTimeout(timer); killAll(); resolve({ name, status: code === 0 ? 'PASS' : 'FAIL', ms: Date.now() - t0, fails: out.split('\n').filter((l) => /^FAIL/.test(l)) }); });
+  const timer = setTimeout(() => { killAll(); if (/tc qdisc add/.test(fs.readFileSync(path.join(dir, file), 'utf8'))) unshape(); resolve({ name, status: 'TIMEOUT', ms: Date.now() - t0, fails: out.split('\n').filter((l) => /^FAIL/.test(l)) }); }, limit);
+  p.on('close', (code) => { clearTimeout(timer); killAll(); resolve({ name, status: code === 0 ? 'PASS' : 'FAIL', skips: out.split('\n').filter((l) => /^SKIP/.test(l)), ms: Date.now() - t0, fails: out.split('\n').filter((l) => /^FAIL/.test(l)) }); });
 });
-const results = [];
+const unshape = () => { for (const c of ['tc qdisc del dev lo root', "iptables -S INPUT | grep -- '-i lo -p udp.*statistic' | sed 's/^-A/iptables -D/' | sh"]) try { execSync(c, { stdio: 'ignore' }); } catch {} }; // (a suite that was killed in the middle of its bad network would leave this machine with it, and every suite after it would fail)
+const results = [], began = Date.now();
 for (const n of names) {
   console.log(`\n=== ${n} ===`); let r = await runOne(n);
   for (let i = 0; i < retry && r.status !== 'PASS'; i++) { console.log(`--- ${n}: ${r.status}, trying again (${i + 1}/${retry})`); const again = await runOne(n); again.retried = i + 1; r = again; if (r.status === 'PASS') r.status = 'FLAKY'; } // FLAKY: failed once, passed on the retry (counts as a pass, but is listed)
   results.push(r);
 }
 console.log('\n=== summary ===');
-for (const r of results) console.log(`${r.status.padEnd(8)} ${r.name.padEnd(16)} ${(r.ms / 1000).toFixed(0).padStart(4)} s${r.retried ? ` (after ${r.retried} retry)` : ''}${r.fails?.length ? '\n         ' + r.fails.slice(0, 6).join('\n         ') : ''}`);
+for (const r of results) console.log(`${r.status.padEnd(8)} ${r.name.padEnd(16)} ${(r.ms / 1000).toFixed(0).padStart(4)} s${r.retried ? ` (after ${r.retried} retry)` : ''}${r.fails?.length ? '\n         ' + r.fails.slice(0, 6).join('\n         ') : ''}${r.skips?.length ? '\n         ' + r.skips.join('\n         ') : ''}`);
 if (results.some((r) => r.status === 'FLAKY')) console.log('\nflaky (passed only on a retry): ' + results.filter((r) => r.status === 'FLAKY').map((r) => r.name).join(', '));
-process.exit(results.every((r) => r.status === 'PASS' || r.status === 'FLAKY') ? 0 : 1);
+const green = results.every((r) => r.status === 'PASS' || r.status === 'FLAKY');
+if (!release) process.exit(green ? 0 : 1);
+const left = [...results.flatMap((r) => (r.skips || []).map((x) => `${r.name}: ${x.replace(/^SKIP:?\s*/, '')}`)), ...(RELEASE.some((n) => !names.includes(n)) ? ['not asked for: ' + RELEASE.filter((n) => !names.includes(n)).join(', ')] : [])], mins = (Date.now() - began) / 60000;
+console.log(`\n${results.length} suites in ${mins.toFixed(1)} minutes.` + (left.length ? '\nLEFT OUT:\n  ' + left.join('\n  ') : '') + '\nNever part of this, still to be done by hand:\n  ' + NEVER.join('\n  '));
+const code = !green ? 1 : left.length && !process.env.ALLOW_SKIP ? 3 : 0; console.log(code === 1 ? 'RELEASE: NO, something failed' : code === 3 ? 'RELEASE: NOT YET, nothing failed but not everything was checked (ALLOW_SKIP=1 accepts that)' : left.length ? 'RELEASE: YES, with the parts above left out' : 'RELEASE: YES'); process.exit(code);

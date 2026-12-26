@@ -9,6 +9,7 @@
     "start": "exec node server.js",
     "test": "node test/run.mjs --quick",
     "test:all": "node test/run.mjs --all",
+    "release": "node test/run.mjs --release",
     "postinstall": "node scripts/vendor.mjs"
   },
   "engines": {

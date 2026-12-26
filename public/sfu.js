@@ -53,7 +53,7 @@ export class Sfu {
       try { // CF speaks H.264 and VP8. H.264: packetization-mode 1 first, then High > Main > Baseline and the higher level first (the same order as in direct calls)
         const caps = RTCRtpSender.getCapabilities('video'); const h264 = (c) => { const f = c.sdpFmtpLine || '', prof = (f.match(/profile-level-id=([0-9a-fA-F]{6})/) || [])[1] || ''; return (/packetization-mode=1/.test(f) ? 0 : 0.5) + (prof.startsWith('64') ? 0 : prof.startsWith('4d') ? 0.1 : 0.2) + (1 - Math.min(parseInt(prof.slice(4), 16) || 0, 255) / 256) * 0.09; };
         const rank = (c) => (c.mimeType === 'video/H264' ? h264(c) : c.mimeType === 'video/VP8' ? 2 : /rtx|red|ulpfec/.test(c.mimeType) ? 3 : 9);
-        const pref = [...caps.codecs].filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b)); trs[1].setCodecPreferences(pref); trs[3].setCodecPreferences(pref);
+        const pref = [...caps.codecs].filter((c) => rank(c) < 9).sort((a, b) => rank(a) - rank(b)); trs[1].setCodecPreferences(pref); trs[3].setCodecPreferences(pref); this.pref = pref;
       } catch {}
       // SDP tuning is a nicety (see tuneLocal / tuneRemote in app.js): whenever the browser refuses an edited text, the description goes in exactly as it was written
       const offer = await pc.createOffer(), raw = offer.sdp; try { if (this.tune) offer.sdp = this.tune(raw); } catch {}
@@ -61,6 +61,17 @@ export class Sfu {
       const res = await this.api(`/sessions/${this.sessionId}/tracks/new`, 'POST', { sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: defs.map(([n], i) => ({ location: 'local', mid: trs[i].mid, trackName: n })) });
       const bad = res.tracks?.find((t) => t.errorCode); if (bad) throw new Error('publish: ' + (bad.errorDescription || bad.errorCode));
       await this.setRemote(res.sessionDescription);
+    });
+  }
+  // One more line in a session that runs already: the smaller copy of a screen, made only once somebody needs it (lowCare in app.js). The other lines go on untouched. Refused: everything is as before, and the caller does without.
+  addLine(kind, track) {
+    if (this.senders[kind]) { this.replace(kind, track); return Promise.resolve(!!this.senders[kind]); }
+    return this.queue(async () => {
+      if (this.closed) return false; const pc = this.pc, tx = pc.addTransceiver(track, { direction: 'sendonly', sendEncodings: [{ maxBitrate: 450000, maxFramerate: 8 }] }); try { if (this.pref) tx.setCodecPreferences(this.pref); } catch {}
+      const offer = await pc.createOffer(), raw = offer.sdp; try { if (this.tune) offer.sdp = this.tune(raw); } catch {} try { await pc.setLocalDescription(offer); } catch (e) { if (offer.sdp === raw) throw e; offer.sdp = raw; await pc.setLocalDescription(offer); }
+      try { const res = await this.api(`/sessions/${this.sessionId}/tracks/new`, 'POST', { sessionDescription: { type: 'offer', sdp: offer.sdp }, tracks: [{ location: 'local', mid: tx.mid, trackName: kind }] }), bad = res.tracks?.find((t) => t.errorCode); if (bad || !res.sessionDescription) throw new Error('line: ' + (bad?.errorCode || 'no answer')); await this.setRemote(res.sessionDescription); }
+      catch (e) { try { if (!e.lost) { await pc.setLocalDescription({ type: 'rollback' }); tx.stop?.(); } } catch { e.lost = true; } throw e; } // (the two sides are out of step only if even that fails)
+      this.senders[kind] = tx.sender; this.real[kind] = track; this.note(kind, track); return true;
     });
   }
   // pull someone else's tracks (named mic / cam / share inside THEIR session). The SFU only has a track once the publisher is
@@ -126,25 +137,37 @@ export class Sfu {
   // The SFU forgets a published track that brought no packets for 30 s, and packets that come later lead nowhere. So we remember since when each of our four tracks has been silent
   // (no track, or muted by the system, or a canvas that stands still in a hidden tab: app.js says so with mark()); when media comes back after more than 25 s the owner is told (onStale) and publishes everything again in a new session.
   note(kind, tr, idle) {
-    const w = this.live[kind], fn = () => this.mark(kind, !tr.muted); if (w?.tr) { try { w.tr.removeEventListener('mute', w.fn); w.tr.removeEventListener('unmute', w.fn); } catch {} }
+    const w = this.live[kind], fn = () => { if (!tr.muted) this.letGo(kind); this.mark(kind, !tr.muted); }; if (w?.tr) { try { w.tr.removeEventListener('mute', w.fn); w.tr.removeEventListener('unmute', w.fn); } catch {} }
     const live = tr && typeof tr === 'object' ? tr : null; this.live[kind] = { tr: live, fn, since: w ? w.since : 0 }; if (live) { try { live.addEventListener('mute', fn); live.addEventListener('unmute', fn); } catch {} }
     return idle && this.live[kind].since ? false : this.mark(kind, !!live && !live.muted); // (a stand-in needs no new session: what is dead may stay dead until something real wants to go out)
   }
-  mark(kind, on) { const w = this.live[kind], now = Date.now(); if (!w) return false; if (!on) { w.since = w.since || now; return false; } const stale = !!w.since && now - w.since > (window.__sfuQuiet || 25000); w.since = 0; if (stale && !this.closed) this.onStale?.(kind); return stale; }
+  mark(kind, on) { const w = this.live[kind], now = Date.now(); if (!w) return false; if (!on) { w.since = w.since || now; return false; } const stale = !!w.since && now - w.since > (window.__sfuQuiet || 25000); w.since = 0; if (stale && this.kept?.[kind]) this.kept[kind].b = null; if (stale && kind === 'sharel') { try { this.senders.sharel?.replaceTrack(null); } catch {} this.senders.sharel = this.real.sharel = null; return true; } /* (the small copy of a screen is not worth a new session: its line is made anew, see addLine) */ if (stale && !this.closed) this.onStale?.(kind); return stale; }
+  // The browser itself can stop a capture for as long as it likes: the shared window was minimised, another app took the camera. The line would be forgotten after half a minute of silence, and only a new session, which cuts the voice, brought it back.
+  // So the last picture goes out in its place, a few kbit/s (still(kind), see stillOf in app.js): as long as the track is muted, or, when nothing goes out although nobody calls it muted (Safari and a page that stands), for two seconds of every ten: the real one is back at once then, a new picture must not wait.
+  keepLines(by, now) {
+    const most = Math.min(10000, (window.__sfuQuiet || 25000) * 0.4); for (const k of ['cam', 'sharev', ...(this.senders.sharel ? ['sharel'] : [])]) {
+      const tr = this.real[k], s = this.senders[k], w = this.live[k], H = ((this.kept ||= {})[k] ||= { b: null, at: now, on: null }); if (!tr || typeof tr !== 'object' || !s || !w) { this.letGo(k, true); H.b = null; continue; }
+      if (by[k] !== H.b) { if (H.b != null && now - H.at > 28000 && k !== 'cam' && !w.since) w.since = H.at; H.b = by[k]; H.at = now; if (H.on) { if (now - (w.since || now) < 25000) w.since = 0; } else if (w.since) { if (!tr.muted) this.mark(k, true); else if (now - w.since < (window.__sfuQuiet || 25000)) w.since = now; } } // (it was silent for too long all the same: that line is dead)
+      if (H.on) { if (!tr.muted && now - H.from > 2000) this.letGo(k); } else if (now - H.at > (tr.muted ? 900 : most) && now - (H.from || 0) > 3000) { const t = this.still?.(k); H.from = now; if (t) { H.on = t; s.replaceTrack(t).catch(() => {}); } }
+    }
+  }
+  nudge(kind) { const s = this.senders[kind], tr = this.real[kind]; if (s && tr && !this.kept?.[kind]?.on) s.replaceTrack(null).then(() => new Promise((ok) => setTimeout(ok, 150))).then(() => (this.closed || s.track ? null : s.replaceTrack(this.real[kind] || null))).catch(() => {}); } // the encoder of one line starts again, with a whole picture
+  letGo(kind, gone) { const H = this.kept?.[kind], t = H?.on; if (!t) return; H.on = null; H.at = Date.now(); if (!gone) this.senders[kind]?.replaceTrack(this.real[kind] || null).catch(() => {}); setTimeout(() => { try { t.stop(); } catch {} }, 300); }
   idler(kind) { const t = this.stand?.(kind) || null; try { this.idle[kind]?.stop(); } catch {} this.idle[kind] = t; return t; } // what an idle line carries (see standIn in app.js); null: nothing, then the line dies after half a minute as before
   idleCheck(rep) { // does the stand-in really go out? (a browser may stop painting for a page in the background.) A line that was silent for too long is as dead as one with no track: it stays marked, and real media on it asks for a new session
-    const mids = {}; for (const t of this.pc?.getTransceivers() || []) if (t.mid != null) for (const k of ['cam', 'share', 'sharev']) if (this.senders[k] === t.sender) mids[t.mid] = k; const by = {};
+    const mids = {}; for (const t of this.pc?.getTransceivers() || []) if (t.mid != null) for (const k of ['cam', 'share', 'sharev', 'sharel']) if (this.senders[k] && this.senders[k] === t.sender) mids[t.mid] = k; const by = {};
     rep.forEach((x) => { const k = x.type === 'outbound-rtp' && mids[x.mid]; if (k) by[k] = (by[k] || 0) + (x.bytesSent || 0); }); const now = Date.now();
     for (const k in by) { const w = this.live[k]; if (!w) continue;
       if (k === 'cam' && this.real.cam) { if (w.rb == null || by[k] !== w.rb) { const dead = w.rb != null && !w.since && now - w.rbAt > 28000; w.rb = by[k]; w.rbAt = now; if (dead && !this.closed) { w.rb = null; this.onStale?.(k); return; } } } else w.rb = null; // (the browser had stopped the real camera for so long that the server has forgotten the line: what goes out now leads nowhere)
       if (this.real[k] || !this.idle[k]) { w.by = null; continue; } if (by[k] !== w.by || w.by == null) { w.by = by[k]; if (w.since && now - w.since < 25000) w.since = 0; w.byAt = now; } else if (!w.since && now - w.byAt > 4000) w.since = w.byAt; }
+    this.keepLines(by, now);
   }
-  replace(kind, track) { this.real[kind] = track || null; const idle = !track && kind !== 'mic'; if (idle) track = this.idler(kind); const s = this.senders[kind]; if (s && this.note(kind, track, idle)) return; return s && Promise.race([s.replaceTrack(track).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); } // (stale: the new session takes the track itself. The clock: WebKit never answers for a connection that closes meanwhile)
+  replace(kind, track) { this.letGo(kind, true); this.real[kind] = track || null; const idle = !track && kind !== 'mic'; if (idle) track = this.idler(kind); const s = this.senders[kind]; if (s && this.note(kind, track, idle)) return; return s && Promise.race([s.replaceTrack(track).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]); } // (stale: the new session takes the track itself. The clock: WebKit never answers for a connection that closes meanwhile)
   async rxBytes() { // everything that has reached us from the SFU so far (null = cannot tell)
     try { let n = 0, tp = 0, any = false; (await this.pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { n += r.bytesReceived || 0; any = true; } else if (r.type === 'transport') { tp += r.bytesReceived || 0; any = true; } }); return any ? Math.max(n, tp) : null; } catch { return null; }
   }
   setEncoding(o) { return (this.encChain = (this.encChain || Promise.resolve()).then(() => Promise.race([this.encode(o), new Promise((r) => setTimeout(r, 8000))]))); } // one at a time (and never longer than eight seconds: a browser that does not answer must not hold up all later changes): overlapping getParameters/setParameters pairs throw
-  async encode({ videoBps, fBps = videoBps, hBps = 0, half = false, hOff = false, qBps = 0, pause = false, fScale = 1, fps, camScale, audioBps, share, screen }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
+  async encode({ videoBps, fBps = videoBps, hBps = 0, half = false, hOff = false, qBps = 0, pause = false, fScale = 1, fps, camScale, audioBps, share, screen, low }) { // each sender on its own: one refused setting must not leave the others (above all the switched-off share sound) as they were
     try {
       const v = this.senders.cam; if (v) {
         const p = v.getParameters(); if (!p.encodings?.length) p.encodings = [{}];
@@ -159,8 +182,11 @@ export class Sfu {
     try { // the screen picture: ONE layer (a document is read, not watched: no simulcast), resolution first, the frame rate gives way. screen = null (idle) or { bps, fps, scale }
       const sv = this.senders.sharev; if (sv) { const p = sv.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], screen ? { active: true, maxBitrate: Math.round(screen.bps), maxFramerate: screen.fps, scaleResolutionDownBy: Math.max(1, screen.scale), priority: 'high', networkPriority: 'high' }  : this.idle.sharev && !this.real.sharev ? { active: true, maxBitrate: 20000, maxFramerate: 2, scaleResolutionDownBy: 1, priority: 'very-low', networkPriority: 'very-low' } : { active: false }); p.degradationPreference = screen?.motion ? 'maintain-framerate' : 'maintain-resolution'; await sv.setParameters(p); }
     } catch {}
+    try { // the smaller copy of the screen, where there is one: the big one and the voices come first
+      const sl = this.senders.sharel; if (sl) { const p = sl.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], low && this.real.sharel ? { active: true, maxBitrate: Math.round(low.bps), maxFramerate: low.fps, scaleResolutionDownBy: Math.max(1, low.scale), priority: 'low', networkPriority: 'low' } : { active: !!this.idle.sharel, maxBitrate: 20000, maxFramerate: 2, scaleResolutionDownBy: 1, priority: 'very-low', networkPriority: 'very-low' }); p.degradationPreference = 'maintain-resolution'; await sl.setParameters(p); }
+    } catch {}
     try { const sh = this.senders.share; if (sh) { const p = sh.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; const idle = !share && this.idle.share && !this.real.share; Object.assign(p.encodings[0], { maxBitrate: idle ? 6000 : 128000, active: !!share || !!idle }); await sh.setParameters(p); } } catch {}
     try { const a = this.senders.mic; if (a) { const p = a.getParameters(); if (!p.encodings?.length) p.encodings = [{}]; Object.assign(p.encodings[0], { maxBitrate: audioBps, priority: 'high' }); await a.setParameters(p); } } catch {}
   }
-  close() { this.closed = true; clearTimeout(this.dcT); clearTimeout(this.cryptT); for (const t of Object.values(this.idle)) try { t?.stop(); } catch {} for (const w of Object.values(this.live)) { try { w.tr?.removeEventListener('mute', w.fn); w.tr?.removeEventListener('unmute', w.fn); } catch {} } try { this.pc?.close(); } catch {} }
+  close() { this.closed = true; clearTimeout(this.dcT); clearTimeout(this.cryptT); for (const t of [...Object.values(this.idle), ...Object.values(this.kept || {}).map((x) => x.on)]) try { t?.stop(); } catch {} for (const w of Object.values(this.live)) { try { w.tr?.removeEventListener('mute', w.fn); w.tr?.removeEventListener('unmute', w.fn); } catch {} } try { this.pc?.close(); } catch {} }
 }
