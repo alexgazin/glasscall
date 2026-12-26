@@ -2,6 +2,7 @@
 //   choreo    against the real Cloudflare API (needs CF_SFU_APP_ID / CF_SFU_APP_SECRET in env): the room flips to SFU, sessions are created, tracks are pushed (real API calls).
 //   fallback  no media path to the SFU -> after two attempts the room drops back to direct connections. With real keys this runs against Cloudflare (the sandbox has no UDP path to it);
 //             without keys against the stand-in below, which answers the API but never carries media.
+//   move      from direct connections to the group server and back (a fourth person comes, two go): how long is everybody silent? (against the stand-in)
 //   local     everything that can be checked without Cloudflare, against the stand-in: recovery after a broken SFU connection (tiles get live tracks again), API time-outs,
 //             local-first failure handling, a silent listener, the 30 s inactivity rule, layer choice, the way back to direct connections when the room shrinks.
 // The stand-in: a small HTTP server here speaks the SFU's REST API, and a browser page (the "hub") holds one RTCPeerConnection per session and forwards tracks between them.
@@ -9,7 +10,7 @@
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import http from 'node:http'; import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const MODE = process.argv[2] || 'choreo'; const PORT = +process.env.PORT || 3124, FPORT = PORT + 1; const REAL = !!(process.env.CF_SFU_APP_ID && process.env.CF_SFU_APP_SECRET);
-const FAKE = MODE === 'local' || (MODE === 'fallback' && !REAL);
+const FAKE = MODE === 'local' || MODE === 'move' || (MODE === 'fallback' && !REAL);
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 let ok = true; const check = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) ok = false; };
 const pages = []; const errs = []; const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -67,6 +68,7 @@ async function join(n, o = {}) {
   if (FAKE) await ctx.addInitScript(() => { const md = navigator.mediaDevices, g = md.getUserMedia.bind(md); md.getUserMedia = (c) => g(c && c.video ? { ...c, video: { width: 320, height: 180, frameRate: 12 } } : c); }); // the hub decodes and encodes every stream in software: keep them small
   await ctx.addInitScript(() => { window.__shareW = 640; window.__shareH = 360; }); await ctx.addInitScript(FAKE_SHARE); // (a small stand-in screen: the hub encodes everything in software)
   if (o.silent) await ctx.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no device', 'NotFoundError')); });
+  if (o.spy) await ctx.addInitScript(o.spy);
   const p = await ctx.newPage(); p.who = n; p.ctx = ctx; p.on('pageerror', (e) => errs.push(n + ': ' + e.message)); p.on('console', (m) => { if (/sfu|pull/i.test(m.text()) && m.type() === 'warning') errs.push(n + ' ' + m.text().slice(0, 120)); });
   await p.goto(`http://localhost:${PORT}/r/sfu-room`); await p.fill('#lobbyName', n); await p.waitForTimeout(1200); await p.click('#joinBtn'); return p;
 }
@@ -78,9 +80,19 @@ const dump = async (ps) => { for (const p of ps) { const a = await vids(p); awai
 const need = async (ps, pub, ms, msg) => { const r = await until(allFlow(ps, pub), ms); if (r < 0) await dump(ps); check(r >= 0, `${msg} (${r} ms)`); return r; };
 const leavePage = async (p) => { await p.dblclick('#bLeave').catch(() => {}); await p.waitForTimeout(300); await p.ctx.close(); };
 
+const spy = () => { const O = RTCPeerConnection, rx = (window.__rx = new Map()); window.RTCPeerConnection = class extends O { constructor(...a) { super(...a); this.addEventListener('track', (e) => rx.set(e.track.id, e.receiver)); } };
+      window.__gaps = {}; const last = {}; setInterval(() => { const g = window.__glass; if (!g?.S.live) return; for (const p of g.peers.values()) { const tr = p.stream.getAudioTracks()[0], src = tr && rx.get(tr.id)?.getSynchronizationSources?.()[0], now = performance.now(), l = (last[p.name] ||= { at: now, k: '' }), k = tr && src ? tr.id + src.rtpTimestamp : ''; if (k && k !== l.k) { l.k = k; l.at = now; } window.__gaps[p.name] = Math.max(window.__gaps[p.name] || 0, now - l.at); } }, 50); };
 try {
+  if (MODE === 'move') {
+    const init = { __sfuFast: true }; // (the voice that is really connected to the loudspeaker: how long did no new packet of it come?)
+    const J = async (n) => { const j = await join(n, { init, spy }); return j; }, A = await J('A'), B = await J('B'), C = await J('C'), abc = [A, B, C]; const zero = () => Promise.all(abc.map((p) => p.evaluate(() => { window.__gaps = {}; }))), worst = async (ps, who) => { const g = await Promise.all(ps.map((p) => p.evaluate(() => window.__gaps))); return Math.round(Math.max(...g.flatMap((x) => Object.entries(x).filter(([n]) => who.includes(n)).map(([, v]) => v)))); };
+    await need(abc, ['A', 'B', 'C'], 30000, 'three people, directly'); await sleep(1500); await zero(); await sleep(3000); const calm = await worst(abc, ['A', 'B', 'C']);
+    await zero(); const D = await J('D'); await need([A, B, C, D], ['A', 'B', 'C', 'D'], 40000, 'a fourth person: all four through the group server'); await sleep(5000); const up = await worst(abc, ['A', 'B', 'C']); check(up < 900, `nobody was cut off meanwhile: the longest silence ${up} ms (${calm} ms when nothing happens)`);
+    check((await until(async () => (await Promise.all(abc.map((p) => p.evaluate(() => !window.__glass.S.moved && window.__glass.S.sfuUp)))).every(Boolean), 15000)) >= 0, 'the old connections are closed afterwards');
+    await zero(); await leavePage(D); await leavePage(C); const back = await until(async () => (await Promise.all([A, B].map(st))).every((s) => !s.sfuMode), 30000); await need([A, B], ['A', 'B'], 30000, `two are left: directly again (${back} ms)`); await sleep(4000); const down = await worst([A, B], ['A', 'B']); check(down < 900, `and nobody was cut off on the way back: ${down} ms`);
+  }
   if (MODE === 'local') {
-    const fast = { __sfuFast: true }; const A = await join('A', { init: fast }), B = await join('B', { init: fast }), C = await join('C', { init: { ...fast, __sfuQuiet: 4000 } }), D = await join('D', { init: fast, silent: true }); const t0 = Date.now();
+    const fast = { __sfuFast: true }; const A = await join('A', { init: { ...fast, __sfuQuiet: 4000 } }), B = await join('B', { init: fast }), C = await join('C', { init: { ...fast, __sfuQuiet: 4000, __noStand: true } }), D = await join('D', { init: fast, silent: true }); const t0 = Date.now();
     const all = [A, B, C, D], pub = ['A', 'B', 'C'];
     // ---- layer choice (pure function) ----
     const L = await A.evaluate(() => { const f = window.__glass.layerFor; return {
@@ -99,8 +111,8 @@ try {
       await A.evaluate(async () => { const G = window.__glass; const c = document.createElement('canvas'); c.width = 1200; c.height = 1600; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 1600); g.fillStyle = '#123'; g.font = '80px serif'; g.fillText('Unit 5', 100, 200); const b = await new Promise((r) => c.toBlob(r, 'image/png')); document.querySelector('#mBoard').click(); for (let i = 0; i < 60 && !G.an()?.surfaces.size; i++) await new Promise((r) => setTimeout(r, 100)); await G.openOnBoard([new File([b], 'a.png', { type: 'image/png' })]); });
       await B.evaluate(() => { window.__pgRelay = true; }); const got = await until(async () => (await Promise.all(all.map((p) => p.evaluate(() => { const a = window.__glass.an(); return a?.page()?.bg && a.P.img()?.naturalWidth === 1200; })))).every(Boolean), 20000); check(got >= 0, `a page from a file reaches everybody in an SFU room, one of them through the relay (${got} ms)`); await A.evaluate(() => window.__glass.an().closeBoard()); await A.waitForTimeout(600); check((await A.evaluate(() => window.__glass.S.sfuMode)) === true, 'and the room stays on the SFU'); }
     const pubA = await A.evaluate(() => { const sfu = window.__glass.S.sfu, v = sfu.pc.getTransceivers()[1], caps = RTCRtpSender.getCapabilities('video').codecs, sdp = sfu.pc.localDescription.sdp, m = sdp.split(/\r\nm=/).find((x) => x.startsWith('video')), pt = m.split(' ')[3], fm = (m.match(new RegExp('a=fmtp:' + pt + ' ([^\\r]*)')) || [])[1] || '', name = (m.match(new RegExp('a=rtpmap:' + pt + ' ([^/]*)')) || [])[1];
-      return { share: sfu.senders.share.getParameters().encodings.map((e) => e.active), encs: v.sender.getParameters().encodings.map((e) => [e.rid, e.maxBitrate]), deg: v.sender.getParameters().degradationPreference || null, first: name, fm, high: caps.some((c) => c.mimeType === 'video/H264' && /profile-level-id=64/.test(c.sdpFmtpLine || '')), h264: caps.some((c) => c.mimeType === 'video/H264') }; });
-    check(pubA.share.length === 1 && pubA.share[0] === false, 'the idle screen-sound sender is switched off (it would take bitrate away from the camera)');
+      return { share: sfu.senders.share.getParameters().encodings.map((e) => e.active && e.maxBitrate > 6000), encs: v.sender.getParameters().encodings.map((e) => [e.rid, e.maxBitrate]), deg: v.sender.getParameters().degradationPreference || null, first: name, fm, high: caps.some((c) => c.mimeType === 'video/H264' && /profile-level-id=64/.test(c.sdpFmtpLine || '')), h264: caps.some((c) => c.mimeType === 'video/H264') }; });
+    check(pubA.share.length === 1 && pubA.share[0] === false, 'the idle screen-sound sender gets next to nothing (it would take bitrate away from the camera)');
     if (pubA.encs.length > 1) check(pubA.deg !== 'maintain-resolution', `no "maintain-resolution" on a simulcast camera (${pubA.deg}); layers: ${JSON.stringify(pubA.encs)}`); else console.log('     (the stand-in cannot receive simulcast, the camera goes up as one stream: the simulcast settings are not exercised here)');
     if (pubA.h264) check(pubA.first === 'H264' && /packetization-mode=1/.test(pubA.fm) && (!pubA.high || /profile-level-id=64/.test(pubA.fm)), `first video codec offered to the SFU: ${pubA.first} ${pubA.fm}`); else console.log('     (this browser build has no H.264: the codec order towards the SFU is not checked; first codec ' + pubA.first + ')');
     const dView = await st(D); check(dView.peers.every((x) => x.got === 'cam,mic'), 'the listener (no microphone, no camera) receives everybody');
@@ -108,7 +120,7 @@ try {
       const go = (p, o) => p.evaluate((o) => window.__glass.S.ws.send(JSON.stringify(o)), o); await go(A, { type: 'gp', a: 'start' }); const ph = await until(async () => (await Promise.all(all.map((p) => p.evaluate(() => { const g = window.__glass.gp()?.G; return g?.st === 'done' && g.used.filter((x) => x === 'own').length === 3 && g.used.filter((x) => x === 'none').length === 1 && g.in.length === 4; })))).every(Boolean), 30000); check(ph >= 0, `the group photo of four on the SFU: three sharp stills and an initial at everybody (${ph} ms)`); for (const p of all) await p.click('[data-g="drop"]');
       await go(B, { type: 'gm', a: 'open', k: 'word' }); const gm = await until(async () => (await Promise.all(all.map((p) => p.evaluate(() => document.querySelectorAll('#grid > .tile').length === 4 && !!document.querySelector('#gameCard'))))).every(Boolean), 8000); check(gm >= 0, `a game on the SFU, all four faces beside it (${gm} ms)`); await go(B, { type: 'gm', a: 'end' }); await until(async () => !(await A.$('#gameCard')), 5000); }
     // ---- protocol 5: the screen on its own track ('sharev') next to the camera; one layer, the face stays on air ----
-    const pub4 = await A.evaluate(() => { const sf = window.__glass.S.sfu; return [Object.keys(sf.senders).join(), sf.pc.getTransceivers().length, sf.senders.sharev.getParameters().encodings[0].active]; }); check(pub4[0] === 'mic,cam,share,sharev' && pub4[1] >= 4 && pub4[2] === false, JSON.stringify(pub4) + ' ' + 'the SFU publish has a 4th line, sharev, switched off while nobody presents');
+    const pub4 = await A.evaluate(() => { const sf = window.__glass.S.sfu; return [Object.keys(sf.senders).join(), sf.pc.getTransceivers().length, !!sf.real.sharev || sf.senders.sharev.getParameters().encodings[0].maxBitrate > 30000, sf.sessionId]; }); check(pub4[0] === 'mic,cam,share,sharev' && pub4[1] >= 4 && pub4[2] === false, JSON.stringify(pub4) + ' ' + 'the SFU publish has a 4th line, sharev, that carries next to nothing while nobody presents');
     await A.click('#bShare');
     const sh1 = await until(async () => (await Promise.all([B, C, D].map((p) => p.evaluate(() => { const t = document.querySelector('#grid .tile.screen'); return !!t && t.querySelector('video').videoWidth >= 600 && t.querySelector('video').getVideoPlaybackQuality().totalVideoFrames > 3; })))).every(Boolean), 25000);
     if (sh1 < 0) for (const p of [B, C, D]) console.log('    ', p.who, JSON.stringify(await st(p)), await p.evaluate(() => [...document.querySelectorAll('#grid .tile')].map((t) => t.className).join(' | ')));
@@ -126,7 +138,7 @@ try {
     await A.click('#bCam'); check((await until(() => B.evaluate(() => [...document.querySelectorAll('#grid .tile')].some((t) => t.classList.contains('cam-off') && !t.classList.contains('self') && !t.classList.contains('screen')) && !!document.querySelector('.tile.screen')), 8000)) >= 0, 'camera off while presenting: the face shows the initial, the screen stays'); await A.click('#bCam');
     await need([A, B, C, D], pub, 20000, 'faces still play for everybody while the share runs');
     await A.click('#bShare'); check((await until(async () => (await Promise.all([B, C, D].map((p) => p.evaluate(() => !document.querySelector('#grid .tile.screen'))))).every(Boolean), 10000)) >= 0, 'the share ends: the screen tile goes everywhere');
-    check(await A.evaluate(() => window.__glass.S.sfu.senders.sharev.getParameters().encodings[0].active === false), 'and sharev is switched off again');
+    check(await A.evaluate(() => { const sf = window.__glass.S.sfu; return !sf.real.sharev && sf.senders.sharev.getParameters().encodings[0].maxBitrate <= 30000; }), 'and sharev carries next to nothing again'); check(await A.evaluate(() => window.__glass.S.sfu.sessionId) === pub4[3], 'a screen shown after a long silence of its line: still the same session, no voice was cut');
     { // "Продолжить на телефоне" in an SFU room: the same seat with a new session, and back
       const code = await B.evaluate(() => new Promise((ok) => { const ws = window.__glass.S.ws; ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.type === 'move') ok(m.c); }); ws.send('{"type":"move"}'); })), heard = await A.evaluate(() => { window.__left = 0; window.__glass.S.ws.addEventListener('message', (e) => { if (/"peer-left"/.test(e.data)) window.__left++; }); return 1; }); void heard;
       const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera', 'microphone'] }); await ctx.addInitScript(() => { window.__noIdle = window.__robot = true; window.__sfuFast = true; const md = navigator.mediaDevices, g = md.getUserMedia.bind(md); md.getUserMedia = (c) => g(c && c.video ? { ...c, video: { width: 320, height: 180, frameRate: 12 } } : c); }); const P = await ctx.newPage(); P.who = 'B'; P.ctx = ctx; await P.goto(`http://localhost:${PORT}/r/sfu-room#move=${code}`); await P.waitForSelector('#mvHint:not([hidden])'); await P.waitForTimeout(1200); await P.click('#joinBtn');
@@ -137,7 +149,7 @@ try {
     // an older page (v < 5) in a big room: the whole room falls back to the old way (the screen replaces the camera on 'cam'), the new pages see it as before
     await B.evaluate(() => { const g = window.__glass; [...g.peers.values()].find((x) => x.name === 'D').v = 4; g.S.sfuDual = false; }); await A.evaluate(() => { const g = window.__glass; [...g.peers.values()].find((x) => x.name === 'D').v = 4; });
     await A.click('#bShare'); await until(() => A.evaluate(() => window.__glass.S.sharing), 5000); await A.waitForTimeout(1500);
-    check(await A.evaluate(() => { const S = window.__glass.S, sf = S.sfu; return S.sfuDual === false && sf.senders.cam.track?.id === S.screenTrack?.id && !sf.senders.sharev.track; }), 'one old page in the room: the screen goes on the camera track, sharev stays empty');
+    check(await A.evaluate(() => { const S = window.__glass.S, sf = S.sfu; return S.sfuDual === false && sf.senders.cam.track?.id === S.screenTrack?.id && !sf.real.sharev; }), 'one old page in the room: the screen goes on the camera track, sharev stays empty');
     check((await until(() => C.evaluate(() => { const t = [...document.querySelectorAll('#grid .tile.share')][0]; return !!t && !t.classList.contains('screen') && t.querySelector('video').videoWidth >= 600; }), 15000)) >= 0, 'and a new page shows it the old way (the one tile is the screen)');
     await A.click('#bShare'); await A.evaluate(() => { const g = window.__glass; [...g.peers.values()].find((x) => x.name === 'D').v = 5; }); await A.waitForTimeout(800);
     // ---- layer choice in the page: hidden panels, screen share, hidden page, the 1 s wait before a switch ----
@@ -208,8 +220,8 @@ try {
     const r11 = await until(async () => (await Promise.all([A, B, C2, D4].map(st))).every((s) => s.sfuMode && s.up), 20000); check(r11 >= 0, `two more join: the room goes to the SFU again (${r11} ms)`);
     for (const p of [A, B, C2, D4]) await leavePage(p);
     errs.splice(0, errs.length, ...errs.filter((e) => !/pull|sfu/i.test(e))); // warnings about refused, hung and offline calls are what this run provokes
-  } else {
-    for (const n of ['A', 'B', 'C', 'D']) { if (FAKE) fake.dead = true; pages.push(await join(n)); await pages[0].waitForTimeout(MODE === 'choreo' ? 1500 : 1000); }
+  } else if (MODE !== 'move') {
+    for (const n of ['A', 'B', 'C', 'D']) { if (FAKE) fake.dead = true; pages.push(await join(n, MODE === 'fallback' ? { spy } : {})); if (n === 'C') { await sleep(3000); for (const p of pages) await p.evaluate(() => { window.__gaps = {}; }); } await pages[0].waitForTimeout(MODE === 'choreo' ? 1500 : 1000); }
     if (MODE === 'choreo') {
       await pages[0].waitForTimeout(9000);
       for (const [i, p] of pages.entries()) {
@@ -228,7 +240,7 @@ try {
       for (const [i, p] of pages.entries()) check(await p.evaluate(() => !window.__glass.S.sfuMode), `${'ABCD'[i]} fell back to direct connections`);
       if (FAKE) check(fake.log.filter((x) => x.op === 'new').length >= 8, 'every participant tried twice before the room gave up');
       await pages[0].waitForTimeout(6000);
-      check(await pages[0].evaluate(() => [...document.querySelectorAll('.tile:not(.self) video')].filter((v) => v.videoWidth > 0).length === 3), 'all 3 remote videos flow again over direct connections');
+      check(await pages[0].evaluate(() => [...document.querySelectorAll('.tile:not(.self) video')].filter((v) => v.videoWidth > 0).length === 3), 'all 3 remote videos flow again over direct connections'); if (FAKE) { const g = Math.round(Math.max(...(await Promise.all(pages.slice(0, 3).map((p) => p.evaluate(() => window.__gaps)))).flatMap((x) => ['A', 'B', 'C'].map((n) => x[n] || 0)))); check(g < 1500, `the three who were talking heard each other all the time: the longest silence ${g} ms`); }
       if (FAKE) errs.splice(0, errs.length, ...errs.filter((e) => !/pull|sfu/i.test(e)));
     }
   }

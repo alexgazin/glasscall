@@ -106,7 +106,7 @@ const I18N = {
     zoomL: 'Увеличение камеры', zm_optical: 'Оптика', zm_digital: 'Цифровой', zm_soft: 'мягко', zoomHud: 'Приближение', zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomReset: 'Сбросить до 1×', zoomOff: 'Нет', zoomPan: 'Двигайте картинку, чтобы выбрать кадр. Двумя пальцами — приблизить.', zoomHw: 'Приближает сама камера (оптика): чёткость не теряется. Двумя пальцами — быстрее.', zoomNoCam: 'Включите камеру, чтобы приблизить.',
     tileMicOff: 'микрофон выключен', tileCamOff: 'камера выключена', tileActions: 'Действия: {name}',
     stPinned: 'Закреплено', stHand: 'Рука поднята', stShare: 'Показывает экран', stWeak: 'Слабая связь', stRec: 'Записывает',
-    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', boardEmpty0: 'Доска пока пустая.', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFailS: 'Не~соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
+    reconnecting: 'Переподключение…', boardEmpty: 'Доска пока пустая. Рисуйте пальцем, пером или мышью', boardEmpty0: 'Доска пока пустая.', connWait: 'Подключаем…', connFailT: 'Не~получается соединиться', connFailS: 'Не~соединиться', connFail: 'Выключите VPN или переключитесь с~Wi-Fi на~мобильную сеть, и~наоборот.', backSoon: '{name} возвращается…', connRetry: 'Повторить', cands: 'Каналы', paused: 'Слабая связь~— видео на~паузе', pausedSub: 'Звук идёт', fxHeavy: 'Эффект слишком тяжёлый для этого устройства: картинка идёт рывками', fxHeavyOff: 'Выключить', shareSlow: 'Связь слабая: у других экран обновляется реже. Листайте помедленнее', vStalled: 'Видео остановилось', vNoDecode0: 'Видео не запускается', vNoDecode: 'Видео от {name} не запускается. Попробуйте ещё раз.',
     pin: 'Закрепить', unpin: 'Открепить', fit: 'Кадр целиком', fill: 'Во~весь экран', snap: 'Сделать снимок',
     fitHint: 'Двойное касание делает то~же самое.', sharesScreen: '{name} показывает экран',
     presentTitle: 'Вы показываете экран.',
@@ -278,7 +278,7 @@ const I18N = {
     zoomL: 'Camera zoom', zm_optical: 'Optical', zm_digital: 'Digital', zm_soft: 'soft', zoomHud: 'Zoom', zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomReset: 'Reset to 1×', zoomOff: 'Off', zoomPan: 'Drag the picture to choose the frame. Pinch to zoom.', zoomHw: 'The camera itself zooms (optical): nothing gets softer. Pinch to go faster.', zoomNoCam: 'Turn the camera on to zoom.',
     tileMicOff: 'microphone off', tileCamOff: 'camera off', tileActions: 'Actions: {name}',
     stPinned: 'Pinned', stHand: 'Hand raised', stShare: 'Sharing screen', stWeak: 'Weak connection', stRec: 'Recording',
-    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', boardEmpty0: 'The board is empty.', connWait: 'Connecting…', connFailT: 'Cannot connect', connFailS: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
+    reconnecting: 'Reconnecting…', boardEmpty: 'The board is empty. Draw with a finger, a pen or the mouse', boardEmpty0: 'The board is empty.', connWait: 'Connecting…', connFailT: 'Cannot connect', connFailS: 'Cannot connect', connFail: 'Turn off the VPN, or switch from Wi-Fi to mobile data or back.', backSoon: '{name} is coming back…', connRetry: 'Retry', cands: 'Candidates', paused: 'Weak connection: video paused', pausedSub: 'Sound is on', fxHeavy: 'This effect is too heavy for the device: the picture jerks', fxHeavyOff: 'Turn it off', shareSlow: 'The connection is weak: the others see your screen refresh more slowly. Scroll slowly', vStalled: 'Video stopped', vNoDecode0: 'Video will not start', vNoDecode: 'The video from {name} will not start. Try again.',
     pin: 'Pin', unpin: 'Unpin', fit: 'Whole picture', fill: 'Fill the screen', snap: 'Take a snapshot',
     fitHint: 'A double tap does the same.', sharesScreen: '{name} is sharing a screen',
     presentTitle: 'You are sharing your screen.',
@@ -597,16 +597,17 @@ function pipeSync(c) { // the filter's own context stopped (iOS: a call, Siri, t
 }
 function stopAudio() { audGen++; stopMuteWatch?.(); stopMuteWatch = null; S.watchTrack?.stop(); S.watchTrack = null; S.audioPipe?.stop(); S.audioPipe = null; S.rawAudio?.stop(); S.audioTrack?.stop(); S.rawAudio = S.audioTrack = null; }
 const swapTr = (snd, tr) => snd && Promise.race([snd.replaceTrack(tr).catch(() => {}), sleep(2500)]); // (WebKit never answers for a connection that closes in the same instant: the camera key would be busy for ever)
-const sendAudio = (tr) => (S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.aSender, tr))));
+const oldLines = (k, tr) => { const m = S.moved; if (!m) return; for (const [, , p] of m.pcs) if (k === 'mic') swapTr(p?.aSender, tr); else if (!S.sharing || p?.dual) swapTr(p?.vSender, tr); if (k === 'mic' || !S.sharing || S.sfuDual) m.sfu?.replace(k, tr); }; // while the connections change, the old ones still carry the call: another microphone, or a background that hides the room, has to reach them too
+const sendAudio = (tr) => (oldLines('mic', tr), S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.aSender, tr))));
 // Protocol 5: the screen goes on a line of its own, so while someone presents the camera stays on air. That holds per connection (a mesh peer that has the 4th line) or for the whole room (SFU:
 // everybody must know 'sharev'). For a peer that does not, the screen still REPLACES the camera on the one video line, exactly as before: it sees the share, never the face.
 const isDual = (p) => (p.sfuMode ? !!p.state?.sv : p.attached ? !!p.dual : p.v >= 5); // does this person's screen come on its own line? (before the first offer is read: what its version promises)
 const sfuDualOk = () => [...peers.values()].every((p) => p.v >= 5); // one published camera for everybody: one old page and the room gets the old way
 const camTrackFor = (p) => (S.sharing && !(p ? p.dual : S.sfuDual) ? S.screenTrack : S.fxRaw && S.rawVideo ? S.rawVideo : S.videoTrack); // what rides the camera line to that connection (null p: the SFU)
-const sendVideo = (tr) => (S.sfuMode ? (S.sharing && !S.sfuDual ? null : S.sfu?.replace('cam', tr)) : Promise.all([...peers.values()].map((p) => (S.sharing && !p.dual ? null : swapTr(p.vSender, tr)))));
+const sendVideo = (tr) => (oldLines('cam', tr), S.sfuMode ? (S.sharing && !S.sfuDual ? null : S.sfu?.replace('cam', tr)) : Promise.all([...peers.values()].map((p) => (S.sharing && !p.dual ? null : swapTr(p.vSender, tr)))));
 const putTrack = (snd, tr) => { if (snd && (snd.track || null) !== (tr || null)) snd.replaceTrack(tr || null).catch(() => {}); }; // (the same track again would only restart the sender: the camera must not blink when a share starts)
 function routeVideo() { // the camera line and the screen line of every connection carry what they should (called when a share starts, ends, changes or when the set of peers changes)
-  if (S.sfuMode) { S.sfuDual = sfuDualOk(); const sf = S.sfu; if (!sf?.senders?.cam) return; { const c = camTrackFor(null) || null; if ((sf.senders.cam.track || null) !== c) sf.replace('cam', c); } { const v = (S.sharing && S.sfuDual && S.screenTrack) || null; if ((sf.senders.sharev?.track || null) !== v) sf.replace('sharev', v); } applySfuQuality(); return; } // (the group server forgets a line that was silent for 30 s: sfu.js knows and brings it back)
+  if (S.sfuMode) { S.sfuDual = sfuDualOk(); const sf = S.sfu; if (!sf?.senders?.cam) return; { const c = camTrackFor(null) || null; if ((sf.real.cam || null) !== c) sf.replace('cam', c); } { const v = (S.sharing && S.sfuDual && S.screenTrack) || null; if ((sf.real.sharev || null) !== v) sf.replace('sharev', v); } applySfuQuality(); return; } // (the group server forgets a line that was silent for 30 s: sfu.js knows and brings it back)
   for (const p of peers.values()) { if (!p.pc) continue; putTrack(p.vSender, camTrackFor(p)); putTrack(p.shSender, S.sharing && p.dual ? S.screenTrack : null); }
 }
 const sendShare = (tr) => (S.sfuMode ? S.sfu?.replace('share', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.sSender, tr))));
@@ -615,7 +616,7 @@ async function swapAudio() {
 }
 const selfLevel = () => { const me = tiles.get('self'); if (me) { me.stopLevel?.(); me.stopLevel = S.audioTrack ? makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn), () => S.ownLevel) : null; } }; // your own ring follows the new microphone
 // video: raw camera -> (effects) -> outgoing track
-const maxProcW = () => (IS_MOBILE && !(S.zoom > 1.001 && !S.zoomHw) ? 1280 : 1920); // (the lens does its zoom by itself: nothing is cropped)
+const maxProcW = () => Math.min(S.fxW || 1920, IS_MOBILE && !(S.zoom > 1.001 && !S.zoomHw) ? 1280 : 1920); // (the lens does its zoom by itself: nothing is cropped)
 const sharpNow = () => S.sharp || S.zoom > 2; // a zoomed far scene is detailed and mostly still: detail first (resolution held, frame rate gives way), as with "sharpness first"
 async function startVideo() {
   stopVideo(); const my = ++vidGen; let raw = await getTrack('video'); if (!raw) return null; if (my !== vidGen) { raw.stop(); return S.videoTrack; }
@@ -1165,7 +1166,7 @@ function removeScreen(id) { const sc = screens.get(id); if (!sc) return; screens
 function syncScreen(p, want) { // the screen tile of a person whose screen has its own line exists exactly while they present
   let sc = screens.get(p.id); if (!want) { if (sc) removeScreen(p.id); return; }
   if (!sc) sc = makeScreenTile(p); else if (sc.name !== p.name) screenName(sc);
-  if (sc.video.srcObject !== p.shStream) { sc.video.srcObject = p.shStream; playTile(sc); }
+  if (sc.video.srcObject !== p.shStream && (p.shStream.getVideoTracks().length || !sc.video.srcObject)) { sc.video.srcObject = p.shStream; playTile(sc); }
 }
 let AN = null, anP = null; const anQ = []; // the drawing engine (public/annot.js), loaded the first time a share or a board starts
 const STATE = { pinned: { ico: 'pin-on', key: 'stPinned' }, hand: { ico: 'hand', key: 'stHand', accent: true }, share: { ico: 'share', key: 'stShare' }, weak: { ico: 'signal-low', key: 'stWeak' }, rec: { ico: 'rec', key: 'stRec' } };
@@ -2255,7 +2256,7 @@ document.addEventListener('focusout', hideTip);
 const kbdFlag = (e, btn) => btn.classList.toggle('kbd-off', !!e && e.detail === 0); // toggled from the keyboard: nothing animates
 
 // ---------------- Signaling ----------------
-const PROTO = 8; // 8 = one video for the call ('wt'). 7 = the group photo and the games of a call ('gp', 'gm': an older page is neither asked nor counted). 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
+const PROTO = 9; // 9 = a direct connection goes on through a restart of our server ('kept'). 8 = one video for the call ('wt'). 7 = the group photo and the games of a call ('gp', 'gm': an older page is neither asked nor counted). 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 const browserId = () => { try { let b = localStorage.getItem('gc-bt'); if (!/^[\w-]{16,64}$/.test(b || '')) { b = (crypto.randomUUID ? crypto.randomUUID() : uid()).replace(/[^\w-]/g, '').slice(0, 48).padEnd(16, '0'); localStorage.setItem('gc-bt', b); } return b; } catch { return ''; } }; // the browser's own random id: a ban from a room is tied to it (and to the seat token)
@@ -2328,24 +2329,28 @@ async function verCheck() { ver.at = Date.now(); try { const r = await fetch('/a
 setInterval(() => { if (!document.hidden) verCheck(); }, 5 * 60e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ver.at > 5 * 60e3) verCheck(); });
 verCheck();
+const livesOn = (p) => !!p.pc && pcUp(p.pc) && performance.now() - (p.rxAt || -1e9) < 1500; // something of them arrives right now
 const seatOf = (p) => ({ state: p.state, n: p.n, v: p.v, away: p.away }); // what the server told us about a participant (kept when its connection is rebuilt)
 function onWS(m) {
   if (m.type === 'pong') { S.wsPong = true; S.pongN++; if (S.wsBusy && S.pongN > S.busyN) S.wsBusy = 0; if (outbox.size) outHeard(); if (S.netChanged || S.probed) { S.probed = false; heal(); } }
   else if (m.type === 'joined') {
     S.pgSrc = !!m.src; if (m.moved) { S.move = null; if (m.name) { S.name = m.name; const me = tiles.get('self'); if (me) setTileName(me, m.name); } }
-    S.quietUntil = performance.now() + 700; verSeen(m.build); S.hostId = m.host; S.hostW = !!m.hw; S.cr = !!m.cr; if (m.n) S.seatN = m.n; S.seatC = Number.isInteger(m.c) ? m.c : undefined; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
+    S.quietUntil = performance.now() + 700; E.off(m.eng === 0 || localStorage.getItem('gc-engine') === '0'); verSeen(m.build); S.hostId = m.host; S.hostW = !!m.hw; S.cr = !!m.cr; if (m.n) S.seatN = m.n; S.seatC = Number.isInteger(m.c) ? m.c : undefined; updateHost(); S.playOn = m.play === true; S.filmOk = m.film === true; annotCaps(m.annot !== false); if (m.token) { S.token = m.token; try { sessionStorage.setItem('gc-token', m.token); } catch {} if (S.room) tokSet(S.room, m.token); }
     { const kn = pile.filter((p) => p.o.knock); if (kn.length) { for (const p of kn) p.old = true; setTimeout(() => kn.forEach((p) => p.old && dismiss(p, true)), 1500); } } // (who gave up while this page had no connection: the server names those who still wait)
     if (!S.seat) chatTake(); S.chatBack = S.seat; S.wsIn = S.ws; outFlush(); setTimeout(picLoad, 0); // (chatBack: this page was in the room already, so what the history adds was said while it was away)
     if (S.seat) { if (m.resumed) GM?.back(); else playGone(); }
     S.passNew = !S.seat && !m.resumed && !!S.pass; S.protCheck = true; if (S.passNew && S.cr && m.host === S.id) S.prot = { locked: false, approve: false, allowed: [], ...S.prot, pass: S.pass }; // the creator's own password is part of the protection it may have to restore
+    const kept = S.seat && !m.resumed && !m.moved && !m.sfu && !S.sfuMode ? [...peers.values()].filter((p) => p.v >= 9 && livesOn(p)) : []; // (the server started again and knows nobody any more; the direct connections never went through it)
     S.seat = true; S.newId = false; S.wsTries = 0; clearTimeout(S.wsLostT); if (S.wsLost) { S.wsLost = false; toast({ text: t('wsBack'), dwell: 2600 }); }
     // Catch up with what happened while the socket was away. A connection survives only if the server kept our seat AND the other side is still the same page in the same mode
     // (n = its seat number). Everything else is closed here and built again below, which is exactly what the other side does at its end.
     const ros = new Map(m.peers.map((r) => [r.id, r])), sfu = !!m.sfu, pin = S.pin;
-    for (const [id, p] of [...peers]) { const r = ros.get(id); if (!r || !!p.pc === sfu || (r.n != null && p.n != null && r.n !== p.n) || !(m.resumed || (sfu && p.sfuMode))) closePeer(id); }
+    for (const p of kept) { p.keptAt = performance.now(); clearTimeout(p.waitT); p.waitT = ros.has(p.id) ? 0 : setTimeout(() => { p.waitT = 0; if (peers.get(p.id) === p) onWS({ type: 'peer-left', id: p.id }); }, 15000); }
+    for (const [id, p] of [...peers]) { const r = ros.get(id); if (kept.includes(p)) continue; if (!r || !!p.pc === sfu || (r.n != null && p.n != null && r.n !== p.n) || !(m.resumed || (sfu && p.sfuMode))) closePeer(id); }
+    for (const p of kept) if (ros.has(p.id)) sendSignal(p.id, { kept: 1 });
     if (sfu !== S.sfuMode) { S.sfuMode = sfu; if (!sfu) sfuDown(); } // the room changed mode during the gap
     for (const r of m.peers) {
-      const p = sfu ? createSfuPeer(r.id, r.name, r.sfu || null) : createPeer(r.id, r.name, 0, r.v || 0); Object.assign(p, { n: r.n, v: r.v || 0, away: !!r.away }); if (r.state) p.state = r.state;
+      const p = sfu ? createSfuPeer(r.id, r.name, r.sfu || null) : createPeer(r.id, r.name, 0, r.v || 0); Object.assign(p, { n: r.n, v: r.v || 0, away: !!r.away }); if (p.waitT) { clearTimeout(p.waitT); p.waitT = 0; } if (r.state) p.state = r.state;
       if (r.name && r.name !== p.name) { p.name = r.name; const tl = tiles.get(r.id); tl && setTileName(tl, r.name); } renderPeerState(p);
     }
     if (sfu) { // big room: everyone talks through the SFU. Ours is started now if it is not there (also when a retry was waiting for the network), and replaced if it belongs to a seat we no longer hold
@@ -2358,7 +2363,7 @@ function onWS(m) {
   else if (m.type === 'caps') annotCaps(m.annot !== false);
   else if (m.type === 'peer-joined') {
     if (m.src) S.pgSrc = true;
-    const pin = S.pin, old = peers.get(m.id); if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
+    const pin = S.pin, old = peers.get(m.id); if (old?.waitT && m.n != null) { clearTimeout(old.waitT); old.waitT = 0; if (!m.np && livesOn(old)) { old.n = m.n; old.keptAt = performance.now(); sendSignal(m.id, { kept: 1 }); } else old.n = -1; /* (the new server counts the seats from one again: the same number says nothing) */ } if (old && m.n != null && old.n !== m.n) { if (m.mv) keepFace(m.id); closePeer(m.id, !!m.mv); } // the same person as a new page: the old connection leads nowhere (mv: they went on from another device, their place and their last picture stay until the new one arrives)
     const p = S.sfuMode ? createSfuPeer(m.id, m.name) : createPeer(m.id, m.name, 0, m.v || 0); p.n = m.n; p.v = m.v || 0; if (S.sfuMode) applySfuQuality(); /* (the ceilings depend on how many there are) */ if (pin === m.id) pinBack(pin); refreshTileNames(); if (!m.mv) live(t('liveJoined', { name: m.name })); if (!m.mv && (!old || old.n !== m.n)) { sysLine(t('chatJoined', { name: m.name })); snd('join'); } callNews(); xfPeerBack(m.id, !!(m.np || m.mv)); AN?.P.again(m.id); if (S.sharing && S.sfuMode) routeVideo(); broadcastState();
   }
   else if (m.type === 'peer-left') { const p = peers.get(m.id); if (p && !m.end) presenterGone(p, 15000); if (p) { live(t('liveLeft', { name: p.name })); sysLine(t('chatLeft', { name: p.name })); snd('leave'); } if (chatTyping.delete(m.id)) paintTyping(); S.byeId = m.id; closePeer(m.id); callNews(); refreshTileNames(); xfPeerGone(m.id); AN?.P.peerGone(m.id); if (S.sharing && S.sfuMode) { routeVideo(); broadcastState(); } }
@@ -2379,7 +2384,7 @@ function onWS(m) {
   else if (m.type === 'chat-rx') onChatRx(m); else if (m.type === 'chat-react') onChatReact(m);
   else if (m.type === 'chat-ok') outOk(m.k); else if (m.type === 'chat-no') outNo(m);
   else if (m.type === 'chat-edit') { if (m.from === S.id) outbox.delete('chat-edit' + m.id); onChatEdit(m); } else if (m.type === 'chat-del') { if (m.from === S.id) { outbox.delete('chat-edit' + m.id); outbox.delete('chat-del' + m.id); } onChatDel(m); } else if (m.type === 'chat-history') onChatHistory(m); else if (m.type === 'typing') onTyping(m);
-  else if (m.type === 'react') { floatEmoji(m.from, m.emoji); const p = peers.get(m.from), now = Date.now(); if (p && now - (p.rxAt || 0) > 8000) { p.rxAt = now; live(t('liveRx', { name: p.name, e: m.emoji })); } } // (a shower of hearts is said once)
+  else if (m.type === 'react') { floatEmoji(m.from, m.emoji); const p = peers.get(m.from), now = Date.now(); if (p && now - (p.reactAt || 0) > 8000) { p.reactAt = now; live(t('liveRx', { name: p.name, e: m.emoji })); } } // (a shower of hearts is said once)
   else if (m.type === 'cr') { S.cr = !!m.on; if (!S.cr) dropKnocks(); else if (S.token) tokSet(S.room, S.token); updateHost(); toast({ icon: m.tab && !m.on ? 'alert' : 'check', text: t(m.tab ? (m.on ? 'crHere' : 'crThere') : m.on ? 'giveGot' : 'giveDone'), dwell: 6000 }); }
   else if (m.type === 'host') { S.hostId = m.id; S.hostW = !!m.w; updateHost(); if (m.id === S.id) protCheck(true); else if (!S.cr) dropKnocks(); }
   else if (m.type === 'room-info') { S.roomInfo = m; layout(); if (S.passNew) { S.passNew = false; if (S.cr && S.hostId === S.id) { S.protCheck = false; wsSend({ type: 'protect', pass: S.pass }); } else if (!m.hasPass) toast({ icon: 'alert', text: t('passNone'), dwell: 7000 }); } /* (the server takes the password of the first one who comes; into an own room with somebody in it already it was typed for nothing) */ protCheck(); }
@@ -2398,10 +2403,10 @@ function onWS(m) {
   else if (m.type === 'denied') { if (m.reason === 'other-tab' || m.reason === 'taken') { S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} } leave(true, { locked: 'noteLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', removed: 'deniedRemoved', 'weak-pass': 'deniedWeak', taken: 'deniedTaken', 'other-tab': 'deniedOther', rejected: 'noteDeclined' }[m.reason] || 'noteLocked'); }
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
-function createSfuPeer(id, name, info = null) {
+function createSfuPeer(id, name, info = null, from = null) {
   const have = peers.get(id); if (have) { if (info && have.sfuInfo && have.sfuInfo.sessionId !== info.sessionId) { S.sfu?.dropOwner(id); have.got = new Set(); have.busy = new Set(); have.wait?.clear(); have.tries = 0; } if (info) have.sfuInfo = info; return have; } // a new session of theirs (learnt after a socket gap): what we pulled from the old one is dead
-  const peer = { id, name, sfuMode: true, sfuInfo: info, got: new Set(), busy: new Set(), wait: new Set(), tries: 0, state: { mic: true, cam: true }, stream: new MediaStream(), shStream: new MediaStream(), stats: {} };
-  peers.set(id, peer); const tile = tiles.get(id) || makeTile(id, name, false); tile.video.srcObject = peer.stream; renderPeerState(peer); layout(); return peer;
+  const peer = { id, name, sfuMode: true, sfuInfo: info, got: new Set(), busy: new Set(), wait: new Set(), tries: 0, state: { mic: true, cam: true }, stream: from?.stream || new MediaStream(), shStream: from?.shStream || new MediaStream(), held: !!from, stats: {} };
+  peers.set(id, peer); const tile = tiles.get(id) || makeTile(id, name, false); if (tile.video.srcObject !== peer.stream) tile.video.srcObject = peer.stream; renderPeerState(peer); layout(); return peer;
 }
 // A new track takes the place of whatever of its kind the tile still holds. A stream that keeps an ended track next to a live one shows nothing new (Chrome), and the level meter and
 // the spatial route would stay on the dead one: after every rebuilt connection the tile would be a frozen frame without a voice.
@@ -2421,7 +2426,7 @@ const spkSet = () => { const d = S.devices.spk || ''; for (const tl of tiles.val
 function shareSound(tile, tr) { tile.el.querySelectorAll('audio').forEach((a) => a.remove()); const a = document.createElement('audio'); a.autoplay = true; a.srcObject = new MediaStream([tr]); if (S.devices.spk && a.setSinkId) a.setSinkId(S.devices.spk).catch(() => {}); tile.el.appendChild(a); a.play().catch(() => {}); S.rec?.addAudio(tr); } // screen-share sound plays next to the voice
 function onSfuTrack(e, { owner, name }) {
   const peer = peers.get(owner), tile = tiles.get(owner); if (!peer || !tile) return;
-  if (name === 'share') shareSound(tile, e.track); else if (name === 'sharev') takeShare(peer, e.track); else takeTrack(peer, tile, e.track);
+  if (name === 'share') shareSound(tile, e.track); else if (name === 'sharev') takeSoon(peer, e.track, () => takeShare(peer, e.track)); else takeSoon(peer, e.track, () => takeTrack(peer, tile, e.track));
 }
 function takeShare(peer, tr) { // the screen picture of a person whose screen has its own line (mesh: 4th m-line; SFU: 'sharev'): one stream per person, shown by its own tile
   for (const o of peer.shStream.getTracks()) if (o !== tr) peer.shStream.removeTrack(o);
@@ -2471,19 +2476,29 @@ function adaptLayers(now) { // now === true: without the wait (the page is in fr
   }
 }
 setInterval(adaptLayers, 1000);
+// The group server forgets a line that has carried nothing for half a minute, and then only a whole new session helps: every screen that was shown later than that cut everybody's voice for a second or two.
+// So an idle line carries something tiny: a dark picture once a second, a silent sound. Nobody pulls it, it costs a few kbit/s upwards.
+let standCv = null; function standIn(kind) {
+  try {
+    if (window.__noStand) return null;
+    if (kind === 'share') { if (S.audioCtx?.state !== 'running') return null; if (S.standAu?.context !== S.audioCtx) { const c = S.audioCtx, g = c.createGain(), o = c.createConstantSource(); S.standAu = c.createMediaStreamDestination(); g.gain.value = 0; o.connect(g); g.connect(S.standAu); o.start(); } /* (a destination with nothing connected sends nothing at all) */ return S.standAu.stream.getAudioTracks()[0].clone(); }
+    if (!standCv) { standCv = document.createElement('canvas'); standCv.width = 320; standCv.height = 180; const g = standCv.getContext('2d'); let k = 0; const paint = () => { g.fillStyle = (k ^= 1) ? '#000' : '#010101'; g.fillRect(0, 0, 320, 180); }; paint(); setInterval(() => S.sfu && paint(), 1000); standCv.st = standCv.captureStream(2); }
+    return standCv.st.getVideoTracks()[0].clone();
+  } catch { return null; }
+}
 function startSfu() {
   if (S.sfu) return; clearTimeout(S.sfuRetryT); S.sfuRetryT = null; S.sfuUp = false; S.sfuAt = performance.now(); S.sfuTry = (S.sfuTry || 0) + 1;
   const up = (pc) => /^(connected|completed)$/.test(pc.iceConnectionState);
-  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, START_K, false), onTrack: onSfuTrack,
+  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, START_K, false), onTrack: onSfuTrack, stand: standIn, known: (S.bigOk ||= new Map()),
     onLost: (e) => { console.warn('sfu', e.message); if (S.sfu === sfu) restartSfu(0.5); }, onStale: () => { if (S.sfu === sfu) restartSfu(); }, onState: (st) => {
       if (S.sfu !== sfu) return; clearTimeout(sfu.dcT);
       if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; S.sfuTry = 0; sfu.okT = setTimeout(() => { if (S.sfu === sfu) S.sfuBad = 0; }, 20000); applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
-      else if (st === 'failed') restartSfu(S.sfuUp ? 0 : 1.5);
+      else if (st === 'failed') { S.bigOk?.clear(); restartSfu(S.sfuUp ? 0 : 1.5); } // (perhaps another network: what the old one carried proves nothing)
       // The SFU knows no ICE restart and keeps a session that went silent for 30 s only: not waiting the 15-30 s until 'failed', a new session after 3 s
-      else if (st === 'disconnected' && S.sfuUp) sfu.dcT = setTimeout(() => { if (S.sfu === sfu && !up(sfu.pc)) restartSfu(); }, 3000);
+      else if (st === 'disconnected' && S.sfuUp) sfu.dcT = setTimeout(() => { if (S.sfu === sfu && !up(sfu.pc)) { S.bigOk?.clear(); restartSfu(); } }, 3000);
     } }));
   S.sfuReady = (async () => { await freshIce(); sfu.ice = S.ice; await sfu.start(); S.sfuDual = sfuDualOk(); await sfu.publish({ audio: S.audioTrack, video: camTrackFor(null), shareAudio: S.shareAudio, screen: S.sharing && S.sfuDual ? S.screenTrack : null });
-    S.sfuDual = sfuDualOk(); for (const [k, tr] of [['mic', S.audioTrack], ['cam', camTrackFor(null)], ['share', S.shareAudio], ['sharev', S.sharing && S.sfuDual ? S.screenTrack : null]]) if ((sfu.senders[k]?.track || null) !== (tr || null)) sfu.replace(k, tr || null); // camera or microphone switched while the publish was on its way
+    S.sfuDual = sfuDualOk(); for (const [k, tr] of [['mic', S.audioTrack], ['cam', camTrackFor(null)], ['share', S.shareAudio], ['sharev', S.sharing && S.sfuDual ? S.screenTrack : null]]) if ((sfu.real[k] || null) !== (tr || null)) sfu.replace(k, tr || null); // camera or microphone switched while the publish was on its way
     if (S.fxHeld) sfu.mark('cam', false); applySfuQuality(); })();
   S.sfuReady.then(() => { for (const p of peers.values()) pullPeer(p); }).catch((e) => { console.warn('sfu start failed', e.message); if (S.sfu === sfu) restartSfu(e.status && e.status !== 429 && e.status !== 403 ? 1 : e.status ? 0 : 0.5); }); // 429 = the room's request budget (everyone reconnecting at once), not the SFU refusing us
   const late = () => { if (S.sfu !== sfu || S.sfuUp) return; const h = sfu.heldAt ? performance.now() - sfu.heldAt : 1e9; if (h < 12000) { S.sfuTimer = setTimeout(late, 12000 - h); return; } restartSfu(1.5); }; // (told to wait its turn a moment ago: that says nothing about the path)
@@ -2501,32 +2516,49 @@ function restartSfu(w = 0) {
   const n = S.sfuTry || 0, d = Math.max(n ? Math.min(500 * 2 ** n, 8000) : 0, 2000 - (performance.now() - (S.sfuAt || 0)), 0); // (and never two sessions within 2 s)
   S.sfuRetryT = setTimeout(() => { S.sfuRetryT = null; startSfu(); }, window.__sfuFast ? Math.min(d, 300) : d);
 }
-async function sfuCheck() { // the network changed or the page is back in front: is the SFU still there? Asked, not assumed: replacing a healthy session would cut this person off and make everyone pull again
+async function sfuCheck() { if (S.netChanged) S.bigOk?.clear(); // the network changed or the page is back in front: is the SFU still there? Asked, not assumed: replacing a healthy session would cut this person off and make everyone pull again
   if (!S.sfuMode || S.leaving || !S.live) return; const sfu = S.sfu; if (!sfu) { if (S.sfuRetryT) startSfu(); return; } // a retry was waiting: now
   if (!S.sfuUp || sfu.checking) return; sfu.checking = true; const a = await sfu.rxBytes(); await sleep(1500); const b = await sfu.rxBytes(); sfu.checking = false;
   if (S.sfu === sfu && (!/^(connected|completed)$/.test(sfu.pc.iceConnectionState) || (a != null && b != null && b <= a))) restartSfu(); // nothing at all came in for 1.5 s (on a live link reports and keep-alives arrive several times a second)
 }
+// From direct connections to the group server and back. The old connections go on carrying voices and pictures until the new ones really bring something: before, everybody was silent for a second or two each time a fourth person came in.
+function takeSoon(peer, tr, go) { // a new track takes the place of the old one with its first packet, not with its description
+  if (!peer.held || !tr.muted) return go(); let done = false; const f = () => { if (done) return; done = true; if (peers.get(peer.id) === peer && tr.readyState !== 'ended') go(); }, late = () => { if (done) return; if (peer.held && S.moved && tr.muted && peers.get(peer.id) === peer) return void setTimeout(late, 500); f(); }; tr.addEventListener('unmute', f, { once: true }); setTimeout(late, 6000); // (as long as the old connection is kept, it is the one that is heard)
+}
+function moveOver(make) {
+  const pin = S.pin, was = [...peers.values()]; for (const p of was) closePeer(p.id, 'live');
+  for (const p of was) { const live = p.sfuMode ? (S.moved.sfu && p.got?.size > 0) || (p.held && S.moved.pcs.some(([id]) => id === p.id)) : p.pc && pcUp(p.pc), np = make(p, live ? p : null), seat = seatOf(p); renderPeerState(Object.assign(np, seat)); if (!live) { try { p.pc?.close(); } catch {} } else if (p.pc) { S.moved.pcs.push([p.id, p.pc, p]); const v = p.vSender, vp = v?.getParameters?.(); if (vp?.encodings?.[0]) { vp.encodings[0].maxBitrate = Math.min(vp.encodings[0].maxBitrate || 1e9, 6e5); v.setParameters(vp).catch(() => {}); } } } // (two connections share the line for these seconds)
+  pinBack(pin); applyQuality(); S.moved.at = S.moved.t0 = performance.now(); clearInterval(S.moved.iv); S.moved.iv = setInterval(moveDone, 500);
+}
+function moveDone(all) { // the old connections are closed three seconds after everybody has arrived on the new ones (the others have to hear us there as well). Who has not arrived keeps the old one: twelve seconds between two people, a minute while the group server does not reach them
+  const m = S.moved; if (!m) return; const now = performance.now(), came = (p) => (p.sfuMode ? p.got.has('mic') || p.state.nm : pcUp(p.pc)), here = [...peers.values()].every((p) => !p.held || p.away || came(p)); if (!here) m.ok = 0; else m.ok ||= now;
+  if (S.sfuMode && !S.sfuUp && now - m.t0 < 60000) m.at = now; // (the twelve seconds begin when the group server is there)
+  if (!(all === true || !S.live || now - m.at > (S.sfuMode ? 60000 : 12000) || (m.ok && now - m.ok > 3000))) {
+    if (S.sfuMode && S.sfuUp && now - m.at > 12000) m.pcs = m.pcs.filter(([id, pc]) => { const p = peers.get(id); if (p?.held && !came(p)) return true; try { pc.close(); } catch {} if (p?.held) { p.held = false; renderPeerState(p); } return false; });
+    return;
+  }
+  clearInterval(m.iv); S.moved = null; for (const [, pc] of m.pcs) try { pc.close(); } catch {} m.sfu?.close(); for (const p of peers.values()) if (p.held) { p.held = false; renderPeerState(p); }
+}
 function enterSfu() {
-  if (S.sfuMode) return; S.sfuMode = true; const pin = S.pin, roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) }));
-  for (const id of [...peers.keys()]) closePeer(id);
-  for (const r of roster) renderPeerState(Object.assign(createSfuPeer(r.id, r.name), r.seat));
-  pinBack(pin); S.sfuBad = S.sfuTry = 0; startSfu(); toast(t('sfuOn'), 3500); if (S.sharing) { S.sfuDual = sfuDualOk(); broadcastState(); } // (said at once that the screen has its own line there, or nobody asks for it)
+  if (S.sfuMode) return; moveDone(true); S.sfuMode = true; S.moved = { pcs: [] }; moveOver((p, from) => createSfuPeer(p.id, p.name, null, from));
+  S.sfuBad = S.sfuTry = 0; startSfu(); toast(t('sfuOn'), 3500); if (S.sharing) { S.sfuDual = sfuDualOk(); broadcastState(); } // (said at once that the screen has its own line there, or nobody asks for it)
 }
 function leaveSfu() {
-  if (!S.sfuMode) return; S.sfuMode = false; sfuDown();
-  const pin = S.pin, roster = [...peers.values()].map((p) => ({ id: p.id, name: p.name, seat: seatOf(p) })); for (const id of [...peers.keys()]) closePeer(id);
-  for (const r of roster) renderPeerState(Object.assign(createPeer(r.id, r.name, 0, r.seat.v || 0, r.seat.state), r.seat));
-  pinBack(pin); broadcastState(); toast(t(Date.now() - (S.sfuFailAt || 0) < 8000 ? 'sfuFail' : 'sfuOff'), 3500);
+  if (!S.sfuMode) return; const pcs = S.moved?.pcs || []; clearInterval(S.moved?.iv); S.moved?.sfu?.close(); S.sfuMode = false; const old = S.sfuUp ? S.sfu : null; if (old) { S.sfu = null; old.onTrack = () => {}; } sfuDown(); S.moved = { pcs, sfu: old };
+  moveOver((p, from) => createPeer(p.id, p.name, 0, p.v || 0, p.state, from)); broadcastState(); toast(t(Date.now() - (S.sfuFailAt || 0) < 8000 ? 'sfuFail' : 'sfuOff'), 3500);
 }
-const phoneK = () => (IS_MOBILE && S.sfuMode ? 1.5 : 1); // three layers at once are three encoders: on a phone they are 720, 360 and 180, as baseScale() has it for three people. (The bits a phone gets there would not fill 1080p anyway)
+const phoneK = () => (IS_MOBILE && S.sfuMode ? 1.5 : 1) * (S.sfuMode && S.grp?.sfu === S.sfu && S.grp.hot ? 1.34 : 1); // three layers at once are three encoders: on a phone they are 720, 360 and 180, as baseScale() has it for three people. (The bits a phone gets there would not fill 1080p anyway)
+const camScaleNow = () => (S.sharing ? (S.sfuDual ? 2 : 1) /* (one old page in the room: the camera's line carries the screen, and its letters need every point) */ : phoneK() * (S.sfuMode && S.quality === 'saver' ? 2 : 1));
+const bigScale = () => (S.sharing && !S.sfuDual) || S.grp?.sfu !== S.sfu ? 1 : S.grp?.fs || 1; // how much smaller the big copy of the camera is made (a screen on the camera's line: never)
 function applySfuQuality() {
   adaptLayers();
   if (!S.sfu) return; const n = peers.size + 1;
   const tb = IS_MOBILE ? [2.4e6, 1.6e6, 1.1e6, 0.8e6] : [4e6, 2.6e6, 1.8e6, 1.2e6]; const base = n <= 3 ? tb[0] : n <= 6 ? tb[1] : n <= 10 ? tb[2] : tb[3];
   const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
   const dual = S.sharing && !!S.sfuDual; // the screen on its own track: the camera becomes a face (half size in every layer, <= ~600 kbit/s), the screen gets one layer tuned for text
-  const vb = dual ? Math.min(base * q, FACE_BPS) : base * q * (S.sharing ? 1.3 : 1), k = E.k('sfu'), cap = Math.max(vb, 4e6), fb = S.sharing ? vb : Math.min(vb * k, cap); S.sfuPlan = { k, f: fb, cap }; // (4 Mbit/s for the big copy at most: everybody in the room receives it)
-  S.sfu.setEncoding({ videoBps: vb, fBps: fb, fps: dual ? 24 : sharpNow() ? 24 : 30, scale: S.quality === 'saver' ? 2 : 1, camScale: dual ? 2 : phoneK(), audioBps: S.studio ? 192000 : S.quality === 'saver' ? 40000 : 96000, share: !!S.shareAudio, screen: dual ? sharePlan(0, 1) : null });
+  const vb = dual ? Math.min(base * q, FACE_BPS) : base * q * (S.sharing ? 1.3 : 1), G = S.grp?.sfu === S.sfu ? S.grp : {}, face = dual && G.sh?.lvl ? Math.min(vb, 2.5e5) : vb /* (a screen that is short of bits: the face gives way first) */, k = E.k('sfu'), half = !!G.half && !S.sharing, base1 = half ? Math.min(vb * 0.4, 1.2e6) : vb, cap = half ? 2.4e6 : Math.max(vb, 4e6), fb = S.sharing ? face : Math.min(base1 * k, cap); S.sfuPlan = { k, f: fb, cap, half }; // (4 Mbit/s for the big copy at most: everybody in the room receives it)
+  S.sfu.setEncoding({ videoBps: face, fBps: half ? face : fb, hBps: half ? fb : 0, half, fScale: bigScale(), fps: dual ? 24 : sharpNow() ? 24 : 30, camScale: camScaleNow(), audioBps: S.quality === 'saver' ? 40000 : (S.studio ? VOICE.studio : VOICE.plain)[G.v || 0], share: !!S.shareAudio, screen: dual ? sharePlan(G.sh?.lvl || 0, 1) : null });
+  if (S.camSaid !== camScaleNow() * bigScale()) { S.camSaid = camScaleNow() * bigScale(); if (S.sfuUp) broadcastState(); } // (the others choose a copy by the size we say)
 }
 // ---- waiting room (host side): a request in the pile; it stays until answered
 const dropKnocks = () => { for (const p of pile.filter((x) => x.o.knock)) dismiss(p, true); };
@@ -2657,7 +2689,7 @@ function askPass(bad) { // the room asks for its password: the lobby's second fa
 $('#passWrap').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value.trim(); /* (a phone's keyboard adds a space after a word) */ if (!S.pass) { const f = $('#passField'), er = $('#passErr'); f.classList.add('invalid'); er.classList.add('err'); er.dataset.k = 'passEmpty'; er.textContent = t('passEmpty'); er.hidden = false; $('#passInput').setAttribute('aria-invalid', 'true'); $('#passInput').focus(); return; } sendJoin(); };
 $('#passCancel').onclick = () => leave(true);
 $('#waitCancel').onclick = () => leave(true);
-const camInfo = () => { const c = S.rawVideo ? S.rawVideo.getSettings() : null; const k = phoneK(); return c?.height ? [Math.round(c.width / k), Math.round(c.height / k), Math.round(c.frameRate || 0)] : null; }; // (what the others can get)
+const camInfo = () => { const c = S.rawVideo ? S.rawVideo.getSettings() : null; const k = S.sfuMode ? camScaleNow() * bigScale() : phoneK(); return c?.height ? [Math.round(c.width / k), Math.round(c.height / k), Math.round(c.frameRate || 0)] : null; }; // (what the others can get)
 const legacyShare = () => S.sharing && (S.sfuMode ? !S.sfuDual : [...peers.values()].some((p) => !p.dual)); // someone still gets the screen on the camera line
 // cm = the camera is really on (what a page of protocol 5 reads); cam = what an older page reads: while the screen rides the camera line to it, "a picture is coming"
 const myState = () => { const cm = !!S.videoTrack && !camHeld(); return { mic: S.micOn && !!S.audioTrack, nm: !S.audioTrack, ns: S.sharing && !S.shareAudio, cam: S.sharing && legacyShare() ? true : cm, cm, sv: S.sharing && S.sfuMode && !!S.sfuDual, sharing: S.sharing, pz: S.sharing && !!S.frozen, ov: S.sharing && !!S.shareOver, hand: S.hand, sm: S.simple, rec: !!S.rec, camRes: camInfo(), out: (cm && S.myOut) || null, tz: -new Date().getTimezoneOffset() }; }; // (tz: how far this clock is from UTC in minutes, so that a friend far away can see what time it is here; not the name of the zone)
@@ -2675,12 +2707,12 @@ function setLink(tl, want) {
 }
 function renderPeerState(p) {
   const tl = tiles.get(p.id); if (!tl) return;
-  const dual = isDual(p), sharing = shReal(p), legacy = sharing && !dual, was = tl.el.classList.contains('share'), hadScreen = screens.has(p.id);
+  const dual = isDual(p), sharing = shReal(p) || (!!p.state.sharing && dual && screens.has(p.id) && (performance.now() < (p.shKeep || 0) || (!!p.pc && !pcUp(p.pc)))) /* (a new connection to somebody who presents: the last picture stays until the new one comes) */, legacy = sharing && !dual, was = tl.el.classList.contains('share'), hadScreen = screens.has(p.id);
   // Own line for the screen: the face tile stays a face (camera state from 'cm'), the screen is a tile of its own. Old way: the one tile turns into the share.
   tl.el.classList.toggle('mic-off', p.state.mic === false); tl.el.classList.toggle('cam-off', !camOn(p) && !(legacy)); tl.el.classList.toggle('share', legacy); tl.el.classList.toggle('presenter', sharing && dual); renderBadges(tl, p.state);
   setState(tl, 'share', sharing && dual); syncScreen(p, sharing && dual);
   if (legacy !== was || hadScreen !== screens.has(p.id)) { setTileName(tl, tl.name); layout(); }
-  const away = p.pc ? !pcUp(p.pc) && (!!p.away || pcLost(p.pc)) : !!p.away; // "reconnecting…": the server lost that person's socket, or our media connection to them broke. The tile stays.
+  const away = p.pc ? !pcUp(p.pc) && (!!p.away || pcLost(p.pc)) && !(lostLong(p) && !p.away && S.ws?.readyState === 1) : !!p.away; // "reconnecting…": the server lost that person's socket, or our media connection to them broke. The tile stays.
   tl.el.classList.toggle('away', away);
   // Their camera is on but no picture comes: they paused it for lack of bandwidth and told us so (vp), or frames simply stopped while the sound goes on. Say so on the frozen frame.
   const rh = p.rxh, paused = camOn(p) && ((!!p.vp && !rh?.flow) || !!rh?.stalled || !!rh?.decStuck); p.vpShown = paused;
@@ -2694,14 +2726,15 @@ function renderPeerState(p) {
 // A first connection that never forms: the letter of the person in the medallion, its rays turning; ~8 s later (normal connects take 1-3 s) "Connecting…", after ~20 s the likely cause with a Retry. Never for someone who is simply alone (no peer, no tile),
 // for a person whose socket is away, on the group server, while our own signalling is down, or in a background tab (timers are throttled there: the clock restarts when the tab comes back).
 const CONN_WAIT = 8000, CONN_FAIL = 20000;
+const lostLong = (p) => !!p.lostAt && performance.now() - p.lostAt > 40000; // it was up, their page is in the room, and for 40 seconds there has been no way between the two
 function connStage(p) {
-  if (!p.pc || p.sfuMode || p.gone || p.away || !S.live || document.hidden) return ''; if (S.ws?.readyState !== 1) return p.everUp || pcUp(p.pc) || tiles.get(p.id)?.video.videoWidth ? '' : 'first';
+  if (!p.pc || p.sfuMode || p.held || p.gone || p.away || !S.live || document.hidden) return ''; if (S.ws?.readyState !== 1) return p.everUp || pcUp(p.pc) || tiles.get(p.id)?.video.videoWidth ? '' : 'first'; if (lostLong(p)) return 'fail';
   const age = performance.now() - (p.t0 || (p.t0 = performance.now())); if (p.everUp || pcUp(p.pc)) return !p.seen && camOn(p) && !shReal(p) && age < CONN_WAIT && !tiles.get(p.id)?.video.videoWidth ? 'first' : ''; // (connected, the first frame is on its way: the letter stands until it is here)
   return age >= CONN_FAIL ? 'fail' : age >= CONN_WAIT ? 'wait' : 'first';
 }
-setInterval(() => { for (const p of peers.values()) if (p.pc) { const cs = connStage(p) || ''; if (cs === 'fail' && !p.autoReset) { p.autoReset = 1; resetPeer(p); } if (cs !== (p.connShown || '')) renderPeerState(peers.get(p.id) || p); } }, 1000); // (the failure text and Retry at ~20 s; and one automatic fresh start of that connection)
+setInterval(() => { for (const p of peers.values()) if (p.pc) { if (p.everUp && !pcUp(p.pc) && !p.away && S.live && S.ws?.readyState === 1 && !document.hidden) p.lostAt ||= performance.now(); else p.lostAt = 0; const cs = connStage(p) || ''; if (cs === 'fail' && !p.autoReset) { p.autoReset = 1; resetPeer(p); } if (cs !== (p.connShown || '')) renderPeerState(peers.get(p.id) || p); } }, 1000); // (the failure text and Retry at ~20 s; and one automatic fresh start of that connection)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const p of peers.values()) if (!p.everUp) { p.t0 = performance.now(); renderPeerState(p); } });
-function retryPeer(p) { p.t0 = performance.now(); p.resetNext = 0; p.rsNext = 0; if (p.v >= 2) resetPeer(p); else { p.needRestart = true; iceRestart(p); } renderPeerState(peers.get(p.id) || p); }
+function retryPeer(p) { p.t0 = performance.now(); p.lostAt = 0; p.resetNext = 0; p.rsNext = 0; if (p.v >= 2) resetPeer(p); else { p.needRestart = true; iceRestart(p); } renderPeerState(peers.get(p.id) || p); }
 function renderSelfState() { const me = tiles.get('self'); if (me) renderBadges(me, { hand: S.hand, rec: !!S.rec }); }
 // ---------------- Peer connections (perfect negotiation) ----------------
 // Hardware H.264 (VideoToolbox / NVENC / QuickSync / MediaCodec) keeps 1080p30 smooth with ~0% CPU; software VP9 makes the browser drop resolution under load.
@@ -2728,6 +2761,9 @@ function micPrefs(peer) {
 }
 // ---- SDP tuning. libwebrtc sets up OUR encoders from the description we RECEIVE (Opus mono/stereo and bitrate, redundant audio, where the video estimate starts) and our DECODER from the one
 // we send (stereo=1 there means "I can play stereo"). So what we send is decided in the remote description, from our own settings; our own description only says that we can play stereo.
+// What the line carried in the last ten minutes, when that was little: the next connection starts with it and not with a full picture that comes through as mush. A line that has become better is found out in seconds.
+const lineSay = (k) => { if (!(performance.now() - (S.lineAt ?? -1e9) > 8000)) return; S.lineAt = performance.now(); try { if (k < START_K) localStorage.setItem('gc-line', JSON.stringify({ k: Math.round(k), at: Date.now() })); else localStorage.removeItem('gc-line'); } catch {} };
+const lineWas = () => { if (S.netChanged) return 0; try { const x = JSON.parse(localStorage.getItem('gc-line') || 'null'), age = Date.now() - x?.at; return x?.k >= 60 && x.k < START_K && age >= 0 && age < 600000 ? x.k : 0; } catch { return 0; } };
 const START_K = 1000; // kbit/s the video estimate starts from (the browser's own default is 300). ONE value for the whole life of a connection: a different one in a later description (ICE restart) starts bandwidth estimation over
 function sdpEdit(sdp, mic, video) { // mic(section, opusPayloadType) for the first audio line (the microphone; the second one is screen sound), video(section) for the video lines
   let seen = false;
@@ -2813,13 +2849,13 @@ function renegotiate(p) {
   p.again = true; offerAgain(p);
 }
 const pcLost = (pc) => ['disconnected', 'failed'].includes(pc.iceConnectionState) || ['disconnected', 'failed'].includes(pc.connectionState);
-function createPeer(id, name, gen = 0, v = 0, state = null) { // v = the protocol version the server told us for that person: it decides whether the 4th m-line (the screen) is offered at all
+function createPeer(id, name, gen = 0, v = 0, state = null, from = null, more = null) { // v = the protocol version the server told us for that person: it decides whether the 4th m-line (the screen) is offered at all
   if (peers.has(id)) return peers.get(id);
   const pc = newPc();
   // gen: which incarnation of this pair's connection this is (see resetPeer). downAt: since when we have been waiting for it to connect (0 = it is up).
-  const peer = { id, name, pc, gen, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], outbox: [], state: state || { mic: true, cam: true }, stream: new MediaStream(), shStream: new MediaStream(), restartTimer: null, stats: {}, audioCount: 0, v, dual: false, downAt: performance.now(), t0: performance.now(), everUp: false, offerAt: 0, iceAt: S.iceAt };
-  peers.set(id, peer); peer.startK = Math.round(Math.min(START_K, (capFor(peer) / 1000) * 0.75)); // never above what this preset may send at all (whatever codec gets negotiated)
-  const tile = tiles.get(id) || makeTile(id, name, false); tile.video.srcObject = peer.stream;
+  const peer = { id, name, pc, gen, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], outbox: [], state: state || { mic: true, cam: true }, stream: from?.stream || new MediaStream(), shStream: from?.shStream || new MediaStream(), held: !!from, restartTimer: null, stats: {}, audioCount: 0, v, dual: false, downAt: performance.now(), t0: performance.now(), everUp: false, offerAt: 0, iceAt: S.iceAt, ...more };
+  peers.set(id, peer); const ln = lineWas(); if (ln && !peer.net) peer.net = freshNet(performance.now(), needFor(1080, '') * 0.7 < ln ? 1080 : needFor(720, '') * 0.7 < ln ? 720 : 540); peer.startK = Math.round(Math.min(START_K, ln ? Math.max(250, ln * 0.8) : 1e9, (capFor(peer) / 1000) * 0.75)); // never above what this preset may send at all (whatever codec gets negotiated)
+  const tile = tiles.get(id) || makeTile(id, name, false); if (tile.video.srcObject !== peer.stream) tile.video.srcObject = peer.stream;
   // Only one side (the impolite one) creates the m-lines and offers; the other attaches its senders to the transceivers the offer created.
   // Lines: 0 microphone, 1 camera, 2 screen sound, 3 screen picture (only between two pages of protocol 5; an older page is offered three and gets the screen on the camera line, as before).
   if (!peer.polite) attachSenders(peer, [pc.addTransceiver('audio', { direction: 'sendrecv' }), pc.addTransceiver('video', { direction: 'sendrecv' }), pc.addTransceiver('audio', { direction: 'sendrecv' }), ...(v >= 5 ? [pc.addTransceiver('video', { direction: 'sendrecv' })] : [])]);
@@ -2827,8 +2863,8 @@ function createPeer(id, name, gen = 0, v = 0, state = null) { // v = the protoco
     if (e.track.kind === 'audio' && pc.getTransceivers().indexOf(e.transceiver) === 2) { // 2nd audio m-line = screen-share sound
       return shareSound(tile, e.track);
     }
-    if (e.track.kind === 'video' && pc.getTransceivers().indexOf(e.transceiver) === 3) { peer.shRecv = e.receiver; return takeShare(peer, e.track); } // the screen's own line
-    if (e.track.kind === 'video') peer.vRecv = e.receiver; else peer.aRecv = e.receiver; takeTrack(peer, tile, e.track);
+    if (e.track.kind === 'video' && pc.getTransceivers().indexOf(e.transceiver) === 3) { peer.shRecv = e.receiver; return takeSoon(peer, e.track, () => takeShare(peer, e.track)); } // the screen's own line
+    if (e.track.kind === 'video') peer.vRecv = e.receiver; else peer.aRecv = e.receiver; takeSoon(peer, e.track, () => takeTrack(peer, tile, e.track));
   };
   pc.onicecandidate = (e) => e.candidate && sendSignal(id, { candidate: e.candidate });
   pc.onnegotiationneeded = () => makeOffer(peer);
@@ -2846,7 +2882,7 @@ function createPeer(id, name, gen = 0, v = 0, state = null) { // v = the protoco
 }
 function attachSenders(peer, [at, vt, st, sv]) {
   if (peer.attached) return; peer.attached = true; peer.dual = sv?.receiver?.track?.kind === 'video'; for (const tr of [at, vt, st, ...(peer.dual ? [sv] : [])]) tr.direction = 'sendrecv';
-  peer.aTr = at; peer.aSender = at.sender; peer.vSender = vt.sender; peer.sSender = st.sender; const nh = S.noHevc?.has(peer.id); setCodecPrefs(vt, nh);
+  peer.aTr = at; peer.aSender = at.sender; peer.vSender = vt.sender; peer.sSender = st.sender; const nh = S.noHevc?.has(peer.id) || Date.now() - (+localStorage.getItem('gc-nohevc') || 0) < 2592e6; setCodecPrefs(vt, nh);
   if (peer.dual) { peer.shSender = sv.sender; peer.shTr = sv; setCodecPrefs(sv, nh); }
   if (S.audioTrack) at.sender.replaceTrack(S.audioTrack).catch(() => {});
   const vtr = camTrackFor(peer); if (vtr) vt.sender.replaceTrack(vtr).catch(() => {});
@@ -2878,6 +2914,11 @@ async function onSignal(from, data) {
     return;
   }
   if (data.renego) { if (!peer.polite) renegotiate(peer); return; } // ... or for a plain offer
+  if (data.kick) { // nothing of our picture (2: of our screen) arrives there: the encoder is started again
+    const sh = data.kick === 2, v = sh ? peer.shSender : peer.vSender, tr = v?.track, k = sh ? 'kickSh' : 'kickAt'; if (!tr || performance.now() - (peer[k] ?? -1e9) < 20000) return; peer[k] = performance.now();
+    v.replaceTrack(null).then(() => new Promise((ok) => setTimeout(ok, 150))).then(() => (v.track || peers.get(from) !== peer ? null : v.replaceTrack((sh ? S.sharing && S.screenTrack : camTrackFor(peer)) || null))).catch(() => {}); return;
+  }
+  if (data.kept) { if (!(performance.now() - (peer.keptAt ?? -1e9) < 30000) && mayStartOver(from)) { const np = rebuildPeer(peer, peer.gen + 1); sendSignal(np.id, { reset: 1 }); } return; } // (they kept the old connection through a restart of the server, this page did not: a new one for both)
   if (data.hint) return onHint(peer, data.hint); if (data.side) return onSide(peer, data.side);
   try {
     if (description) {
@@ -2925,8 +2966,9 @@ async function onSide(p, m) {
     if (s && m.d) for (const c of s.wait.splice(0)) await s.pc.addIceCandidate(c);
   } catch (e) { console.warn('side', e); }
 }
-function closePeer(id, keepTile) {
-  const p = peers.get(id); if (!p) return; E.drop(id); p.side?.end(); clearTimeout(p.restartTimer); clearTimeout(p.pullT); if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id);
+function closePeer(id, keepTile) { // keepTile 'live': it goes on being heard and seen through the old connection until the new one brings something (moveOver)
+  const p = peers.get(id); if (!p) return; E.drop(id); p.side?.end(); clearTimeout(p.restartTimer); clearTimeout(p.pullT); if (keepTile === 'live') { if (p.pc) for (const k of ['ontrack', 'onicecandidate', 'onnegotiationneeded', 'oniceconnectionstatechange', 'onconnectionstatechange']) p.pc[k] = null; peers.delete(id); return; }
+  if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id);
   if (!keepTile) removeTile(id); else { const tl = tiles.get(id); if (tl) { unrouteSpatial(tl); dropVoice(tl); tl.stopLevel?.(); tl.stopLevel = null; tl.el.querySelectorAll('audio').forEach((a) => a.remove()); } }
   applyQuality();
 }
@@ -2934,7 +2976,7 @@ function closePeer(id, keepTile) {
 // ---------------- Keeping connections alive ----------------
 function iceRestart(p) { // the one door for ICE restarts: never into a dead socket (the offer would be lost), not too often (5, 10, then 20 s apart), and with today's TURN credentials
   const pc = p.pc, now = performance.now(); if (!pc || pc.signalingState === 'closed' || !pc.localDescription) return;
-  if (S.ws?.readyState !== 1 || S.probed || now < (p.rsNext || 0)) { p.needRestart = true; return; } // heal() does it as soon as it can (S.probed: the socket has been asked whether it still lives and has not answered yet)
+  if (S.ws?.readyState !== 1 || S.probed || now < (p.rsNext || 0)) { p.needRestart = true; p.needAt = now; return; } // heal() does it as soon as it can (S.probed: the socket has been asked whether it still lives and has not answered yet)
   p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN;
   // Only the impolite side makes offers; the polite side asks it to. If both offered at once the polite one would have to roll its own offer back,
   // and a rollback leaves its incoming video frozen for good in Chrome (reproduced in 158 with two bare RTCPeerConnections). A tab on the old protocol cannot be asked.
@@ -2946,7 +2988,7 @@ function iceRestart(p) { // the one door for ICE restarts: never into a dead soc
 function keepFace(id) { // the last picture of somebody whose device changes: shown until the first frame from the new one
   const v = tiles.get(id)?.video; if (!(v?.videoWidth > 0)) return; try { const k = Math.min(1, 960 / v.videoWidth), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); v.poster = c.toDataURL('image/jpeg', 0.8); const off = () => v.removeAttribute('poster'); v.addEventListener('loadeddata', off, { once: true }); setTimeout(off, 15000); } catch {}
 }
-function rebuildPeer(old, gen) { const { id, name, resets, resetNext, t0, everUp, autoReset } = old, seat = seatOf(old); closePeer(id, true); const p = Object.assign(createPeer(id, name, gen, old.v || 0, seat.state), seat, { resets, resetNext, t0, everUp, autoReset }); renderPeerState(p); return p; }
+function rebuildPeer(old, gen) { const { id, name, resets, resetNext, t0, everUp, autoReset, lostAt } = old, seat = seatOf(old), now = performance.now(), sh = old.state.sharing && screens.has(id) ? { shKeep: now + 20000 } : {}; if (old.net?.h < Infinity) sh.net = freshNet(now, old.net.h); if (old.shn?.lvl) sh.shn = { lvl: old.shn.lvl, bad: 0, good: 0, downAt: now, upAt: -1e9, t: now, t0: now, bytes: 0, kbps: 0, hold: 8 }; /* (a line that was weak a moment ago is not asked to carry everything again) */ closePeer(id, true); const p = Object.assign(createPeer(id, name, gen, old.v || 0, seat.state, null, sh), seat, { resets, resetNext, t0, everUp, autoReset, lostAt }); renderPeerState(p); if (sh.shKeep) setTimeout(() => peers.get(id) === p && renderPeerState(p), 20500); return p; }
 function resetPeer(p) {
   const now = performance.now(); if (S.ws?.readyState !== 1 || now < (p.resetNext || 0)) return; if (!(p.v >= 2)) return iceRestart(p); // a tab on the old protocol would not follow
   const np = rebuildPeer(p, p.gen + 1); np.resets = (p.resets || 0) + 1; np.resetNext = now + 15000 * 2 ** Math.min(np.resets, 2); sendSignal(np.id, { reset: 1 });
@@ -2963,6 +3005,7 @@ function heal(force, only) {
     if (p.outbox.length) flushOutbox(p);
     if (p.needRenego) renegotiate(p); offerAgain(p);
     if (p.away) continue; // their socket is gone: restarts and resets must wait for 'peer-back' (which brings us here again)
+    if (p.needRestart && up && !net && !force && p.rxAt > (p.needAt || 0) + 1000) p.needRestart = false; // (it has mended itself meanwhile)
     if (net || p.needRestart || (!up && !pending && (force || (pcLost(pc) && now - p.downAt > 7000)))) iceRestart(p); // (a first connection that is still being tried is left alone: restarting would throw its progress away)
     if (!up && now - p.downAt > 15000) resetPeer(p);
     else if (!up && p.polite && p.gen && !pc.remoteDescription && now - p.downAt > 3500) sendSignal(p.id, { reset: 1 }); // we cannot offer ourselves: ask again in case the request to start over was lost
@@ -2988,38 +3031,64 @@ function logRow(txt) { const L = (S.linkLog ||= { at: new Date().toISOString().s
 function groupSend(sfu, G, { all, pair, rin, msrc, codecs }, now) {
   const rt = (pair?.currentRoundTripTime || 0) * 1000, rtt = (G.rtt = rt && G.rtt ? G.rtt * 0.7 + rt * 0.3 : rt || G.rtt || 0), dt = G.ts ? (now - G.ts) / 1000 : 0; G.ts = now; if (rt) G.low = Math.min(G.low + 1, rt);
   for (const r of all) { const k = r.rid || 'f', b = r.bytesSent || 0; G.kb[k] = dt && G.up[k] != null && b >= G.up[k] ? ((b - G.up[k]) * 8) / dt / 1000 : 0; G.up[k] = b; }
-  const f = all.find((r) => (r.rid || 'f') === 'f'); if (!f || !S.sfuPlan || !camTrackFor(null)) { E.step([]); return; } if (!f.frameWidth && now - G.t0 < 8000) return; const codec = codecs[f.codecId] || '', fps = f.framesPerSecond || 0, h = Math.min(f.frameWidth || 0, f.frameHeight || 0) || 720; qpRead(G, f, codec);
+  const f = all.find((r) => (r.rid || 'f') === (S.sfuPlan?.half ? 'h' : 'f')); if (!f || !S.sfuPlan || !camTrackFor(null)) { E.step([]); return; } if (!f.frameWidth && now - G.t0 < 8000) return; const codec = codecs[f.codecId] || '', fps = f.framesPerSecond || 0, h = Math.min(f.frameWidth || 0, f.frameHeight || 0) || 720; qpRead(G, f, codec);
   if (S.rawVideo?.muted || S.rawVideo?.readyState === 'ended' || camHeld() || (document.visibilityState === 'hidden' && (IS_IOS || Fx.running()))) G.still = now + 3000; if (typeof rin?.fractionLost === 'number') G.loss = G.loss * 0.7 + Math.min(1, Math.max(0, rin.fractionLost)) * 0.3;
   // Who looks at the big copy, and whom do our extra bits hurt? Somebody who stuttered before we added any is not our doing (then only when a third of them do); somebody who had the big copy and was moved to the half one by the server is.
   const k = E.k('sfu'), had = (G.had ||= new Set()), was = (G.was ||= new Set()); let big = 0, sick = 0, old = 0, mute = 0;
   for (const p of peers.values()) {
-    const m = p.hint; if (p.away) continue; if (m?.g == null) { if (now - (p.sinceAt ||= now) < 30000 || p.v >= 3) mute++; continue; } if (now - m.at > 50000) continue; const full = m.g >= h * 0.8, bad = !!m.lv && now - m.at < 7000 && !(m.q && m.f >= fps * 0.7);
+    const m = p.hint; if (p.away) continue; if (m?.g == null) { if (now - (p.sinceAt ||= now) < 30000) mute++; continue; } if (now - m.at > 50000) continue; const full = m.g >= h * 0.8, bad = !!m.lv && now - m.at < 7000 && !(m.q && m.f >= fps * 0.7);
     if (full) { big++; if (bad) { if (k > 1 && !was.has(p.id)) sick++; else { old++; was.add(p.id); } } else was.delete(p.id); if (k === 1) had.add(p.id); } else if (k > 1 && had.has(p.id) && m.h >= h * 0.5 && m.g > 0) { sick++; } else if (k === 1) had.delete(p.id);
   }
+  const ids = [S.id, ...peers.keys()].sort(), turn = Math.floor(Date.now() / 20000) % ids.length === ids.indexOf(S.id); // (everybody's extra bits meet at the same viewers: one person asks at a time, twenty seconds each, by the clock)
   if (old * 3 > big) sick += old; G.cpu = f.qualityLimitationReason === 'cpu' ? Math.min((G.cpu || 0) + 1, 8) : Math.max(0, (G.cpu || 0) - 1);
-  const max = S.sfuPlan.f / 1000, avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, (pair.availableOutgoingBitrate / 1000 - 110) * 0.9 - (G.kb.h || 0) - (G.kb.q || 0)) : null, queue = rtt > G.low + 100, own = sick > 0 || queue || (avail != null && G.kb.f > 0 && avail < G.kb.f * 1.15), loss = G.loss >= (own ? 0.02 : 0.15);
-  E.step([{ key: 'sfu', run: sfu, mem: `${/H26[45]/i.exec(codec)?.[0] || '-'}/${Math.round(h)}/g`, src: camTrackFor(null)?.id, h, kbps: G.kb.f || 0, max, cap: Math.max(max, S.sfuPlan.cap / 1000), avail, need: needFor(h, codec), q: G.q, qp: fps ? G.qp : null, fps, ref: 30, cpu: G.cpu >= 4, still: now < (G.still || 0), lost: G.loss, own, held: G.loss >= 0.03, small: !big || mute > 0,
-    hard: now - G.t0 < 8000 || S.sharing || !/^(max|ultra)$/.test(S.quality), worn: G.cpu >= 6, heat: G.cpu >= 4, loss: G.loss >= 0.03, rx: sick > 0, hurt: loss || sick > 0 || queue || (k > 1 && !fps), quiet: G.loss < 0.005 && rtt < G.low + 40, short: avail != null && avail < max * 0.97 && (G.kb.f || 0) > avail * 0.7 }]);
+  const max = S.sfuPlan.f / 1000, avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, (pair.availableOutgoingBitrate / 1000 - 110) * 0.9 - (S.sfuPlan.half ? 0 : G.kb.h || 0) - (G.kb.q || 0)) : null, sent = G.kb[S.sfuPlan.half ? 'h' : 'f'] || 0, queue = rtt > G.low + 100, own = sick > 0 || queue || (avail != null && sent > 0 && avail < sent * 1.15), loss = G.loss >= (own ? 0.02 : 0.15);
+  E.step([{ key: 'sfu', run: sfu, mem: `${/H26[45]/i.exec(codec)?.[0] || '-'}/${Math.round(h)}/g`, src: camTrackFor(null)?.id, h, kbps: sent, max, cap: Math.max(max, S.sfuPlan.cap / 1000), avail, need: needFor(h, codec), q: G.q, qp: fps ? G.qp : null, fps, ref: 30, cpu: G.cpu >= 4, still: now < (G.still || 0), lost: G.loss, own, held: G.loss >= 0.03 || !turn, small: !big || mute > 0,
+    hard: now - G.t0 < 8000 || S.sharing || !/^(max|ultra)$/.test(S.quality), worn: G.cpu >= 6, heat: G.cpu >= 4, loss: G.loss >= 0.03, rx: sick > 0, hurt: loss || sick > 0 || queue || (k > 1 && !fps), quiet: G.loss < 0.005 && rtt < G.low + 40, short: avail != null && avail < max * 0.97 && sent > avail * 0.7 }]);
   if (E.k('sfu') !== S.sfuPlan.k) applySfuQuality();
+}
+// The rest of what a direct call has for a weak line and a hot device, for the one connection of a group. Once a second.
+function groupCare(sfu, G, rep, st, now) {
+  const total = st.pair?.availableOutgoingBitrate > 0 ? st.pair.availableOutgoingBitrate / 1000 : null, warm = now - G.t0 < 8000; let ch = false;
+  if (S.sharing && S.sfuDual) { // the screen
+    const { out, msrc } = senderStats(rep, sfu.senders?.sharev), n = (G.sh ||= { lvl: 0, bad: 0, good: 0, downAt: -1e9, upAt: -1e9, t: now, t0: now, bytes: out?.bytesSent || 0, hold: 8 });
+    if (out) { const kbps = now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : 0; n.t = now; n.bytes = out.bytesSent; n.kbps = kbps; n.fps = out.framesPerSecond ?? null; if (now - n.t0 > 8000 && kbps >= 0) ch = shareStep(n, { now, est: out.targetBitrate > 0 ? out.targetBitrate / 1000 : total, kbps, why: out.qualityLimitationReason || 'none', fps: n.fps, src: msrc?.framesPerSecond, faceLow: n.lvl > 0, face: 0, lines: 1, codec: '' }); }
+    shareTold(n);
+  } else if (G.sh) { G.sh = null; ch = true; }
+  if (!warm && total != null) { // the voice
+    const v = G.v || 0, only = !camTrackFor(null) && !S.sharing /* (the estimate cannot grow far above the little that is sent) */, to = only ? (total < 45 ? 3 : total < 65 ? 2 : total < 85 ? 1 : 0) : total < 120 ? 3 : total < 200 ? 2 : total < 320 ? 1 : 0; if (to > v) { G.vUp = 0; if (++G.vDn >= 4) { G.v = to; G.vDn = 0; ch = true; } } else { G.vDn = 0; if (v && total > (only ? [0, 105, 80, 60] : [0, 420, 300, 200])[v]) { if (++G.vUp >= 8) { G.v = v - 1; G.vUp = 0; ch = true; } } else G.vUp = 0; }
+  }
+  const f = st.all.find((x) => (x.rid || 'f') === 'f'), many = st.all.length > 1; if (warm || S.sharing || !many || !f || !camTrackFor(null) || now < (G.still || 0)) { return ch; }
+  // a device that does not keep up with three copies: the picture one step smaller, ten seconds to see whether it helps, two and a half minutes until the next look
+  const fps = G.half ? st.all.find((x) => x.rid === 'h')?.framesPerSecond || 0 : f.framesPerSecond || 0; G.fa = G.fa == null ? fps : G.fa * 0.8 + fps * 0.2; const slow = (G.cpu >= 6 || (fps > 0 && G.fa < 20)) && G.loss < 0.03 && !G.shortN;
+  if (!G.hot) { G.hotN = slow ? (G.hotN || 0) + 1 : 0; if (G.hotN >= 10 && now > (G.hotTill || 0)) { G.hot = true; G.hotCpu = G.cpu >= 6; G.hotAt = now; G.f0 = G.fa; G.hotN = 0; ch = true; } }
+  else if (now - G.hotAt > 10000 && !G.hotOk) { if (G.fa > G.f0 + 2 || (G.hotCpu && G.cpu < 3)) G.hotOk = true; else { G.hot = false; G.hotTill = now + 300000; ch = true; } }
+  else if (G.hotOk && now - G.hotAt > (G.hotHold ||= 150000)) { G.hot = G.hotOk = false; G.hotHold = Math.min(G.hotHold * 2, 1200000); ch = true; }
+  // nobody shows us bigger than about half: then the big copy is not made at all, and its bits belong to the half one (a room of many small tiles). Somebody enlarges us: it is back at once
+  const ms = [...peers.values()].filter((p) => !p.away).map((p) => p.hint), full = Math.min(S.rawVideo?.getSettings?.().width || 1920, S.rawVideo?.getSettings?.().height || 1080) / camScaleNow(), need = ms.length > 0 && ms.every((m) => m?.g != null && m.h > 0 && m.h <= full * 0.55);
+  if (need) { if (!G.half && ++G.halfN >= 30) { G.half = true; ch = true; } } else { G.halfN = 0; if (G.half) { G.half = false; ch = true; } }
+  // the size of the big copy follows what the line has left for it: 1080, 900 or 720 lines, all of them sharper than a coarse 1080 (the small copies stay)
+  if (!G.half && total != null) { const left = (total - 110) * 0.9 - (G.kb.h || 0) - (G.kb.q || 0), H = full, codec = st.codecs[f.codecId] || '', mx = (S.sfuPlan?.f || 1e9) / 1000 /* (we send no more than this anyway: the line need not carry more) */, part = G.qp > 36 ? 0.85 : 0.6 /* (a coarse picture shows that this scene needs its bits; a quiet one does with fewer) */, fit = [1, 1.2, 1.5].find((x) => left >= Math.min(needFor(H / x, codec) * part, mx * 0.8)) || 1.5, up = [1, 1.2, 1.5].find((x) => left >= Math.min(needFor(H / x, codec), mx * 0.95)) || 1.5, cur = G.fs || 1; G.shortN = left < Math.min(needFor(H / cur, codec) * part, mx * 0.8) && ((G.kb.f || 0) > left * 0.7 || (G.kb.f || 0) < 30) /* (the browser gave the big copy up altogether) */ ? (G.shortN || 0) + 1 : 0; G.longN = up < cur ? (G.longN || 0) + 1 : 0; if (G.shortN >= 5 && fit > cur) { G.fs = fit; G.shortN = 0; ch = true; } else if (G.longN >= 10) { G.fs = up; G.longN = 0; ch = true; } }
+  return ch;
 }
 // Every two seconds, what goes up (three copies) and what comes down from each person. It keeps the copies as big as the tiles need them (Sfu.judge) and writes the log
 async function groupTick(now) {
-  const sfu = S.sfu; if (!S.sfuMode || !S.sfuUp || !sfu?.pc || S.grpBusy || now - (S.grpAt || 0) < 900) return; S.grpBusy = true; S.grpAt = now;
+  const sfu = S.sfu; if (!S.sfuMode || !S.sfuUp || !sfu?.pc || (S.grpBusy && now - S.grpAt < 6000) || now - (S.grpAt || 0) < 900) return; S.grpBusy = true; S.grpAt = now;
   try {
-    const rep = await sfu.pc.getStats(); if (S.sfu !== sfu) return; const G = S.grp?.sfu === sfu ? S.grp : (S.grp = { sfu, n: 0, low: 1e9, in: new Map(), up: {}, kb: {}, t0: now, loss: 0 }), st = senderStats(rep, sfu.senders?.cam), { all, pair } = st, byTr = new Map(); groupSend(sfu, G, st, now); if (now - (G.t || 0) < 1900) return; const dt = G.t ? (now - G.t) / 1000 : 0; G.t = now;
+    const rep = await sfu.pc.getStats(); if (S.sfu !== sfu) return; const G = S.grp?.sfu === sfu ? S.grp : (S.grp = { sfu, n: 0, low: 1e9, in: new Map(), up: {}, kb: {}, t0: now, loss: 0, vDn: 0, vUp: 0, halfN: 0 }), st = senderStats(rep, sfu.senders?.cam), { all, pair } = st, byTr = new Map(); sfu.idleCheck?.(rep); if (S.sfu !== sfu) return; groupSend(sfu, G, st, now); if (groupCare(sfu, G, rep, st, now)) applySfuQuality(); if (now - (G.t || 0) < 1900) return; const dt = G.t ? (now - G.t) / 1000 : 0; G.t = now;
     rep.forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'video') byTr.set(r.trackIdentifier, r); });
-    const rtt = G.rtt; const trs = sfu.pc.getTransceivers(), list = [], seen = []; let lost = 0, recv = 0, frz = 0, some = 0;
+    const rtt = G.rtt; const trs = sfu.pc.getTransceivers(), list = [], seen = []; let lost = 0, recv = 0, frz = 0, some = 0; const dead = [];
     for (const p of peers.values()) {
       const mid = sfu.camMid.get(p.id), r = mid && byTr.get(trs.find((x) => x.mid === mid)?.receiver.track?.id); if (!r) continue;
       const q = G.in.get(p.id), c = { by: r.bytesReceived || 0, dec: r.framesDecoded || 0, lost: r.packetsLost || 0, recv: r.packetsReceived || 0, frz: r.totalFreezesDuration || 0, got: r.framesReceived || 0 }; G.in.set(p.id, c); if (!camOn(p)) p.offTill = now + 4000; if (!q || !dt) continue;
-      const fps = (c.dec - q.dec) / dt, rest = now < (p.offTill || 0), got = rest || fps < 1 ? 0 : Math.min(r.frameWidth || 0, r.frameHeight || 0), cr = p.state.camRes, f = rest ? 0 : Math.max(0, c.frz - q.frz);
+      { const mm = [...sfu.midMap].find(([, x]) => x.owner === p.id && x.name === 'mic')?.[0]; lipSync(p, r, mm && trs.find((x) => x.mid === mm)?.receiver); } const fps = (c.dec - q.dec) / dt, rest = now < (p.offTill || 0), got = rest || fps < 1 ? 0 : Math.min(r.frameWidth || 0, r.frameHeight || 0), cr = p.state.camRes, f = rest ? 0 : Math.max(0, c.frz - q.frz);
       // (told to that person in a hint, as in a direct call; and a device that throws frames away undecoded asks for the smaller copy)
       const h = (p.rxh ||= { loss: 0, fz: [], lv: 0, q: 0, fps: 0, got: 0 }), dL = Math.max(0, c.lost - q.lost), dR = Math.max(0, c.recv - q.recv); h.loss = dR + dL >= 10 ? h.loss * 0.5 + (dL / (dR + dL)) * 0.5 : h.loss * 0.7; h.got = got; h.fps = Math.round(fps); h.fz.push(f); if (h.fz.length > 3) h.fz.shift();
-      const z = h.fz.reduce((a, b) => a + b, 0), fl = rest || !c.dec ? 0 : fps < 6 ? 2 : fps < 10 ? 1 : 0, zl = z >= 1.5 ? 2 : z >= 0.4 ? 1 : 0; if (document.hidden) { h.lv = h.q = 0; h.fz.length = 0; } else { h.lv = Math.max(fl, zl, h.loss >= 0.1 ? 1 : 0); h.q = fl && fl === h.lv && zl < fl ? 1 : 0; if (!rest) rxHeat(p, h, (c.got - q.got) / dt, fps, now); } sendHint(p, now);
+      const z = h.fz.reduce((a, b) => a + b, 0), fl = rest || !c.dec ? 0 : fps < 6 ? 2 : fps < 10 ? 1 : 0, zl = z >= 1.5 ? 2 : z >= 0.4 ? 1 : 0; if (document.hidden && !inPip()) { h.lv = h.q = 0; h.fz.length = 0; } else { h.lv = Math.max(fl, zl, h.loss >= 0.1 ? 1 : 0); h.q = fl && fl === h.lv && zl < fl ? 1 : 0; if (!rest) rxHeat(p, h, (c.got - q.got) / dt, fps, now); } sendHint(p, now);
       lost += Math.max(0, c.lost - q.lost); recv += Math.max(0, c.recv - q.recv); some++; if (f > 0.5) frz++; const want = sfu.layer.get(p.id) || 'h';
-      if (!(p.state.sharing && !p.state.sv)) list.push({ id: p.id, want, got, full: cr ? Math.min(cr[0], cr[1]) : 0, w: S.pin === p.id ? 2 : S.activeId === p.id ? 1.5 : 1 }); seen.push({ p, want, got, fps, kb: ((c.by - q.by) * 8) / dt / 1000, f });
+      if (!(p.state.sharing && !p.state.sv)) list.push({ id: p.id, want, got, full: cr ? Math.min(cr[0], cr[1]) : 0, w: S.pin === p.id ? 2 : S.activeId === p.id || now - (tiles.get(p.id)?.lastLoud || -1e9) < 10000 ? 1.5 : 1 }); if (camOn(p) && !rest && !p.away && c.dec === q.dec && !document.hidden && performance.now() > (p.deadTill || 0)) { if ((p.deadN = (p.deadN || 0) + 1) >= 4) { p.deadN = 0; p.deadW = Math.min((p.deadW || 8000) * 2, 64000); p.deadTill = now + p.deadW; dead.push(p); } } else if (c.dec !== q.dec) { p.deadN = 0; if (fps > 5) p.deadW = 0; } seen.push({ p, want, got, fps, kb: ((c.by - q.by) * 8) / dt / 1000, f });
     }
     const loss = lost + recv > 20 ? lost / (lost + recv) : 0, bad = loss > 0.03 || frz >= Math.max(some > 1 ? 2 : 1, some / 2) /* (one standing picture among many: that is their line, not ours) */ || (rtt > 0 && rtt > G.low + 200), act = document.hidden ? null : sfu.judge(list.sort((a, b) => gain(b.w, b.full * { f: 1, h: 0.5, q: 0.25 }[b.want], b.got) - gain(a.w, a.full * { f: 1, h: 0.5, q: 0.25 }[a.want], a.got)), bad, now); /* (the person who is pinned or speaks comes first) */ if (act) G.act = act[0];
+    const inB = pair?.bytesReceived || 0, flows = inB - (G.inB ?? inB) > 1500 * dt; G.inB = inB; if (flows || seen.some((x) => x.fps > 5)) for (const p of dead) { logRow('group: the picture of #' + ([...peers.keys()].indexOf(p.id) + 1) + ' is asked for again'); sfu.dropLine(p.id, 'cam'); p.got.delete('cam'); pullPeer(p); } // (theirs stands while something else arrives: only that line is made anew, the voice goes on)
     const up = ['f', 'h', 'q'].map((k) => { const r = all.find((x) => x.rid === k) || (k === 'f' && all.length === 1 ? all[0] : null); if (!r) return null; return `${k} ${r.active === false || !r.framesPerSecond ? '-' : Math.min(r.frameWidth || 0, r.frameHeight || 0)} ${Math.round(r.framesPerSecond || 0)} ${Math.round(G.kb[k] || 0)}${r.qualityLimitationReason && r.qualityLimitationReason !== 'none' ? ' ' + r.qualityLimitationReason : ''}`; }).filter(Boolean);
     if (++G.n % 3 === 0) { const ids = [...peers.keys()]; logRow(`group ${peers.size + 1} | sent ${up.join(', ')} | QP ${Math.round(G.qp ?? NaN) || '-'} x${+E.k('sfu').toFixed(2)} ${E.why('sfu') || '-'} | est ${Math.round((pair?.availableOutgoingBitrate || 0) / 1000) || '-'} | rtt ${Math.round(rtt) || '-'} loss ${(loss * 100).toFixed(1)}${document.hidden ? ' hidden' : ''}${G.act ? ' ' + G.act : ''} | ${seen.map((x) => `#${ids.indexOf(x.p.id) + 1} ${x.want}${sfu.forced.has(x.p.id) ? '!' : ''} ${x.got} ${Math.round(x.fps)} ${Math.round(x.kb)}${x.f > 0.05 ? ' frozen ' + x.f.toFixed(1) : ''}`).join(', ')}`); G.act = ''; }
   } catch (e) { if (!S.grpErr) { S.grpErr = 1; console.warn('group', e); logRow('group: ' + e.message); } } finally { S.grpBusy = false; }
@@ -3030,14 +3099,24 @@ function logText() {
   return [d, LOG_HEAD, one(S.linkLog) || '-', logPrev && logPrev.at !== S.linkLog?.at ? 'The call before:\n' + one(logPrev) : ''].filter(Boolean).join('\n');
 }
 $('#linkLog').addEventListener('click', () => copyText(logText()));
+// An effect that takes this device more than 40 ms a frame makes the picture jerk, whatever the line does: it is drawn smaller, 1280 and then 960 wide. If that is not enough, it is said once, with a way out.
+function fxCare() {
+  const f = (S.fxc ||= { n: 0, said: 0 }); if (!Fx.running() || document.hidden || !(Fx.renderMs() > 40)) { f.n = 0; return; } if (++f.n < 8) return; f.n = 0;
+  const w = maxProcW(); if (w > 960) { S.fxW = w > 1280 ? 1280 : 960; logRow('effect: too slow, drawn ' + S.fxW + ' wide'); Fx.stop(); pipelineChanged(); return; }
+  if (f.said) return; f.said = 1; toast({ icon: 'alert', text: t('fxHeavy'), dwell: 12000, actions: [{ label: t('fxHeavyOff'), primary: true, run: () => { Object.assign(Fx.cfg, { bg: 'none', face: 'none', mask: 'none', filter: 'none', frame: false, light: false }); applyFx(); } }] });
+}
 async function rxTick() {
-  if (LITE && S.live) { if (S.micOn === !!stopMuteWatch) armMuteWatch(); restCtx(); } if (S.rxBusy || S.sfuMode || !S.live) return; S.rxBusy = true;
+  if (S.live && S.fxcAt !== Math.floor(performance.now() / 1000)) { S.fxcAt = Math.floor(performance.now() / 1000); fxCare(); }
+  if (LITE && S.live) { if (S.micOn === !!stopMuteWatch) armMuteWatch(); restCtx(); } if ((S.rxBusy && performance.now() - S.rxBusyAt < 6000) || S.sfuMode || !S.live) return; S.rxBusy = true; S.rxBusyAt = performance.now();
   try {
     for (const p of [...peers.values()]) {
       const pc = p.pc; if (!pc || !(pcUp(pc) || pc.iceConnectionState === 'disconnected')) { p.rxRun = 0; continue; }
       let rx = 0, iv = null, pair = null, heard = null; const ivs = []; try { (await pc.getStats()).forEach((r) => { if (r.type === 'candidate-pair') { rx += r.bytesReceived || 0; if (r.nominated && r.state === 'succeeded') pair = r; } else if (LITE && r.type === 'media-source' && r.kind === 'audio' && r.trackIdentifier === S.audioTrack?.id) S.ownLevel = r.audioLevel; else if (r.type === 'inbound-rtp') { rx += r.packetsReceived || 0; if (r.kind === 'video') ivs.push(r); else if (r.trackIdentifier && r.trackIdentifier === p.aRecv?.track?.id) heard = r; } }); } catch { continue; }
       iv = ivs.find((r) => r.trackIdentifier === p.vRecv?.track?.id) || ivs.find((r) => r.trackIdentifier !== p.shRecv?.track?.id) || null; // the FACE's numbers: the screen's own line (when someone presents) has its own, and a still page rightly sends next to nothing
       if (heard?.totalSamplesReceived) { const c = (heard.concealedSamples || 0) - (heard.silentConcealedSamples || 0), a = heard.totalSamplesReceived, w = p.vq; if (w && a - w.a > 0) p.gaps = (p.gaps || 0) * 0.9 + (Math.max(0, c - w.c) / (a - w.a)) * 10; p.vq = { c, a }; } // (how much of the voice had to be made up, in per cent, over about ten seconds: shown in the panel of the connection)
+      if (p.state.sharing && isDual(p) && p.shRecv && !p.away && !p.held && pcUp(pc) && !document.hidden && !p.state.pz) { // they show their screen and not one picture of it has come: their line starts again, then a new negotiation
+        const sv = ivs.find((r) => r.trackIdentifier === p.shRecv.track?.id); if (sv?.framesDecoded > 0) p.shNone = 0; else if ((p.shNone = (p.shNone || 0) + 1) === 8) sendSignal(p.id, { kick: 2 }); else if (p.shNone === 18) renegotiate(p);
+      } else p.shNone = 0;
       lipSync(p, iv);
       const now = performance.now(), alive = rx !== p.rx;
       if (alive) { p.rx = rx; p.rxAt = now; p.rxRun = (p.rxRun || 0) + 1; }
@@ -3049,8 +3128,16 @@ async function rxTick() {
 
 // The voice comes fifty times a second, so silence shows long before that second look: an iPhone that went from Wi-Fi to mobile tells the page nothing, and its socket looks open for a long time as well.
 // After three quarters of a second without a packet the socket is asked (harmless when nothing is wrong), after 1.4 s the route is renewed: through a socket that has answered since, or through the new one (heal). Measured: 2.4-2.7 s without a picture instead of 6-9.
+async function quietGroup() {
+  const sfu = S.sfu; if (!S.sfuUp || !sfu?.pc || sfu.qBusy || S.leaving) return; const now = performance.now(); let ts = 0;
+  try { for (const r of sfu.pc.getReceivers()) for (const x of r.getSynchronizationSources?.() || []) ts = Math.max(ts, x.timestamp); } catch {}
+  if (ts !== sfu.qTs) { sfu.qTs = ts; if (!sfu.qAt || now - sfu.qAt > 700) sfu.qSince = now; sfu.qAt = now; sfu.qBytes = null; sfu.qSaid = 0; return; }
+  if (!ts || sfu.qSaid > 1 || now - sfu.qAt < 700 || sfu.qAt - sfu.qSince < 4000) return;
+  sfu.qBusy = true; const b = await sfu.rxBytes(); sfu.qBusy = false; if (b == null || b !== sfu.qBytes) { sfu.qBytes = b; sfu.qLast = now; return; } // (something still comes: they are only silent)
+  if (!sfu.qSaid) { sfu.qSaid = 1; wsProbe(false, 900); } else if (now - sfu.qLast >= 1500 && S.sfu === sfu && S.ws?.readyState === 1 && !S.probed) { sfu.qSaid = 2; S.bigOk?.clear(); restartSfu(); }
+}
 async function quietTick() {
-  if (S.sfuMode || !S.live) return;
+  if (S.sfuMode && S.live) return quietGroup(); if (!S.live) return;
   for (const p of [...peers.values()]) {
     if (p.qBusy || p.away || !p.pc || !(p.state.mic || camOn(p)) || !(pcUp(p.pc) || p.pc.iceConnectionState === 'disconnected')) continue; const now = performance.now(); let ts = 0;
     try { for (const r of [p.aRecv, p.vRecv]) for (const s of r?.getSynchronizationSources?.() || []) ts = Math.max(ts, s.timestamp); } catch {}
@@ -3066,11 +3153,12 @@ async function quietTick() {
 // for both) holds the voice back all the way, 140-250 ms more there, and people start to talk over each other. So the voice waits only until it leads by LEAD ms (ITU-R BT.1359: up to 90 ms is acceptable), and never so long
 // that it takes more than about 400 ms from mouth to ear (ITU-T G.114). On a good line nothing is set. LEAD = Infinity switches it off, for one device: localStorage 'gc-lips' = '0'.
 const LEAD = localStorage.getItem('gc-lips') === '0' ? Infinity : 80;
-function lipSync(p, iv) {
-  const l = (p.lip ||= { set: null, n: 0 }), n = iv?.jitterBufferEmittedCount || 0, d = iv?.jitterBufferDelay || 0, on = JBT && p.aRecv && camOn(p) && !p.vp && document.visibilityState !== 'hidden';
-  if (!on) l.wait = null; else if (l.at && n > l.at.n) { const w = ((d - l.at.d) / (n - l.at.n)) * 1000; l.wait = l.wait == null ? w : l.wait * 0.8 + w * 0.2; } l.at = { n, d }; // how long the picture waits on arrival, in ms
+function lipSync(p, iv, recv = p.aRecv) {
+  if (recv && p.lip && p.lip.recv !== recv) { p.lip.set = p.lip.at = null; p.lip.n = 0; } // (a new line knows nothing of it)
+  const l = (p.lip ||= { set: null, n: 0 }), n = iv?.jitterBufferEmittedCount || 0, d = iv?.jitterBufferDelay || 0, on = JBT && recv && camOn(p) && !p.vp && document.visibilityState !== 'hidden';
+  if (!on) l.wait = null; else if (l.at && n > l.at.n) { const w = ((d - l.at.d) / (n - l.at.n)) * 1000; l.wait = l.wait == null ? w : l.wait * 0.8 + w * 0.2; } l.at = { n, d }; l.recv = recv; // how long the picture waits on arrival, in ms
   const most = 350 - (p.rxh?.rtt || 0) / 2, want = Math.round(Math.min(l.wait - LEAD, most) / 20) * 20, to = want >= 120 && l.wait - most < 200 ? want : null; // (a picture that comes a little late is no reason to make the talk slower, and with one that comes far too late, as in loss mode, waiting would not bring the lips back)
-  if (to === l.set || (to && l.set && Math.abs(to - l.set) < 40)) l.n = 0; else if (++l.n >= 4) { l.n = 0; l.set = to; try { p.aRecv.jitterBufferTarget = to; } catch (e) { console.warn('voice wait', e); } }
+  if (to === l.set || (to && l.set && Math.abs(to - l.set) < 40)) l.n = 0; else if (++l.n >= 4) { l.n = 0; l.set = to; try { recv.jitterBufferTarget = to; } catch (e) { console.warn('voice wait', e); } }
 }
 
 // ---------------- What only the receiving side knows ----------------
@@ -3079,7 +3167,7 @@ function lipSync(p, iv) {
 const JBT = (() => { try { return 'jitterBufferTarget' in RTCRtpReceiver.prototype; } catch { return false; } })(); // Chrome 124+, Firefox 115+, Safari 27+
 function rxHealth(p, iv, pair, now, alive) {
   const h = (p.rxh ||= { loss: 0, frz: [], lv: 0, q: 0, fps: 0, still: 0, lossy: 0, clean: 0, jb: null });
-  if (!iv || document.visibilityState === 'hidden') { h.prev = null; h.lv = h.q = h.still = 0; h.frz.length = 0; return; } // a page in the background decodes when it pleases: its numbers say nothing, and neither does the first sample after it
+  if (!iv || (document.visibilityState === 'hidden' && !inPip())) { h.prev = null; h.lv = h.q = h.still = 0; h.frz.length = 0; return; } // a page in the background decodes when it pleases: its numbers say nothing, and neither does the first sample after it
   const pv = h.prev, c = (h.prev = { t: now, recv: iv.packetsReceived || 0, rtx: iv.retransmittedPacketsReceived || 0, lost: iv.packetsLost || 0, dec: iv.framesDecoded || 0, got: iv.framesReceived || 0, frz: iv.totalFreezesDuration || 0 });
   if (!pv || now - pv.t > 3000 || c.recv < pv.recv || c.dec < pv.dec) return;
   const dR = Math.max(0, c.recv - pv.recv - Math.max(0, c.rtx - pv.rtx)), dL = Math.max(0, c.lost - pv.lost), dF = c.dec - pv.dec, fps = (dF * 1000) / (now - pv.t); // (repair and padding packets are counted as received too: under loss they are half of all packets and would hide it)
@@ -3091,6 +3179,10 @@ function rxHealth(p, iv, pair, now, alive) {
   if (h.noDec >= 6 && !h.decStuck) decStuck(p, h);
   if (h.decStuck && c.dec > 0) { h.decStuck = false; renderPeerState(p); }
   const live = camOn(p) && c.dec > 0; // a picture is expected (a shared screen that does not change sends next to nothing, rightly)
+  if (h.still === 10 && dR >= 5) decStuck(p, h, true); // packets come, no picture for ten seconds, in the middle of a call: without HEVC, then
+  // "The camera is on", the connection lives, and not one packet of it comes: their encoder hangs. They start the camera line again; then a new negotiation; then a new connection.
+  h.none = camOn(p) && !p.away && !p.vp && !h.vpTheirs && alive && pcUp(p.pc) && dR === 0 && dF === 0 && !p.state.sharing && !p.held ? (h.none || 0) + 1 : 0; if (h.none === 8 && !(now - (h.kickAt ?? -1e9) < 60000)) { h.kickAt = now; sendSignal(p.id, { kick: 1 }); } else if (h.none === 16) renegotiate(p); else if (h.none === 26) { h.none = -90; const M = (S.noneReset ||= new Map()); if (now - (M.get(p.id) ?? -1e9) > 900000) { M.set(p.id, now); resetPeer(p); return; } } // (a new connection cuts the voice: once in a quarter of an hour, it cannot cure a camera that gives nothing)
+  if (S.hevcTry === p.id && dF > 0) { S.hevcTry = null; try { localStorage.setItem('gc-nohevc', String(Date.now())); } catch {} } // (it was HEVC: this device remembers that for a month)
   h.flow = dF > 0; h.still = live && !p.vp && alive && dF === 0 ? h.still + 1 : 0; h.stalled = h.still >= 5; // the connection lives, the sound goes on, the picture does not
   const fl = !live || p.vp ? 0 : fps < 6 ? 2 : fps < 10 ? 1 : 0, zl = frz >= 1.5 ? 2 : frz >= 0.4 ? 1 : 0, ll = h.loss >= 0.1 ? 1 : 0;
   h.lv = Math.max(fl, zl, ll); h.q = fl === h.lv && zl < fl && ll < fl ? 1 : 0; h.fps = Math.round(fps); // 0 fine, 1 stutters, 2 bad; q = only the frame rate says so
@@ -3102,15 +3194,17 @@ function rxHealth(p, iv, pair, now, alive) {
     // The other case: few losses on a long line. The browser counts at most 200 ms for a repair, so when a round trip takes longer than the picture waits, every lost packet holds it up: too short to be called a freeze, long enough to be seen as a jerk.
     // Then the picture waits for one round trip and a little more (measured at 300 ms and 1.4 % loss: frames held up by more than 50 ms 33-54 a minute without it, 0-9 with it; at 150 ms it brings nothing, so it starts at 200). Not while the round trip is long because of a queue (well above the best one seen): more waiting does not help there.
     h.low = h.low ? Math.min(h.low * 1.002, h.rtt || Infinity) : h.rtt || 0; const hard = h.loss >= 0.04 && (h.rtt || 0) >= 120, need = Math.min(450, Math.round((h.rtt + 40) / 20) * 20), late = !hard && h.loss >= 0.003 && h.rtt < h.low * 1.5 && (h.jb == null ? h.rtt >= 200 && p.lip?.wait > 0 && p.lip.wait < need - 20 : !h.big && h.rtt >= 160);
+    if (h.big && !hard && h.loss >= 0.015) { if ((h.mid = (h.mid || 0) + 1) >= 10) { h.mid = 0; h.big = false; if (h.rtt < 160) set(null); } } else h.mid = 0; // (few losses are left: waiting two round trips for them put the picture 700 ms behind the voice till the end of the call)
     if (hard || late) { h.clean = h.near = 0; h.lossy = Math.min(h.lossy + 1, 12); const tgt = hard ? Math.min(800, Math.round((2 * h.rtt + 100) / 50) * 50) : need; if (h.lossy >= (hard ? 10 : 5) && (h.jb == null || Math.abs(tgt - h.jb) >= (hard ? 100 : 60))) { set(tgt); h.big = hard; } } // about ten bad seconds: the burst of loss and delay when a link suddenly narrows is not this case (the ladder deals with that one)
     else { h.lossy = Math.max(0, h.lossy - 2); if (h.jb != null) { h.clean = h.loss < (h.big ? 0.015 : 0.003) ? h.clean + 1 : 0; h.near = (h.rtt || 0) < 80 ? (h.near || 0) + 1 : 0; if (h.clean >= 30 || h.near >= 10) set(null); } } // clean for half a minute, or the round trip is short again (then retransmission copes by itself)
   }
   if (p.vpShown !== (camOn(p) && ((!!p.vp && !h.flow) || h.stalled || !!h.decStuck))) renderPeerState(p); // (!!: 'undefined' is not 'false', and this ran once a second for everybody)
 }
-function decStuck(p, h) {
-  h.decStuck = true; let hevc = false; try { hevc = (p.vRecv?.getParameters?.().codecs || []).some((c) => /H265|HEVC/i.test(c.mimeType)); } catch {}
+function decStuck(p, h, mid) {
+  if (mid && S.noHevc?.has(p.id)) return; h.decStuck = true; let hevc = false; try { hevc = (p.vRecv?.getParameters?.().codecs || []).some((c) => /H265|HEVC/i.test(c.mimeType)); } catch {}
   const first = !((S.noHevc ||= new Set()).has(p.id)) && hevc; // the fallback is tried once per person, and only when HEVC could be the cause
-  if (first) { S.noHevc.add(p.id); const tr = p.pc.getTransceivers().find((x) => x.receiver === p.vRecv); if (tr) { setCodecPrefs(tr, true); renegotiate(p); } h.noDec = 0; h.decStuck = false; h.tries = (h.tries || 0) + 1; return; }
+  if (mid && !first) { h.decStuck = false; return; }
+  if (first) { S.noHevc.add(p.id); if (!mid && h.prev?.got > 5 && h.loss < 0.03) S.hevcTry = p.id; /* (whole pictures came and were not opened: the decoder, not the line) */ const trs = p.pc.getTransceivers().filter((x) => x.receiver === p.vRecv || x === p.shTr || x.receiver === p.shRecv); if (trs.length) { trs.forEach((tr) => setCodecPrefs(tr, true)); renegotiate(p); } h.noDec = 0; h.decStuck = false; h.tries = (h.tries || 0) + 1; return; }
   renderPeerState(p); if (!p.decToast) { p.decToast = 1; toast({ icon: 'alert', text: t('vNoDecode', { name: p.name }), dwell: 8000, actions: [{ label: t('connRetry'), primary: true, run: () => retryPeer(p) }] }); }
 }
 function wantShort(p) { // short side (px) of the picture this screen can really show for that person: tile size x pixel density, cropped or letterboxed as the tile does it
@@ -3121,14 +3215,14 @@ function wantShort(p) { // short side (px) of the picture this screen can really
 function sendHint(p, now) { // at most one small message per 2.5 s and peer; repeated while something is wrong (the sender forgets a report after 7 s), otherwise only on change
   if (!(p.v >= 3) || p.away || !(p.sfuMode ? S.sfuUp : pcUp(p.pc))) return; const h = p.rxh || {}, s = (p.tx ||= { at: -1e9, h: 0, up: 0, dn: 0, sh: 0, slv: 0, svp: 0, sg: 0 }), g = p.sfuMode ? h.got || 0 : 0;
   const away = document.visibilityState === 'hidden' && !inPip() && !S.rec; if (!away) S.unseenAt = 0; else S.unseenAt ||= now;
-  let w = away ? 0 : wantShort(p); if (away && now - S.unseenAt > 8000) s.h = 360; /* (nobody sees it: the other side need not send, nor encode, the big picture) */ else if (p.rxCap && w > p.rxCap) { w = p.rxCap; s.h = Math.min(s.h || w, w); }
+  let w = away ? 0 : document.visibilityState === 'hidden' && !S.rec ? 540 /* (only the small window shows them) */ : wantShort(p); if (away && now - S.unseenAt > 8000) s.h = 360; /* (nobody sees it: the other side need not send, nor encode, the big picture) */ else if (p.rxCap && w > p.rxCap) { w = p.rxCap; s.h = Math.min(s.h || w, w); }
   if (w && !s.h) s.h = w; // the wanted size follows the tile at once when it grows (two looks in a row, so not in the middle of a layout animation), slowly and only for a real difference when it shrinks
   else if (w > s.h * 1.1) { s.dn = 0; if (++s.up >= 2) { s.h = w; s.up = 0; } }
   else if (w && w < s.h * 0.8) { s.up = 0; if (++s.dn >= 6) { s.h = w; s.dn = 0; } }
   else s.up = s.dn = 0;
   const vp = p.net?.paused ? 1 : 0, lv = h.lv || 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv || Math.abs(g - (s.sg || 0)) > g * 0.3;
   if (!(s.svp !== vp || (changed && due >= 2500) || ((lv || vp) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp)) return;
-  if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.sfuMode ? { g } : {}) } })) { s.at = now; s.sh = s.h; s.slv = lv; s.svp = vp; s.sg = g; }
+  if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.rxCap ? { hot: 1 } : {}), ...(p.gaps >= 5 ? { vg: Math.min(100, Math.round(p.gaps)) } : {}), ...(p.sfuMode ? { g } : {}) } })) { s.at = now; s.sh = s.h; s.slv = lv; s.svp = vp; s.sg = g; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; S.unseenAt = 0; for (const p of peers.values()) if (p.tx?.sh === 360 && p.tx.h === 360) { p.tx.h = 0; p.tx.at = -1e9; sendHint(p, performance.now()); } }); // (back again: the full picture at once)
 // Frames arrive and are thrown away undecoded: this device cannot keep up (a hot phone). It asks for a smaller picture, and after a while for the full one again.
@@ -3136,11 +3230,11 @@ function rxHeat(p, h, got, dec, now) {
   if (p.rxCap && now > p.rxCapTill) { p.rxCap = 0; p.rxUpAt = now; } if (p.rxCap === 540) return;
   h.late = got >= 15 && dec < got * 0.8 && h.loss < 0.03 ? (h.late || 0) + 1 : Math.max(0, (h.late || 0) - 2); if (h.late < 6) return; h.late = 0;
   const v = tiles.get(p.id)?.video, sh = Math.min(v?.videoWidth || 0, v?.videoHeight || 0), cap = sh > 720 ? 720 : 540; if (sh <= cap) return;
-  S.rxHold = Math.min((S.rxHold || HEAT.rx) * (p.rxUpAt && now - p.rxUpAt < 60000 ? 2 : 1), 1200000); p.rxCap = cap; p.rxCapTill = now + S.rxHold;
+  p.rxHold = Math.min(p.rxUpAt && now - p.rxUpAt < 60000 ? (p.rxHold || HEAT.rx) * 2 : HEAT.rx, 1200000); p.rxCap = cap; p.rxCapTill = now + p.rxHold;
 }
 function onHint(p, m) { // from the other side: how big it shows our picture, whether it stutters there, and whether it has paused its own camera for lack of bandwidth
   if (!m || typeof m !== 'object') return; const num = (x, lo, hi) => (typeof x === 'number' && x >= lo && x <= hi ? x : 0), cap = p.hint?.cap, h = num(m.h, 1, 16384), vp = m.vp === 1 || m.vp === true;
-  p.hint = { h, cap: h ? rungAbove(Math.max(h, 360)) : Infinity, lv: Math.round(num(m.lv, 0, 2)), f: num(m.f, 0, 1000), q: m.q === 1 || m.q === true, g: typeof m.g === 'number' ? num(m.g, 0, 16384) : null, at: performance.now() }; // (never below 360p for a small tile: pinning it must not start from a postage stamp)
+  p.hint = { h, cap: h ? rungAbove(Math.max(h, 360)) : Infinity, lv: Math.round(num(m.lv, 0, 2)), f: num(m.f, 0, 1000), q: m.q === 1 || m.q === true, g: typeof m.g === 'number' ? num(m.g, 0, 16384) : null, hot: m.hot === 1, vg: num(m.vg, 0, 100), at: performance.now() }; // (never below 360p for a small tile: pinning it must not start from a postage stamp)
   if (p.sfuMode) return; if (vp !== !!p.vp) { p.vp = vp; renderPeerState(p); }
   if (p.hint.cap !== (cap || Infinity)) applyPeerQuality(p); // the ladder plans with the new top from its next tick on
 }
@@ -3189,7 +3283,7 @@ function applyPeerQuality(p) { // one at a time per peer: overlapping getParamet
       // 'maintain-framerate' below the full picture was tried as well: its own down-scaling reports 'bandwidth' to the ladder, a climb then looks failed and recovery got stuck in one run of five (no gain in freezes).
       vp.degradationPreference = 'maintain-resolution'; await part(() => p.vSender.setParameters(vp));
       await part(async () => { const ap = p.aSender.getParameters(); if (!ap.encodings?.length) ap.encodings = [{}];
-        Object.assign(ap.encodings[0], { maxBitrate: S.studio ? 192000 : p.vc ? Math.min(plan.audio, VOICE_ONLY[p.vc.l]) : plan.audio, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap); });
+        Object.assign(ap.encodings[0], { maxBitrate: p.vc ? Math.min(S.studio ? VOICE.studio[p.vc.l] : VOICE_ONLY[p.vc.l], S.quality === 'saver' ? 40000 : 1e9) : plan.audio, priority: 'high', networkPriority: 'high' }); await p.aSender.setParameters(ap); });
       // An idle sender still RESERVES its maxBitrate in the browser's bitrate split: an unused 128 kbit/s screen-sound line took most of a weak link away from the camera (target fell to ~30 kbit/s). Switch it off until there is sound to send.
       await part(async () => { const sp = p.sSender.getParameters(); if (!sp.encodings?.length) sp.encodings = [{}]; Object.assign(sp.encodings[0], { maxBitrate: 128000, active: !!S.shareAudio }); await p.sSender.setParameters(sp); });
       if (p.shSender) { // the screen's line: switched off (no bits reserved) unless a screen is on it
@@ -3221,10 +3315,10 @@ const pcUp = (pc) => (typeof pc.connectionState === 'string' ? pc.connectionStat
 function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity, S.sharing && p.dual ? (p.shn?.lvl > 0 ? 180 : peers.size > 1 ? 360 : FACE_TOP) : filmFace(p) ? FACE_TOP : Infinity, IS_IOS && /VP8|VP9|AV1/i.test(p.codec || '') ? 720 : Infinity); /* (an iPhone has no chip for these: 1080p on the processor would only heat it) */ return { src, top, hs: [top, ...(IS_MOBILE && top >= 1000 && top <= 1200 ? [900] : []), ...RUNGS.filter((h) => h <= top * 0.8)] }; }
 // Voice bitrate by state of the link: fine, weak, very weak, video paused. With redundant audio every frame is sent twice, so the frame itself gets fewer bits (Opus speech is still clean there).
 // Floors matter for how the voice SOUNDS: Opus drops the top of the spectrum as its bitrate falls (measured with wideband noise: flat to 12 kHz down to 24 kbit/s, cut at 8 kHz at 20: that is the muffled voice).
-const VOICE = { plain: [96000, 56000, 40000, 32000], red: [64000, 40000, 32000, 28000] };
+const VOICE = { studio: [192000, 96000, 64000, 32000], plain: [96000, 56000, 40000, 32000], red: [64000, 40000, 32000, 28000] };
 function netPlan(p) {
   const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, n.lossH, top) : top, low = h < top, paused = !!n?.paused, heat = low && n.cpuH <= Math.min(n.h, n.lossH); // (heat: the device is the limit and not the link)
-  const voice = (p.red ? VOICE.red : VOICE.plain)[paused ? 3 : !low ? 0 : h <= 200 ? 2 : h <= 380 ? 1 : 0]; // on a weak link the voice gives a little room to the picture
+  const voice = (S.studio ? VOICE.studio : p.red ? VOICE.red : VOICE.plain)[paused ? 3 : !low ? 0 : h <= 200 ? 2 : h <= 380 ? 1 : 0]; // on a weak link the voice gives a little room to the picture
   return { h, top, low, heat, paused, scale: src / h, fps: rungFps(h, top), audio: S.quality === 'saver' ? Math.min(voice, p.red ? 32000 : 40000) : voice, hs };
 }
 function senderStats(rep, sender) { // the numbers of ONE video line (a call with a presenter has two): found by the track on the sender, never by "the" video stream
@@ -3237,21 +3331,34 @@ function senderStats(rep, sender) { // the numbers of ONE video line (a call wit
 }
 // The screen's own plan (only while presenting on its own line): first fewer frames, then a smaller picture, and only once the face has nothing left to give (paused, or at its smallest) - a lesson needs the document readable, the face is the least important.
 function shareTick(p, rep) {
-  const { out, pair } = senderStats(rep, p.shSender); if (!out) return; const now = performance.now(), n = (p.shn ||= { lvl: 0, bad: 0, good: 0, downAt: -1e9, upAt: -1e9, t: now, t0: now, bytes: out.bytesSent, kbps: 0, hold: 8 });
+  const { out, pair, rin, msrc } = senderStats(rep, p.shSender); if (!out) return; const now = performance.now(), n = (p.shn ||= { lvl: 0, bad: 0, good: 0, downAt: -1e9, upAt: -1e9, t: now, t0: now, bytes: out.bytesSent, kbps: 0, hold: 8 });
   const kbps = now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : 0; n.t = now; n.bytes = out.bytesSent; n.kbps = kbps; n.fps = out.framesPerSecond ?? null; n.res = [out.frameWidth || 0, out.frameHeight || 0];
   if (now - n.t0 < 8000) return; // the estimate is still ramping up
-  const pl = sharePlan(n.lvl, peers.size), why = out.qualityLimitationReason || 'none', cn = p.net, faceLow = !p.vSender?.track || !cn || cn.paused || netPlan(p).h <= ladderFor(p).hs[ladderFor(p).hs.length - 1];
-  const est = out.targetBitrate > 0 ? out.targetBitrate / 1000 : pair?.availableOutgoingBitrate > 0 ? pair.availableOutgoingBitrate / 1000 : null, need = shareNeed(pl);
-  n.est = est; n.why = why; n.need = need;
+  const why = out.qualityLimitationReason || 'none', cn = p.net, faceLow = !p.vSender?.track || !cn || cn.paused || netPlan(p).h <= ladderFor(p).hs[ladderFor(p).hs.length - 1];
+  const est = out.targetBitrate > 0 ? out.targetBitrate / 1000 : pair?.availableOutgoingBitrate > 0 ? pair.availableOutgoingBitrate / 1000 : null;
   if (faceLow && !n.faceAt) n.faceAt = now; // (for the tests: when the face first had nothing left to give)
-  const short = why === 'bandwidth' || (est != null && est < need * 0.85 && kbps > est * 0.7); // the encoder is held back by the link (a still page that sends next to nothing is no verdict)
   if (n.lvl >= 3 && cn && !cn.paused && now - (cn.resumedAt || -1e9) > 15000) { cn.paused = true; cn.pausedAt = now; cn.pauseHold = 20000; cn.okN = cn.starve = 0; applyPeerQuality(p); } // the screen is down to its small sizes and still short: the face stops altogether (its viewer is told, like on any weak link) rather than take bits from the text
-  const better = sharePlan(n.lvl - 1, peers.size), roomy = n.lvl > 0 && est != null && est >= shareNeed(better) * 1.4; // the link would carry the next step up, whatever the (heavy) picture makes the encoder say
-  const climb = () => { if (++n.good >= n.hold && now - n.downAt > n.hold * 1000) { n.lvl--; n.good = 0; n.upAt = now; applyPeerQuality(p); } };
-  if (why === 'cpu') { if ((n.cpuN = (n.cpuN || 0) + 1) >= 4) shareCapDown('cpu'); } else n.cpuN = 0; // (the processor cannot keep up with this size: the capture itself steps down once)
-  if (roomy) { n.bad = 0; climb(); }
-  else if (short) { n.good = 0; if (++n.bad >= 3 && faceLow && n.lvl < SHARE_LV.length - 1) { if (n.lvl >= 1) shareCapDown('link'); n.lvl++; n.bad = 0; n.downAt = now; n.stepAt ||= now; if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 64); applyPeerQuality(p); } }
-  else { n.bad = 0; n.good = 0; }
+  // Losses on a long way: fewer frames are fewer packets, and the letters stay whole. Until ten clean seconds have passed.
+  if (typeof rin?.fractionLost === 'number') { n.loss = (n.loss || 0) * 0.7 + Math.min(1, Math.max(0, rin.fractionLost)) * 0.3; const far = (rin.roundTripTime || 0) >= 0.12; if (n.loss >= 0.05 && far) { n.okN = 0; if (++n.lossN >= 4 || n.min) n.min = 2; else n.lossN ||= 1; } else { n.lossN = 0; if (n.min && n.loss < 0.02 && ++n.okN >= 10) n.min = 0; } }
+  shareTold(n);
+  if (shareStep(n, { now, est, kbps, why, fps: n.fps, faceLow, face: cn?.paused ? 0 : cn?.est || 0, lines: peers.size, codec: p.codec || '' })) applyPeerQuality(p);
+}
+// The next step of a screen picture: true = the level has changed. What counts is what the line gives (est) against what a readable picture of that size needs, and never more than the picture may spend at all (top): against the need alone,
+// two students were enough that the way back up never opened, and between 0.9 and 2 Mbit/s nothing happened although the text was starving.
+function shareTold(n) { shareCapUp(n.lvl); n.lowN = n.lvl >= 2 ? (n.lowN || 0) + 1 : 0; if (n.lowN === 5 && S.shareTold !== S.screenTrack?.id) { S.shareTold = S.screenTrack?.id; toast(t('shareSlow'), 6000); } } // (once in a share)
+function shareStep(n, { now, est, kbps, why, fps, src, faceLow, face, lines, codec }) {
+  const pl = sharePlan(n.lvl, lines), top = (pl.bps * codecK(codec)) / 1000, want = (l) => Math.min(shareNeed(sharePlan(l, lines)), top), need = want(n.lvl), last = SHARE_LV.length - 1, was = n.lvl; n.est = est; n.why = why; n.need = need;
+  const short = est != null ? est < need * 0.85 && (kbps > est * 0.7 || why === 'bandwidth') : why === 'bandwidth'; // the encoder is held back by the link (a still page that sends next to nothing is no verdict)
+  if (n.min > n.lvl) { n.lvl = n.min; n.downAt = now; n.good = 0; return true; }
+  const roomy = n.lvl > (n.min || 0) && est != null && est >= Math.min(shareNeed(sharePlan(n.lvl - 1, lines)) * 1.4, top * 0.9); // the link would carry the next step up, whatever the (heavy) picture makes the encoder say
+  if (n.lvl && now - n.upAt > 60000 && now - n.downAt > 60000) n.hold = Math.min(n.hold, 8);
+  if (why === 'cpu') { n.cpuN = (n.cpuN || 0) + 1; if (n.cpuN === 4) shareCapDown('cpu'); else if (n.cpuN >= 12 && fps != null && fps < Math.min(pl.fps, src || 0) * 0.6 && n.lvl < last) { n.lvl++; n.cpuN = 4; n.good = 0; n.downAt = now; n.hold = 32; return true; } } else n.cpuN = 0; // (the processor cannot keep up with this size: the capture itself steps down once, then there are fewer frames)
+  if (roomy) { n.bad = 0; if (++n.good >= n.hold && now - n.downAt > n.hold * 1000) { n.lvl--; n.good = 0; n.upAt = now; } }
+  else if (short) {
+    n.good = 0; n.bad++; if (est != null && est < need * 0.4) n.bad++;
+    if (n.bad >= (faceLow ? 3 : 6) && n.lvl < last) { if (n.lvl >= 1 && (lines === 1 || [...peers.values()].every((x) => !x.shn || x.shn.lvl >= 1))) shareCapDown('link'); /* (one weak line of several gets a smaller copy, the others keep the full one) */ do n.lvl++; while (n.lvl < last && est != null && want(n.lvl) * 0.85 > est + (faceLow ? 0 : face)); n.bad = 0; n.downAt = now; n.stepAt ||= now; if (now - n.upAt < 25000) n.hold = Math.min(n.hold * 2, 64); } // (a line that is suddenly narrow: straight to the level that fits, not one after the other)
+  } else { n.bad = 0; n.good = 0; }
+  return n.lvl !== was;
 }
 const weakToast = (now) => { if (now - (S.weakAt || -1e9) > 120000) { S.weakAt = now; toast(t('netWeak'), 4500); } };
 const HEAT = { low: 8, judge: 10000, hold: 150000, max: 1200000, up: 60000, mute: 300000, rx: 90000, ...window.__heat }; // seconds and milliseconds (__heat: for tests)
@@ -3267,6 +3374,7 @@ function heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link, src }
   const at = (h) => { const k = hs.findIndex((x) => x <= h); return k < 0 ? hs.length - 1 : k; }, end = at(plan.top >= 1000 && !H.deep ? 720 : 540);
   const down = (k) => { H.f0 = H.fa; H.enc = !Fx.running() && H.sa >= cam * 0.93; set('try', hs[k]); }; // (enc: the camera gives all its frames and fewer are sent, so it is the encoder and no dark room)
   if (H.st === 'ok' || H.st === 'held') {
+    if (H.st === 'ok' && now - H.at > 600000 && S.heatHold > HEAT.hold) { S.heatHold = Math.max(HEAT.hold, S.heatHold / 2); H.at = now; } // (ten cool minutes)
     if (H.fm && H.fa < H.fm * 0.8) H.mute = H.fm = 0; // (even fewer frames than at the false alarm: this time it is real)
     if (H.low >= HEAT.low && now >= H.mute && E.cool(p.id)) { H.low = 0; applyPeerQuality(p); }
     else if (H.low >= HEAT.low && now >= H.mute && i < end) down(H.fa < ref * 0.7 ? end : i + 1);
@@ -3300,7 +3408,8 @@ function lineFor(p) {
 const askLater = (A, now, max = 60000) => { A.on = A.ok = 0; A.gap = Math.max(A.gap, Math.min(A.gap * 2, max)); A.next = now + A.gap; }; // (a "no" costs a dozen packets: asked again after 8, then 15 s)
 const askFell = (A, now) => { A.no = Infinity; A.gap = Math.min(Math.max(A.gap * 2, 30000), 120000); A.on = A.ok = 0; A.next = now + A.gap; }; // (a climb that did not hold: the line comes and goes. Measured with a dip every 12 s: straight back each time means twice the frozen time, so half a minute, then a minute, then two)
 function askTick(n, { now, clean, avail, hs, floor, cur, need }) { // -> the index of the size to go to, or -1
-  const A = (n.ask ||= { on: 0, ok: 0, gap: 4000, next: 0, no: Infinity, k: 0 }); if (cur <= floor && !n.rateK) { A.on = A.ok = 0; if (now - n.upAt > 30000) A.gap = 4000; return -1; }
+  const A = (n.ask ||= { on: 0, ok: 0, gap: 4000, next: 0, no: Infinity, k: 0 }); if (n.ls?.st === 'cut') { A.on = A.ok = 0; return -1; } // (half the bits are just being tried: the answer to that first)
+  if (cur <= floor && !n.rateK) { A.on = A.ok = 0; if (now - n.upAt > 30000) A.gap = 4000; return -1; }
   if (!clean || avail == null) { A.ok = 0; if (A.on) { A.no = avail ?? Infinity; askLater(A, now, 15000); } return -1; }
   if (!A.on) { if (++A.ok >= 3 && (now >= A.next || (avail > A.no * 1.15 && now > A.next - A.gap + 2500))) { A.on = now; A.k = need(floor) * 1.4; } return -1; }
   if (avail >= need(floor)) { A.on = A.ok = 0; A.no = Infinity; A.next = now + A.gap; n.rateK = 0; if (n.ls) n.ls.st = 'ok'; n.upAt = now; return floor; }
@@ -3310,9 +3419,9 @@ function askTick(n, { now, clean, avail, hs, floor, cur, need }) { // -> the ind
 // Packets get lost: is it our own stream that is too much for the line? Half the bits for a few seconds tell. If the losses go, the line keeps the lower rate and gets more little by little; if they stay, it is the radio's fault and the size has to help (below).
 function lossTick(n, kbps, floor, capK, now, own = true) {
   const L = (n.ls ||= { st: 'ok', bad: 0, ok: 0, hold: 8, at: 0, l0: 0, till: 0 }); if (kbps != null) n.kbA = n.kbA ? n.kbA * 0.6 + kbps * 0.4 : kbps; const set = (st) => { L.st = st; L.at = now; L.bad = L.ok = 0; }, give = () => { n.rateK = 0; L.hold = 8; L.till = now + (L.wait ||= 60000); L.wait = Math.min(L.wait * 2, 600000); set('ok'); };
-  if (L.st === 'ok') { L.bad = own && n.loss >= 0.04 && n.lossNow >= 0.03 && now > L.till && n.kbA > floor * 1.3 ? L.bad + 1 : 0; if (L.bad >= 4) { L.l0 = n.loss; n.rateK = Math.max(floor, Math.min(n.kbA, capK) * 0.5); set('cut'); return true; } }
+  if (L.st === 'ok') { L.can = own && now > L.till && n.kbA > floor * 1.3; L.bad = !L.can || n.loss < 0.03 ? 0 : L.bad + (n.lossNow >= 0.03 ? 1 : 0); if (L.bad >= 4 && n.loss >= 0.04) { L.l0 = n.loss; n.rateK = Math.max(floor, Math.min(n.kbA, capK) * 0.5); set('cut'); return true; } }
   else if (L.st === 'cut') { if (now - L.at > 6000) { if (n.loss < L.l0 * 0.5) { L.wait = 60000; set('held'); } else give(); } }
-  else if (n.loss >= 0.04 && n.lossNow >= 0.03) { if (++L.bad >= 3) { if (n.rateK <= floor) { give(); return false; } L.hold = L.ok >= L.hold ? Math.min(L.hold * 2, 90) : Math.max(8, L.hold / 2); n.rateK = Math.max(floor, n.rateK * 0.7); set('held'); return true; } }
+  else if (n.loss >= 0.03 && (n.lossNow >= 0.03 || L.bad > 0)) { if (n.lossNow >= 0.03 && ++L.bad >= 3) { if (n.rateK <= floor) { give(); return false; } L.hold = L.ok >= L.hold ? Math.min(L.hold * 2, 90) : Math.max(8, L.hold / 2); n.rateK = Math.max(floor, n.rateK * 0.7); set('held'); return true; } }
   else { L.bad = 0; if (n.loss < 0.035 && ++L.ok >= L.hold && L.ok % 3 === 0) { n.rateK *= 1.12; if (n.rateK >= capK) { n.rateK = 0; L.hold = 8; set('ok'); } } }
   return false;
 }
@@ -3325,22 +3434,23 @@ function qpRead(n, out, codec) {
 }
 // What the engine (engine.js) is told about the picture that goes to one person. More bits, a bigger size on the same bits, one experiment at a time for all lines of this page: that is decided there.
 function streamOf(p, n, { warm, kbps, line, avail, plan, rx, fps, ref, cpu }) {
-  const heat = !!n.ht && n.ht.st !== 'ok' || plan.heat, loss = n.loss >= (n.own ? 0.02 : 0.15), film = filmFace(p);
+  const heat = (!!n.ht && n.ht.st !== 'ok') || plan.heat || !!p.hint?.hot, torn = p.hint?.vg >= 5 && now0() - p.hint.at < 25000 /* (their browser has to make up a part of our voice: no more bits for the picture now) */, loss = n.loss >= (n.own ? 0.02 : 0.15), film = filmFace(p);
   return { key: p.id, run: `${n.t0}/${n.pid}`, mem: `${/H26[45]/i.exec(p.codec)?.[0] || '-'}/${Math.round(plan.h)}`, src: p.vSender?.track?.id, h: plan.h, kbps: kbps ?? 0, max: line, cap: Math.max(line, moreBits(capFor(p) / E.k(p.id), 4) / 1000), avail, need: needFor(plan.h, p.codec || ''), q: n.q, qp: n.qp, fps, ref, cpu, still: now0() < (n.still || 0), lost: n.loss, own: n.own, held: !!n.rateK || !!n.ask?.on || n.loss >= 0.03, small: p.hint?.h > 0 && p.hint.h <= 360,
-    hard: warm || n.paused || S.sharing || film || !/^(max|ultra)$/.test(S.quality), worn: plan.low || heat, heat, loss: n.loss >= 0.03, rx: !!rx, hurt: !!rx || loss || n.rtt > n.low + 100, quiet: n.loss < 0.005 && n.rtt < n.low + 40, short: avail != null && avail < line * 0.97 && kbps > avail * 0.7 };
+    hard: warm || n.paused || S.sharing || film || !/^(max|ultra)$/.test(S.quality), worn: plan.low || heat, heat, loss: n.loss >= 0.03, rx: !!rx, hurt: !!rx || loss || torn || n.rtt > n.low + 100, quiet: n.loss < 0.005 && n.rtt < n.low + 40, short: avail != null && avail < line * 0.97 && kbps > avail * 0.7 };
 }
+const freshNet = (now, h = Infinity) => ({ h, cpuH: Infinity, lossH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now, loss: 0, rtt: 0, lossN: 0, cleanN: 0, starve: 0, rxBad: 0 });
 async function adaptTick() {
-  if (S.netBusy || S.sfuMode || !S.live) return; S.netBusy = true; const list = [];
+  if ((S.netBusy && performance.now() - S.netBusyAt < 6000) || S.sfuMode || !S.live) return; S.netBusy = true; S.netBusyAt = performance.now(); /* (a browser that never answers must not stop the ladder for the rest of the call) */ const list = [];
   try {
     for (const p of [...peers.values()]) {
       const cam = !!p.vSender?.track && !(S.sharing && !p.dual), scr = S.sharing && p.dual && !!p.shSender?.track; // an older page's camera line carries the screen: that is never planned or paused (as before)
-      if (p.pc && pcUp(p.pc) && !(cam || scr)) voiceTick(p); else if (p.vc) { const l = p.vc.l; p.vc = null; if (l) applyPeerQuality(p); } if (!p.pc || !(cam || scr) || !pcUp(p.pc)) { const n = p.net; if (n) { n.bad = n.good = n.soft = n.starve = 0; if (n.paused) { n.paused = false; applyPeerQuality(p); } } continue; }
+      if (p.pc && pcUp(p.pc) && !(cam || scr)) voiceTick(p); else if (p.vc) { const l = p.vc.l; p.vc = null; if (l) applyPeerQuality(p); } if (!p.pc || !(cam || scr) || !pcUp(p.pc)) { const n = p.net; if (n) { n.bad = n.good = n.soft = n.starve = 0; if (n.ask) n.ask.on = 0; if (n.paused) { n.paused = false; applyPeerQuality(p); } } continue; }
       let rep; try { rep = await p.pc.getStats(); } catch { continue; }
       if (scr) shareTick(p, rep); if (!cam) continue; // the screen has its own plan, checked first: its verdict looks at what the face line is doing
       const { out, pair, msrc, rin, codecs } = senderStats(rep, p.vSender);
       const now = performance.now(); if (!out && p.net?.paused && now - p.net.pausedAt > p.net.pauseHold) { p.net.paused = false; p.net.resumedAt = now; applyPeerQuality(p); } // a browser that reports nothing about a switched-off encoding must not leave the camera paused for good
       if (!out || !peers.has(p.id)) continue;
-      const n = (p.net ||= { h: Infinity, cpuH: Infinity, lossH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now, loss: 0, rtt: 0, lossN: 0, cleanN: 0, starve: 0, rxBad: 0 });
+      const n = (p.net ||= freshNet(now));
       n.src = Math.min(msrc?.width || 0, msrc?.height || 0) || trackShort(p) || n.src || 1080;
       const kbps = n.bytes != null && now > n.t ? ((out.bytesSent - n.bytes) * 8) / (now - n.t) : null; n.bytes = out.bytesSent; n.t = now;
       p.lgOut = { h: Math.min(out.frameWidth, out.frameHeight), fps: out.framesPerSecond, kbps, max: lineFor(p) / 1000, est: (pair?.availableOutgoingBitrate || 0) / 1000, why: out.qualityLimitationReason }; // (for the log)
@@ -3356,13 +3466,13 @@ async function adaptTick() {
       const tells = p.v >= 3, hint = p.hint && now - p.hint.at < 7000 ? p.hint : null, rx = !hint || now < (n.deaf || 0) || (hint.q && out.framesPerSecond != null && hint.f >= out.framesPerSecond * 0.7) ? 0 : hint.lv, room = pair?.availableOutgoingBitrate / 1000 || 0;
       n.own = !tells || !!rx || n.rtt > n.low + 100 || (room > 0 && kbps > 0 && room < kbps * 1.15); n.wide = room > 2500;
       const cut = !warm && !n.paused && lossTick(n, kbps, needFor(360, codec) * 1.6, capFor(p) / 1000, now, n.own); if (cut) { if (now - n.upAt < 25000) { n.fell = now; if (n.ask) askFell(n.ask, now); } const hs = ladderFor(p).hs, i = hs.findIndex((h) => needFor(h, codec) * 1.2 <= n.rateK), h = hs[i < 0 ? hs.length - 1 : i]; if (h < Math.min(n.h, hs[0])) { n.h = h; n.downAt = now; n.good = n.bad = n.soft = 0; n.est = null; } }
-      if (n.ls?.st === 'cut') n.lossN = 0; else if (!warm && !window.__noLoss && n.loss >= 0.05 && n.rtt >= 120 && (!tells || rx || n.low >= 180)) { n.cleanN = n.fineN = 0; const cap = n.loss >= 0.08 && n.rtt >= 200 && n.low >= 160 /* (a queue is no long way) */ ? 360 : 540; if (++n.lossN >= 4 && cap < n.lossH) { if (cap < netPlan(p).h) weakToast(now); n.lossH = cap; n.lossWait = now - (n.lossUp ?? -1e9) < 30000 ? Math.min((n.lossWait || 8) * 2, 64) : 8; } }
-      else { if (n.loss < 0.02) { n.lossN = 0; n.cleanN++; } n.fineN = rx ? 0 : (n.fineN || 0) + 1; /* (losses go on, but nobody sees them: that is good enough as well. Waiting for a clean line kept the picture at 360 for minutes) */ if (n.lossH < Infinity && (n.cleanN >= 10 || (tells && n.low < 180 && n.fineN >= n.lossWait))) { n.h = Math.min(n.h, n.lossH); n.lossH = Infinity; n.lossUp = now; n.lossN = n.good = 0; } } // clean again: the ordinary ladder takes over from this size and climbs as the estimate allows
+      const testing = !!n.ls && (n.ls.st !== 'ok' || n.ls.can); /* (fewer bits are tried first) */ if (testing) n.lossN = 0; if (!testing && !warm && !window.__noLoss && n.loss >= 0.05 && n.rtt >= 120 && (!tells || rx || n.low >= 180)) { n.cleanN = n.fineN = 0; const cap = n.loss >= 0.08 && n.rtt >= 200 && n.low >= 160 /* (a queue is no long way) */ ? 360 : 540; if (++n.lossN >= 4 && cap < n.lossH) { if (cap < netPlan(p).h) weakToast(now); n.lossH = cap; n.lossWait = now - (n.lossUp ?? -1e9) < 30000 ? Math.min((n.lossWait || 8) * 2, 64) : 8; } }
+      else { if (n.loss < 0.02) { n.lossN = 0; n.cleanN++; } n.fineN = rx ? 0 : (n.fineN || 0) + 1; /* (losses go on, but nobody sees them: that is good enough as well. Waiting for a clean line kept the picture at 360 for minutes) */ n.midN = n.loss < 0.045 ? (n.midN || 0) + 1 : 0; if (n.lossH < Infinity && (n.cleanN >= 10 || n.midN >= (n.rtt < 100 ? 10 : 30) || (tells && n.low < 180 && n.fineN >= n.lossWait))) { n.h = Math.min(n.h, n.lossH); n.lossH = Infinity; n.lossUp = now; n.lossN = n.good = 0; } } // clean again: the ordinary ladder takes over from this size and climbs as the estimate allows
       const plan = netPlan(p), hs = plan.hs, last = hs.length - 1, idx = (h) => { const i = hs.findIndex((x) => x <= h); return i < 0 ? last : i; };
       const floor = idx(Math.min(n.cpuH, n.lossH)), cur = Math.max(idx(n.h), floor), capK = capFor(p) / 1000; let next = cur;
       const why = out.qualityLimitationReason || 'none', fps = out.framesPerSecond ?? null, refFps = Math.min(msrc?.framesPerSecond || p.vSender.track.getSettings?.().frameRate || 30, plan.fps); // what the camera (or effects canvas) really delivers, not what was asked for
       // What the encoder may spend on video. Shrinking trusts the encoder target; climbing also trusts the transport estimate (hardware encoders cap their target by the CURRENT size, so the target alone could never show room for the next one).
-      const avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, pair.availableOutgoingBitrate / 1000 - plan.audio * (p.red ? 2 : 1) / 800) * 0.9 : null; // minus the voice with its packet overhead
+      const avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, pair.availableOutgoingBitrate / 1000 - plan.audio * (p.red ? 2 : 1) / 800 - (scr ? p.shn?.est || 0 : 0)) * 0.9 : null; // minus the voice with its packet overhead
       const line = lineFor(p) / 1000, est0 = out.targetBitrate > 0 ? out.targetBitrate / 1000 : avail != null ? avail : why === 'bandwidth' && kbps != null ? kbps : null, est = est0 == null ? null : Math.min(est0, line);
       const estUp = est == null ? null : Math.min(capK, n.rateK || Infinity, Math.max(est, avail ?? 0));
       // What the other side says it sees (see rxHealth). A report older than a few seconds says nothing; few frames over there that are simply all we send (a camera in the dark) are no fault of the link.
@@ -3379,7 +3489,7 @@ async function adaptTick() {
       }
       else if (warm) { n.est = est; n.bad = n.good = n.soft = 0; }
       else if (est != null) {
-        const budget = Math.max(est, n.est ?? est), before = n.est ?? 0; n.est = est; // two samples in a row must agree before we shrink the picture
+        const budget = Math.max(est, n.est ?? est), before = n.est ?? 0; n.est = est; if (peers.size === 1 && !S.sharing) lineSay(n.h < Infinity ? est : Infinity); /* (little only because little is asked for says nothing) */ // two samples in a row must agree before we shrink the picture
         const down = fit(budget, 1), up = fit(estUp, 1.15);
         // The transport estimate cannot grow past ~1.5x of what is really sent. So when the encoder is satisfied (uses clearly less than it may) the numbers say nothing about the link:
         // the picture is as good as this size gets, and the only way to learn whether a bigger one fits is to try it (a failed try doubles the wait before the next one).
@@ -3393,23 +3503,23 @@ async function adaptTick() {
         else { n.bad = n.good = n.soft = 0; }
         // Below the smallest picture there is only "no picture". When even that one gets next to nothing, a few broken frames a second help nobody and take bits from the voice:
         // pause the camera (the other side is told and shows it), keep the sound, come back by ourselves.
-        if (est < 70 && cur === last && next === cur && now - (n.resumedAt || -1e9) > 3000) { if (++n.starve >= 5) { n.paused = true; n.pauseHold = now - (n.resumedAt || -1e9) < 20000 ? Math.min((n.pauseHold || 20000) + 20000, 60000) : 20000; n.pausedAt = now; n.okN = n.starve = 0; if (now - (S.pauseAt || -1e9) > 60000) { S.pauseAt = now; toast(t('netPause'), 5000); } } } else n.starve = 0;
+        if (est < 70 && cur === last && next === cur && now - (n.resumedAt || -1e9) > 3000) { if (++n.starve >= 5) { n.paused = true; n.pauseHold = now - (n.resumedAt || -1e9) < 20000 ? Math.min((n.pauseHold || 8000) * 2, 30000) : 8000; n.pausedAt = now; n.okN = n.starve = 0; if (now - (S.pauseAt || -1e9) > 60000) { S.pauseAt = now; toast(t('netPause'), 5000); } } } else n.starve = 0;
       } else if (cur > floor && why === 'none') { n.bad = n.soft = 0; if (++n.good >= 10 && now - n.downAt >= n.hold * 1000) next = cur - 1; } // no estimate in this browser: probe upwards one step at a time
       else { n.bad = n.good = n.soft = 0; }
       // The viewer reports a bad picture three times in a row (6 to 7 s: one short stop is told twice) although our numbers look fine (frames arrive too late, or their device cannot decode this size): one size smaller, then look again. Not below 360p: nothing left to win there.
       if (!warm && !n.paused && n.rxBad >= 3 && next === cur && cur < last && hs[cur + 1] >= 350 && now - (n.rxAt || -1e9) > 10000) { next = cur + 1; n.rxAt = now; n.rxBad = 0; if (n.ask) { n.ask.no = Infinity; n.ask.gap = 15000; askLater(n.ask, now); } } // (our line said "fine" all the time: asking it again proves nothing, the slow climb has to do it)
       // the processor cannot encode this size at full frame rate: one rung smaller, and try again in a couple of minutes
-      let byCpu = false, asked = false; if (!warm && !n.paused && !S.sharing && next >= cur) { const i = askTick(n, { now, avail, hs, floor, cur, clean: next === cur && why !== 'cpu' && !rx && n.loss < 0.06 && !(fl >= (n.own ? 0.01 : 0.05)) && rtt < n.low + 80 && now - n.downAt > 2000, need: (i) => Math.min(needFor(hs[i], codec) * (i === cur - 1 ? 0.8 : 1.15), capK * 0.9) /* (one step up is tried on a tight answer too: a size that turns out too big goes back and is not tried again soon) */ }); if (i >= 0 && i < cur) { next = i; asked = true; } }
+      let byCpu = false, asked = false; if (!warm && !n.paused && !S.sharing && next >= cur) { const i = askTick(n, { now, avail, hs, floor, cur, clean: next === cur && ![...peers.values()].some((x) => x !== p && x.net?.ask?.on) && why !== 'cpu' && !rx && n.loss < 0.06 && !(fl >= (n.own ? 0.01 : 0.05)) && rtt < n.low + 80 && now - n.downAt > 2000, need: (i) => Math.min(needFor(hs[i], codec) * (i === cur - 1 ? 0.8 : 1.15), capK * 0.9) /* (one step up is tried on a tight answer too: a size that turns out too big goes back and is not tried again soon) */ }); if (i >= 0 && i < cur) { next = i; asked = true; } }
       if (IS_MOBILE) heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link: next !== cur, src: msrc?.framesPerSecond });
       else if (!warm && why === 'cpu' && fps > 0 && fps < Math.min(Fx.running() ? refFps : p.vSender.track.getSettings?.().frameRate || refFps, plan.fps) * 0.6) n.cpu++; /* (against the camera's own rate: 'media-source' counts what the encoder let in and falls together with it) */ else n.cpu = Math.max(0, n.cpu - 1);
-      if (IS_MOBILE) { /* heatTick has its own clock */ } else if (n.cpu >= 8 && cur < last - 1) { n.cpuH = hs[cur + 1]; n.cpuAt = now; n.cpu = 0; if (cur + 1 > next) { next = cur + 1; byCpu = true; } }
-      else if (n.cpuH < Infinity && now - n.cpuAt > 120000) { const i = idx(n.cpuH); n.cpuH = i <= 1 ? Infinity : hs[i - 1]; n.cpuAt = now; }
+      if (IS_MOBILE) { /* heatTick has its own clock */ } else if (n.cpu >= 8 && cur < last - 1) { n.cpuH = hs[cur + 1]; n.cpuHold = now - (n.cpuUp ?? -1e9) < 60000 ? Math.min((n.cpuHold || 120000) * 2, 1200000) : 120000; n.cpuAt = now; n.cpu = 0; if (cur + 1 > next) { next = cur + 1; byCpu = true; } }
+      else if (n.cpuH < Infinity && now - n.cpuAt > (n.cpuHold || 120000)) { const i = idx(n.cpuH); n.cpuH = i <= 1 ? Infinity : hs[i - 1]; n.cpuAt = n.cpuUp = now; }
       if (IS_MOBILE && next < cur && next > 0 && hs[next] === 900 && n.cpuH > 900) next = 0; // (that step is there for a hot phone: a link that has recovered goes past it)
       if (next !== cur) {
         if (next > cur) { if (now - n.upAt < 25000) { n.fell = now; n.hold = Math.min(n.hold * (n.asked ? 4 : 2), 96); /* (the careful single steps must not undercut the half minute that the next question waits) */ if (n.ask) askFell(n.ask, now); } n.downAt = now; } else { n.upAt = now; n.asked = asked; n.sure = (avail ?? 0) >= Math.min(needFor(hs[next], codec) * 1.15, capK * 0.9); } // came straight back down after climbing: wait longer before the next climb
         n.h = next === 0 ? Infinity : hs[next]; n.bad = n.good = n.soft = 0; n.est = null;
         if (next > cur && !byCpu) weakToast(now);
-      } else if (n.hold > 6 && (cur === floor || (n.upAt > n.downAt && now - n.upAt > 30000))) n.hold = 6; // a climb that held (or the full picture): back to the normal pace
+      } else if (n.hold > 6 && ((cur === floor && !S.sharing) || (now - n.upAt > 30000 && (cur === floor || n.upAt > n.downAt)))) n.hold = 6; // a climb that held (or the full picture): back to the normal pace
       list.push(streamOf(p, n, { warm, kbps, line: lineFor(p) / 1000, avail, plan: netPlan(p), rx, fps, ref: Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps), cpu: why === 'cpu' }));
     }
     try { E.step(list); } catch (e) { if (!S.engErr) { S.engErr = 1; console.warn('engine', e); logRow('engine: ' + e.message); } } // (the last plan stays)
@@ -3593,10 +3703,10 @@ function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
   try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered, met = [...S.met], ms = !wasIn ? 0 : met.length ? S.talkMs + (S.talkAt ? Date.now() - S.talkAt : 0) : Date.now() - S.startedAt; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
   const mt = wasIn && !toHome ? mainTile() : null, pic = mt && !mt.isSelf && !mt.el.classList.contains('cam-off') && !mt.el.dataset.link ? Mv.still(mt.video, !mt.el.classList.contains('contain')) : null; // (one still of the last moment, on this screen only, for half a second)
-  holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
+  holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; S.noneReset = S.shareTold = null; S.fxW = 0; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); clearInterval(S.quietTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => !p.o.keep && !['check', 'download', 'save'].includes(p.o.icon)).forEach((p) => dismiss(p, true)); lobbyFace('form'); // (a notice of the call goes with it: "Повторить" opened the camera and "Показать снова" the screen when nobody was there any more, and the next room saw it)
-  const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(false, 1); dropWS(); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
+  const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(false, 1); dropWS(); moveDone(true); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   if (S.asMoved) { S.asMoved = false; S.noName = false; try { S.name = localStorage.getItem('gc-name') || ''; } catch { S.name = ''; } } // (the call came from somebody else's device under their name: this device is its owner's again)
@@ -3700,8 +3810,12 @@ function dropShareEl() { if (S.shareEl) { try { S.shareEl.srcObject = null; } ca
 // Text is what a lesson shares, so the capture asks for 1440p (the browser gives the screen's own size when it is smaller) on a laptop in a small call, 1080p otherwise (a phone, saver quality, four or more people).
 // Then a ladder: the send side first lowers frames and size (SHARE_LV); when the encoder is still short, or the processor says it cannot keep up, the capture itself steps down to 1080p once (shareCapDown). 'detail' keeps the letters sharp.
 function displayOpts() { const big = !IS_MOBILE && S.quality !== 'saver' && peers.size <= 3, h = big ? 1440 : 1080; return { ...DISPLAY_OPTS, video: { ...DISPLAY_OPTS.video, width: { ideal: Math.round((h * 16) / 9) }, height: { ideal: h } } }; }
+function shareCapUp(lvl) { // five minutes without any shortage: the capture gets its size back (what is too much steps down again, and then it stays)
+  const now = performance.now(); if (lvl > 0) S.capAt = now; if (S.shareCap !== 1080 || S.capBack || !S.capWas || S.frozen || now - (S.capAt || now) < 300000) return; S.capBack = true; S.shareCap = 0;
+  S.screenTrack?.applyConstraints({ width: { max: S.capWas[0] }, height: { max: S.capWas[1] } }).then(() => { S.shareStep = null; applyQuality(); }).catch(() => {});
+}
 async function shareCapDown(why) {
-  const tr = S.screenTrack; if (!tr || S.frozen || S.shareCap === 1080) return; S.shareCap = 1080; const st = tr.getSettings?.() || {}; if ((st.height || 0) <= 1080 && (st.width || 0) <= 1920) return;
+  const tr = S.screenTrack; if (!tr || S.frozen || S.shareCap === 1080) return; S.shareCap = 1080; const st = tr.getSettings?.() || {}; if ((st.height || 0) <= 1080 && (st.width || 0) <= 1920) return; S.capWas = [st.width, st.height]; S.capAt = performance.now();
   try { await tr.applyConstraints({ width: { max: 1920 }, height: { max: 1080 } }); S.shareStep = { why, at: Date.now() }; applyQuality(); } catch { /* a source that cannot be changed stays as it is: the send ladder still works */ }
 }
 // The pause of a share: everybody keeps the last picture, drawn ink goes on. The window really stays on this laptop: what is sent is a canvas that holds the last frame (kept alive, so somebody who comes later sees it too),
@@ -3728,7 +3842,7 @@ async function startShare() {
   if (!S.live || S.startedAt !== call) { ds.getTracks().forEach((x) => x.stop()); return; } // (the call ended while the window was being chosen, or another one has begun: nothing may stay captured)
   thawShare(true); const again = S.sharing, hadAudio = !!S.shareAudio; if (!again) { S.shareOver ||= !!otherPresenter(); S.shAt = performance.now(); S.lostTold = null; } // (somebody else may have begun while the window was being chosen: the later one is the one for everybody)
   if (again) { if (S.screenTrack) S.screenTrack.onended = null; S.screenTrack?.stop(); S.shareAudio?.stop(); }
-  S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = S.shareMotion ? 'motion' : 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); S.shareCap = 0; for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
+  S.screenTrack = ds.getVideoTracks()[0]; S.screenTrack.contentHint = S.shareMotion ? 'motion' : 'detail'; S.sharing = true; S.screenTrack.onended = () => stopShare(); S.shareCap = 0; S.capWas = null; S.capBack = false; for (const p of peers.values()) p.shn = null; // 'detail': resolution before frame rate, text must stay readable
   S.shareAudio = ds.getAudioTracks()[0] || null; if (S.shareAudio || hadAudio) sendShare(S.shareAudio); if (S.shareAudio) S.rec?.addAudio(S.shareAudio);
   dropShareEl(); S.shareEl = document.createElement('video'); S.shareEl.muted = true; S.shareEl.playsInline = true; S.shareEl.srcObject = new MediaStream([S.screenTrack]); S.shareEl.play().catch(() => {}); // for the recording only: never on screen
   if (!again) { try { sessionStorage.setItem('gc-reshare', JSON.stringify({ room: S.room, at: Date.now() })); } catch {} S.shareAt = Date.now(); S.pvOff = false; S.pvNag = false; S.marks = []; closeOverlay(true); anLoad(); } else if (AN?.sess && AN.isOwner()) setTimeout(() => AN?.askPage(), 1200); // another window: the old ink may belong to the old picture: ask, do not clear
@@ -5052,10 +5166,10 @@ addEventListener('popstate', () => {
 });
 addEventListener('pagehide', () => { if (!S.live) return; sayBye(true); try { S.ws?.close(); } catch {} });
 // The network came back or changed (Wi-Fi <-> cellular): signalling first (an offer written into the dead socket would be lost), then heal() renews every media route at once.
-addEventListener('online', () => { S.netChanged = true; wsProbe(true); sfuCheck(); });
+addEventListener('online', () => { S.netChanged = true; S.bigOk?.clear(); wsProbe(true); sfuCheck(); });
 addEventListener('pageshow', () => { wsProbe(); sfuCheck(); onReturn(); });
 addEventListener('focus', () => recover());
-try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
+try { const cn = navigator.connection; let type = cn?.type; cn?.addEventListener?.('change', () => { if (cn.type !== type) { type = cn.type; S.netChanged = true; wsProbe(true); sfuCheck(); } }); } catch {} // Android: Wi-Fi <-> mobile data without ever going offline
 window.__glass = { E, calls: () => callsM, callsLoad, gm: () => GM, fm: () => FM, mw: () => MW, pipMode, gp: () => GP, addChat, chatMsgs, cleanRoom, snd, xfFailText, niceHost, niceTail, shareCapDown, displayOpts, verCheck, ver, xfHeld, an: () => AN, openOnBoard, S, Fx, peers, sharePlan, screens, xfTx, tiles, recover, LR, onMuteLevel, heal, wsProbe, layerFor, wantedLayer, adaptLayers, amb: () => amb, net: (id) => { const p = peers.get(id), n = p?.net; if (!n) return null; const pl = netPlan(p); return { rung: Math.round(pl.h), top: Math.round(pl.top), low: pl.low, est: Math.round(n.est ?? -1), hold: n.hold, cap: Math.round(capFor(p) / 1000), loss: +n.loss.toFixed(3), rtt: Math.round(n.rtt), lossH: n.lossH < Infinity ? n.lossH : null, paused: pl.paused, audio: pl.audio, qp: n.qp == null ? null : +n.qp.toFixed(1), more: +E.k(id).toFixed(2), why: E.why(id), red: !!p.red, jb: p.rxh?.jb ?? null, rxLv: p.rxh?.lv ?? 0 }; } }; // debugging / tests
 // The page pictures of a lesson stay in this browser for a quarter of an hour after the call (the notebook may come back). If Glass was closed before that, they go now (the note is taken away when a board opens).
 (function pagesGo() { try { const at = +localStorage.getItem('gc-pgout'), ms = at + 15 * 60e3 - Date.now(); if (!at) return; if (ms > 0) return void setTimeout(pagesGo, ms + 1000); localStorage.removeItem('gc-pgout'); caches.delete('glass-pages').catch(() => {}); } catch {} })();

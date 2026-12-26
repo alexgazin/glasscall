@@ -21,6 +21,8 @@ const SFU_AT = Number(process.env.SFU_AT || 4); // room switches to SFU when thi
 const MAX_PEERS_SFU = Number(process.env.MAX_PEERS_SFU || 16);
 const SFU_API = String(process.env.CF_SFU_API || 'https://rtc.live.cloudflare.com/v1').replace(/\/+$/, ''); // (tests point this at a local stand-in)
 const SFU_RETRY_MS = Number(process.env.SFU_RETRY_MS) || 5 * 60e3; // how long a room stays off the SFU after someone could not reach it
+const ENG_ON = process.env.ENGINE !== '0'; // the switch of the picture engine for everybody (0: the old tables, from the next time somebody comes into a call)
+const SFU_BACK3_MS = Number(process.env.SFU_BACK3_MS) || 120000; // (three)
 const SFU_BACK_MS = Number(process.env.SFU_BACK_MS) || 20000; // a room that has shrunk to two goes back to direct connections after this long
 const peerIndex = new Map(); // secret peer token -> roomId (who may call the SFU proxy)
 // The client address for every per-IP limit. Behind ONE trusted proxy (Railway's edge) the right-most X-Forwarded-For entry is the one that proxy wrote: whatever a client sent itself sits to its LEFT, so it can no longer pick its own bucket.
@@ -368,11 +370,12 @@ const colOf = (room, pid) => { // the number that gives a person their own colou
 };
 const roster = (room, except) => [...room.peers].filter(([k]) => k !== except).map(([k, p]) => ({ id: k, name: p.name, sfu: p.sfu || null, state: p.state || null, n: p.n, v: p.v, away: !!p.away }));
 const liveCount = (room) => { let n = 0; for (const p of room.peers.values()) if (!p.soft) n++; return n; };
-const sfuFlip = (room) => { if (!SFU_ON || room.sfu || room.sfuBroken > Date.now() || liveCount(room) < SFU_AT) return false; room.sfu = true; return true; }; // big room -> SFU (sfuBroken = until when not to try again)
+const sfuFlip = (room) => { if (room.backT && liveCount(room) >= SFU_AT) { clearTimeout(room.backT); room.backT = null; } /* (they are four again: the wait begins anew next time) */ if (!SFU_ON || room.sfu || room.sfuBroken > Date.now() || liveCount(room) < SFU_AT) return false; room.sfu = true; return true; }; // big room -> SFU (sfuBroken = until when not to try again)
 const sfuOff = (room) => { room.sfu = false; for (const p of room.peers.values()) p.sfu = null; broadcast(room, { type: 'sfu-mode', on: false }); };
 function sfuShrink(room) { // two people left on the SFU: direct connections give them a better picture. Only after SFU_BACK_MS, so a quick leave-and-rejoin does not rebuild every connection twice. Not "broken": the next big room uses the SFU again.
-  const small = () => room.sfu && room.peers.size && liveCount(room) <= Math.min(2, SFU_AT - 1); if (room.backT || !small()) return;
-  room.backT = setTimeout(() => { room.backT = null; if (small()) sfuOff(room); }, SFU_BACK_MS); room.backT.unref?.();
+  // Three people go back as well, but only after two quiet minutes: the change is not heard (the page keeps the old connections until the new ones carry something), and three direct lines look better than three copies through a server.
+  const wait = () => { const n = room.sfu ? liveCount(room) : 0; return !n || n >= SFU_AT ? 0 : n <= 2 ? SFU_BACK_MS : SFU_BACK3_MS; }, w = wait(); if (!w || (room.backT && w >= room.backK)) return; clearTimeout(room.backT); room.backK = w;
+  room.backT = setTimeout(() => { room.backT = null; const v = wait(); if (v && v <= w) sfuOff(room); else if (v) sfuShrink(room); }, w); room.backT.unref?.();
 }
 const knockSeat = (room) => { const p = hasCreator(room) ? [...room.peers.values()].find((x) => room.creatorTok && x.token === room.creatorTok) : room.peers.get(room.host); return p && !p.gone ? p : null; }; // who is told of a knock
 const knocks = (room, ws) => { const p = [...room.peers.values()].find((x) => x.ws === ws); if (hasCreator(room) && !isCreatorSeat(room, p)) return; for (const [kid, k] of room.pending) { send(ws, { type: 'knock', id: kid, name: k.name }); if (k.early) { k.early = false; send(k.ws, { type: 'waiting' }); } } }; // knocks stay queued until the creator is here: a stand-in host does not see them
@@ -922,7 +925,7 @@ wss.on('connection', (ws, req) => {
         room.peers.set(sid, { ws, name: old.name, token: newToken, sfu: null, state: null, gone: false, n, c: old.c, v, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1, ip, bt, cr2: !!old.cr2 }); peerIndex.set(newToken, id); filesGone(room, sid); for (const o of [room.an, room.words, ...(room.books || [])]) if (o?.folk?.has(tokHash(old.token))) o.folk.add(tokHash(newToken)); /* (it is the same person: what they had seen they know here too. Not by `prev`: that is a key at the door, the page left behind could take the seat back with it) */ if (cr) { (room.crOld ||= new Set()).add(tokHash(old.token)); if (room.crOld.size > 5) room.crOld.delete(room.crOld.values().next().value); room.creatorTok = newToken; } seenBy(room); tombDirty = true; roomId = id; peerId = sid; ws.pend?.clear();
         const back = moveNew(id, sid, MOVE_BACK_MS, true), lead = cr && room.host !== sid; if (lead) room.host = sid; // (the host role had gone to somebody else while the first device was away: the creator has it again)
         if (old.ws) { const w = old.ws, stay = !!old.sr && !!room.an?.pages?.some((g) => g.bg); w.detach?.(); send(w, { type: 'moved', back, ...(stay ? { src: 1 } : {}) }); if (stay) { srcEnd(room); room.src = w; room.srcFor = sid; w.srcOf = id; } setTimeout(() => srcEnd(room, w), stay ? SRC_MS : 1500).unref?.(); }
-        send(ws, { type: 'joined', moved: true, ...(room.src ? { src: 1 } : {}), id: sid, name: old.name, peers: roster(room, sid), host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr }); send(ws, info(room));
+        send(ws, { type: 'joined', moved: true, ...(room.src ? { src: 1 } : {}), id: sid, name: old.name, peers: roster(room, sid), host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c: old.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, ...(ENG_ON ? {} : { eng: 0 }), cr }); send(ws, info(room));
         sendHist(ws, room, m, sid); anSend(ws, room);
         broadcast(room, { type: 'peer-joined', id: sid, name: old.name, n, v, mv: 1, ...(room.src ? { src: 1 } : {}) }, sid); if (lead) broadcast(room, { type: 'host', id: sid }, sid); const flip = sfuFlip(room); if (flip) broadcast(room, { type: 'sfu-mode', on: true });
         play.sync(room, ws, sid, true); watch.sync(room, ws, sid, true); if (room.host === sid) knocks(room, ws); anSync(room); fixHost(room); return;
@@ -936,7 +939,7 @@ wss.on('connection', (ws, req) => {
           crBack(room, pid); const wasAway = existing.away; Object.assign(existing, { ws, gone: false, away: false, soft: false, rx1: m.rx === 1, sr: m.sr === 1, px: m.px === 1 }); roomId = id; peerId = pid; ws.pend?.clear();
           const flip = sfuFlip(room); let reclaim = false; if (existing.token && existing.token === room.creatorTok && room.host !== pid) { room.host = pid; reclaim = true; broadcast(room, { type: 'host', id: pid }, pid); } // the creator is back: the host role returns to them whoever it moved to meanwhile
           fixHost(room); // someone else who was gone for a while counts again
-          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m, pid); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
+          send(ws, { type: 'joined', peers: roster(room, pid), host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: existing.token, resumed: true, n: existing.n, c: existing.c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, ...(ENG_ON ? {} : { eng: 0 }), cr: !!existing.token && existing.token === room.creatorTok }); send(ws, info(room)); if (m.px === 1) sendHist(ws, room, m, pid); anSend(ws, room); play.sync(room, ws, pid, true); watch.sync(room, ws, pid, true); if (reclaim) anSync(room); // (a host who is sharing takes the drawing session back)
           for (const e of existing.q || []) ws.send(e.s); existing.q = null; // what the others sent meanwhile (offers, ICE restarts)
           if (wasAway) broadcast(room, { type: 'peer-back', id: pid }, pid);
           if (flip) broadcast(room, { type: 'sfu-mode', on: true }, pid);
@@ -994,7 +997,7 @@ wss.on('connection', (ws, req) => {
       const flip = sfuFlip(room);
       if (!trusted && room.hist) for (const h of room.hist) if (h.from === pid) h.from = ''; // a seat id nobody vouched for (no token) does not inherit the messages of whoever used it before
       if (m.resume !== true) filesGone(room, pid);
-      send(ws, { type: 'joined', peers, host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, cr: room.creatorTok === newToken, ...iceGift() }); send(ws, info(room));
+      send(ws, { type: 'joined', peers, host: room.host, ...(leads(room) ? {} : { hw: 1 }), sfu: room.sfu, token: newToken, n, c, build: BUILD, annot: ANNOT_ON, play: play.on, film: watch.on, ...(ENG_ON ? {} : { eng: 0 }), cr: room.creatorTok === newToken, ...iceGift() }); send(ws, info(room));
       sendHist(ws, room, m, pid); // only to a seated member
       anSend(ws, room); // the drawing so far (if a share or a board is on)
       broadcast(room, { type: 'peer-joined', id: pid, name, n, v, ...(m.resume === true ? {} : { np: 1 }) }, pid); if (peers.length) calls.joined(id);
@@ -1089,7 +1092,7 @@ wss.on('connection', (ws, req) => {
       const now = Date.now(), n = liveCount(room), f = (room.sfuF ||= new Map()); f.set(peerId, now); for (const [k, at] of f) if (now - at > 120000 || !room.peers.has(k)) f.delete(k);
       if (n > 4 && f.size < Math.max(2, Math.ceil(n / 4))) return void send(ws, { type: 'sfu-alone' });
       room.sfuF = null; room.sfuBroken = now + SFU_RETRY_MS; sfuOff(room); clearTimeout(room.sfuT); const id = roomId, again = SFU_RETRY_MS * Math.min(8, 2 ** (room.sfuN || 0)) + 500; room.sfuN = (room.sfuN || 0) + 1;
-      room.sfuT = setTimeout(() => { if (rooms.get(id) === room && liveCount(room) > MAX_PEERS - 2 && sfuFlip(room)) broadcast(room, { type: 'sfu-mode', on: true }); }, again); room.sfuT.unref?.(); /* a big class does not stay on direct connections for the rest of the lesson; each further try waits twice as long */
+      room.sfuT = setTimeout(() => { if (rooms.get(id) === room && sfuFlip(room)) broadcast(room, { type: 'sfu-mode', on: true }); }, again); room.sfuT.unref?.(); /* a big class does not stay on direct connections for the rest of the lesson; each further try waits twice as long */
     } else if (m.type === 'cap') { // live captions: only the speaker's own words, short and clean
       const text = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 220); if (text) broadcast(room, { type: 'cap', from: peerId, name: me.name, text, final: !!m.final }, peerId);
     } else if (m.type === 'snap') { // someone took a snapshot of target's video: tell the target (FaceTime does too)

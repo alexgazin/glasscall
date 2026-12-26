@@ -6,7 +6,7 @@ export function build(file, {mobile=false, quality='max', patch}={}) {
   const L = s.split('\n'), from=(re)=>L.findIndex(x=>re.test(x));
   const a = L.slice(from(/^const CEIL = /), from(/^const shareNeed =/)+1).join('\n'), base=L[from(/^const baseScale =/)], b = L.slice(from(/^const RUNGS =/), from(/^\/\/ The other side|^async function adaptTick/)).join('\n');
   const i=from(/^async function adaptTick/); let j=i; while(L[j]!=='}') j++; const c=L.slice(i,j+1).join('\n');
-  return (W) => new Function('W', `const {S,peers,performance,window,document,Fx,toast,t,applyPeerQuality,shareCapDown,wantedLayer,E}=W; const IS_MOBILE=${mobile}, IS_IOS=false, filmFace=()=>false, camHeld=()=>false, sharpNow=()=>S.sharp;
+  return (W) => new Function('W', `const {S,peers,performance,window,document,Fx,toast,t,applyPeerQuality,shareCapDown,wantedLayer,E}=W; const IS_MOBILE=${mobile}, IS_IOS=false, lineSay=()=>{}, shareCapUp=()=>{}, filmFace=()=>false, camHeld=()=>false, sharpNow=()=>S.sharp;
   ${base}\n${a}\n${b}\n${c}\n return {adaptTick,netPlan,capFor,line:(typeof lineFor==='function'?lineFor:capFor)};`)({ ...W, E: (W.E ||= createEngine({ now: () => W.performance.now(), ...W.eng })) });
 }
 // line(t, kbps) -> {loss, capacity}
