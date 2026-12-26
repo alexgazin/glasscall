@@ -2486,6 +2486,11 @@ let standCv = null; function standIn(kind) {
     return standCv.st.getVideoTracks()[0].clone();
   } catch { return null; }
 }
+// The last picture of a capture that the browser has stopped (the shared window is minimised, the camera was taken away), painted once a second so that its line stays alive (Sfu.keepLines). null: there is no picture of it.
+function stillOf(kind) {
+  const v = kind === 'cam' ? tiles.get('self')?.video : S.shareEl; if (window.__noStand || !v?.videoWidth || (S.frozen && kind !== 'cam') || (kind === 'cam' && document.visibilityState === 'hidden' && IS_IOS)) return null;
+  try { const c = document.createElement('canvas'), o = document.createElement('canvas'); c.width = o.width = v.videoWidth; c.height = o.height = v.videoHeight; o.getContext('2d').drawImage(v, 0, 0); const g = c.getContext('2d', { alpha: false }), paint = () => g.drawImage(o, 0, 0); paint(); const tr = c.captureStream(5).getVideoTracks()[0], tm = setInterval(paint, 500), stop = tr.stop.bind(tr); tr.contentHint = kind === 'cam' ? '' : 'detail'; tr.stop = () => { clearInterval(tm); stop(); }; return tr; } catch { return null; }
+}
 function startSfu() {
   if (S.sfu) return; clearTimeout(S.sfuRetryT); S.sfuRetryT = null; S.sfuUp = false; S.sfuAt = performance.now(); S.sfuTry = (S.sfuTry || 0) + 1;
   const up = (pc) => /^(connected|completed)$/.test(pc.iceConnectionState);
@@ -2497,6 +2502,7 @@ function startSfu() {
       // The SFU knows no ICE restart and keeps a session that went silent for 30 s only: not waiting the 15-30 s until 'failed', a new session after 3 s
       else if (st === 'disconnected' && S.sfuUp) sfu.dcT = setTimeout(() => { if (S.sfu === sfu && !up(sfu.pc)) { S.bigOk?.clear(); restartSfu(); } }, 3000);
     } }));
+  sfu.still = stillOf;
   S.sfuReady = (async () => { await freshIce(); sfu.ice = S.ice; await sfu.start(); S.sfuDual = sfuDualOk(); await sfu.publish({ audio: S.audioTrack, video: camTrackFor(null), shareAudio: S.shareAudio, screen: S.sharing && S.sfuDual ? S.screenTrack : null });
     S.sfuDual = sfuDualOk(); for (const [k, tr] of [['mic', S.audioTrack], ['cam', camTrackFor(null)], ['share', S.shareAudio], ['sharev', S.sharing && S.sfuDual ? S.screenTrack : null]]) if ((sfu.real[k] || null) !== (tr || null)) sfu.replace(k, tr || null); // camera or microphone switched while the publish was on its way
     if (S.fxHeld) sfu.mark('cam', false); applySfuQuality(); })();
@@ -3353,7 +3359,7 @@ const moreSh = (key, n) => (n?.eng ? E.k(key) : 1), shareBits = (pl, codec, k) =
 function screenOf(key, n, out, { run, now, codec, pl, kbps, avail, rin, pair, hurt, cpu }) {
   const h = Math.round(pl.short), base = shareBits(pl, codec, 1) / 1000, max = shareBits(pl, codec, moreSh(key, n)) / 1000, rtt = (rin?.roundTripTime || pair?.currentRoundTripTime || 0) * 1000; n.eng = 1; qpRead(n, out, codec);
   if (rtt > 0) { n.rtt = n.rtt ? n.rtt * 0.7 + rtt * 0.3 : rtt; n.low = Math.min((n.low ?? 1e9) + 1, rtt); } const queue = (n.rtt || 0) > (n.low || 0) + 100, loss = n.loss || 0, own = !!hurt || queue || (avail != null && kbps > 0 && avail < kbps * 1.15), busy = kbps > Math.min(base, avail ?? base) * 0.5;
-  return { key, pulse: true, run, mem: `${/H26[45]/i.exec(codec)?.[0] || '-'}/${h}/${pl.motion ? 'v' : 's'}`, src: S.screenTrack?.id, h, kbps, max, cap: Math.max(max, shareBits(pl, codec, 4) / 1000), avail, need: shareNeed(pl), q: n.q, qp: n.qp, fps: null, ref: 0, cpu: n.why === 'cpu', w: 3, still: !!S.frozen || n.q == null || !busy, lost: loss, own, held: loss >= 0.03,
+  return { key, pulse: true, run, mem: `${codec.replace(/^video\//i, '') || '-'}/${h}/${pl.motion ? 'v' : 's'}`, src: S.screenTrack?.id, h, kbps, max, cap: Math.max(max, shareBits(pl, codec, 4) / 1000), avail, need: shareNeed(pl), q: n.q, qp: n.qp, fps: null, ref: 0, cpu: n.why === 'cpu', w: 3, still: !!S.frozen || n.q == null || !busy, lost: loss, own, held: loss >= 0.03,
     small: false, hard: now - n.t0 < 8000 || !/^(max|ultra)$/.test(S.quality), worn: n.lvl > 0, heat: false, loss: loss >= 0.03, rx: !!hurt, hurt: !!hurt || queue || loss >= (own ? 0.02 : 0.15), quiet: loss < 0.005 && !queue, short: avail != null && avail < max * 0.97 && kbps > avail * 0.7 };
 }
 // The next step of a screen picture: true = the level has changed. What counts is what the line gives (est) against what a readable picture of that size needs, and never more than the picture may spend at all (top): against the need alone,

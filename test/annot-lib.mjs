@@ -8,7 +8,7 @@ export const FAKE_SHARE = `(() => {
       g.font = 'bold ' + 120 * s + 'px Georgia, serif'; g.fillText('horse', 120 * s, 300 * s); g.fillText('apple', 640 * s, 300 * s); g.fillText('river', 120 * s, 520 * s); g.fillText('window', 640 * s, 520 * s);
       g.fillStyle = (k++ % 2) ? '#fbfaf6' : '#f4f2ea'; g.fillRect(c.width - 20, c.height - 20, 20, 20);
       if (window.__shareNoise) for (let i = 0; i < 400; i++) { g.fillStyle = 'hsl(' + ((Math.random() * 360) | 0) + ' 70% 50%)'; g.fillRect(Math.random() * c.width, Math.random() * c.height, 40, 40); } }; // (__shareNoise: a video playing in the window: the picture changes everywhere, all the time)
-    draw(); const st = c.captureStream(20); const timer = (window.__shareTimer = setInterval(draw, 100)); const tr = st.getVideoTracks()[0];
+    draw(); const st = c.captureStream(20); const timer = (window.__shareTimer = setInterval((window.__shareDraw = draw), 100)); const tr = st.getVideoTracks()[0];
     const orig = tr.getSettings.bind(tr); tr.getSettings = () => ({ ...orig(), displaySurface: window.__surface || 'browser' });
     const stop = tr.stop.bind(tr); tr.stop = () => { clearInterval(timer); stop(); try { tr.dispatchEvent(new Event('ended')); } catch {} }; return st;
   };
