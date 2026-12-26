@@ -3318,7 +3318,7 @@ function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = M
 // Floors matter for how the voice SOUNDS: Opus drops the top of the spectrum as its bitrate falls (measured with wideband noise: flat to 12 kHz down to 24 kbit/s, cut at 8 kHz at 20: that is the muffled voice).
 const VOICE = { studio: [192000, 96000, 64000, 32000], plain: [96000, 56000, 40000, 32000], red: [64000, 40000, 32000, 28000] };
 function netPlan(p) {
-  const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, n.lossH, top) : top, low = h < top, paused = !!n?.paused, heat = low && n.cpuH <= Math.min(n.h, n.lossH); // (heat: the device is the limit and not the link)
+  const n = p.net, { src, top, hs } = ladderFor(p), dev = n?.ht ? n.cpuH : E.care.lim(top).h /* (before the first look: what this device carried the last time) */, h = Math.min(top, dev, n ? Math.min(n.h, n.lossH) : Infinity), low = h < top, paused = !!n?.paused, heat = low && dev <= Math.min(n?.h ?? Infinity, n?.lossH ?? Infinity); // (heat: the device is the limit and not the link)
   const voice = (S.studio ? VOICE.studio : p.red ? VOICE.red : VOICE.plain)[paused ? 3 : !low ? 0 : h <= 200 ? 2 : h <= 380 ? 1 : 0]; // on a weak link the voice gives a little room to the picture
   return { h, top, low, heat, paused, scale: src / h, fps: Math.min(rungFps(h, top), n?.fpsH || 60) /* (a very hot phone: fewer, but even ones) */, audio: S.quality === 'saver' ? Math.min(voice, p.red ? 32000 : 40000) : voice, hs };
 }

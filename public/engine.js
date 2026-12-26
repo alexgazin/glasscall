@@ -116,11 +116,12 @@ export function createCare({ now, wall = now, load = () => null, save = () => {}
   const word = (x) => say('device', x), lim0 = () => ({ q: H.q, f: H.f, tiny: H.tiny }), put = (l) => Object.assign(H, l), told = (l, h) => (l.tiny ? 360 : h) + ' lines' + (l.f < Infinity ? `, ${l.f} frames` : '');
   const sizes = (top) => [top, ...[1440, 1080, 900, 720, 540].filter((x) => x <= top * 0.87 && (x !== 900 || top <= 1200))];
   // the limit as lines of the picture. top = the full picture here, load = how much more work it is than one picture of that size (two people: two encoders)
-  function lim(top, load = 1) { const sz = sizes(top); let i = sz.findIndex((x) => x * load <= H.q * FIT); if (i < 0 || H.f < Infinity || H.tiny) i = sz.length - 1; return { h: H.tiny && top > 360 ? 360 : i ? sz[i] : Infinity, i, sz, f: H.f }; }
+  function lim(top, load = 1) { wake(); const sz = sizes(top); let i = sz.findIndex((x) => x * load <= H.q * FIT); if (i < 0 || H.f < Infinity || H.tiny) i = sz.length - 1; return { h: H.tiny && top > 360 ? 360 : i ? sz[i] : Infinity, i, sz, f: H.f }; }
   const set = (st, l) => { H.st = st; H.kept = 0; H.at = now(); H.low = H.good = 0; if (l) { put(l); H.fa = H.ca = H.e = null; H.sp = []; H.skip = 2; } };
   const NONE = { q: Infinity, f: Infinity, tiny: false }, num = (x) => (x > 0 && Number.isFinite(x) ? x : Infinity), pack = () => ({ q: H.q < Infinity ? H.q : 0, f: H.f < Infinity ? H.f : 0, tiny: H.tiny, w: H.hold, e: +(H.e || 0).toFixed(1), at: wall() }), open = (m) => (m && typeof m === 'object' ? { q: num(m.q), f: num(m.f), tiny: m.tiny === true } : null);
   function fitLoad(key) { const m = load('fit/' + key), l = open(m); if (!l) return null; H.fit = l.q < Infinity || l.f < Infinity || l.tiny; H.fe = m.e > 0 ? m.e : 0; H.hold = m.w > 0 && wall() - m.at < 6048e5 ? clamp(m.w, C.hold, C.hold * 4) : C.hold; return l; } // (once in a call it is always asked; after a week at the ordinary time again)
-  const fitSave = () => { H.fit = !free(); save('fit/' + H.key, pack()); };
+  const fitSave = () => { H.fit = !free(); save('fit/' + H.key, pack()); save('fit/last', { k: H.key }); };
+  function wake() { if (H.key != null || H.awake) return; H.awake = true; const k = load('fit/last')?.k, l = typeof k === 'string' ? fitLoad(k) : null; if (l) put(l); } // (before the first picture goes out, and before anybody knows the codec: the last one is a good guess)
   const free = () => H.q === Infinity && H.f === Infinity && !H.tiny;
   const range = () => Math.max(...H.sp) - Math.min(...H.sp), even = () => H.sp.length >= 5 && range() <= 3, ema = (a, v, k = 0.2) => (a == null ? v : a * (1 - k) + v * k);
   const goal = (ref) => Math.min(ref, H.f, H.dim?.f ?? Infinity);
@@ -163,7 +164,7 @@ export function createCare({ now, wall = now, load = () => null, save = () => {}
   // Phones: one limit for everything (it is the heat). Computers: every codec, and effects switched on or off, have their own, because some of them are packed by a chip and some by the processor. A small face beside a shared screen is another matter again.
   function rekey(o, t) {
     const was = H.key; if (was === o.key) return; if (was != null) { if (H.st === 'try') put(H.ch.from); else if (H.st === 'up') put(H.prev); H.by[was] = { ...lim0(), hold: H.hold, fit: H.fit }; }
-    const m = H.by[o.key], next = was != null && o.key.startsWith(was); H.key = o.key; H.enc = {}; H.kept = 0; H.fit = false; if (m) put(m); else { H.hold = next ? H.hold : C.hold; const l = fitLoad(o.key); if (l && !(next && !free())) put(l); else if (was != null && !next) put(NONE); if (l && !free()) word('as in the call before: ' + told(H, Math.min(o.top, lim(o.top, o.load).h))); } set(free() ? 'ok' : 'held'); H.at = t; H.mute = -1e9; H.fa = H.ca = null; H.sp = [];
+    const m = H.by[o.key], next = was != null && o.key.startsWith(was); H.key = o.key; H.enc = {}; H.kept = 0; H.fit = false; if (m) put(m); else { H.hold = next ? H.hold : C.hold; const l = fitLoad(o.key); if (l && !(next && !free())) put(l); else if (!next) put(NONE); if (l && !free()) word('as in the call before: ' + told(H, Math.min(o.top, lim(o.top, o.load).h))); } set(free() ? 'ok' : 'held'); H.at = t; H.mute = -1e9; H.fa = H.ca = null; H.sp = [];
   }
   // once a second. o: { key, phone, fps: sent, ref: what the camera should give, cam: what the browser says it gives, top, h: lines now, load, src: the camera, cpu, en/et: frames encoded and the seconds they took, idle: no verdicts now, net: the line is the limit, cool(): the engine gives its extra bits back first }
   function step(o) {
