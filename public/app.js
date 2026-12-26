@@ -3027,12 +3027,21 @@ function logTick(p, iv, pair, now) {
 }
 function logKeep(L) { if (L.rows.length > 900) L.rows.splice(0, 100); if (L.rows.length % 6 === 0) put('gc-linklog', JSON.stringify(L)); }
 function logRow(txt) { const L = (S.linkLog ||= { at: new Date().toISOString().slice(0, 16), rows: [] }), sec = Math.round((Date.now() - S.startedAt) / 1000); L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} ${txt}`); logKeep(L); }
+// What the group server reports about our line, once per REPORT: the statistics show the same old one again every second until the next comes (after one second, or after five), and one heavy moment counted five times spoilt experiments and made pictures smaller.
+// Of the last three reports the middle one counts, so a single outlier (a key frame in the queue, a radio that changes its cell) is nobody's verdict; two in a row are. The round trip from the reports about our picture; from the path's own checks only while there are none.
+const mid3 = (a, v) => { a.push(v); if (a.length > 3) a.shift(); const s = [...a].sort((x, y) => x - y); return s[(s.length - 1) >> 1]; };
+function newReports(G, pair, rin, now) {
+  const seen = (k, id) => (G[k] === id ? false : ((G[k] = id), true)), r = rin && seen('rk', `${rin.id}/${rin.timestamp ?? now}`), c = pair && seen('ck', `${pair.id}/${pair.responsesReceived ?? now}/${pair.totalRoundTripTime ?? ''}`);
+  if (r && typeof rin.fractionLost === 'number') { G.loss = G.loss * 0.7 + mid3((G.l3 ||= []), Math.min(1, Math.max(0, rin.fractionLost))) * 0.3; G.lossAt = now; } else if (now - (G.lossAt ?? now) > 10000) G.loss *= 0.7; // (no report for ten seconds: the last one is about another line)
+  const own = r && rin.roundTripTime > 0; if (own) G.rrAt = now; const by = now - (G.rrAt ?? -1e9) < 10000 ? 'rin' : 'pair', rt = by === 'rin' ? (own ? rin.roundTripTime * 1000 : 0) : c ? (pair.currentRoundTripTime || 0) * 1000 : 0; if (!(rt > 0)) return;
+  if (G.rby !== by) { G.rby = by; G.r3 = []; G.rtt = 0; G.low = 1e9; } const m = mid3(G.r3, rt); G.rtt = G.rtt ? G.rtt * 0.7 + m * 0.3 : m; G.low = Math.min(G.low + 1, rt);
+}
 // A group, once a second: the big copy goes up once and everybody who shows it large gets it, so it is one more stream for the same engine. The small copies keep their share.
 function groupSend(sfu, G, { all, pair, rin, msrc, codecs }, now) {
-  const rt = (pair?.currentRoundTripTime || 0) * 1000, rtt = (G.rtt = rt && G.rtt ? G.rtt * 0.7 + rt * 0.3 : rt || G.rtt || 0), dt = G.ts ? (now - G.ts) / 1000 : 0; G.ts = now; if (rt) G.low = Math.min(G.low + 1, rt);
+  newReports(G, pair, rin, now); const rtt = G.rtt || 0, dt = G.ts ? (now - G.ts) / 1000 : 0; G.ts = now;
   for (const r of all) { const k = r.rid || 'f', b = r.bytesSent || 0; G.kb[k] = dt && G.up[k] != null && b >= G.up[k] ? ((b - G.up[k]) * 8) / dt / 1000 : 0; G.up[k] = b; }
   const f = all.find((r) => (r.rid || 'f') === (S.sfuPlan?.half ? 'h' : 'f')); if (!f || !S.sfuPlan || !camTrackFor(null)) { E.step([]); return; } if (!f.frameWidth && now - G.t0 < 8000) return; const codec = codecs[f.codecId] || '', fps = f.framesPerSecond || 0, h = Math.min(f.frameWidth || 0, f.frameHeight || 0) || 720; qpRead(G, f, codec);
-  if (S.rawVideo?.muted || S.rawVideo?.readyState === 'ended' || camHeld() || (document.visibilityState === 'hidden' && (IS_IOS || Fx.running()))) G.still = now + 3000; if (typeof rin?.fractionLost === 'number') G.loss = G.loss * 0.7 + Math.min(1, Math.max(0, rin.fractionLost)) * 0.3;
+  if (S.rawVideo?.muted || S.rawVideo?.readyState === 'ended' || camHeld() || (document.visibilityState === 'hidden' && (IS_IOS || Fx.running()))) G.still = now + 3000;
   // Who looks at the big copy, and whom do our extra bits hurt? Somebody who stuttered before we added any is not our doing (then only when a third of them do); somebody who had the big copy and was moved to the half one by the server is.
   const k = E.k('sfu'), had = (G.had ||= new Set()), was = (G.was ||= new Set()); let big = 0, sick = 0, old = 0, mute = 0;
   for (const p of peers.values()) {
