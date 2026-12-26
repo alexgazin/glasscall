@@ -3099,7 +3099,7 @@ function groupCopies(G, st, total, now) {
   for (const p of peers.values()) {
     const m = p.hint; if (p.away) continue; some++; if (m?.g == null || !(m.h > 0) || now - m.at > 50000) { mark('f'); mark('h'); qSeen = true; views.push({ want: full, can: 'f' }); continue; } // (an old page, or one that has just come in: it may want anything)
     const want = Math.min(m.h, full), s = want / F, ask = m.r || (s > 0.62 ? 'f' : s > 0.31 ? 'h' : 'q'), got = !m.g ? '' : m.g >= F * 0.8 ? 'f' : m.g >= full * 0.4 ? 'h' : 'q', less = ask === 'f' && up && got !== 'f'; // (up: it really goes out, so it is their line that does not take it, or the server that does not trust it yet)
-    if (less && got === 'q' && C.h) { if (++p.hN >= 20) { p.hN = 0; p.hTill = now + (p.hW = Math.min((p.hW || 30000) * 2, 600000)); } } else { p.hN = 0; if (got === 'h') p.hW = 0; } // (their line does not even carry the half copy: made for them in vain, looked at again after one minute, then two ...)
+    if (less && got === 'q' && C.h) { if ((p.hN = (p.hN || 0) + 1) >= 20) { p.hN = 0; p.hTill = now + (p.hW = Math.min((p.hW || 30000) * 2, 600000)); } } else { p.hN = 0; if (got === 'h') p.hW = 0; } // (their line does not even carry the half copy: made for them in vain, looked at again after one minute, then two ...)
     if (ask === 'f') mark('f'); if (ask === 'h' || (less && !(now < p.hTill))) mark('h'); if (ask === 'q' || got === 'q') qSeen = true; if (got === 'q') { qs++; if (m.lv && !m.q && now - m.at < 7000) sore++; } views.push({ want, can: less && got ? 'h' : 'f' });
   }
   if (!some) { mark('f'); mark('h'); } const on = (k) => now - (G[k + 'At'] ??= now) < 30000, fOn = on('f'), hOn = on('h'), B = total == null ? Infinity : Math.max(0, (total - 110) * 0.9), tight = sore * 3 >= qs && sore > 0 && (now < (G.qTill || 0) || ++G.soreN >= 3), qB = qSeen && !(now < (G.qTill || 0) || tight) ? Math.round(Math.max(120, Math.min(P.q || 390, B * 0.15))) : 120, mx = (P.f || 2.6e6) / 1000;
@@ -3145,7 +3145,7 @@ function groupCare(sfu, G, rep, st, now) {
 // How much somebody counts when not everybody can be shown in full: pinned, or the one big picture of the speaker view, 2; heard within ten seconds 1.5; the others 1 (the name that the speaker view leaves behind is nobody in the grid).
 // hush: how long they have been silent, ms. talks: they are really in the conversation (heard in four looks out of ten, two seconds each) and did not just cough: only then may they take a place over from a silent person (Sfu.judge).
 function weightOf(p, now) {
-  const hush = now - (tiles.get(p.id)?.lastLoud || -1e9), stage = S.pin ? S.pin === p.id : S.view === 'speaker' && S.activeId === p.id; p.talk = (((p.talk || 0) << 1) | (hush < 2100 ? 1 : 0)) & 1023; let n = 0; for (let b = p.talk; b; b >>= 1) n += b & 1;
+  const hush = now - (tiles.get(p.id)?.lastLoud || -1e9), stage = S.pin ? S.pin === p.id : S.view === 'speaker' && S.activeId === p.id; if (p.talkAt !== now) { p.talkAt = now; p.talk = (((p.talk || 0) << 1) | (hush < 2100 ? 1 : 0)) & 1023; } /* (one look, one mark: groupThin asks many times in one) */ let n = 0; for (let b = p.talk; b; b >>= 1) n += b & 1;
   return { w: stage ? 2 : hush < 10000 ? 1.5 : 1, hush, talks: n >= 4 };
 }
 // A line of somebody that brings nothing (their camera or microphone is on, they are here, and other things do reach us) is asked for anew, that line alone: after 8 s, then after 16, 32, 64. count: the frames or packets so far. -> 'ask' = now
