@@ -3137,7 +3137,7 @@ function groupCare(sfu, G, rep, st, now) {
   if (!warm && total != null) { // the voice
     const v = G.v || 0, only = !camTrackFor(null) && !S.sharing /* (the estimate cannot grow far above the little that is sent) */, to = only ? (total < 45 ? 3 : total < 65 ? 2 : total < 85 ? 1 : 0) : total < 120 ? 3 : total < 200 ? 2 : total < 320 ? 1 : 0; if (to > v) { G.vUp = 0; if (++G.vDn >= 4) { G.v = to; G.vDn = 0; ch = true; } } else { G.vDn = 0; if (v && total > (only ? [0, 105, 80, 60] : [0, 420, 300, 200])[v]) { if (++G.vUp >= 8) { G.v = v - 1; G.vUp = 0; ch = true; } } else G.vUp = 0; }
   }
-  if (groupPause(G, total, warm, now)) ch = true; if (G.pz) return ch;
+  if (warm && groupAsked(G, now)) ch = true; if (groupPause(G, total, warm, now)) ch = true; if (G.pz) return ch;
   if (groupDevice(sfu, G, st, now, warm)) ch = true;
   const f = st.all.find((x) => (x.rid || 'f') === 'f'), many = st.all.length > 1; if (warm || S.sharing || !many || !f || !camTrackFor(null) || now < (G.still || 0)) { return ch; }
   return groupCopies(G, st, total, now) || ch;
@@ -3202,6 +3202,11 @@ function groupNote(G, pair, now) {
   const k = (pair?.availableOutgoingBitrate || 0) / 1000, C = G.cp; if (!(k > 0) || !C || now - G.t0 < 12000 || S.sharing || !camTrackFor(null) || now < (G.still || 0)) return; const less = G.v > 0 || G.pz || C.short || C.fs > 1; // (less than we would like to send: only then the number is the line's and not ours)
   S.gWas = { k: less || k >= START_K ? k : START_K, at: now, v: G.v || 0, cp: { f: C.f, h: C.h, fs: C.fs, hB: C.hB, qB: C.qB, short: C.short }, pz: G.pz ? G.pzHold : 0 }; if (now - (S.gWasAt ?? -1e9) < 8000) return; S.gWasAt = now;
   try { if (less) localStorage.setItem('gc-group', JSON.stringify({ ...S.gWas, k: Math.round(k), at: Date.now(), pz: 0 })); else localStorage.removeItem('gc-group'); } catch {} if (less || k >= START_K) lineSay(less ? Math.max(60, (k - 110) * 0.9) : Infinity); // (and a direct call after it knows it as well)
+}
+// What was remembered about the copies was right for those who looked then. In the first seconds of a session nothing is decided yet, but if somebody here wants the big one (or has not said yet what they want) and it is switched off, it goes up at once, or the half one on a line known to be narrow
+function groupAsked(G, now) {
+  const C = G.cp; if (!C || C.f || C.short || ![...peers.values()].some((p) => !p.away && (p.hint?.g == null || !(p.hint.h > 0) || (p.hint.r || 'f') === 'f'))) return false;
+  const f = !(G.k0 < START_K); Object.assign(C, { f, h: true, fs: 1, short: !f }); G.half = !f; G.fs = 1; G.fAt = G.hAt = now; return true;
 }
 const groupForget = () => { S.gWas = null; try { localStorage.removeItem('gc-group'); } catch {} }; // another network: nothing of it holds
 async function groupTick(now) {
@@ -3408,6 +3413,10 @@ function groupWait(p, h, r, recv, rtt, dt) {
   if (rtt > 0 && camOn(p) && !p.vp) for (let s = Math.min(3, Math.round(dt)); s > 0; s--) repairWait(p, w, recv); h.jb = w.jb; // (it counts seconds)
 }
 const groupUp = () => { const G = S.grp?.sfu === S.sfu ? S.grp : {}; return { ul: G.loss >= 0.003 ? Math.max(0.5, Math.round(G.loss * 50) * 2) : 0, ur: Math.round(Math.min(G.rtt || 0, (G.low || 0) * 1.5) / 20) * 20 }; }; // our own way to the server: per cent lost, and the round trip without a queue
+// Somebody's picture is wanted bigger than before (a tile was enlarged, the page is in front again): said at once and not with the next report, because the copy may be switched off over there. While nothing of that size comes it is said twice more, three seconds apart: the message may be lost
+function moreAsked(p, s, x, g, due) {
+  const k = 'qhf'.indexOf(x?.r || '-'), c = p.state.camRes; return k > 0 && (k > 'qhf'.indexOf(s.sr || 'q') || (s.more > 0 && due >= 3000 && g < (c ? Math.min(c[0], c[1]) : 0) * (k > 1 ? 0.6 : 0.3)));
+}
 const groupWish = (p) => ({ r: p.thin ? 'q' : S.sfu?.asks(p.id), nb: [...(S.sfu?.layer || [])].filter(([id, k]) => k === 'f' && peers.has(id) && camOn(peers.get(id))).length, no: (p.lw?.cam?.asks >= 2 && p.lw.cam.dead ? 1 : 0) | (p.lw?.mic?.asks >= 2 && p.lw.mic.dead ? 2 : 0), ...groupUp() }); // what only a group tells. r: the copy of theirs that we ask for, nb: how many big ones we ask for in all; no: asked for twice, and still nothing of them arrives here (1 the picture, 2 the voice)
 function sendHint(p, now) { // at most one small message per 2.5 s and peer; repeated while something is wrong (the sender forgets a report after 7 s), otherwise only on change
   if (!(p.v >= 3) || p.away || !(p.sfuMode ? S.sfuUp : pcUp(p.pc))) return; const h = p.rxh || {}, s = (p.tx ||= { at: -1e9, h: 0, up: 0, dn: 0, sh: 0, slv: 0, svp: 0, sg: 0 }), g = p.sfuMode ? h.got || 0 : 0;
@@ -3419,8 +3428,8 @@ function sendHint(p, now) { // at most one small message per 2.5 s and peer; rep
   else s.up = s.dn = 0;
   const x = p.sfuMode ? groupWish(p) : null, xs = x ? Object.values({ ...x, ur: 0 }).join() : '';
   const vp = (p.sfuMode ? S.grp?.sfu === S.sfu && S.grp.pz : p.net?.paused) ? 1 : 0, lv = h.lv || 0, vg = p.gaps >= 5 && p.state.mic !== false ? 1 : 0, due = now - s.at, changed = s.sh !== s.h || s.slv !== lv || (s.svg || 0) !== vg || Math.abs(g - (s.sg || 0)) > g * 0.3 || (s.sx ?? xs) !== xs;
-  if (!(s.svp !== vp || (changed && due >= 2500) || ((lv || vp || vg || x?.no) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp && !vg && !x?.no)) return;
-  if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.rxCap ? { hot: 1 } : {}), ...(vg ? { vg: Math.min(100, Math.round(p.gaps)) } : {}), ...(p.sfuMode ? { g, ...x } : {}) } })) { s.at = now; s.sx = xs; s.sh = s.h; s.slv = lv; s.svp = vp; s.svg = vg; s.sg = g; }
+  if (!(s.svp !== vp || moreAsked(p, s, x, g, due) || (changed && due >= 2500) || ((lv || vp || vg || x?.no) && due >= 3000) || due >= 20000) || (!s.h && !lv && !vp && !s.svp && !vg && !x?.no)) return;
+  if (sendSignal(p.id, { hint: { h: s.h, lv, f: h.fps || 0, q: h.q || 0, vp, ...(p.rxCap ? { hot: 1 } : {}), ...(vg ? { vg: Math.min(100, Math.round(p.gaps)) } : {}), ...(p.sfuMode ? { g, ...x } : {}) } })) { if (x) { s.more = s.sr !== x.r ? 2 : Math.max(0, (s.more || 0) - 1); s.sr = x.r; } s.at = now; s.sx = xs; s.sh = s.h; s.slv = lv; s.svp = vp; s.svg = vg; s.sg = g; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; S.unseenAt = 0; for (const p of peers.values()) if (p.tx?.sh === 360 && p.tx.h === 360) { p.tx.h = 0; p.tx.at = -1e9; sendHint(p, performance.now()); } }); // (back again: the full picture at once)
 // Frames arrive and are thrown away undecoded: this device cannot keep up (a hot phone). It asks for a smaller picture, and after a while for the full one again.
