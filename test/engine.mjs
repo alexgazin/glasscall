@@ -129,4 +129,6 @@ function down({ line = 6500, pin = 3, secs = 300, flip = 0 }) {
   const b = await sim(NEW, { ...phone, secs: 240, loss: (T) => (T === 20 || T === 21 ? 0.1 : 0) }), t = b.hist.findLast((x) => x[2] < 8000)[0]; check(t <= 100, `a burst of losses while the ceiling is filling: 8 Mbit/s again after ${t - 21} s`);
   const c = await sim(NEW, { ...phone, secs: 600, line: () => 6000, camera: (T) => 'c' + Math.floor(T / 60) }); check(c.over <= 30, `another camera every minute on 6 Mbit/s: overfull ${c.over} s of 600`);
   const g = await sim(NEW, { ...phone, scenes: sc(38, 1.9), secs: 200 }); check(g.kb > 6000, `a scene that gains a little less than two points per doubling keeps its bits (${g.kb} kbit/s)`); }
+// ---- the voice breaks off while the picture is clear (a real call: a phone far away, the ceiling opened to twelve megabits)
+for (const C of [3500, 5000, 8000]) { let torn = 0; const r = await sim(NEW, { mobile: true, hevc: true, scenes: sc(38, 4.5), rtt: 60, secs: 600, voice: (T, kb) => { const bad = kb > C; if (bad) torn++; return bad ? 30 : 0; } }); check(torn <= 45, `more than ${C} kbit/s of picture tears the voice, and nothing else shows it: ${torn} s of 600, then the picture stays below (${r.kb} kbit/s)`); }
 console.log(failed ? `ENGINE FAILED: ${failed}` : 'ENGINE OK'); process.exit(failed ? 1 : 0);

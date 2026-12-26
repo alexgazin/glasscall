@@ -3244,10 +3244,12 @@ async function groupTick(now) {
     if (++G.n % 3 === 0) { const ids = [...peers.keys()]; logRow(`group ${peers.size + 1} | sent ${up.join(', ')} | QP ${Math.round(G.qp ?? NaN) || '-'} x${+E.k('sfu').toFixed(2)} ${E.why('sfu') || '-'} | est ${Math.round((pair?.availableOutgoingBitrate || 0) / 1000) || '-'} | rtt ${Math.round(rtt) || '-'} loss ${(loss * 100).toFixed(1)}${document.hidden ? ' hidden' : ''}${G.act ? ' ' + G.act : ''} | ${seen.map((x) => `#${ids.indexOf(x.p.id) + 1} ${sfu.asks(x.p.id, x.want)}${sfu.forced.has(x.p.id) ? '!' : ''} ${x.got} ${Math.round(x.fps)} ${Math.round(x.kb)}${x.f > 0.05 ? ' frozen ' + x.f.toFixed(1) : ''}`).join(', ')}`); G.act = ''; }
   } catch (e) { if (!S.grpErr) { S.grpErr = 1; console.warn('group', e); logRow('group: ' + e.message); } } finally { S.grpBusy = false; }
 }
-let logPrev = null; try { logPrev = JSON.parse(localStorage.getItem('gc-linklog')); } catch {}
+// The last three calls stay on this device too: whoever is asked for the log is asked afterwards, and by then has often called somebody else
+let logOld = []; try { const a = JSON.parse(localStorage.getItem('gc-linkold')), l = JSON.parse(localStorage.getItem('gc-linklog')); logOld = Array.isArray(a) ? a.filter((x) => Array.isArray(x?.rows)) : []; logPush(l); } catch {}
+function logPush(L) { if (!L?.rows?.length || logOld[0]?.at === L.at && logOld[0].rows.length >= L.rows.length) return; logOld = [L, ...logOld.filter((x) => x.at !== L.at)].slice(0, 3); put('gc-linkold', JSON.stringify(logOld.map((x) => ({ ...x, rows: x.rows.slice(-400) })))); }
 function logText() {
   const one = (L) => (L?.rows?.length ? `${L.at} UTC\n${L.rows.join('\n')}` : ''), d = `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
-  return [d, LOG_HEAD, one(S.linkLog) || '-', logPrev && logPrev.at !== S.linkLog?.at ? 'The call before:\n' + one(logPrev) : ''].filter(Boolean).join('\n');
+  return [d, LOG_HEAD, one(S.linkLog) || '-', ...logOld.filter((x) => x.at !== S.linkLog?.at).map((x, i) => (i ? 'Earlier:\n' : 'The call before:\n') + one(x))].filter(Boolean).join('\n');
 }
 $('#linkLog').addEventListener('click', () => copyText(logText()));
 // An effect that takes this device more than 40 ms a frame makes the picture jerk, whatever the line does: it is drawn smaller, 1280 and then 960 wide. If that is not enough, it is said once, with a way out.
@@ -3828,7 +3830,7 @@ async function adaptTick() {
 async function joinCall() {
   ncStop(); if (keepP) { /* (the key of a room of one's own is just being fetched) */ const at = S.room; await Promise.race([keepP, sleep(2000)]); if (S.live) return; /* (a second tap) */ if (S.room !== at) { clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); return; } }
   ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; clearTimeout(S.wakeT); S.wakeT = 0; S.sfuMode = false; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.talkMs = S.talkAt = 0; S.fitHint = false;
-  chatReset(); S.startedAt = Date.now(); if (S.linkLog) logPrev = S.linkLog; S.linkLog = null; armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
+  chatReset(); S.startedAt = Date.now(); logPush(S.linkLog); S.linkLog = null; armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
   if (S.audioTrack) me.stopLevel = makeLevel(new MediaStream([S.audioTrack]), (l) => speakLevel(me, l, S.micOn), () => S.ownLevel);
