@@ -2496,7 +2496,7 @@ function stillOf(kind) {
 }
 function startSfu() {
   if (S.sfu) return; clearTimeout(S.sfuRetryT); S.sfuRetryT = null; S.sfuUp = false; S.sfuAt = performance.now(); S.sfuTry = (S.sfuTry || 0) + 1;
-  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp) => tuneRemote(sdp, sfu.startK, false), onTrack: onSfuTrack, stand: standIn, known: (S.bigOk ||= new Map()),
+  const sfu = (S.sfu = new Sfu({ peerId: S.token, ice: S.ice, tune: (sdp) => tuneLocal(sdp, null), tuneIn: (sdp, begun) => tuneRemote(sdp, sfu.startK, false, false, begun), onTrack: onSfuTrack, stand: standIn, known: (S.bigOk ||= new Map()),
     onLost: (e) => { console.warn('sfu', e.message); if (S.sfu === sfu) restartSfu(0.5); }, onStale: () => { if (S.sfu === sfu) restartSfu(); }, onState: (st) => {
       if (S.sfu !== sfu) return; clearTimeout(sfu.dcT);
       if (st === 'connected' || st === 'completed') { clearTimeout(S.sfuTimer); if (!S.sfuUp) { S.sfuUp = true; S.sfuTry = 0; sfu.okT = setTimeout(() => { if (S.sfu === sfu) S.sfuBad = 0; }, 20000); applySfuQuality(); setTimeout(() => S.sfu === sfu && wsSend({ type: 'sfu-publish', sessionId: sfu.sessionId }), 700); } }
@@ -2536,7 +2536,7 @@ function takeSoon(peer, tr, go) { // a new track takes the place of the old one 
 }
 function moveOver(make) {
   const pin = S.pin, was = [...peers.values()]; for (const p of was) closePeer(p.id, 'live');
-  for (const p of was) { const live = p.sfuMode ? (S.moved.sfu && p.got?.size > 0) || (p.held && S.moved.pcs.some(([id]) => id === p.id)) : p.pc && pcUp(p.pc), np = make(p, live ? p : null), seat = seatOf(p); renderPeerState(Object.assign(np, seat)); if (!live) { try { p.pc?.close(); } catch {} } else if (p.pc) { S.moved.pcs.push([p.id, p.pc, p]); const v = p.vSender, vp = v?.getParameters?.(); if (vp?.encodings?.[0]) { vp.encodings[0].maxBitrate = Math.min(vp.encodings[0].maxBitrate || 1e9, 6e5); v.setParameters(vp).catch(() => {}); } } } // (two connections share the line for these seconds)
+  for (const p of was) { const live = p.sfuMode ? (S.moved.sfu && p.got?.size > 0) || (p.held && S.moved.pcs.some(([id]) => id === p.id)) : p.pc && pcUp(p.pc), np = make(p, live ? p : null), seat = seatOf(p); renderPeerState(Object.assign(np, seat)); if (!live) { try { p.pc?.close(); } catch {} } else if (p.pc) { S.moved.pcs.push([p.id, p.pc, p]); const v = p.vSender, vp = v?.getParameters?.(); if (vp?.encodings?.[0]) { const e = vp.encodings[0], c = v.track?.getSettings?.() || {}, bps = Math.min(e.maxBitrate || 1e9, 6e5, Math.max(1.5e5, (p.lgOut?.est || 4000) * 150)); /* (150 of every 1000 bit/s that this line carries) */ Object.assign(e, { maxBitrate: Math.round(bps), scaleResolutionDownBy: Math.max(e.scaleResolutionDownBy || 1, Math.min(c.width || 1280, c.height || 720) / (bps < 4e5 ? 360 : 540)) }); v.setParameters(vp).catch(() => {}); } } } // (two connections share the line and the processor for these seconds: the old picture gives way, its voice is not touched. In full size the old ones kept the processors at 90 % while three new encoders started)
   pinBack(pin); applyQuality(); S.moved.at = S.moved.t0 = performance.now(); clearInterval(S.moved.iv); S.moved.iv = setInterval(moveDone, 500);
 }
 function moveDone(all) { // the old connections are closed three seconds after everybody has arrived on the new ones (the others have to hear us there as well). Who has not arrived keeps the old one: twelve seconds between two people, a minute while the group server does not reach them
@@ -2796,13 +2796,13 @@ function fmtpSet(sec, pt, set) { // set parameters of one payload type; a codec 
   return m ? sec.replace(re, () => line) : sec.replace(new RegExp(`^a=rtpmap:${pt} [^\\r\\n]*(\\r?\\n)`, 'm'), (x, nl) => x + line + nl);
 }
 function startBitrate(sec, k) { const pts = []; sec.replace(/^a=rtpmap:(\d+) ([^\/\r\n]+)/gm, (x, pt, name) => { if (!/^(rtx|red|ulpfec|flexfec)/i.test(name)) pts.push(pt); return x; }); for (const pt of pts) sec = fmtpSet(sec, pt, { 'x-google-start-bitrate': k }); return sec; }
-function tuneRemote(sdp, startK, red, chip) { // what OUR encoders do. Voice is MONO (a mono headset mic often has signal only in the left channel; sent as stereo the voice plays from the left speaker only): stereo is for Studio sound.
+function tuneRemote(sdp, startK, red, chip, begun) { // what OUR encoders do. Voice is MONO (a mono headset mic often has signal only in the left channel; sent as stereo the voice plays from the left speaker only): stereo is for Studio sound.
   const st = S.studio ? 1 : 0;
   return sdpEdit(sdp, (sec, pt) => {
     sec = fmtpSet(sec, pt, { stereo: st, useinbandfec: 1, maxaveragebitrate: st ? 192000 : 96000 });
     const rp = (/^a=rtpmap:(\d+) red\/48000/im.exec(sec) || [])[1]; if (!rp) return sec; // RED is used when it stands before Opus in the list we receive: that order is ours to choose here
     return sec.replace(/^(m=audio \S+ \S+) ([^\r\n]*)/, (x, head, pts) => `${head} ${[...(red ? [rp, pt] : [pt, rp]), ...pts.split(' ').filter((y) => y && y !== pt && y !== rp)].join(' ')}`);
-  }, (sec) => { if (chip) sec = hwFirst(sec); return startK ? startBitrate(sec, startK) : sec; });
+  }, (sec) => { if (chip) sec = hwFirst(sec); return startK && (!begun || begun.has((/^a=mid:(\S+)/m.exec(sec) || [])[1])) ? startBitrate(sec, startK) : sec; }); // (begun: the lines that may say where the estimate starts, see Sfu.setRemote)
 }
 function hwFirst(sec) { // our encoder is the first codec in the list we receive. A phone has a chip for H.265 and H.264 only: those stand first, whatever the other side likes best (it named them all, so it can play them all)
   const m = /^(m=video \S+ \S+) ([^\r\n]*)/.exec(sec); if (!m) return sec; const hw = new Set(); sec.replace(/^a=rtpmap:(\d+) (H264|H265)\//gim, (x, pt) => { hw.add(pt); return x; }); const pts = m[2].split(' ');

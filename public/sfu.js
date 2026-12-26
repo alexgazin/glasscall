@@ -121,7 +121,8 @@ export class Sfu {
     return act;
   }
   // Our encoders are set up from the description we RECEIVE, every time one arrives (each pull brings a new one that covers our own three lines too): always tuned the same way, so nothing restarts in between.
-  async setRemote(d) { let sdp = d.sdp; try { if (this.tuneIn) sdp = this.tuneIn(d.sdp); } catch {} try { await this.pc.setRemoteDescription({ type: d.type, sdp }); } catch (e) { if (sdp === d.sdp) throw e; await this.pc.setRemoteDescription(d); } }
+  // The value the estimate starts from stands only in the lines of the first description (begun: their mids). In a line that comes later Chrome takes it for a new start of the whole connection: every person who came in threw 6 Mbit/s back to 1.
+  async setRemote(d) { let sdp = d.sdp; try { if (this.tuneIn) sdp = this.tuneIn(d.sdp, (this.begun ||= new Set([...d.sdp.matchAll(/^a=mid:(\S+)/gm)].map((m) => m[1])))); } catch {} try { await this.pc.setRemoteDescription({ type: d.type, sdp }); } catch (e) { if (sdp === d.sdp) throw e; await this.pc.setRemoteDescription(d); } }
   async answer(offer) { // an offer of the SFU that we could not answer to the end leaves the two sides out of step, whatever the reason
     try { const pc = this.pc; await this.setRemote(offer); const a = await pc.createAnswer(); await pc.setLocalDescription(a); await this.api(`/sessions/${this.sessionId}/renegotiate`, 'PUT', { sessionDescription: { type: 'answer', sdp: a.sdp } }); }
     catch (e) { if (e && typeof e === 'object') e.lost = true; throw e; }
