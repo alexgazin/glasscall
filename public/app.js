@@ -2547,7 +2547,7 @@ function leaveSfu() {
   if (!S.sfuMode) return; const pcs = S.moved?.pcs || []; clearInterval(S.moved?.iv); S.moved?.sfu?.close(); S.sfuMode = false; const old = S.sfuUp ? S.sfu : null; if (old) { S.sfu = null; old.onTrack = () => {}; } sfuDown(); S.moved = { pcs, sfu: old };
   moveOver((p, from) => createPeer(p.id, p.name, 0, p.v || 0, p.state, from)); broadcastState(); toast(t(Date.now() - (S.sfuFailAt || 0) < 8000 ? 'sfuFail' : 'sfuOff'), 3500);
 }
-const phoneK = () => (IS_MOBILE && S.sfuMode ? 1.5 : 1) * (S.sfuMode && S.grp?.sfu === S.sfu && S.grp.hot ? 1.34 : 1); // three layers at once are three encoders: on a phone they are 720, 360 and 180, as baseScale() has it for three people. (The bits a phone gets there would not fill 1080p anyway)
+const phoneK = () => (IS_MOBILE && S.sfuMode ? 1.5 : 1) * (S.sfuMode ? E.care.k(Math.min(S.rawVideo?.getSettings?.().width || 1920, S.rawVideo?.getSettings?.().height || 1080) / (IS_MOBILE ? 1.5 : 1), 1.3) /* (what this device carries, engine.js) */ : 1); // three layers at once are three encoders: on a phone they are 720, 360 and 180, as baseScale() has it for three people. (The bits a phone gets there would not fill 1080p anyway)
 const camScaleNow = () => (S.sharing ? (S.sfuDual ? 2 : 1) /* (one old page in the room: the camera's line carries the screen, and its letters need every point) */ : phoneK() * (S.sfuMode && S.quality === 'saver' ? 2 : 1));
 const bigScale = () => (S.sharing && !S.sfuDual) || S.grp?.sfu !== S.sfu ? 1 : S.grp?.fs || 1; // how much smaller the big copy of the camera is made (a screen on the camera's line: never)
 function applySfuQuality() {
@@ -2557,7 +2557,7 @@ function applySfuQuality() {
   const q = { ultra: 1.2, max: 1, balanced: 0.6, saver: 0.35 }[S.quality] || 1;
   const dual = S.sharing && !!S.sfuDual; // the screen on its own track: the camera becomes a face (half size in every layer, <= ~600 kbit/s), the screen gets one layer tuned for text
   const vb = dual ? Math.min(base * q, FACE_BPS) : base * q * (S.sharing ? 1.3 : 1), G = S.grp?.sfu === S.sfu ? S.grp : {}, face = dual && G.sh?.lvl ? Math.min(vb, 2.5e5) : vb /* (a screen that is short of bits: the face gives way first) */, k = E.k('sfu'), half = !!G.half && !S.sharing, base1 = half ? Math.min(vb * 0.4, 1.2e6) : vb, cap = half ? 2.4e6 : Math.max(vb, 4e6), fb = S.sharing ? face : Math.min(base1 * k, cap); S.sfuPlan = { k, f: fb, cap, half }; // (4 Mbit/s for the big copy at most: everybody in the room receives it)
-  S.sfu.setEncoding({ videoBps: face, fBps: half ? face : fb, hBps: half ? fb : 0, half, fScale: bigScale(), fps: dual ? 24 : sharpNow() ? 24 : 30, camScale: camScaleNow(), audioBps: S.quality === 'saver' ? 40000 : (S.studio ? VOICE.studio : VOICE.plain)[G.v || 0], share: !!S.shareAudio, screen: dual ? sharePlan(G.sh?.lvl || 0, 1) : null });
+  S.sfu.setEncoding({ videoBps: face, fBps: half ? face : fb, hBps: half ? fb : 0, half, fScale: bigScale(), fps: Math.min(E.care.H.f, dual ? 24 : sharpNow() ? 24 : 30), camScale: camScaleNow(), audioBps: S.quality === 'saver' ? 40000 : (S.studio ? VOICE.studio : VOICE.plain)[G.v || 0], share: !!S.shareAudio, screen: dual ? sharePlan(G.sh?.lvl || 0, 1) : null });
   if (S.camSaid !== camScaleNow() * bigScale()) { S.camSaid = camScaleNow() * bigScale(); if (S.sfuUp) broadcastState(); } // (the others choose a copy by the size we say)
 }
 // ---- waiting room (host side): a request in the pile; it stays until answered
@@ -3015,7 +3015,8 @@ function heal(force, only) {
 // After 2 s of silence on a path that was busy, check signalling and restart ICE straight away.
 // One engine for every call (engine.js). It remembers what this device proved, for 30 days: how much more bits helped, per codec and size; nothing about the line, a room or a person.
 const E = createEngine({ now: () => performance.now(), off: localStorage.getItem('gc-engine') === '0', load: (k) => { const m = devMem()[k]; return m && Date.now() - m.at < 2592e6 ? m : null; }, save: (k, v) => { const m = devMem(); m[k] = { ...v, at: Date.now() }; put('gc-dev', JSON.stringify(m)); },
-  say: (key, txt) => logRow(`engine ${key === 'sfu' ? 'group' : '#' + ([...peers.keys()].indexOf(key) + 1)} ${txt}`) });
+  wall: () => Date.now(), times: window.__heat, eye: { light: () => camLight(), cam: () => camGave(), press: () => pressNow() },
+  say: (key, txt) => logRow(`engine ${key === 'device' ? 'device' : key === 'sfu' ? 'group' : '#' + ([...peers.keys()].indexOf(key) + 1)} ${txt}`) });
 function devMem() { try { const m = JSON.parse(localStorage.getItem('gc-dev') || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch { return {}; } }
 // The log of the connection: a line of numbers every five seconds, kept on this device only (this call and the one before), copied by a button in the panel. No names, no addresses, no room.
 const LOG_HEAD = 'time | sent: lines, frames/s, kbit/s, ceiling, estimate, limited by | loss %, round trip ms | received: lines, frames/s, kbit/s, frozen s, voice made up % | asked for, heat/link state | best round trip, through a server | how coarse (QP), more bits, what holds the picture back | the picture waits, the voice waits, ms\ngroup: three copies sent (lines, frames/s, kbit/s), then for each person: copy asked for (! = without the judgement of the server), lines, frames/s, kbit/s';
@@ -3042,9 +3043,15 @@ function groupSend(sfu, G, { all, pair, rin, msrc, codecs }, now) {
   const ids = [S.id, ...peers.keys()].sort(), turn = Math.floor(Date.now() / 20000) % ids.length === ids.indexOf(S.id); // (everybody's extra bits meet at the same viewers: one person asks at a time, twenty seconds each, by the clock)
   if (old * 3 > big) sick += old; G.cpu = f.qualityLimitationReason === 'cpu' ? Math.min((G.cpu || 0) + 1, 8) : Math.max(0, (G.cpu || 0) - 1);
   const max = S.sfuPlan.f / 1000, avail = pair?.availableOutgoingBitrate > 0 ? Math.max(0, (pair.availableOutgoingBitrate / 1000 - 110) * 0.9 - (S.sfuPlan.half ? 0 : G.kb.h || 0) - (G.kb.q || 0)) : null, sent = G.kb[S.sfuPlan.half ? 'h' : 'f'] || 0, queue = rtt > G.low + 100, own = sick > 0 || queue || (avail != null && sent > 0 && avail < sent * 1.15), loss = G.loss >= (own ? 0.02 : 0.15);
-  E.step([{ key: 'sfu', run: sfu, mem: `${E.codecOf(codec)}/${Math.round(h)}/g`, src: camTrackFor(null)?.id, h, kbps: sent, max, cap: Math.max(max, S.sfuPlan.cap / 1000), avail, need: needFor(h, codec), q: G.q, qp: fps ? G.qp : null, fps, ref: 30, cpu: G.cpu >= 4, still: now < (G.still || 0), lost: G.loss, own, held: G.loss >= 0.03 || !turn, small: !big || mute > 0,
-    hard: now - G.t0 < 8000 || S.sharing || !/^(max|ultra)$/.test(S.quality), worn: G.cpu >= 6, heat: G.cpu >= 4, loss: G.loss >= 0.03, rx: sick > 0, hurt: loss || sick > 0 || queue || (k > 1 && !fps), full: queue, quiet: G.loss < 0.005 && rtt < G.low + 40, short: avail != null && avail < max * 0.97 && sent > avail * 0.7 }]);
+  E.step([{ key: 'sfu', run: sfu, mem: `${E.codecOf(codec)}/${Math.round(h)}/g`, src: camTrackFor(null)?.id, h, kbps: sent, max, cap: Math.max(max, S.sfuPlan.cap / 1000), avail, need: needFor(h, codec), q: G.q, qp: fps ? G.qp : null, fps, ref: E.care.goal(30), cpu: G.cpu >= 4, still: now < (G.still || 0), lost: G.loss, own, held: G.loss >= 0.03 || !turn, small: !big || mute > 0,
+    hard: now - G.t0 < 8000 || S.sharing || !/^(max|ultra)$/.test(S.quality), worn: G.cpu >= 6 || E.care.H.st !== 'ok', heat: G.cpu >= 4 || E.care.H.st !== 'ok', loss: G.loss >= 0.03, rx: sick > 0, hurt: loss || sick > 0 || queue || (k > 1 && !fps), full: queue, quiet: G.loss < 0.005 && rtt < G.low + 40, short: avail != null && avail < max * 0.97 && sent > avail * 0.7 }]);
   if (E.k('sfu') !== S.sfuPlan.k) applySfuQuality();
+}
+// Does this device keep up with its three copies? The same judge as in a direct call (careTick), and the same memory: hot in a call of two, it starts small here, and the other way round.
+function groupDevice(sfu, G, st, now, warm) {
+  const f = st.all.find((x) => (x.rid || 'f') === (G.half ? 'h' : 'f')), s = S.rawVideo?.getSettings?.() || {}, top = Math.min(s.width || 1920, s.height || 1080) / (IS_MOBILE ? 1.5 : 1), codec = st.codecs[f?.codecId] || '', cool = () => E.cool('sfu');
+  E.care.step({ phone: IS_MOBILE, key: careKey(codec, false), top, load: 1.3 /* (three encoders at once are more work than their points) */, h: Math.round(top / phoneK()), fps: f?.framesPerSecond || null, ref: Math.min(s.frameRate || 30, sharpNow() ? 24 : 30), cam: st.msrc?.framesPerSecond, src: S.rawVideo?.id, cpu: f?.qualityLimitationReason === 'cpu', tired: G.cpu >= 6, en: f?.framesEncoded, et: f?.totalEncodeTime, cool,
+    idle: warm || S.sharing || !f || !camTrackFor(null) || now < (G.still || 0) || document.visibilityState === 'hidden', net: G.loss >= 0.03 || !!G.shortN || f?.qualityLimitationReason === 'bandwidth' }); const l = E.care.lim(top, 1.3), was = G.care ?? '', is = l.h + '/' + l.f; G.care = is; return was !== is && (was !== '' || is !== 'Infinity/Infinity');
 }
 // The rest of what a direct call has for a weak line and a hot device, for the one connection of a group. Once a second.
 function groupCare(sfu, G, rep, st, now) {
@@ -3057,12 +3064,8 @@ function groupCare(sfu, G, rep, st, now) {
   if (!warm && total != null) { // the voice
     const v = G.v || 0, only = !camTrackFor(null) && !S.sharing /* (the estimate cannot grow far above the little that is sent) */, to = only ? (total < 45 ? 3 : total < 65 ? 2 : total < 85 ? 1 : 0) : total < 120 ? 3 : total < 200 ? 2 : total < 320 ? 1 : 0; if (to > v) { G.vUp = 0; if (++G.vDn >= 4) { G.v = to; G.vDn = 0; ch = true; } } else { G.vDn = 0; if (v && total > (only ? [0, 105, 80, 60] : [0, 420, 300, 200])[v]) { if (++G.vUp >= 8) { G.v = v - 1; G.vUp = 0; ch = true; } } else G.vUp = 0; }
   }
+  if (groupDevice(sfu, G, st, now, warm)) ch = true;
   const f = st.all.find((x) => (x.rid || 'f') === 'f'), many = st.all.length > 1; if (warm || S.sharing || !many || !f || !camTrackFor(null) || now < (G.still || 0)) { return ch; }
-  // a device that does not keep up with three copies: the picture one step smaller, ten seconds to see whether it helps, two and a half minutes until the next look
-  const fps = G.half ? st.all.find((x) => x.rid === 'h')?.framesPerSecond || 0 : f.framesPerSecond || 0; G.fa = G.fa == null ? fps : G.fa * 0.8 + fps * 0.2; const slow = (G.cpu >= 6 || (fps > 0 && G.fa < 20)) && G.loss < 0.03 && !G.shortN;
-  if (!G.hot) { G.hotN = slow ? (G.hotN || 0) + 1 : 0; if (G.hotN >= 10 && now > (G.hotTill || 0)) { G.hot = true; G.hotCpu = G.cpu >= 6; G.hotAt = now; G.f0 = G.fa; G.hotN = 0; ch = true; } }
-  else if (now - G.hotAt > 10000 && !G.hotOk) { if (G.fa > G.f0 + 2 || (G.hotCpu && G.cpu < 3)) G.hotOk = true; else { G.hot = false; G.hotTill = now + 300000; ch = true; } }
-  else if (G.hotOk && now - G.hotAt > (G.hotHold ||= 150000)) { G.hot = G.hotOk = false; G.hotHold = Math.min(G.hotHold * 2, 1200000); ch = true; }
   // nobody shows us bigger than about half: then the big copy is not made at all, and its bits belong to the half one (a room of many small tiles). Somebody enlarges us: it is back at once
   const ms = [...peers.values()].filter((p) => !p.away).map((p) => p.hint), full = Math.min(S.rawVideo?.getSettings?.().width || 1920, S.rawVideo?.getSettings?.().height || 1080) / camScaleNow(), need = ms.length > 0 && ms.every((m) => m?.g != null && m.h > 0 && m.h <= full * 0.55);
   if (need) { if (!G.half && ++G.halfN >= 30) { G.half = true; ch = true; } } else { G.halfN = 0; if (G.half) { G.half = false; ch = true; } }
@@ -3227,10 +3230,11 @@ function sendHint(p, now) { // at most one small message per 2.5 s and peer; rep
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; S.unseenAt = 0; for (const p of peers.values()) if (p.tx?.sh === 360 && p.tx.h === 360) { p.tx.h = 0; p.tx.at = -1e9; sendHint(p, performance.now()); } }); // (back again: the full picture at once)
 // Frames arrive and are thrown away undecoded: this device cannot keep up (a hot phone). It asks for a smaller picture, and after a while for the full one again.
 function rxHeat(p, h, got, dec, now) {
+  if (p.rxCap === undefined) { const m = E.care.mem('rx', 600000); p.rxCap = m?.till > Date.now() ? m.cap : 0; p.rxCapTill = now + Math.min((m?.till || 0) - Date.now(), 600000); } // (it is this device that was too slow a moment ago, not that connection: a new one, a group and a page loaded again start from there)
   if (p.rxCap && now > p.rxCapTill) { p.rxCap = 0; p.rxUpAt = now; } if (p.rxCap === 540) return;
   h.late = got >= 15 && dec < got * 0.8 && h.loss < 0.03 ? (h.late || 0) + 1 : Math.max(0, (h.late || 0) - 2); if (h.late < 6) return; h.late = 0;
   const v = tiles.get(p.id)?.video, sh = Math.min(v?.videoWidth || 0, v?.videoHeight || 0), cap = sh > 720 ? 720 : 540; if (sh <= cap) return;
-  p.rxHold = Math.min(p.rxUpAt && now - p.rxUpAt < 60000 ? (p.rxHold || HEAT.rx) * 2 : HEAT.rx, 1200000); p.rxCap = cap; p.rxCapTill = now + p.rxHold;
+  p.rxHold = Math.min(p.rxUpAt && now - p.rxUpAt < 60000 ? (p.rxHold || HEAT.rx) * 2 : HEAT.rx, 1200000); p.rxCap = cap; p.rxCapTill = now + p.rxHold; E.care.note('rx', { cap, till: Date.now() + p.rxHold });
 }
 function onHint(p, m) { // from the other side: how big it shows our picture, whether it stutters there, and whether it has paused its own camera for lack of bandwidth
   if (!m || typeof m !== 'object') return; const num = (x, lo, hi) => (typeof x === 'number' && x >= lo && x <= hi ? x : 0), cap = p.hint?.cap, h = num(m.h, 1, 16384), vp = m.vp === 1 || m.vp === true;
@@ -3316,14 +3320,14 @@ const pcUp = (pc) => (typeof pc.connectionState === 'string' ? pc.connectionStat
 const within = (pr, ms = 2500) => { let to; return Promise.race([pr, new Promise((_, no) => { to = setTimeout(() => no(new Error('no answer')), ms); })]).finally(() => clearTimeout(to)); };
 async function statsOf(p, ...a) { if (performance.now() < (p.mute || 0)) throw new Error('no answer'); try { return await within(p.pc.getStats(...a)); } catch (e) { if (e.message === 'no answer') p.mute = performance.now() + 10000; throw e; } }
 // The ladder of one peer: the full picture this preset sends (source / preset scale, and never more than the other side can show: hint.cap), then the standard sizes clearly below it.
-function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity, S.sharing && p.dual ? (p.shn?.lvl > 0 ? 180 : peers.size > 1 ? 360 : FACE_TOP) : filmFace(p) ? FACE_TOP : Infinity, IS_IOS && /VP8|VP9|AV1/i.test(p.codec || '') ? 720 : Infinity); /* (an iPhone has no chip for these: 1080p on the processor would only heat it) */ return { src, top, hs: [top, ...(IS_MOBILE && top >= 1000 && top <= 1200 ? [900] : []), ...RUNGS.filter((h) => h <= top * 0.8)] }; }
+function ladderFor(p) { const src = p.net?.src || trackShort(p) || 1080, top = Math.min(src / baseScale(peers.size), p.hint?.cap || Infinity, S.sharing && p.dual ? (p.shn?.lvl > 0 ? 180 : peers.size > 1 ? 360 : FACE_TOP) : filmFace(p) ? FACE_TOP : Infinity, IS_IOS && /VP8|VP9|AV1/i.test(p.codec || '') ? 720 : Infinity); /* (an iPhone has no chip for these: 1080p on the processor would only heat it) */ return { src, top, hs: [top, ...((IS_MOBILE || p.net?.cpuH === 900) && top >= 1000 && top <= 1200 ? [900] : []), ...RUNGS.filter((h) => h <= top * 0.8)] }; }
 // Voice bitrate by state of the link: fine, weak, very weak, video paused. With redundant audio every frame is sent twice, so the frame itself gets fewer bits (Opus speech is still clean there).
 // Floors matter for how the voice SOUNDS: Opus drops the top of the spectrum as its bitrate falls (measured with wideband noise: flat to 12 kHz down to 24 kbit/s, cut at 8 kHz at 20: that is the muffled voice).
 const VOICE = { studio: [192000, 96000, 64000, 32000], plain: [96000, 56000, 40000, 32000], red: [64000, 40000, 32000, 28000] };
 function netPlan(p) {
-  const n = p.net, { src, top, hs } = ladderFor(p), h = n ? Math.min(n.h, n.cpuH, n.lossH, top) : top, low = h < top, paused = !!n?.paused, heat = low && n.cpuH <= Math.min(n.h, n.lossH); // (heat: the device is the limit and not the link)
+  const n = p.net, { src, top, hs } = ladderFor(p), dev = n?.ht ? n.cpuH : E.care.lim(top).h /* (before the first look: what this device carried the last time) */, h = Math.min(top, dev, n ? Math.min(n.h, n.lossH) : Infinity), low = h < top, paused = !!n?.paused, heat = low && dev <= Math.min(n?.h ?? Infinity, n?.lossH ?? Infinity); // (heat: the device is the limit and not the link)
   const voice = (S.studio ? VOICE.studio : p.red ? VOICE.red : VOICE.plain)[paused ? 3 : !low ? 0 : h <= 200 ? 2 : h <= 380 ? 1 : 0]; // on a weak link the voice gives a little room to the picture
-  return { h, top, low, heat, paused, scale: src / h, fps: rungFps(h, top), audio: S.quality === 'saver' ? Math.min(voice, p.red ? 32000 : 40000) : voice, hs };
+  return { h, top, low, heat, paused, scale: src / h, fps: Math.min(rungFps(h, top), n?.fpsH || 60) /* (a very hot phone: fewer, but even ones) */, audio: S.quality === 'saver' ? Math.min(voice, p.red ? 32000 : 40000) : voice, hs };
 }
 function senderStats(rep, sender) { // the numbers of ONE video line (a call with a presenter has two): found by the track on the sender, never by "the" video stream
   const tid = sender?.track?.id; let out, pair, msrc, rin; const codecs = {}, vids = [];
@@ -3365,30 +3369,30 @@ function shareStep(n, { now, est, kbps, why, fps, src, faceLow, face, lines, cod
   return n.lvl !== was;
 }
 const weakToast = (now) => { if (now - (S.weakAt || -1e9) > 120000) { S.weakAt = now; toast(t('netWeak'), 4500); } };
-const HEAT = { low: 8, judge: 10000, hold: 150000, max: 1200000, up: 60000, mute: 300000, rx: 90000, ...window.__heat }; // seconds and milliseconds (__heat: for tests)
-function heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link, src }) { // a phone that gets hot: fewer frames leave the encoder although camera and link are fine, and no browser calls it 'cpu'
-  if (!n.ht && S.heat?.h < Infinity && now - S.heat.at < 600000) n.cpuH = S.heat.h; // (it is the device that is hot, not the connection: the next one starts from there)
-  const H = (n.ht ||= { st: n.cpuH < Infinity ? 'held' : 'ok', low: 0, good: 0, at: now, mute: 0 }), set = (st, h) => { H.st = st; H.at = now; H.low = H.good = 0; if (h !== undefined) { n.cpuH = h; S.heat = { h, at: now }; } }, i = Math.max(0, hs.findIndex((x) => x <= Math.min(n.cpuH, plan.top)));
-  if (warm || n.paused || fps == null || document.visibilityState === 'hidden') { H.low = H.good = 0; H.fa = null; if (H.st === 'try' || H.st === 'up') H.at = now; return; }
-  const cam = p.vSender.track.getSettings?.().frameRate || 30, ref = Math.min(Fx.running() ? src || cam : cam, plan.fps); // the camera's own rate: 'media-source' counts what the encoder let in and falls together with it
-  H.fa = H.fa == null ? fps : H.fa * 0.8 + fps * 0.2; if (src > 0) H.sa = H.sa == null ? src : H.sa * 0.8 + src * 0.2;
-  const net = link || why === 'bandwidth' || n.loss >= 0.03 || now - n.downAt < 10000 || (est != null && est < Math.min(needFor(plan.h, codec), capFor(p) / 1000) * 0.9), short = !net && H.fa < ref * 0.88; // the link's business is the ladder's
-  if (short) { H.low += why === 'cpu' ? 2 : 1; H.good = 0; } else { H.low = Math.max(0, H.low - 2); H.good = H.fa >= ref * 0.94 ? H.good + 1 : 0; }
-  if (net) { if (H.st === 'try' || H.st === 'up') H.at = now; return; }
-  const at = (h) => { const k = hs.findIndex((x) => x <= h); return k < 0 ? hs.length - 1 : k; }, end = at(plan.top >= 1000 && !H.deep ? 720 : 540);
-  const down = (k) => { H.f0 = H.fa; H.enc = !Fx.running() && H.sa >= cam * 0.93; set('try', hs[k]); }; // (enc: the camera gives all its frames and fewer are sent, so it is the encoder and no dark room)
-  if (H.st === 'ok' || H.st === 'held') {
-    if (H.st === 'ok' && now - H.at > 600000 && S.heatHold > HEAT.hold) { S.heatHold = Math.max(HEAT.hold, S.heatHold / 2); H.at = now; } // (ten cool minutes)
-    if (H.fm && H.fa < H.fm * 0.8) H.mute = H.fm = 0; // (even fewer frames than at the false alarm: this time it is real)
-    if (H.low >= HEAT.low && now >= H.mute && E.cool(p.id)) { H.low = 0; applyPeerQuality(p); }
-    else if (H.low >= HEAT.low && now >= H.mute && i < end) down(H.fa < ref * 0.7 ? end : i + 1);
-    else if (H.low >= HEAT.low && now >= H.mute && H.st === 'held' && !H.deep && at(540) > i && H.fa < ref * 0.8) { H.deep = true; down(at(540)); } // very hot: even 720 lines are too many
-    else if (H.st === 'held' && H.good >= 30 && now - H.at > (S.heatHold ||= HEAT.hold)) { H.deep = false; set('up', i <= 1 ? Infinity : hs[i - 1]); }
-  } else if (H.st === 'try') {
-    if (now - H.at <= HEAT.judge) return; if (H.fa >= ref * 0.93) set('held'); else if (i < end) down(i + 1); else if (H.enc || H.fa >= H.f0 + 2) set('held');
-    else { H.mute = now + (H.gap = Math.min((H.gap || HEAT.mute / 2) * 2, HEAT.max)); H.fm = H.fa; H.deep = false; set('ok', Infinity); } // no gain from a smaller picture: the size was not the reason (a dark room, a slow effect), so it comes back
-  } else if (H.low >= 5) { S.heatHold = Math.min(S.heatHold * 2, HEAT.max); set('held', hs[Math.min(i + 1, end)]); }
-  else if (now - H.at > HEAT.up) set(n.cpuH === Infinity ? 'ok' : 'held');
+const HEAT = { rx: 90000, ...window.__heat }; // milliseconds (__heat: for tests, the engine's own clock is set by it too)
+// Does this device keep up with what it sends? The verdict is the engine's (engine.js, createCare), once a second and one for all lines; here it only gets its numbers, from the line that says most: one that is held back by nothing else.
+function careTick(dev) {
+  if (!dev?.length) return; const load = Math.sqrt(dev.length), cool = () => { let c = false; for (const x of dev) if (E.cool(x.id)) c = true; return c; };
+  E.care.step({ ...(dev.find((x) => !x.idle && !x.net) || dev[0]), load, cool }); for (const { n, top } of dev) { const l = E.care.lim(top, load); n.cpuH = l.h; n.fpsH = l.f; n.ht = E.care.H; }
+}
+const careKey = (codec, small) => (IS_MOBILE ? 'phone' : (/H26[45]|VP[89]|AV1/i.exec(codec)?.[0] || '-') + (Fx.running() ? '+fx' : '')) + (small ? '/s' : ''); // (what the limit of this device belongs to)
+function careOf(p, n, { now, warm, fps, why, est, plan, codec, link, msrc, out }) { // the numbers of one line. net: the line's business is the ladder's
+  const cam = p.vSender.track.getSettings?.().frameRate || 30, src = msrc?.framesPerSecond || 0, fx = Fx.running();
+  return { id: p.id, n, phone: IS_MOBILE, key: careKey(codec, S.sharing || filmFace(p)), top: plan.top, h: Math.round(plan.h), fps, ref: Math.min(fx && why !== 'cpu' ? src || cam : cam, rungFps(plan.h, plan.top)), cam: src, src: S.rawVideo?.id, cpu: why === 'cpu', en: out.framesEncoded, et: out.totalEncodeTime, idle: warm || n.paused || fps == null || document.visibilityState === 'hidden',
+    net: link || why === 'bandwidth' || n.loss >= 0.03 || now - n.downAt < 10000 || (est != null && est < Math.min(needFor(plan.h, codec), capFor(p) / 1000) * 0.9) };
+}
+// What only the page can see of the camera. How many frames it has given: the browser's own count of the track, or of our small window ('media-source' in the statistics counts what the encoder let in and falls together with it).
+function camGave() { if (Fx.running()) return null; const tr = S.rawVideo, d = tr?.stats?.deliveredFrames, v = tiles.get('self')?.video; if (d > 0) return { id: tr.id, n: d }; const n = v?.getVideoPlaybackQuality?.().totalVideoFrames; return n > 0 ? { id: 'own' + tr?.id, n } : null; }
+// How bright its picture is, 0-255: 24 x 16 points of our own small window, every quarter of a minute at most.
+function camLight() {
+  const v = tiles.get('self')?.video; if (Fx.running() || !S.videoTrack || camHeld() || !(v?.videoWidth > 0) || v.paused) return null;
+  try { const g = darkEye.getContext('2d', { willReadFrequently: true }); g.drawImage(v, 0, 0, 24, 16); const d = g.getImageData(0, 0, 24, 16).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += 0.21 * d[i] + 0.72 * d[i + 1] + 0.07 * d[i + 2]; return a / 384; } catch { return null; }
+}
+// How hard the processor is pressed, where the browser tells it (Chrome): 0 not at all ... 3 critical. Watched only during a call.
+let cpuPress = 0, cpuSeen = false;
+function pressNow() {
+  if (!cpuSeen && S.live && window.PressureObserver) { cpuSeen = true; try { const w = new PressureObserver((r) => { cpuPress = Math.max(0, ['nominal', 'fair', 'serious', 'critical'].indexOf(r.at(-1)?.state)); if (!S.live) { w.disconnect(); cpuSeen = false; cpuPress = 0; } }); w.observe('cpu', { sampleInterval: 2000 })?.catch?.(() => {}); } catch {} }
+  return cpuPress;
 }
 const VOICE_ONLY = [64000, 40000, 28000, 16000];
 async function voiceTick(p) {
@@ -3511,7 +3515,7 @@ async function adaptTick() {
       if (hint && hint.at !== n.rxSeen) { n.rxSeen = hint.at; n.rxBad = rx === 2 && !warm ? n.rxBad + 1 : 0; /* (everybody stutters while a call starts) */ }
       if (rx) n.good = 0; // no climbing while the viewer sees stutter
       // A calm scene is clean at the big size on far fewer bits than NEED says (that table is for a busy one), and sharper than any smaller picture on the same bits: while the QP is good and the frames come, the size stays. (Not while a queue stands in front of the line, and not for a minute after a climb that fell: on a line that comes and goes the small picture is the smooth one. Not while presenting: there the face has to give way, or the screen never gets its turn.) (A phone counts against the camera's own rate: a hot one must still get its smaller picture.)
-      const flows = fps != null && fps >= (IS_MOBILE ? Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps) : refFps) * 0.85, clean = (q, k) => flows && !rx && !S.sharing && rtt < n.low + 100 && now - (n.fell ?? -1e9) > 60000 && n.loss < 0.02 && n.qp != null && Math.max(n.qp, n.q ?? 0) <= q && est >= needFor(hs[k], codec) * 0.4;
+      const flows = fps != null && fps >= (IS_MOBILE ? E.care.goal(Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps)) : refFps) * 0.85, clean = (q, k) => flows && !rx && !S.sharing && rtt < n.low + 100 && now - (n.fell ?? -1e9) > 60000 && n.loss < 0.02 && n.qp != null && Math.max(n.qp, n.q ?? 0) <= q && est >= needFor(hs[k], codec) * 0.4;
       // a size fits when the budget covers its need, or (for presets whose own ceiling is below that) when the budget has reached the ceiling
       const fit = (budget, margin) => { let i = floor; while (i < last && Math.min(needFor(hs[i], codec) * margin, capK * 0.9) > budget) i++; return n.qp == null || rx || S.sharing || n.loss >= 0.02 || rtt > n.low + 100 || !flows || now - (n.fell ?? -1e9) < 60000 ? i : E.pick(p.id, { hs, floor, table: i, budget: budget / margin, need: (h) => needFor(h, codec) }); }; // (the table is for a busy scene; what the engine has learnt about this one may keep a bigger picture)
       const starving = why === 'bandwidth' || (fps != null && fps < refFps * 0.6);
@@ -3542,10 +3546,7 @@ async function adaptTick() {
       if (!warm && !n.paused && n.rxBad >= 3 && next === cur && cur < last && hs[cur + 1] >= 350 && now - (n.rxAt || -1e9) > 10000) { next = cur + 1; n.rxAt = now; n.rxBad = 0; if (n.ask) { n.ask.no = Infinity; n.ask.gap = 15000; askLater(n.ask, now); } } // (our line said "fine" all the time: asking it again proves nothing, the slow climb has to do it)
       // the processor cannot encode this size at full frame rate: one rung smaller, and try again in a couple of minutes
       let byCpu = false, asked = false; if (!warm && !n.paused && !S.sharing && next >= cur) { const i = askTick(n, { now, avail, hs, floor, cur, clean: next === cur && !n.vk && ![...peers.values()].some((x) => x !== p && x.net?.ask?.on) && why !== 'cpu' && !rx && n.loss < 0.06 && !(fl >= (n.own ? 0.01 : 0.05)) && rtt < n.low + 80 && now - n.downAt > 2000, need: (i) => Math.min(needFor(hs[i], codec) * (i === cur - 1 ? 0.8 : 1.15), capK * 0.9) /* (one step up is tried on a tight answer too: a size that turns out too big goes back and is not tried again soon) */ }); if (i >= 0 && i < cur) { next = i; asked = true; } }
-      if (IS_MOBILE) heatTick(p, n, { now, warm, fps, why, est, plan, hs, codec, link: next !== cur, src: msrc?.framesPerSecond });
-      else if (!warm && why === 'cpu' && fps > 0 && fps < Math.min(Fx.running() ? refFps : p.vSender.track.getSettings?.().frameRate || refFps, plan.fps) * 0.6) n.cpu++; /* (against the camera's own rate: 'media-source' counts what the encoder let in and falls together with it) */ else n.cpu = Math.max(0, n.cpu - 1);
-      if (IS_MOBILE) { /* heatTick has its own clock */ } else if (n.cpu >= 8 && cur < last - 1) { n.cpuH = hs[cur + 1]; n.cpuHold = now - (n.cpuUp ?? -1e9) < 60000 ? Math.min((n.cpuHold || 120000) * 2, 1200000) : 120000; n.cpuAt = now; n.cpu = 0; if (cur + 1 > next) { next = cur + 1; byCpu = true; } }
-      else if (n.cpuH < Infinity && now - n.cpuAt > (n.cpuHold || 120000)) { const i = idx(n.cpuH); n.cpuH = i <= 1 ? Infinity : hs[i - 1]; n.cpuAt = n.cpuUp = now; }
+      (list.dev ||= []).push(careOf(p, n, { now, warm, fps, why, est, plan, codec, link: next !== cur, msrc, out })); // the processor or the chip cannot make this size at the full frame rate: careTick, below
       if (IS_MOBILE && next < cur && next > 0 && hs[next] === 900 && n.cpuH > 900) next = 0; // (that step is there for a hot phone: a link that has recovered goes past it)
       if (next < cur && !E.mayGrow(p.id, hs[cur], hs[next], Math.max(estUp ?? 0, kbps || 0), (h) => needFor(h, codec))) { next = cur; n.good = 0; asked = false; }
       if (next !== cur) {
@@ -3553,8 +3554,9 @@ async function adaptTick() {
         n.h = next === 0 ? Infinity : hs[next]; n.bad = n.good = n.soft = 0; n.est = null;
         if (next > cur && !byCpu) weakToast(now);
       } else if (n.hold > 6 && ((cur === floor && !S.sharing) || (now - n.upAt > 30000 && (cur === floor || n.upAt > n.downAt)))) n.hold = 6; // a climb that held (or the full picture): back to the normal pace
-      list.push(streamOf(p, n, { warm, kbps, line: lineFor(p) / 1000, avail, plan: netPlan(p), rx, fps, ref: Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps), cpu: why === 'cpu' }));
+      list.push(streamOf(p, n, { warm, kbps, line: lineFor(p) / 1000, avail, plan: netPlan(p), rx, fps, ref: E.care.goal(Math.min(p.vSender.track.getSettings?.().frameRate || 30, plan.fps)), cpu: why === 'cpu' }));
     }
+    try { careTick(list.dev); } catch (e) { if (!S.careErr) { S.careErr = 1; console.warn('device', e); logRow('device: ' + e.message); } }
     try { E.step(list); } catch (e) { if (!S.engErr) { S.engErr = 1; console.warn('engine', e); logRow('engine: ' + e.message); } } // (the last plan stays)
     for (const { key: id } of list) { const p = peers.get(id), n = p?.net; if (!n) continue;
       const pl = netPlan(p), key = [Math.round(pl.h), pl.fps, pl.audio, pl.paused ? 1 : 0, Math.round(lineFor(p) / 1000)].join('/'); if (key !== n.key && !(performance.now() < p.setTill)) { n.key = key; applyPeerQuality(p); } // also follows a changed source (camera switch, effects, someone joining), codec or tile size over there
