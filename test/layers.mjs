@@ -66,4 +66,10 @@ for (const kind of ['sharev', 'cam']) for (const how of ['muted', 'silent']) { c
   const ours = sec(1, 'recvonly') + sec(3, 'recvonly'); await s.setRemote({ type: 'answer', sdp: head + ours }); await s.setRemote({ type: 'offer', sdp: head + ours + sec(5, 'sendonly') }); await s.setRemote({ type: 'offer', sdp: head + ours + sec(5, 'sendonly') + sec(7, 'sendonly') }); await s.setRemote({ type: 'answer', sdp: head + ours + sec(5, 'sendonly') + sec(9, 'recvonly') });
   check(said.join(' ') === '1,3 1,3 1,3 1,3', `the start value of the estimate stands in our first lines, the same every time, and never in one that comes later, theirs or ours (${said.join(' | ')})`);
 }
+{ // How much of a voice is made up: the same number from a look a second (a direct call) and one every two (a group); a sign from another line fades, silence that is filled in is no gap
+  const src = (await import('node:fs')).readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), i = src.indexOf('\nfunction voiceGaps(') + 1, vg = new Function(`${src.slice(i, src.indexOf('\n}\n', i) + 3)}; return voiceGaps;`)();
+  const run = (dt, part, secs, p = {}, id = 'a') => { let c = 0, a = 0; for (let t = 0; t <= secs; t += dt) { vg(p, { id, totalSamplesReceived: a + 1, concealedSamples: c + 5000 * t, silentConcealedSamples: 5000 * t }, dt); a += 48000 * dt; c += 48000 * dt * part; } return p; };
+  const one = run(1, 0.2, 40).gaps, two = run(2, 0.2, 40).gaps; check(Math.abs(one - 20) < 1 && Math.abs(one - two) < 0.5, `a fifth of a voice made up is ${one.toFixed(1)} and ${two.toFixed(1)} per cent, looked at every second and every two`);
+  const p = { gaps: 30, vq: { c: 9e6, a: 1e5, id: 'a' } }; run(2, 0, 40, p, 'b'); check(p.gaps < 1, `what was said about the line before is gone (${p.gaps.toFixed(2)})`);
+}
 console.log(bad ? 'LAYERS FAILED' : 'LAYERS OK'); process.exit(bad ? 1 : 0);
