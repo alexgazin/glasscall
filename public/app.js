@@ -1,7 +1,7 @@
 // Glass client — peer-to-peer WebRTC mesh tuned for maximum quality.
 import * as Fx from '/fx.js?v=1';
 import * as Aud from '/audio.js?v=1';
-import { Sfu } from '/sfu.js?v=1';
+import { Sfu, carried } from '/sfu.js?v=1';
 import { createEngine, gain } from '/engine.js?v=1';
 import { copyPlan, ownNeed, cleanWith, leastSeen, least } from '/engine.js?v=1';
 import { createAmbient } from '/ambient.js?v=1';
@@ -2489,13 +2489,14 @@ function wantedLayer(peer) {
   return peer.rxCap && k === 'f' ? 'h' : k; // (rxCap: this device cannot keep up, see rxHeat)
 }
 function adaptLayers(now) { // now === true: without the wait (the page is in front again)
-  if (!S.sfu || !S.sfuMode) return; const at = performance.now();
+  if (!S.sfu || !S.sfuMode) return; const at = performance.now(), list = [];
   for (const p of peers.values()) {
     if (!p.sfuMode || !p.got?.has('cam')) continue; const want = wantedLayer(p), cur = S.sfu.layer.get(p.id) || 'h';
     if (want === cur) { p.layerWant = null; continue; }
     if (p.layerWant !== want) { p.layerWant = want; p.layerSince = at; } // up or down, a switch waits until the tile has wanted the same layer for a second: every switch costs the sender a key frame
-    if (now === true || at - p.layerSince >= (document.hidden ? 5000 : 900)) { S.sfu.setLayer(p.id, want); p.layerWant = null; sendHint(p, at); } // (a glance at another tab is not worth two switches)
+    if (now === true || at - p.layerSince >= (document.hidden ? 5000 : 900)) { list.push({ id: p.id, want, ...weightOf(p, at) }); p.layerWant = null; } // (a glance at another tab is not worth two switches)
   }
+  if (list.length) { S.sfu.setLayers(list.sort((a, b) => b.w - a.w || a.hush - b.hush)); for (const x of list) sendHint(peers.get(x.id), at); } // (all of them in one go, whoever counts most first)
 }
 setInterval(adaptLayers, 1000);
 // The group server forgets a line that has carried nothing for half a minute, and then only a whole new session helps: every screen that was shown later than that cut everybody's voice for a second or two.
@@ -3295,13 +3296,13 @@ async function groupTick(now) {
       const h = (p.rxh ||= { loss: 0, fz: [], lv: 0, q: 0, fps: 0, got: 0 }), dL = Math.max(0, c.lost - q.lost), dR = Math.max(0, c.recv - q.recv); h.loss = dR + dL >= 10 ? h.loss * 0.5 + (dL / (dR + dL)) * 0.5 : h.loss * 0.7; h.got = got; h.fps = Math.round(fps); h.fz.push(f); if (h.fz.length > 3) h.fz.shift();
       const z = h.fz.reduce((a, b) => a + b, 0), fl = rest || !c.dec ? 0 : fps < 6 ? 2 : fps < 10 ? 1 : 0, zl = z >= 1.5 ? 2 : z >= 0.4 ? 1 : 0; if (document.hidden && !inPip()) { h.lv = h.q = 0; h.fz.length = 0; } else { h.lv = Math.max(fl, zl, h.loss >= 0.1 ? 1 : 0); h.q = fl && fl === h.lv && zl < fl ? 1 : 0; if (!rest) rxHeat(p, h, (c.got - q.got) / dt, fps, now); } sendHint(p, now);
       lost += Math.max(0, c.lost - q.lost); recv += Math.max(0, c.recv - q.recv); some++; if (f > 0.5) frz++; const want = sfu.layer.get(p.id) || 'h';
-      if (!(p.state.sharing && !p.state.sv)) list.push({ id: p.id, want, got, full: cr ? Math.min(cr[0], cr[1]) : 0, frz: f, ...weightOf(p, now) }); seen.push({ p, want, got, fps, kb: ((c.by - q.by) * 8) / dt / 1000, f });
+      if (!(p.state.sharing && !p.state.sv)) list.push({ id: p.id, want, got, full: cr ? Math.min(cr[0], cr[1]) : 0, frz: f, kb: ((c.by - q.by) * 8) / dt / 1000, ...weightOf(p, now) }); seen.push({ p, want, got, fps, kb: ((c.by - q.by) * 8) / dt / 1000, f });
     }
-    const loss = lost + recv > 20 ? lost / (lost + recv) : 0, hurt = frz >= Math.max(some > 1 ? 2 : 1, some / 2) /* (one standing picture among many: that is their line, not ours) */ || (rtt > 0 && rtt > G.low + 200), bad = sfu.harm({ loss, n: lost + recv, kb: seen.reduce((a, x) => a + x.kb, 0), hurt }, now), act = document.hidden ? null : sfu.judge(list.sort((a, b) => gain(b.w, b.full * { f: 1, h: 0.5, q: 0.25 }[b.want], b.got) - gain(a.w, a.full * { f: 1, h: 0.5, q: 0.25 }[a.want], a.got)), bad, now); /* (the person who is pinned or speaks comes first) */ if (act) G.act = act[0];
+    const loss = lost + recv > 20 ? lost / (lost + recv) : 0, hurt = frz >= Math.max(some > 1 ? 2 : 1, some / 2) /* (one standing picture among many: that is their line, not ours) */ || (rtt > 0 && rtt > G.low + 200), bad = sfu.harm({ loss, n: lost + recv, kb: seen.reduce((a, x) => a + x.kb, 0), hurt }, now); { let b = 0; rep.forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'video') b += r.bytesReceived || 0; }); if (dt && b >= (G.inV ?? Infinity)) sfu.look(list, ((b - G.inV) * 8) / dt / 1000, bad, now); G.inV = b; } /* (the screens too: the line carries them as well) */ const act = document.hidden ? null : sfu.judge(list.sort((a, b) => gain(b.w, b.full * { f: 1, h: 0.5, q: 0.25 }[b.want], b.got) - gain(a.w, a.full * { f: 1, h: 0.5, q: 0.25 }[a.want], a.got)), bad, now); /* (the person who is pinned or speaks comes first) */ if (act) G.act = act[0] + (act.length > 2 ? ' ' + (act.length - 1) : '');
     const inB = pair?.bytesReceived || 0, flows = inB - (G.inB ?? inB) > 1500 * dt; G.inB = inB; groupThin(sfu, seen, loss, now); groupLines(sfu, rep, trs, flows || seen.some((x) => x.fps > 5), now); groupKick(sfu, now);
     for (const p of peers.values()) if (p.sfuMode) { const of = (name) => { const mid = [...sfu.midMap].find(([, x]) => x.owner === p.id && x.name === name)?.[0]; return mid && byTr.get(trs.find((x) => x.mid === mid)?.receiver.track?.id); }, big = of('sharev'), low = of('sharel'); scrFit(p, big, low, rtt > 0 && rtt > G.low + 100, now); scrCare(p, scrNow(p) === 'sharel' ? low : big, now, flows || seen.some((x) => x.fps > 5)); } // (the screens)
     copyQ(G, st); const up = !sfu.real.cam ? ['no camera'] : ['f', 'h', 'q'].map((k) => { const r = all.find((x) => x.rid === k) || (k === 'f' && all.length === 1 ? all[0] : null); if (!r) return null; return `${k} ${r.active === false || !r.framesPerSecond ? '-' : Math.min(r.frameWidth || 0, r.frameHeight || 0)} ${Math.round(r.framesPerSecond || 0)} ${Math.round(G.kb[k] || 0)}/${r.active !== false && r.targetBitrate > 0 ? Math.round(r.targetBitrate / 1000) : '-'}${G.cq[k] != null ? ' q' + Math.round(G.cq[k]) : ''}${r.qualityLimitationReason && r.qualityLimitationReason !== 'none' ? ' ' + r.qualityLimitationReason : ''}`; }).filter(Boolean);
-    if (++G.n % 3 === 0) { const ids = [...peers.keys()]; logRow(`group ${peers.size + 1} | sent ${up.join(', ')} | QP ${Math.round(G.qp ?? NaN) || '-'} x${+E.k('sfu').toFixed(2)} ${E.why('sfu') || '-'} | est ${Math.round((pair?.availableOutgoingBitrate || 0) / 1000) || '-'} | rtt ${Math.round(rtt) || '-'} loss up ${(G.loss * 100).toFixed(1)} down ${(loss * 100).toFixed(1)} again ${G.again.toFixed(1)}${document.hidden ? ' hidden' : ''}${kinSaid()}${G.act ? ' ' + G.act : ''} | ${seen.map((x) => `#${ids.indexOf(x.p.id) + 1} ${sfu.asks(x.p.id, x.want)}${sfu.forced.has(x.p.id) ? '!' : ''} ${x.got} ${Math.round(x.fps)} ${Math.round(x.kb)}${x.f > 0.05 ? ' frozen ' + x.f.toFixed(1) : ''}${x.p.hint?.g != null ? ` < ${x.p.hint.r || '-'} ${x.p.hint.h || '-'}${x.p.hint.aw ? ' away' : ''} ${x.p.hint.g}` : ''}`).join(', ')}`); G.act = ''; }
+    if (++G.n % 3 === 0) { const ids = [...peers.keys()]; logRow(`group ${peers.size + 1} | sent ${up.join(', ')} | QP ${Math.round(G.qp ?? NaN) || '-'} x${+E.k('sfu').toFixed(2)} ${E.why('sfu') || '-'} | est ${Math.round((pair?.availableOutgoingBitrate || 0) / 1000) || '-'} | rtt ${Math.round(rtt) || '-'} loss up ${(G.loss * 100).toFixed(1)} down ${(loss * 100).toFixed(1)} again ${G.again.toFixed(1)}${document.hidden ? ' hidden' : ''}${kinSaid()}${G.act ? ' ' + G.act : ''} | ${seen.map((x) => `#${ids.indexOf(x.p.id) + 1} ${sfu.asks(x.p.id, x.want)}${sfu.alone(x.p.id) ? '!' : ''} ${x.got} ${Math.round(x.fps)} ${Math.round(x.kb)}${x.f > 0.05 ? ' frozen ' + x.f.toFixed(1) : ''}${x.p.hint?.g != null ? ` < ${x.p.hint.r || '-'} ${x.p.hint.h || '-'}${x.p.hint.aw ? ' away' : ''} ${x.p.hint.g}` : ''}`).join(', ')}`); G.act = ''; }
   } catch (e) { if (!S.grpErr) { S.grpErr = 1; console.warn('group', e); logRow('group: ' + e.message); } } finally { S.grpBusy = false; }
 }
 // For the panel and the log: how coarse each copy of the camera is by itself, and how much of what we send is sent a second time because it was lost on our way to the server (per cent of the last two seconds)
@@ -3337,17 +3338,27 @@ async function rxTick() {
   try {
     for (const p of [...peers.values()]) {
       const pc = p.pc; if (!pc || !(pcUp(pc) || pc.iceConnectionState === 'disconnected')) { p.rxRun = 0; continue; }
-      let rx = 0, iv = null, pair = null, heard = null; const ivs = []; try { const rep = await statsOf(p); pair = wayOf(rep); rep.forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; else if (LITE && r.type === 'media-source' && r.kind === 'audio' && r.trackIdentifier === S.audioTrack?.id) S.ownLevel = r.audioLevel; else if (r.type === 'inbound-rtp') { rx += r.packetsReceived || 0; if (r.kind === 'video') ivs.push(r); else if (r.trackIdentifier && r.trackIdentifier === p.aRecv?.track?.id) heard = r; } }); } catch { continue; }
+      let rx = 0, iv = null, pair = null, heard = null, rep0 = null; const ivs = []; try { const rep = (rep0 = await statsOf(p)); pair = wayOf(rep); rep.forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; else if (LITE && r.type === 'media-source' && r.kind === 'audio' && r.trackIdentifier === S.audioTrack?.id) S.ownLevel = r.audioLevel; else if (r.type === 'inbound-rtp') { rx += r.packetsReceived || 0; if (r.kind === 'video') ivs.push(r); else if (r.trackIdentifier && r.trackIdentifier === p.aRecv?.track?.id) heard = r; } }); } catch { continue; }
       iv = ivs.find((r) => r.trackIdentifier === p.vRecv?.track?.id) || ivs.find((r) => r.trackIdentifier !== p.shRecv?.track?.id) || null; // the FACE's numbers: the screen's own line (when someone presents) has its own, and a still page rightly sends next to nothing
       if (heard?.totalSamplesReceived) { const c = (heard.concealedSamples || 0) - (heard.silentConcealedSamples || 0), a = heard.totalSamplesReceived, w = p.vq; if (w && a - w.a > 0) p.gaps = (p.gaps || 0) * 0.9 + (Math.max(0, c - w.c) / (a - w.a)) * 10; p.vq = { c, a }; } // (how much of the voice had to be made up, in per cent, over about ten seconds: shown in the panel of the connection)
       scrCare(p, ivs.find((r) => r.trackIdentifier === p.shRecv?.track?.id), performance.now()); // (their screen: does it reach this page?)
       lipSync(p, iv);
-      const now = performance.now(), alive = rx !== p.rx;
+      const now = performance.now(), alive = rx !== p.rx; inOf(p, ivs, pair, rep0, now);
       if (alive) { p.rx = rx; p.rxAt = now; p.rxRun = (p.rxRun || 0) + 1; }
       else if (now - p.rxAt > 1700) { const busy = p.rxRun >= 5; p.rxRun = 0; if (busy && now - (p.rsAt || -1e9) > 3000) { wsProbe(); iceRestart(p); } } // an idle pair (nobody sends) only trickles: no verdict there
       if (peers.get(p.id) === p) { rxHealth(p, iv, pair, now, alive); sendHint(p, now); logTick(p, iv, pair, now); if (iv) picWatch(p, iv.framesDecoded || 0, now); }
     }
+    lineIn(performance.now());
   } finally { S.rxBusy = false; }
+}
+function inOf(p, ivs, pair, rep, now) { // the pictures of one person, over two seconds (see lineIn)
+  let by = 0, lost = 0, recv = 0, fz = 0; for (const r of ivs) { by += r.bytesReceived || 0; lost += r.packetsLost || 0; recv += r.packetsReceived || 0; fz += r.totalFreezesDuration || 0; } const w = p.lineIn, q = w?.q, my = pair?.localCandidateId; if (w?.my && my && w.my !== my) S.bigOk?.delete(' line'); /* (another way out of this device, from Wi-Fi to the phone's network perhaps, and Safari tells nobody: found out anew within seconds if it is the same line) */ if (q && now - q.at < 1900) { w.at = now; w.my = my || w.my; return; }
+  const type = (id) => rep.get?.(id)?.candidateType, k = [type(pair?.localCandidateId), type(pair?.remoteCandidateId)], dt = q ? now - q.at : 0, n = q ? Math.max(0, lost - q.lost) + Math.max(0, recv - q.recv) : 0;
+  p.lineIn = { at: now, my: my || w?.my, q: { at: now, by, lost, recv, fz }, kb: q && dt < 4000 && by >= q.by ? ((by - q.by) * 8) / dt : null, loss: n > 20 ? Math.max(0, lost - q.lost) / n : 0, hung: !!q && fz - q.fz > 0.5, out: k.includes('srflx') || k.includes('relay') };
+}
+// What our line carries down to us in a call of two or three: known when the call moves to the group server, it need not be found out there from the start (Sfu.fits). Only what came from outside counts: two windows of one computer, or two devices behind one router, reach each other without touching the line, and their 11 Mbit/s say nothing about it.
+function lineIn(now) {
+  let kb = 0, ok = true, any = false; for (const p of peers.values()) { const w = p.lineIn; if (!w || now - w.at > 1500) continue; if (w.kb == null) { ok = false; continue; } if (!w.out) continue; any = true; kb += w.kb; ok &&= w.loss < 0.03 && !w.hung; } const L = (S.lineIn ||= { at: 0 }); if (!any || now - L.at < 1900) return; L.at = now; carried((S.bigOk ||= new Map()), kb, ok, now);
 }
 
 // Does somebody's screen really reach this page? Once a second in a direct call, every two in a group. A page that stands still sends next to nothing, and rightly: trouble is only a screen of which never a picture came, and packets that bring
