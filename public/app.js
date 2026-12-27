@@ -3352,9 +3352,9 @@ async function rxTick() {
   } finally { S.rxBusy = false; }
 }
 function inOf(p, ivs, pair, rep, now) { // the pictures of one person, over two seconds (see lineIn)
-  let by = 0, lost = 0, recv = 0, fz = 0; for (const r of ivs) { by += r.bytesReceived || 0; lost += r.packetsLost || 0; recv += r.packetsReceived || 0; fz += r.totalFreezesDuration || 0; } const w = p.lineIn, q = w?.q; if (q && now - q.at < 1900) { w.at = now; return; }
+  let by = 0, lost = 0, recv = 0, fz = 0; for (const r of ivs) { by += r.bytesReceived || 0; lost += r.packetsLost || 0; recv += r.packetsReceived || 0; fz += r.totalFreezesDuration || 0; } const w = p.lineIn, q = w?.q, my = pair?.localCandidateId; if (w?.my && my && w.my !== my) S.bigOk?.delete(' line'); /* (another way out of this device, from Wi-Fi to the phone's network perhaps, and Safari tells nobody: found out anew within seconds if it is the same line) */ if (q && now - q.at < 1900) { w.at = now; w.my = my || w.my; return; }
   const type = (id) => rep.get?.(id)?.candidateType, k = [type(pair?.localCandidateId), type(pair?.remoteCandidateId)], dt = q ? now - q.at : 0, n = q ? Math.max(0, lost - q.lost) + Math.max(0, recv - q.recv) : 0;
-  p.lineIn = { at: now, q: { at: now, by, lost, recv, fz }, kb: q && dt < 4000 && by >= q.by ? ((by - q.by) * 8) / dt : null, loss: n > 20 ? Math.max(0, lost - q.lost) / n : 0, hung: !!q && fz - q.fz > 0.5, out: k.includes('srflx') || k.includes('relay') };
+  p.lineIn = { at: now, my: my || w?.my, q: { at: now, by, lost, recv, fz }, kb: q && dt < 4000 && by >= q.by ? ((by - q.by) * 8) / dt : null, loss: n > 20 ? Math.max(0, lost - q.lost) / n : 0, hung: !!q && fz - q.fz > 0.5, out: k.includes('srflx') || k.includes('relay') };
 }
 // What our line carries down to us in a call of two or three: known when the call moves to the group server, it need not be found out there from the start (Sfu.fits). Only what came from outside counts: two windows of one computer, or two devices behind one router, reach each other without touching the line, and their 11 Mbit/s say nothing about it.
 function lineIn(now) {
