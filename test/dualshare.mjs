@@ -132,7 +132,7 @@ async function seenPart() {
   console.log('--- a screen that does not arrive: words on both sides, and it is brought back');
   const A = await mk('Маша', 'ds-seen'), B = await mk('Петя', 'ds-seen'); await wait(3000); const lab = () => B.evaluate(() => document.querySelector('.scr-lab')?.textContent || ''), said = () => A.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent).find((x) => /не.видит ваш экран/.test(x)) || '');
   await A.evaluate(() => { const s = [...window.__glass.peers.values()][0].shSender, f = s.replaceTrack.bind(s); window.__hold = 1; s.replaceTrack = (t) => f(window.__hold ? null : t); }); await share(A, true); // (the encoder of the screen gives nothing)
-  const t1 = await until(async () => /Экран/.test(await lab()), 15000), t2 = await until(async () => /Петя/.test(await said()), 5000); check(t1 > 5000 && t2 >= 0, `after ${Math.round(t1 / 1000)} s the viewer reads "${await lab()}", the presenter "${await said()}"`);
+  const t1 = await until(async () => /Экран пока/.test(await lab()), 15000), t2 = await until(async () => /Петя/.test(await said()), 5000); check(t1 > 5000 && t2 >= 0, `after ${Math.round(t1 / 1000)} s the viewer reads "${await lab()}", the presenter "${await said()}"`);
   await A.evaluate(() => { window.__hold = 0; }); const t3 = await until(async () => !(await lab()) && (await flowing(B, SCREEN, 1000, 3)), 45000); check(t3 >= 0, `the encoder works again: the screen comes back by itself and the words go (${t3} ms)`);
   await wait(12000); check(!(await lab()), 'and none come while it plays'); await A.evaluate(() => clearInterval(window.__shareTimer)); await wait(14000); check(!(await lab()), 'nor while the page stands still'); await close(A, B);
 }
