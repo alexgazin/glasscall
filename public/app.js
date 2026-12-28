@@ -526,7 +526,6 @@ function show(view) {
   const at = document.activeElement, sec = $('#' + view), lost = at && at !== document.body && !!at.closest('.view') && !sec.contains(at);
   for (const v of ['home', 'lobby', 'call', 'ended']) $('#' + v).hidden = v !== view;
   if (lost) setTimeout(() => { if (document.body.dataset.view === view && (!document.activeElement || document.activeElement === document.body)) sec.focus({ preventScroll: true }); }, 60); // (the key that was pressed is gone with its page: the focus goes to the new page, whose name a screen reader says)
-  if (view !== 'ended') $$('.last-pic').forEach((e) => e.remove());
   if (document.body.dataset.view !== view && $('#ask').open) $('#ask').close(); // (a question belongs to the page that asked it: "Удалить всё?" lay over a call that had been answered meanwhile)
   document.body.dataset.view = view; document.body.classList.toggle('in-call', view === 'call'); if (pile.length) toastFit();
   if (view !== 'call') document.body.dataset.scene = '';
@@ -600,7 +599,7 @@ async function startAudio() {
 function pipeSync(c) { // the filter's own context stopped (iOS: a call, Siri, the lock): its track is silent, so the microphone itself goes out until it runs again
   const pt = S.audioPipe?.track; if (!pt || !S.rawAudio || c.state === 'closed') return; const tr = c.state === 'running' ? pt : S.rawAudio; if (S.audioTrack === tr) return; S.audioTrack = tr; micSet(); if (S.live) sendAudio(tr);
 }
-function stopAudio() { audGen++; stopMuteWatch?.(); stopMuteWatch = null; S.watchTrack?.stop(); S.watchTrack = null; S.audioPipe?.stop(); S.audioPipe = null; S.rawAudio?.stop(); S.audioTrack?.stop(); S.rawAudio = S.audioTrack = null; }
+function stopAudio() { audGen++; stopMuteWatch?.(); stopMuteWatch = null; S.watchTrack?.stop(); S.watchTrack = null; S.audioPipe?.stop(); S.audioPipe = null; { const a = S.rawAudio, b = S.audioTrack; if (a || b) shut(() => { a?.stop(); b?.stop(); }); } S.rawAudio = S.audioTrack = null; }
 const swapTr = (snd, tr) => snd && Promise.race([snd.replaceTrack(tr).catch(() => {}), sleep(2500)]); // (WebKit never answers for a connection that closes in the same instant: the camera key would be busy for ever)
 const oldLines = (k, tr) => { const m = S.moved; if (!m) return; for (const [, , p] of m.pcs) if (k === 'mic') swapTr(p?.aSender, tr); else if (!S.sharing || p?.dual) swapTr(p?.vSender, tr); if (k === 'mic' || !S.sharing || S.sfuDual) m.sfu?.replace(k, tr); }; // while the connections change, the old ones still carry the call: another microphone, or a background that hides the room, has to reach them too
 const sendAudio = (tr) => (oldLines('mic', tr), S.sfuMode ? S.sfu?.replace('mic', tr) : Promise.all([...peers.values()].map((p) => swapTr(p.aSender, tr))));
@@ -628,7 +627,7 @@ async function startVideo() {
   if (IS_MOBILE && !IS_IOS && S.facing === 'environment' && !S.devices.cam && !S.rearChecked) { /* (an iPhone gives the right one by itself: trying the others ended with the ultra-wide lens) */ raw = (await rearPick(raw)) || raw; if (raw.readyState === 'ended') raw = await getTrack('video'); if (!raw) return null; }
   if (my !== vidGen) { raw.stop(); return S.videoTrack; } S.rawVideo = raw; guardTrack(raw, 'cam'); await zoomAdopt(raw); await refreshPipeline(); if (S.live) setTimeout(broadcastState, 300); return S.videoTrack;
 }
-function stopVideo() { vidGen++; S.myOut = null; Fx.stop(); S.rawVideo?.stop(); S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
+function stopVideo() { vidGen++; S.myOut = null; Fx.stop(); { const v = S.rawVideo; if (v) shut(() => v.stop()); } S.rawVideo = S.videoTrack = null; S.camSys = false; clearTimeout(S.camSysT); clearTimeout(S.zoomT); zoomUI(); }
 async function refreshPipeline() { // returns true when the outgoing track changed
   const raw = S.rawVideo; if (!raw) return false; const before = S.videoTrack;
   if (Fx.isActive()) { const tr = Fx.running() ? Fx.track() : await Fx.start(raw, { maxW: maxProcW() }); if (S.rawVideo !== raw || !tr) return false; S.videoTrack = tr; }
@@ -2533,7 +2532,7 @@ function startSfu() {
   const late = () => { if (S.sfu !== sfu || S.sfuUp) return; const h = sfu.heldAt ? performance.now() - sfu.heldAt : 1e9; if (h < 12000) { S.sfuTimer = setTimeout(late, 12000 - h); return; } restartSfu(1.5); }; // (told to wait its turn a moment ago: that says nothing about the path)
   clearTimeout(S.sfuTimer); S.sfuTimer = setTimeout(late, window.__sfuTimeout || 15000); // no media path to the SFU
 }
-function sfuDown() { clearTimeout(S.sfuTimer); clearTimeout(S.sfuRetryT); S.sfuRetryT = null; clearTimeout(S.sfu?.okT); S.sfu?.close(); S.sfu = null; S.sfuReady = null; S.sfuUp = false; }
+function sfuDown() { clearTimeout(S.sfuTimer); clearTimeout(S.sfuRetryT); S.sfuRetryT = null; clearTimeout(S.sfu?.okT); { const u = S.sfu; if (u) shut(() => u.close()); } S.sfu = null; S.sfuReady = null; S.sfuUp = false; }
 // Our path to the SFU is broken, or cannot be trusted any more: a new session (the others drop what they pulled from the old one and pull the new one; tiles keep their last frame meanwhile).
 // Local first. Offline or without signalling it just tries again (after 1, 2, 4, then every 8 s). The room is told to give the SFU up ('sfu-fail' moves everybody to direct connections)
 // only when it keeps failing while the network and signalling are fine. w = how much this failure says about the SFU itself: 0 = nothing (it worked until now),
@@ -3015,8 +3014,8 @@ async function onSide(p, m) {
   } catch (e) { console.warn('side', e); }
 }
 function closePeer(id, keepTile) { // keepTile 'live': it goes on being heard and seen through the old connection until the new one brings something (moveOver)
-  const p = peers.get(id); if (!p) return; E.drop(id); E.drop(id + '/s'); p.side?.end(); clearTimeout(p.restartTimer); clearTimeout(p.pullT); if (keepTile === 'live') { if (p.pc) for (const k of ['ontrack', 'onicecandidate', 'onnegotiationneeded', 'oniceconnectionstatechange', 'onconnectionstatechange']) p.pc[k] = null; peers.delete(id); return; }
-  if (p.sfuMode) S.sfu?.dropOwner(id); try { p.pc?.close(); } catch {} peers.delete(id);
+  const p = peers.get(id); if (!p) return; E.drop(id); E.drop(id + '/s'); shut(() => p.side?.end()); clearTimeout(p.restartTimer); clearTimeout(p.pullT); if (keepTile === 'live') { if (p.pc) for (const k of ['ontrack', 'onicecandidate', 'onnegotiationneeded', 'oniceconnectionstatechange', 'onconnectionstatechange']) p.pc[k] = null; peers.delete(id); return; }
+  if (p.sfuMode) S.sfu?.dropOwner(id); shut(() => p.pc?.close()); peers.delete(id);
   if (!keepTile) removeTile(id); else { const tl = tiles.get(id); if (tl) { unrouteSpatial(tl); dropVoice(tl); tl.stopLevel?.(); tl.stopLevel = null; tl.el.querySelectorAll('audio').forEach((a) => a.remove()); } }
   applyQuality();
 }
@@ -3966,7 +3965,7 @@ async function joinCall() {
 function enterCall() {
   if (!S.live) return; lobbyFace('form');
   if (S.entered) { if ($('#call').hidden) { show('call'); layout(); } return; }
-  if (open) closeOverlay(true, true); /* (what was open in the lobby stays there) */ const pvr = $('#preview').getBoundingClientRect(); S.entered = true; S.startedAt = Date.now(); S.backAsk = false; guardOn(); $('#timer').textContent = '00:00';
+  if (open) closeOverlay(true, true); /* (what was open in the lobby stays there) */ const pvr = $('#preview').getBoundingClientRect(); S.entered = true; S.startedAt = Date.now(); setTimeout(() => S.entered && endArt(), 12000); /* (the picture of the end is fetched while there is time) */ S.backAsk = false; guardOn(); $('#timer').textContent = '00:00';
   clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   const own = !!callNames[S.room]; Mv.forget(); if (own) Mv.stood($('#lobbyRoom .med')); show('call'); document.title = `${roomLabel(S.room)} — Glass`; layout(); renderSelf(); updateControls(); wakeUI(); callNews(); darkWatch();
   try { const rs = JSON.parse(sessionStorage.getItem('gc-reshare') || 'null'); sessionStorage.removeItem('gc-reshare'); if (rs && rs.room === S.room && Date.now() - rs.at < 10 * 60e3 && navigator.mediaDevices?.getDisplayMedia) setTimeout(() => S.live && S.room === rs.room && !S.sharing && toast({ icon: 'share', text: t('reshareAsk'), dwell: 25000, actions: [{ label: t('reshare'), primary: true, run: () => { const who = otherPresenter(); if (who) shareAsk(who); else { S.shareOver = false; startShare(); } } }, { label: t('gotIt') }] }), 1800); } catch {} // (a reload during a share: one tap brings it back)
@@ -4113,10 +4112,17 @@ navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
     if (tr && (tr.readyState === 'ended' || (id && !ids.includes(id)))) { Object.assign(LR[kind], { want: true, ended: true, force: true, n: 0 }); reacquire(kind); }
   }
 });
+// The red key: the next screen comes first, the slow parts after it. Closing a connection with its encoder and giving the camera back can hold a phone's page for a good part of a second, and all that time the pressed key showed nothing.
+// (The goodbye is sent at once and the microphone is silent at once; only what nobody sees or hears waits for the first picture of the new screen.)
+let bin = null, binRun = null; const shut = (f) => { if (bin) bin.push(f); else try { f(); } catch {} }; addEventListener('pagehide', () => binRun?.());
+function binOut() {
+  const b = bin; bin = null; if (!b?.length) return; let tm = 0;
+  const go = () => { clearTimeout(tm); if (binRun === go) binRun = null; for (const f of b.splice(0)) try { f(); } catch {} };
+  binRun = go; tm = setTimeout(go, 400); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0)));
+}
 function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
-  try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered, met = [...S.met], ms = !wasIn ? 0 : met.length ? S.talkMs + (S.talkAt ? Date.now() - S.talkAt : 0) : Date.now() - S.startedAt; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
-  const mt = wasIn && !toHome ? mainTile() : null, pic = mt && !mt.isSelf && !mt.el.classList.contains('cam-off') && !mt.el.dataset.link ? Mv.still(mt.video, !mt.el.classList.contains('contain')) : null; // (one still of the last moment, on this screen only, for half a second)
+  try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered; if (wasIn && !toHome) { bin = []; setTimeout(() => bin && binOut(), 500); /* (whatever happens on the way: nothing stays open) */ for (const k of ['audioTrack', 'rawAudio']) if (S[k]) S[k].enabled = false; } const met = [...S.met], ms = !wasIn ? 0 : met.length ? S.talkMs + (S.talkAt ? Date.now() - S.talkAt : 0) : Date.now() - S.startedAt; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
   holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; S.noneReset = S.shareTold = null; S.fxW = 0; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
   kinTick(false); clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); clearInterval(S.quietTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => !p.o.keep && !['check', 'download', 'save'].includes(p.o.icon)).forEach((p) => dismiss(p, true)); lobbyFace('form'); // (a notice of the call goes with it: "Повторить" opened the camera and "Показать снова" the screen when nobody was there any more, and the next room saw it)
@@ -4127,21 +4133,23 @@ function leave(toHome, note) {
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.facing = 'user'; S.doneRoom = S.room; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
   $('#call').classList.remove('idle', 'calm', 'has-panel');  clearTimeout(idleTimer);
   history[history.state?.gc === 'call' ? 'replaceState' : 'pushState']({}, '', '/'); S.room = null;
-  if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); for (const h of kept) toast({ icon: 'download', text: t('fileLeft', { name: h.name }), sticky: true, file: true, actions: [{ label: t('fileSave'), primary: true, run: () => xfHand(h.blob, h.name) }] }); const a = $('#endedArt').getBoundingClientRect(), d = Math.min(a.width, a.height); if (d > 100 && !S.movedTo) Mv.drawIn(pic, a.left + a.width / 2, a.top + a.height / 2 - d * 0.1, d * 0.09); } callNews();
+  if (toHome || !wasIn) startHome(note); else { showEnded(ms, met); for (const h of kept) toast({ icon: 'download', text: t('fileLeft', { name: h.name }), sticky: true, file: true, actions: [{ label: t('fileSave'), primary: true, run: () => xfHand(h.blob, h.name) }] }); } callNews();
   if (ver.item && pile.includes(ver.item)) { const v = ver.item; ver.item = null; dismiss(v, true); newVersionToast(); } // (it spoke of coming back into this call)
+  binOut();
 }
 let endN = 0;
+function endArt() { const mv = !!S.movedTo, a = scene(mv ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), mv ? 'moved' : 'ended', mv ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`); }
 function showEnded(ms, names) {
   const art = $('#endedArt'), n = ++endN; art.classList.remove('go'); // (while the page is still hidden: the end of the next call begins dark as well)
   wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended');
-  { const a = scene(S.movedTo ? 's/calling' : 's/ended', '', true); paintArt(art, S.movedTo ? 'moved' : 'ended', S.movedTo ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`);
-    Promise.race([Promise.all([...art.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))), sleep(4000)]).then(() => { if (n === endN) art.classList.add('go'); }); } // (the lamp of the picture is turned down: a dark copy of its shade comes up. Both are ready before anything moves: a picture that came late used to jump into the middle of it)
-  setAmbient('ended'); document.title = t('titleEnded');
+  endArt(); const im = [...art.querySelectorAll('img')]; art.classList.toggle('there', im.length > 0 && im.every((i) => i.complete && i.naturalWidth > 0)); // (loaded during the call: it stands there from the first moment. The lamp is turned down by a dark copy of its shade that comes up; nothing moves before both are ready)
+  Promise.race([Promise.all(im.map((i) => i.decode().catch(() => {}))), sleep(4000)]).then(() => { if (n === endN) art.classList.add('go'); });
+  setAmbient(IS_MOBILE ? null : 'ended', IS_MOBILE); /* (a phone gets the calm dark ground: starting the light took it a moment just when the screens change) */ document.title = t('titleEnded');
   const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? (IS_MOBILE ? 'mvTitleM' : 'mvTitle') : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
   { const rm = t(myRooms().some((r) => r.c === S.doneRoom) ? 'endedRoomOwn' : 'endedRoom'); $('#endedLede').textContent = S.movedTo ? t('mvLede') + (giver ? ' ' + t('mvPages') : '') : names.length ? t('endedTalk', { dur, names: listNames(names) }) + ' ' + rm : rm; }
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing
-  if (!RM.matches) $('.ended-say').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, offset: 0.22 }, { opacity: 1, transform: 'none' }], { duration: 620, easing: EASE_OUT }); // (the words come up; the picture stands still from the start, the last picture of the call closes into its lamp)
+  if (!RM.matches) $('.ended-body').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); // (the whole screen comes up as one and nothing in it moves: on a phone a picture drawing together, words rising and a light starting at once were a mess)
 }
 // The pages of a lesson prepared alone exist in this browser only. When the call goes on from another device, this page stays on the line and hands the pictures over until the other one has them all (or for ten minutes).
 let giver = null;

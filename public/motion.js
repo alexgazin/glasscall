@@ -59,16 +59,6 @@ export function openHeld(media) { // the first frame is here
   move(media, [at(0), at(R)], o, 'clip'); W.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: o.duration, fill: 'forwards' }); setTimeout(end, o.duration + 60); return true;
 }
 
-// ---- the end of a call: the last picture (one still, taken before the lines close, kept nowhere) draws together into the lamp
-export function still(video, cover) {
-  if (RM.matches || !video?.videoWidth || document.hidden) return null; const b = box(video); if (!b) return null;
-  try { const k = Math.min(1, 720 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const s = (cover ? Math.max : Math.min)(c.width / video.videoWidth, c.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s, g = c.getContext('2d'); if (video.matches('.mirror')) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(video, (c.width - w) / 2, (c.height - h) / 2, w, h); Object.assign(c.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' }); c.className = 'last-pic'; c.setAttribute('aria-hidden', 'true'); return { c, b }; } catch { return null; }
-}
-export function drawIn(pic, x, y, r) { // into a circle of light at x, y
-  if (!pic) return; const { c, b } = pic, X = x - b.left, Y = y - b.top, R = Math.hypot(Math.max(X, b.width - X), Math.max(Y, b.height - Y)); document.querySelectorAll('.last-pic').forEach((e) => e.remove()); document.body.append(c); const end = () => c.remove(), o = spring('sheet');
-  move(c, [{ clipPath: `circle(${R}px at ${X}px ${Y}px)`, opacity: 1 }, { opacity: 1, offset: 0.55 }, { clipPath: `circle(${r}px at ${X}px ${Y}px)`, opacity: 0 }], o, 'clip', end); setTimeout(end, o.duration + 400); // (a hidden page finishes no animation)
-}
-
 // ---- a sheet of the notebook turns like paper: the old page lifts off at its edge, the new one already lies there and takes the pen
 export function turn(cv, r, dir) {
   if (RM.matches || !cv?.width || !(r?.w > 40) || document.hidden) return; const host = cv.parentElement; host.querySelectorAll('.leaf-3d').forEach((e) => e.remove());

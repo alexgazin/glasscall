@@ -2650,8 +2650,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .view:not([hidden]) > .masthead .wordmark{view-transition-name:wordmark}
 @media (prefers-reduced-motion:reduce){ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important} }
 
-/* the last picture of a call on its way into the lamp; a sheet of the notebook in the air */
-.last-pic{position:fixed;z-index:30;pointer-events:none;will-change:clip-path}
+/* a sheet of the notebook in the air */
 .leaf-3d{position:absolute;z-index:4;pointer-events:none;perspective:1800px}
 .leaf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.leaf canvas{width:100%;height:100%}
 .leaf i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(40,24,8,.5),rgba(40,24,8,.08) 60%,rgba(40,24,8,.3))}
@@ -2698,7 +2697,7 @@ body :is(.chip-room .timer,.dk-t,.fm-time,.gm-time){color:var(--champagne)}.chip
 .twin-lamp img{filter:brightness(.4) saturate(.7)}
 .go > .twin-lamp{animation:lamp-off 1100ms cubic-bezier(.45,.05,.55,.95) 900ms both}
 @keyframes lamp-off{from{opacity:0}to{opacity:1}}
-#endedArt > .scene{animation:none}#endedArt > .scene img{opacity:0;transition:opacity 500ms var(--ease-out)}#endedArt.go > .scene img{opacity:1}   /* (its dark ground is there at once: the light of the glass behind it does not flash up first) */
+#endedArt > .scene{animation:none}#endedArt > .scene img{opacity:0;transition:opacity 500ms var(--ease-out)}#endedArt.go > .scene img{opacity:1}#endedArt.there > .scene img{opacity:1;transition:none}   /* (its dark ground is there at once: the light of the glass behind it does not flash up first) */
 
 /* the interface steps back while somebody talks: it stays where it is, all of it, and comes back at the first touch, key or focus (calm() in app.js) */
 #call.calm :is(.topbar,.dock){opacity:.62;transition-duration:900ms}
