@@ -43,7 +43,7 @@ const look = (p, who) => p.evaluate(async (who) => {
   return { v: x.v, polite: x.polite, startK: x.startK, ufrag: (/a=ice-ufrag:(\S+)/.exec(L) || [])[1], sig: pc.signalingState,
     localOpus: fmtp(sec(L, 1), 'opus'), remoteOpus: fmtp(sec(R, 1), 'opus'), localShare: fmtp(sec(L, 3), 'opus'), localMline: (/^m=audio[^\r\n]*/.exec(sec(L, 1)) || [''])[0], remoteMline: (/^m=audio[^\r\n]*/.exec(sec(R, 1)) || [''])[0],
     localStart: /x-google-start-bitrate/.test(L || ''), remoteStarts: [...new Set(starts)], remoteStartOnAll: starts.length === vpts && vpts > 0, looks: (R || '').split(/(?=^m=)/m).filter((x) => /^m=video/.test(x)).map((x) => +(/^b=AS:(\d+)/m.exec(x) || [])[1] || 0),
-    sendOpus: ac?.sdpFmtpLine || '', statAudio: ac?.mimeType || '', sendAudio: ap?.codecs?.[0]?.mimeType || '', audioMax: ap?.encodings?.[0]?.maxBitrate, audioBytes: o.outaudio?.bytesSent || 0, inAudioPkts: o.inaudio?.packetsReceived || 0, inAudioEnergy: o.inaudio?.totalAudioEnergy || 0,
+    sendOpus: ac?.sdpFmtpLine || '', statAudio: ac?.mimeType || '', sendAudio: ap?.codecs?.[0]?.mimeType || '', audioMax: ap?.encodings?.[0]?.maxBitrate, audioEnc: o.outaudio?.targetBitrate || 0, audioBytes: o.outaudio?.bytesSent || 0, inAudioPkts: o.inaudio?.packetsReceived || 0, inAudioEnergy: o.inaudio?.totalAudioEnergy || 0,
     videoCodec: vc?.mimeType || '', enc: vp?.encodings?.[0] || {}, deg: vp?.degradationPreference, outH: o.outvideo?.frameHeight || 0, outW: o.outvideo?.frameWidth || 0, outFps: o.outvideo?.framesPerSecond || 0, target: Math.round((o.outvideo?.targetBitrate || 0) / 1000), videoBytes: o.outvideo?.bytesSent || 0,
     avail: Math.round((o.pair?.availableOutgoingBitrate || 0) / 1000), rtt: Math.round((o.pair?.currentRoundTripTime || 0) * 1000), inH: o.invideo?.frameHeight || 0, inFrames: o.invideo?.framesDecoded || 0, frozen: o.invideo?.totalFreezesDuration || 0, inLost: o.invideo?.packetsLost || 0, inPkts: o.invideo?.packetsReceived || 0, inRetx: o.invideo?.retransmittedPacketsReceived, inNack: o.invideo?.nackCount,
     jbVideo: x.vRecv ? x.vRecv.jitterBufferTarget : undefined, jbAudio: pc.getReceivers().filter((r) => r.track.kind === 'audio').map((r) => r.jitterBufferTarget), net: g.net(x.id), hint: x.hint ? { ...x.hint } : null, rxh: x.rxh ? { lv: x.rxh.lv, loss: +x.rxh.loss.toFixed(3), jb: x.rxh.jb, rtt: Math.round(x.rxh.rtt || 0) } : null, vp: !!x.vp, t: performance.now() };
@@ -52,6 +52,8 @@ const kbps = async (p, key, ms = 3000, who) => { const a = await look(p, who); a
 const audible = async (p, who, ms = 2500) => { const a = await look(p, who); await p.waitForTimeout(ms); const b = await look(p, who); return b.inAudioPkts - a.inAudioPkts > ms / 40 && b.inAudioEnergy > a.inAudioEnergy; }; // packets arrive AND they decode to something that is not silence
 const stereo = (fmtp) => (/(?:^|;)stereo=(\d)/.exec(fmtp || '') || [])[1]; // ('sprop-stereo' is another parameter)
 const tile = (p) => p.evaluate(() => { const t = document.querySelector('.tile:not(.self)'); return t ? { cls: t.className, chip: getComputedStyle(t.querySelector('.pausechip')).display !== 'none' ? t.querySelector('.pausechip').textContent : '', badge: t.querySelector('.state[data-s="weak"]')?.textContent || '' } : null; });
+
+const near = (x, k) => Math.abs(x - k) <= 3000, gets = (p, k, ms = 15000) => until(async () => near((await look(p)).audioEnc, k), ms, 300); // what the ENCODER of the voice gets: the ceiling is up to 32 kbit/s higher, because the browser takes the headers out of it
 
 // ---------- who sets up whose encoder ----------
 async function sdpPart() {
@@ -70,7 +72,7 @@ async function sdpPart() {
   check(stereo(a.localShare) === '1' && stereo(b.localShare) === '1' && /sprop-stereo=1/.test(a.localShare), `the sound of a shared screen goes in stereo ("${a.localShare}")`);
   // redundant audio
   check(a.sendAudio === 'audio/red' && b.sendAudio === 'audio/red' && a.statAudio === 'audio/opus' && a.net.red && b.net.red && /^m=audio \S+ \S+ 63 111 /.test(a.localMline), `redundant audio (RED) is negotiated both ways, statistics still name Opus (sender's first codec ${a.sendAudio}, stats ${a.statAudio}, "${a.localMline.slice(0, 40)}")`);
-  check(a.audioMax === 64000 && b.audioMax === 32000, `voice budget with RED: 64 kbit/s, Saver 32 (${a.audioMax}, ${b.audioMax})`);
+  const ga = await gets(A, 128000), gb = await gets(B, 24000); a = await look(A); b = await look(B); check(ga >= 0 && gb >= 0 && a.audioMax >= 128000 && a.audioMax <= 160000 && b.audioMax <= 56000, `the encoder of the voice on a wide line gets 128 kbit/s, Saver 24 (${a.audioEnc} of ${a.audioMax}, ${b.audioEnc} of ${b.audioMax}; after ${ga}, ${gb} ms)`);
   check((await audible(A)) && (await audible(B)), 'sound arrives and is not silence, both ways');
   // ICE restart: the same start value again, so bandwidth estimation is not restarted by the description
   const u0 = a.ufrag, t0 = a.target;
@@ -94,21 +96,21 @@ async function sdpPart() {
   check(st[0] > 0.01 && st[1] < st[0] * 0.2, `... and the listener really plays stereo: the left-only tone stays left (left ${st[0]}, right ${st[1]})`);
   // back to voice (through the noise-reduction switch, which leaves Studio)
   await A.evaluate(() => document.querySelector('#denoiseBtn').click());
-  const tb = await until(async () => stereo((await look(A)).sendOpus) === '0', 8000, 200); await A.waitForTimeout(500); a = await look(A);
-  check(tb >= 0 && a.sendAudio === 'audio/red' && a.audioMax === 64000, `leaving Studio (also through the noise-reduction switch) makes the voice mono with RED again, at the RED budget (${a.audioMax / 1000} kbit/s)`);
+  const tb = await until(async () => stereo((await look(A)).sendOpus) === '0', 8000, 200); await gets(A, 128000); a = await look(A);
+  check(tb >= 0 && a.sendAudio === 'audio/red' && near(a.audioEnc, 128000), `leaving Studio (also through the noise-reduction switch) makes the voice mono with RED again, at the RED budget (${a.audioMax / 1000} kbit/s)`);
   await B.evaluate(() => document.querySelector('#studioBtn').click()); // the same from the other role (one side offers, the other has to ask for the offer)
   const tp = await until(async () => stereo((await look(B)).sendOpus) === '1', 8000, 200); a = await look(A); b = await look(B);
   check(tp >= 0 && stereo(a.sendOpus) === '0' && b.sendAudio === 'audio/opus', `Studio from the other role works the same (${a.polite ? 'offering' : 'asking'} side toggled, ${tp} ms)`);
   check((await audible(A)) && (await audible(B)) && (await flowing(A)) && (await flowing(B)), 'sound and picture go on both ways');
   await B.evaluate(() => document.querySelector('#bCam').click()); await B.waitForTimeout(1500); await B.evaluate(() => document.querySelector('#studioBtn').click()); // (without a camera the picture ladder does not look at this connection at all)
-  const tn = await until(async () => { const x = await look(B); return x.sendAudio === 'audio/red' && x.audioMax === 40000; }, 6000, 200); b = await look(B); // (this side is on Saver, and without a camera the voice has the line for itself: 40)
-  check(tn >= 0 && stereo(b.sendOpus) === '0' && (await audible(A)), `leaving Studio with the camera off: the voice is back at the RED budget all the same (${b.audioMax / 1000} kbit/s after ${tn} ms)`);
+  const tn = await until(async () => { const x = await look(B); return x.sendAudio === 'audio/red' && near(x.audioEnc, 24000); }, 9000, 200); b = await look(B); // (this side is on Saver, 24 for the encoder)
+  check(tn >= 0 && stereo(b.sendOpus) === '0' && (await audible(A)), `leaving Studio with the camera off: the voice is back at the RED budget all the same (${b.audioEnc / 1000} of ${b.audioMax / 1000} kbit/s after ${tn} ms)`);
   await close(A, B);
   // a browser that does not offer redundant audio at all (Firefox): plain Opus towards it, at the plain budget
   const noRed = () => { const o = RTCRtpTransceiver.prototype.setCodecPreferences; RTCRtpTransceiver.prototype.setCodecPreferences = function (list) { return o.call(this, list.filter((c) => String(c.mimeType).toLowerCase() !== 'audio/red')); }; };
   const C = await mk('Clara', 'sdp2', { id: 'aaaa-1' }), D = await mk('Dan', 'sdp2', { id: 'bbbb-2', init: noRed }); await C.waitForTimeout(6000);
-  const c = await look(C), d = await look(D);
-  check(!/ 63( |$)/.test(d.localMline) && c.sendAudio === 'audio/opus' && !c.net.red && c.audioMax === 96000 && d.sendAudio === 'audio/red', `a peer that does not offer RED ("${d.localMline.slice(0, 44)}") gets plain Opus at 96 kbit/s; it may still send RED to us (${d.sendAudio})`);
+  await gets(C, 128000); const c = await look(C), d = await look(D);
+  check(!/ 63( |$)/.test(d.localMline) && c.sendAudio === 'audio/opus' && !c.net.red && near(c.audioEnc, 128000) && d.sendAudio === 'audio/red', `a peer that does not offer RED ("${d.localMline.slice(0, 44)}") gets plain Opus, 128 kbit/s on a wide line; it may still send RED to us (${d.sendAudio})`);
   check((await audible(C)) && (await audible(D)) && (await flowing(C)) && (await flowing(D)), 'sound and picture both ways');
   await close(C, D);
 }
@@ -201,7 +203,7 @@ async function oldPart() {
     check(n.v === v && n.polite === answering && (await flowing(N)) && (await flowing(O)) && (await audible(N)) && (await heard()), 'they connect; picture and sound both ways');
     check(stereo(o.sendOpus) === '0' && o.sendAudio === 'audio/opus' && o.audioMax === 96000 && stereo(n.localOpus) === '0', `the old tab's microphone stays mono, plain Opus at its 96 kbit/s: we never ask it for stereo or redundancy (${o.sendAudio}, stereo=${stereo(o.sendOpus)})`);
     check(stereo(n.sendOpus) === '0' && n.remoteStarts.join() === String(n.startK) && n.localStart, `our own encoder is set up by us all the same: mono, our start bitrate (${n.remoteStarts}) instead of the value the old tab wrote`);
-    check(n.sendAudio === 'audio/red' && n.audioMax === 64000, 'the old tab can receive redundant audio (its browser lists it): we send it');
+    await gets(N, 128000); n = await look(N); check(n.sendAudio === 'audio/red' && near(n.audioEnc, 128000), 'the old tab can receive redundant audio (its browser lists it): we send it');
     check(!(await N.evaluate(() => window.__sig.out.some((x) => x.hint || x.renego))), 'no hints and no "renego" are sent to a client that would not understand them');
     await N.evaluate(() => document.querySelector('#studioBtn').click());
     const ts = await until(async () => stereo((await look(N)).sendOpus) === '1', 12000, 300); n = await look(N); o = await lookOld();
@@ -233,7 +235,7 @@ async function pausePart() {
     let a0, a1, quiet = false, calm = -1; const both = async () => (await look(A)).net.paused && (await look(B)).net.paused, t1 = Date.now();
     const still = async () => { const x = [await look(A), await look(B)]; await P.waitForTimeout(2000); const y = [await look(A), await look(B)]; return y.every((v, i) => v.net.paused && v.videoBytes === x[i].videoBytes); };
     for (let i = 0; i < 12 && !quiet; i++) { if ((await until(both, 20000, 500)) < 0) break; if ((await until(still, 16000, 100)) < 0) continue; if (calm < 0) calm = Date.now() - t1 - 2000; a0 = [await look(A), await look(B)]; await P.waitForTimeout(4000); a1 = [await look(A), await look(B)]; quiet = a1.every((x) => x.net.paused && x.enc.active === false); }
-    check(quiet && a1.every((x, i) => x.inAudioPkts - a0[i].inAudioPkts > 180 && x.inAudioEnergy > a0[i].inAudioEnergy) && a1.every((x) => x.audioMax <= 32000), `the voice goes on, whole: ${quiet ? a1.map((x, i) => x.inAudioPkts - a0[i].inAudioPkts).join(' and ') : '?'} of 200 packets arrive in 4 s (repairs of what was lost before the pause had died down ${calm < 0 ? '?' : Math.max(0, Math.round(calm / 1000))} s after it)`);
+    check(quiet && a1.every((x, i) => x.inAudioPkts - a0[i].inAudioPkts > 180 && x.inAudioEnergy > a0[i].inAudioEnergy) && a1.every((x) => x.audioMax <= 54000 && x.audioEnc <= 24000), `the voice goes on, whole: ${quiet ? a1.map((x, i) => x.inAudioPkts - a0[i].inAudioPkts).join(' and ') : '?'} of 200 packets arrive in 4 s (repairs of what was lost before the pause had died down ${calm < 0 ? '?' : Math.max(0, Math.round(calm / 1000))} s after it)`);
     check(quiet && a1.every((x, i) => x.videoBytes - a0[i].videoBytes < 3000), 'no video bytes leave while paused');
   } finally { shape.off(); }
   const tr = await until(async () => !(await look(A)).net.paused && !(await look(B)).net.paused && (await flowing(A, 1, 1000)) && (await flowing(B, 1, 1000)), 150000, 1000);

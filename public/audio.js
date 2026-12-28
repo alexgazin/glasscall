@@ -15,7 +15,7 @@ async function setup() {
 }
 export async function denoise(rawTrack) {
   const { ctx, mod, wasmBinary } = await setup(); if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]); // (an iPhone may wait for a tap: until it runs the app sends the microphone itself)
-  const node = new mod.RnnoiseWorkletNode(ctx, { maxChannels: 1, wasmBinary });
+  const node = new mod.RnnoiseWorkletNode(ctx, { maxChannels: 1, wasmBinary }); node.channelCount = 1; node.channelCountMode = 'explicit'; // (a browser hands every microphone over with two sides; the filter cleans one, and the empty other one made the voice half as loud over there: 6 dB)
   const src = ctx.createMediaStreamSource(new MediaStream([rawTrack])); const dst = ctx.createMediaStreamDestination();
   src.connect(node); node.connect(dst);
   const track = dst.stream.getAudioTracks()[0];
