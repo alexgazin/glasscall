@@ -67,7 +67,7 @@ async function sdpPart() {
   const ea = await A.evaluate(() => Object.values(window.__early)[0]), eb = await B.evaluate(() => Object.values(window.__early)[0]);
   check(Math.abs(ea - a.startK) < a.startK * 0.2 && Math.abs(eb - b.startK) < b.startK * 0.2, `... and it is OUR estimate that starts there (first estimate ${ea} vs ${a.startK}, ${eb} vs ${b.startK}), not the other side's`);
   check(stereo(a.localOpus) === '1' && stereo(b.localOpus) === '1' && stereo(a.sendOpus) === '0' && stereo(b.sendOpus) === '0' && !/maxaveragebitrate/.test(a.localOpus), `we always say we can PLAY stereo, voice is SENT mono (local "${a.localOpus}", send codec "${a.sendOpus}")`);
-  check(a.localShare != null && !/stereo/.test(a.localShare), 'the screen-sound line is left alone');
+  check(stereo(a.localShare) === '1' && stereo(b.localShare) === '1' && /sprop-stereo=1/.test(a.localShare), `the sound of a shared screen goes in stereo ("${a.localShare}")`);
   // redundant audio
   check(a.sendAudio === 'audio/red' && b.sendAudio === 'audio/red' && a.statAudio === 'audio/opus' && a.net.red && b.net.red && /^m=audio \S+ \S+ 63 111 /.test(a.localMline), `redundant audio (RED) is negotiated both ways, statistics still name Opus (sender's first codec ${a.sendAudio}, stats ${a.statAudio}, "${a.localMline.slice(0, 40)}")`);
   check(a.audioMax === 64000 && b.audioMax === 32000, `voice budget with RED: 64 kbit/s, Saver 32 (${a.audioMax}, ${b.audioMax})`);
