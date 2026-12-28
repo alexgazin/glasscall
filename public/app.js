@@ -430,7 +430,8 @@ const TOK_KEY = 'gc-toks', TOK_TTL = 24 * 3600e3;
 function tokGet(room) { try { const e = JSON.parse(localStorage.getItem(TOK_KEY) || '{}')[room]; return e && Date.now() - e[1] < TOK_TTL ? String(e[0]) : ''; } catch { return ''; } }
 function tokSet(room, tok) { try { const o = JSON.parse(localStorage.getItem(TOK_KEY) || '{}'), now = Date.now(); o[room] = [tok, now]; for (const k of Object.keys(o)) if (!Array.isArray(o[k]) || now - o[k][1] > TOK_TTL) delete o[k]; const keys = Object.keys(o).sort((a, b) => o[b][1] - o[a][1]); for (const k of keys.slice(20)) delete o[k]; localStorage.setItem(TOK_KEY, JSON.stringify(o)); } catch {} }
 const [MV_WAY, MV_SITE] = (document.querySelector('meta[name="glass-moved"]')?.content || '').split(' '), LINKS = MV_WAY === 'to' && MV_SITE ? MV_SITE : location.origin; // the site has a new address: MV_WAY says which of the two this is; links are given out for the new one (public/moved.js)
-const roomLink = (room) => `${LINKS}/r/${room}`;
+const enTail = () => (lang === 'en' ? '?en' : ''); // the link of somebody who uses Glass in English brings an English card in a messenger (CARD_EN in server.js); the page itself opens in the reader's own language
+const roomLink = (room) => `${LINKS}/r/${room}${enTail()}`;
 // "Мои комнаты": permanent rooms of this device: [{ c: code, k: the creator's key, n: name, e: emoji, at }] (made and edited in public/home.js; shown and used here)
 function myRooms() { try { const a = JSON.parse(localStorage.getItem('gc-rooms') || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.c === 'string' && typeof r.n === 'string') : []; } catch { return []; } }
 const CALL_ID = /^call-[a-z2-7]{24}$/, callNames = {}; // a call to a friend: its room is called by the friend's name. Kept on this device for a day, so a page that iOS has started again still knows whose call it is
@@ -924,7 +925,7 @@ function homeRooms(n) { // what the page shows is known before the module is her
 }
 function homeLoad() {
   return homeP ||= part('/home.js?v=1').then((m) => {
-    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, week: weekNote, homeRooms, origin: LINKS, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
+    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, week: weekNote, homeRooms, origin: LINKS, tail: enTail, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
     homeM.render(); return homeM;
   }).catch((e) => { console.warn('home', e); homeP = null; staleProbe('/home.js?v=1'); return null; });
 }
@@ -936,7 +937,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= part('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, origin: LINKS, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0, week: weekNote,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, origin: LINKS, tail: enTail, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0, week: weekNote,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { if (!S.live) { S.name = n; S.noName = false; } try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); callsAgain(); return null; });
@@ -947,7 +948,7 @@ addEventListener('online', () => { if (CALLS && !callsM && callKey()) { callsN =
 const ownName = () => { if (!CALLS || !myPeople()) return ''; try { return localStorage.getItem('gc-name') || JSON.parse(localStorage.getItem('gc-people')).me.n || ''; } catch { return ''; } };
 function asName(room, n) { let o = {}; try { o = JSON.parse(localStorage.getItem('gc-as') || '{}') || {}; } catch {} if (n === undefined) return typeof o[room] === 'string' ? o[room] : null; delete o[room]; if (n !== null) o[room] = n; try { localStorage.setItem('gc-as', JSON.stringify(Object.fromEntries(Object.entries(o).slice(-20)))); } catch {} }
 const codeLike = (s) => !/\/r\//.test(s) && (/^\s*[a-zа-я2-9]{4}[-\s\u2010-\u2015\u2212]*[a-zа-я2-9]{4}\s*$/i.test(s) || /(?:^|[^a-zа-я0-9-])[a-zа-я2-9]{4}\s?[-\u2010-\u2015\u2212]\s?[a-zа-я2-9]{4}(?![a-zа-я0-9]|\s?[-\u2010-\u2015\u2212])/i.test(s)); // could there be a code in it (which one, and whether, is asked in calls.js)
-const inviteIn = (s) => (CALLS && (/\/add#[A-Za-z0-9-]{8}/.test(s) || /^\s*[A-HJ-NP-Z2-9]{4}-?[A-HJ-NP-Z2-9]{4}\s*$/.test(s)) ? s : ''); // an invitation typed where a room's code belongs
+const inviteIn = (s) => (CALLS && (/\/add(?:\?en)?#[A-Za-z0-9-]{8}/.test(s) || /^\s*[A-HJ-NP-Z2-9]{4}-?[A-HJ-NP-Z2-9]{4}\s*$/.test(s)) ? s : ''); // an invitation typed where a room's code belongs
 $('#peopleNew').onclick = async (e) => (await callsLoad() || void noLoad())?.show(myRooms().length ? 'add' : 'hub', $('#peopleNew'), e.detail === 0);
 // The service worker (public/sw.js): only for the Home Screen app and for people who can be called, long after the page is up. SW=0 on the server takes it away.
 let swP = null; const swOn = () => (swP ||= navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch((e) => { swP = null; throw e; }));
@@ -979,10 +980,10 @@ $('#homeName').addEventListener('change', () => { const n = $('#homeName').value
 $('#homeName').addEventListener('input', () => { if ($('#homeName').closest('.field').classList.contains('invalid') && $('#homeName').value.trim()) nameError(false); });
 function switchLang() { // from the home page, the lobby or the call's settings: everything on screen, including a stored error or note, is said again in the other language
   lang = lang === 'ru' ? 'en' : 'ru'; put('gc-lang', lang); applyI18n(); relabelStk(); AN?.repaintBars(); layout(); zoomUI(); homeNote(homeNoteKey); if (homeErrKey) $(homeErrKey === 'errCode' ? '#codeHelp' : '#homeHelp').textContent = t(homeErrKey); homeM?.render(); callsM?.words(); WD?.relang(); GM?.words(); FM?.words(); MW?.sync(); GP?.words(); ncDraw(); lobbyWords(); simpleSync();
-  if (!$('#home').hidden) document.title = t('titleHome'); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
+  if (!$('#home').hidden) document.title = t('titleHome'); if (S.room && location.pathname === '/r/' + S.room && !location.hash) history.replaceState(history.state, '', roomPath(S.room)); const pe = $('#passErr'); if (pe.dataset.k && !pe.hidden) pe.textContent = t(pe.dataset.k);
 }
 $('#lang').onclick = switchLang; $('#lobbyLang').onclick = switchLang;
-const roomPath = (room) => `/r/${room}${S.simpleLink ? '?simple=1' : ''}`;
+const roomPath = (room) => `/r/${room}${S.simpleLink ? '?simple=1' + (lang === 'en' ? '&en' : '') : enTail()}`; // (the address is copied from the browser's own line as well)
 function goRoom(room) { history.pushState({}, '', roomPath(room)); startLobby(room); }
 
 // ---------------- Views: lobby ----------------
@@ -1920,7 +1921,7 @@ function layout() {
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
   const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
   $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; if (S.entered && !$('#waiting').hidden && !$('#waiting').classList.contains('calling') && !callNames[S.room]?.dial) paintArt($('#waitArt'), 'waiting', scene('s/waiting', '', !mNarrow.matches && !mShort.matches)); requestAnimationFrame(updatePan);
-  paintRoom($('#roomChip'), 22); $('#roomUrl').textContent = S.room ? roomLink(S.room).replace(/^https?:\/\//, '') : '';
+  paintRoom($('#roomChip'), 22); $('#roomUrl').textContent = S.room ? `${LINKS}/r/${S.room}`.replace(/^https?:\/\//, '') : '';
   const total = all.length, cnt = $('#count'); cnt.hidden = total < 3;
   if (!cnt.hidden && cnt.dataset.n !== String(total) + lang) { cnt.dataset.n = String(total) + lang; cnt.innerHTML = svg('users', 'ic-s') + `<span class="n">${total}</span><span class="w">${esc(plural('people', total).replace(/^\d+\s*/, ''))}</span>`; cnt.setAttribute('aria-label', plural('people', total)); }
   $('#lockIco').hidden = !(S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted);

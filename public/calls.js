@@ -49,7 +49,7 @@ export const STR = {
 const EMOJI = MED.people, B32 = 'abcdefghijklmnopqrstuvwxyz234567';
 const LOOK = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X' }; // the same letters typed on a Russian keyboard
 export function readCode(s) { // a code, a link or a whole pasted message -> eight characters, or '' when there is none
-  s = String(s || ''); const link = /\/add#([A-Za-z0-9-]{8,9})/.exec(s); if (link) s = link[1]; const up = s.toUpperCase().replace(/[А-Я]/g, (c) => LOOK[c] || c), X = '([A-HJ-NP-Z2-9]{4})', find = (mid, all) => [...up.matchAll(new RegExp(`(?:^|[^A-Z0-9А-Я])${X}${mid}${X}(?![A-Z0-9А-Я])`, 'g'))].filter((m) => all || /\d/.test(m[1] + m[2])).pop();
+  s = String(s || ''); const link = /\/add(?:\?en)?#([A-Za-z0-9-]{8,9})/.exec(s); if (link) s = link[1]; const up = s.toUpperCase().replace(/[А-Я]/g, (c) => LOOK[c] || c), X = '([A-HJ-NP-Z2-9]{4})', find = (mid, all) => [...up.matchAll(new RegExp(`(?:^|[^A-Z0-9А-Я])${X}${mid}${X}(?![A-Z0-9А-Я])`, 'g'))].filter((m) => all || /\d/.test(m[1] + m[2])).pop();
   const m = find('\\s?[-\u2010-\u2015\u2212]\\s?', true) || new RegExp(`^\\s*${X}\\s*${X}\\s*$`).exec(up) || find('\\s?'); return m ? m[1] + m[2] : ''; // (first the form it is sent in, the last one of a message; then the code alone; then eight in a row, but only with a digit among them: "one more call each other" is no code)
 }
 export { dative };
@@ -174,7 +174,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
     if (a === 'add' || a === 'enter' || a === 'me') { if (a === 'enter' && location.pathname === '/add') history.replaceState({}, '', '/'); mode = a; draw(); }
     else if (a === 'room') { x.close(true); x.newRoom(); }
     else if (a === 'make' || a === 'devnew') { let d = {}; if (!st) { d = id(); if (!d) return; } if (!newKey()) return out(t('pNoStore')); const pic = st ? undefined : cur.pic, r = await api('invite', { ...d, t: dev(), k: a === 'make' ? 'f' : 'd' }); if (r.e) return out(say(r.e)); await savePic(pic); mode = a === 'make' ? 'code' : 'devcode'; cur = { c: r.c }; draw(); }
-    else if (a === 'send') { const url = `${x.origin}/add#${fmt(cur.c)}`; if (x.touch() && navigator.share) { try { await navigator.share({ title: 'Glass', text: t('pShareText', { code: fmt(cur.c) }).replace(/\u00a0/g, ' '), url }); return; } catch (e) { if (e?.name === 'AbortError') return; } } await copy(url); }
+    else if (a === 'send') { const url = `${x.origin}/add${x.tail()}#${fmt(cur.c)}`; if (x.touch() && navigator.share) { try { await navigator.share({ title: 'Glass', text: t('pShareText', { code: fmt(cur.c) }).replace(/\u00a0/g, ' '), url }); return; } catch (e) { if (e?.name === 'AbortError') return; } } await copy(url); }
     else if (a === 'photo') { const p = cur.p, file = chooseFile(), m = await loadPick(); if (!m) return void x.noLoad(); const r = await m.pickPhoto({ host: body, title, file }); if (r && !setPhoto('p:' + p.i, r)) toast({ kind: 'err', icon: 'alert', text: t('pNoStore'), dwell: 5000 }); mirror(); render(); if (mode === 'person' && cur.p?.i === p.i) draw(); }
     else if (a === 'photodel') { setPhoto('p:' + cur.p.i); mirror(); render(); draw(); }
     else if (a === 'meedit') { cur.edit = 1; draw(); const i = $('#pNameIn'); i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); }
