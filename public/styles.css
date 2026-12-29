@@ -3339,7 +3339,7 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .toast:not([data-sky],.knock){background:var(--onyx-4)}
 /* a notice on a computer comes out of the left edge; with one friend on the whole screen it stands on the plate with their name, not over it, otherwise in the corner beside the slab */
 @media (min-width:700px) and (min-height:480.02px){
-  body:not([data-scene="alone"],[data-view="home"]) .toasts{left:0;min-width:min(250px,calc(100vw - 32px))}body:not([data-scene="alone"],[data-view="home"]) .toast:not(.knock){border-radius:0 28px 0 0}
+  body:not([data-scene="alone"],[data-view="home"]) .toasts{left:0;min-width:min(260px,calc(100vw - 32px))}body:not([data-scene="alone"],[data-view="home"]) .toast:not(.knock){border-radius:0 28px 0 0}
   body:not([data-scene="alone"],[data-view="home"]) .toasts:not(.above){bottom:0}   /* (in the corner beside the slab: off the faces and off the page of a lesson) */
   body:not([data-scene="alone"],[data-view="home"]):has(.grid[data-layout="solo"]) .toasts:not(.above){bottom:calc(var(--dock-h) + 8px + var(--safe-b))}
   body:has(#call:is([data-desk="side"],[data-desk="strip"])) .toast:not(.knock){padding-top:10px;font-size:1rem}body:has(#call:is([data-desk="side"],[data-desk="strip"])) .toast:not(.knock) > .ic{display:none}
