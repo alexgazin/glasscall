@@ -3307,7 +3307,7 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 /* a notice on a computer comes out of the left edge; with one friend on the whole screen it stands on the plate with their name, not over it */
 @media (min-width:700px) and (min-height:480.02px){
   body:not([data-scene="alone"],[data-view="home"]) .toasts{left:0;min-width:min(250px,calc(100vw - 32px))}body:not([data-scene="alone"],[data-view="home"]) .toast:not(.knock){border-radius:0 28px 0 0}
-  body:not([data-scene="alone"],[data-view="home"]):has(.grid[data-layout="solo"]) .toasts:not(.above){bottom:calc(var(--dock-h) + 8px + var(--safe-b))}
+  body:not([data-scene="alone"],[data-view="home"]) .toasts:not(.above){bottom:calc(var(--dock-h) + 8px + var(--safe-b))}
   body:not([data-scene="alone"],[data-view="home"]) .toast.knock:not(#x){border-radius:0 28px 0 0}
 }
 .fx-chip.is-wide:not(#x){grid-template-columns:112px minmax(0,1fr) 52px}.is-wide .nm:not(#x){font-weight:700;font-size:1.0625rem}
@@ -3337,3 +3337,6 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 .simple-off:not(#x){top:0;right:0;height:calc(44px + var(--safe-t));padding:var(--safe-t) calc(18px + var(--safe-r)) 0 20px;border-radius:0 0 0 20px}
 /* (a low window: the name alone, the clock would reach the chin) */
 @container tile (max-height:200px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name .hr:not([hidden]){display:none} }
+/* (a narrow window: the hand says it by itself, half a word says nothing) */
+@container tile (max-width:319.98px){ .grid:not([data-layout="solo"]) .state[data-s="hand"]:not(#x):not(#x){width:44px;padding:0;justify-content:center}.grid:not([data-layout="solo"]) .state[data-s="hand"] .lbl{display:none} }
+@media (max-width:359.98px){ .meter-row:not(#x){gap:10px}.meter-row .meter{min-width:0;flex:1 1 0;overflow:hidden}.meter-cap{white-space:nowrap;flex:none} }
