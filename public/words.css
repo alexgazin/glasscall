@@ -128,3 +128,10 @@
 .cd-two:not(#x){margin-right:-28px;align-items:end}.cd-two .btn:not(#x){width:auto;margin:0}.panel .cd-two .btn.primary:is(.lg,.wide):not(#x){width:auto;margin:0}.panel .cd-two .btn.ghost:is(.lg,.wide):not(#x){justify-self:stretch;min-height:64px}
 @media (max-width:699.98px),(max-height:480px){ .cd-two:not(#x){margin-right:-24px} }
 @media (max-width:699.98px) and (max-height:620px),(max-height:480px){ .cd-q b,.cd-card b{font-size:1.625rem}.cd-o:not(#x){min-height:46px} }
+/* the end of a round: the way on across the sheet, the two quiet keys in one row under it; nothing needs scrolling */
+.cd-acts:not(#x){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cd-acts .btn.primary:not(#x){grid-column:1/-1}.cd-acts .btn:not(.primary):not(#x){justify-self:stretch;width:auto;margin:0}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
+  #words .btn.primary:is(.lg,.wide):not(#x):not(#x){--pad:20px;min-height:60px;height:auto}#words .cd-two:not(#x){margin-right:-20px}#words .cd-two .btn:is(.lg,.wide):not(#x):not(#x){min-height:52px;height:auto}
+  .cd-end .sheet-art{display:none}#words .cd-card{min-height:88px;padding:14px 20px}
+}
+@media (min-width:700px) and (max-width:1099.98px) and (orientation:portrait){ body[data-view="call"] #words .cd-card{min-height:124px}body[data-view="call"] #words .btn.primary:is(.lg,.wide):not(#x):not(#x){min-height:68px} }
