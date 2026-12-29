@@ -3342,3 +3342,5 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 @container tile (max-width:319.98px){ .grid:not([data-layout="solo"]) .state[data-s="hand"]:not(#x):not(#x){width:44px;padding:0;justify-content:center}.grid:not([data-layout="solo"]) .state[data-s="hand"] .lbl{display:none} }
 @media (max-width:359.98px){ .meter-row:not(#x){gap:10px}.meter-row .meter{min-width:0;flex:1 1 0;overflow:hidden}.meter-cap{white-space:nowrap;flex:none} }
 @media (max-width:699.98px){ .dk-tmr:not(#x){padding-top:6px;padding-bottom:6px}.dk-tmr b{font-size:1.25rem} }
+/* the words being written on a page lie on the paper itself, at any hour (the ink of the hour is dark by day) */
+.an-ta:not(.docked):not(#x){background:rgba(255,243,224,.94);border-color:#1d2c7c}.an-ta:not(.docked):focus{box-shadow:0 0 0 1px #1d2c7c}

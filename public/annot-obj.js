@@ -99,7 +99,7 @@ export function installObjects(A, X) {
     if (mine) {
       ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - up + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,243,224,.9)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.stroke();
       for (const q of h) { const r = HR() / k; ctx.beginPath(); if (q.n === 'rotate') { const R2 = r * 1.35, i2 = R2 * 0.42; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, d = i % 2 ? i2 : i % 4 ? R2 * 0.72 : R2; ctx[i ? 'lineTo' : 'moveTo'](q.l[0] + Math.sin(a) * d, q.l[1] - Math.cos(a) * d); } ctx.closePath(); } else if (q.n === 'stretch') ctx.roundRect ? ctx.roundRect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3, r * 0.5) : ctx.rect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3); else ctx.arc(q.l[0], q.l[1], r, 0, 6.3);
-        ctx.fillStyle = q.n === 'rotate' ? '#e4c78a' : '#fffaf0'; ctx.lineJoin = 'round'; ctx.lineWidth = 3 / k; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.fill(); }
+        ctx.fillStyle = q.n === 'rotate' ? '#ffd79d' : '#fff3e0'; ctx.lineJoin = 'round'; ctx.lineWidth = 3 / k; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.fill(); }
     }
     ctx.restore();
   }
