@@ -216,3 +216,5 @@
 .gm-lamps:not(#x){margin-bottom:0}
 @container gm (max-height:400px){ .gm-mask{--tw:min(40px,(100cqw - 24px) / var(--n) - 4px,11cqh)}.gm-side:has(.gm-abc){gap:4px;padding-top:4px} }
 @container gm (max-height:380px) and (max-aspect-ratio:11/10){ .gm-lamps:not(#x){--b:20px}.gm-word:not(#x){gap:3px;padding-bottom:4px}.gm-mask{--tw:min(34px,(100cqw - 24px) / var(--n) - 4px)} }
+/* a small phone on its side: the word to draw stands in the head, so that all three keys are in sight */
+@container gm (min-aspect-ratio:11/10) and (min-width:330px) and (max-height:330px){ .gm-h h2:has(.gm-hw) .gm-nm{display:none}.gm-hw{display:inline}.gm-side:has(.gm-tools) .gm-secret{display:none} }

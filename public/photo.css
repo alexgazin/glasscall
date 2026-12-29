@@ -59,3 +59,4 @@
   .gp-b:not(#x){flex-direction:row;flex-wrap:wrap;margin-top:10px}.gp-b .btn:not(#x),.gp-b .btn.primary:not(#x){width:auto;min-height:calc(52px + var(--safe-b));font-size:1rem;padding:0 12px var(--safe-b)}.gp-b .btn.primary:not(#x){min-height:calc(66px + var(--safe-b));font-size:1.125rem;padding-bottom:calc(12px + var(--safe-b))}.gp-b .textbtn:not(#x){padding:4px 16px 8px}
 }
 .gp-cam .cover:not(#x){justify-self:start}
+.gp-b [data-g="no"]:not(#x){min-width:132px}
