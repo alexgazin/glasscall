@@ -1,6 +1,6 @@
 // The drawn pictures (public/art/v4): which medallion stands for which stored emoji, which sticker for which reaction, and the few lines of markup they need. No picture is loaded from here: each one arrives when it is shown.
 // What is stored and sent stays an emoji (gc-people, gc-rooms, the server's calls file, reactions), so an older tab understands everything; it is only never drawn as one. A file under /art/v4 never changes: a new drawing gets a new folder.
-export const ART = '/art/v4/', ART2 = '/art/v2/'; // (v2: the previews of the effects)
+export const ART = '/art/v4/', ART2 = '/art/v2/'; // (v2: the parts worn on a face by the effects)
 const list = (s) => s.trim().split(/\s*\n\s*/).map((l) => l.split('|')); // file | emoji | Russian | English
 const M = list(`sun|🙂|Улыбающееся солнце|Smiling sun
 woman|👩|Девушка|Young woman
