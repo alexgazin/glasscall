@@ -15,7 +15,7 @@
 .wd-c{position:relative;min-height:32px;max-width:100%;padding:4px 12px;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--line-2);font:500 var(--t-13)/1.3 var(--sans);color:var(--ivory);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wd-go{display:flex;flex-wrap:wrap;gap:8px}
 .wd-go .btn{flex:1 1 auto;min-width:0;height:44px;gap:8px;padding:0 16px;white-space:nowrap}
-.wd-run{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:inset 0 0 0 1px rgba(206,158,86,.5)}
+.wd-run{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 25%,transparent)}
 .wd-run span{flex:1;min-width:0;display:grid;gap:2px}
 .wd-run b{font:500 var(--t-15)/1.3 var(--sans);color:var(--ivory)}
 .wd-run small{font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2);font-variant-numeric:tabular-nums}
@@ -39,16 +39,16 @@
 .wd-mode b{font-weight:500}
 .wd-mode small{font-size:var(--t-14);color:var(--ivory-2)}
 .wd-mode[disabled]{opacity:.55}
-@media (hover:hover) and (pointer:fine){.wd-p:is(button):hover,.wd-c:hover{background:rgba(222,170,92,.1)}.cd-o:not([aria-disabled]):hover{background:var(--onyx-4)}}
+@media (hover:hover) and (pointer:fine){.wd-p:is(button):hover,.wd-c:hover{background:color-mix(in srgb,var(--ivory) 5%,transparent)}.cd-o:not([aria-disabled]):hover{background:var(--onyx-4)}}
 .wd button:focus-visible{outline:var(--ring);outline-offset:2px}
 .cd-o:focus-visible,.wd-p:focus-visible{outline-offset:-2px!important}
 
 /* the cards */
 .cd-top{display:flex;align-items:center;gap:12px;font:500 var(--t-13)/1 var(--sans);color:var(--stone)}
-.cd-bar{flex:1;height:4px;border-radius:2px;background:rgba(241,235,222,.12);overflow:hidden}
+.cd-bar{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ivory) 12%,transparent);overflow:hidden}
 .cd-bar i{display:block;height:100%;border-radius:2px;background:var(--champagne)}
 .cd-q{display:flex;align-items:center;justify-content:center;gap:4px;min-height:72px}
-.cd-q b,.cd-card b{font:400 1.625rem/1.2 var(--serif-s);color:var(--ivory);overflow-wrap:anywhere;text-align:center;text-wrap:balance;min-width:0}
+.cd-q b,.cd-card b{font:700 1.625rem/1.2 var(--serif-s);color:var(--ivory);overflow-wrap:anywhere;text-align:center;text-wrap:balance;min-width:0}
 .cd-q .wd-say{margin:0}
 .cd-opts{display:grid;gap:8px}
 .cd-o{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border-radius:var(--r-14);background:var(--onyx-3);box-shadow:var(--edge),var(--toplight);color:var(--ivory);font:500 var(--t-15)/1.3 var(--sans);text-align:left}
@@ -56,7 +56,7 @@
 .cd-o i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line-2);font:500 var(--t-12)/1 var(--sans);font-style:normal;color:var(--stone)}
 .cd-o.is-ok{background:var(--champagne-tint);box-shadow:inset 0 0 0 1.5px var(--champagne-line);color:var(--champagne)}
 .cd-o.is-ok i{color:var(--champagne-ink);background:var(--champagne);box-shadow:none}
-.cd-o.is-no{box-shadow:inset 0 0 0 1.5px rgba(240,144,106,.6);color:var(--rouge-text)}
+.cd-o.is-no{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rouge-text) 60%,transparent);color:var(--rouge-text)}
 .cd-o.is-no i{color:var(--rouge-text)}
 .cd-foot{display:flex;align-items:center;gap:12px;min-height:44px}
 .cd-foot p{flex:1;min-width:0;margin:0;font:400 var(--t-15)/1.35 var(--sans);color:var(--ivory-2);overflow-wrap:anywhere}
@@ -70,7 +70,7 @@
 .cd-two{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .cd-two .btn{padding:0 12px}
 .cd-end{display:grid;gap:12px;padding-top:12px;text-align:center}
-.cd-end h3{margin:0;font:400 1.625rem/1.2 var(--serif-s);outline:none}
+.cd-end h3{margin:0;font:700 1.625rem/1.2 var(--serif-s);outline:none}
 .cd-end p{margin:0}
 .cd-acts{display:grid;gap:8px;margin-top:8px}
 
@@ -102,15 +102,15 @@
 @media (max-width:359.98px){.wd-go .btn{padding:0 10px;gap:6px}.wd-go .btn .ic{display:none}.wd-go .btn + .btn{flex:0 1 auto}}
 /* the finish of the drawings: a card has an engraved frame, answers are enamel plates */
 /* a card is a card: ivory paper in a fine double line; it is turned over by its back, the owl */
-.cd-card,.cd-card.is-open{position:relative;background:linear-gradient(160deg,#fbf6ea,#efe5cd);box-shadow:inset 0 0 0 1px #a97c3c,0 10px 26px -14px rgba(6,4,2,.9);transform-style:preserve-3d}
-.cd-card::after{content:"";position:absolute;inset:6px;border-radius:14px;border:1.5px solid #b98a43;outline:.8px solid rgba(74,52,32,.55);outline-offset:-5px;pointer-events:none}
-.cd-card b{color:#14100d}.cd-card span{color:#5c4c36}
-.cd-back{position:absolute;inset:0;z-index:1;border-radius:inherit;background:#f1ebde center/100% 100% no-repeat;display:none}
+.cd-card,.cd-card.is-open{position:relative;background:linear-gradient(160deg,var(--ivory),var(--champagne));box-shadow:inset 0 0 0 1px var(--line-field),0 10px 26px -14px color-mix(in srgb,var(--shade) 40.5%,transparent);transform-style:preserve-3d}
+.cd-card::after{content:"";position:absolute;inset:6px;border-radius:14px;border:1.5px solid var(--line-field);outline:.8px solid color-mix(in srgb,var(--shade) 24.8%,transparent);outline-offset:-5px;pointer-events:none}
+.cd-card b{color:var(--onyx-1)}.cd-card span{color:var(--onyx-4)}
+.cd-back{position:absolute;inset:0;z-index:1;border-radius:inherit;background:var(--ivory) center/100% 100% no-repeat;display:none}
 .is-turn .cd-back{display:block;background-image:url("/art/v2/g/card-back.webp")}
 .cd-card:active{filter:brightness(.97)}
-.cd-o:not(.is-ok,.is-no){background:linear-gradient(#2d241a,#1f1811);box-shadow:var(--hair),var(--toplight)}
-.cd-o i{box-shadow:inset 0 0 0 1px rgba(206,158,86,.6)}
-.cd-bar{background:#33281b}.cd-bar i{background:linear-gradient(90deg,#b07d33,#ecc987)}
+.cd-o:not(.is-ok,.is-no){background:linear-gradient(var(--onyx-3),var(--onyx-1));box-shadow:var(--hair),var(--toplight)}
+.cd-o i{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 30%,transparent)}
+.cd-bar{background:var(--onyx-3)}.cd-bar i{background:linear-gradient(90deg,var(--line-field),var(--champagne))}
 .wd .sheet-art{margin-top:2px}
 @media (max-width:699.98px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{width:auto;height:clamp(0px,46dvh - 240px,190px)} }   /* (under the lesson page the sheet is short: the fields and the words of help first) */
 @media (max-width:699.98px) and (max-height:710px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{display:none} }

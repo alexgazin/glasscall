@@ -4,9 +4,8 @@ import * as Aud from '/audio.js?v=1';
 import { Sfu, carried } from '/sfu.js?v=1';
 import { createEngine, gain } from '/engine.js?v=1';
 import { copyPlan, ownNeed, cleanWith, leastSeen, least } from '/engine.js?v=1';
-import { createAmbient } from '/ambient.js?v=1';
 import * as Mv from '/motion.js?v=1';
-import { med, photos, stk, stkName, stkSrc, hasStk, scene, scene2, cover, letterMed, drawLetter, MEDAL_DEFS, ART, ART2 } from '/art.js?v=1';
+import { med, photos, stk, stkName, stkSrc, hasStk, scene, scene2, cover, letterMed, drawLetter, ART, ART2 } from '/art.js?v=1';
 
 // A browser can forbid its storage (cookies blocked: the very word localStorage throws) or have no room left (setItem throws). Things are then remembered until the page is closed, and every key goes on working.
 for (const k of ['localStorage', 'sessionStorage']) try { window[k].getItem('gc-lang'); } catch { const m = new Map(); Object.defineProperty(window, k, { configurable: true, value: { getItem: (a) => m.get(a) ?? null, setItem: (a, v) => { m.set(a, String(v)); }, removeItem: (a) => { m.delete(a); } } }); }
@@ -177,7 +176,7 @@ const I18N = {
     sharp: 'Максимальная чёткость', sharpHint: 'Резкость важнее плавности: для разговора лицом к~лицу.',
     sounds: 'Звуки', soundsHint: 'Тихие сигналы: вход и выход участников, стук в~комнату, новое сообщение, поднятая рука.',
     shareOver: '{name} уже показывает экран. Ваш показ заменит его у всех. Показать свой экран?', shareOverB: 'Открыта доска ({name}). Ваш показ заменит её у всех. Показать свой экран?', shareOverYes: 'Показать свой', shareOverNo: 'Отмена', sessTaken: 'Теперь экран показывает {name}', sessTakenMe: 'Теперь все видят ваш экран', sessLost: 'Теперь показывает {name}, ваш показ остановлен', boardLost: 'Теперь показывает {name}. Доска вернётся после показа.',
-    glow: 'Свечение вокруг кадра', glowHint: 'Мягкий отсвет картинки по~краям, когда кадр показан целиком.',
+    glow: 'Небо друга вокруг кадра', glowHint: 'Когда кадр показан целиком, вокруг него~— цвет неба за~окном друга.', thereAt: 'там {t}',
     audioSec: 'Звук', denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и~улицу. Для~музыки и~пения — «Студийный звук».',
     spatial: 'Пространственный звук', spatialHint: 'Голос слышен с~той стороны, где человек на~экране. Лучше в~наушниках.',
     studio: 'Студийный звук', studioHint: 'Без~обработки, стерео: для музыки и~хорошего микрофона. Только в~наушниках.',
@@ -351,7 +350,7 @@ const I18N = {
     sharp: 'Maximum sharpness', sharpHint: 'Sharpness before smoothness: for talking face to face.',
     sounds: 'Sounds', soundsHint: 'Quiet cues: someone joins or leaves, knocks at the door, writes or raises a hand.',
     shareOver: '{name} is already presenting. Your share will replace it for everyone. Share your screen?', shareOverB: 'The board is open ({name}). Your share will replace it for everyone. Share your screen?', shareOverYes: 'Share mine', shareOverNo: 'Cancel', sessTaken: '{name} is now presenting', sessTakenMe: 'Everyone now sees your screen', sessLost: '{name} is now presenting, your share has stopped', boardLost: '{name} is now presenting. The board comes back after that.',
-    glow: 'Glow around the picture', glowHint: 'A soft reflection of the picture at the edges when it is shown whole.',
+    glow: 'Your friend’s sky around the picture', glowHint: 'When the picture is shown whole, the colour of the sky at your friend’s window lies around it.', thereAt: '{t} there',
     audioSec: 'Sound', denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise. For music and singing use Studio sound.',
     spatial: 'Spatial sound', spatialHint: 'A voice comes from the side where the person is on screen. Best with headphones.',
     studio: 'Studio sound', studioHint: 'Unprocessed stereo, for music and a good microphone. Headphones only.',
@@ -461,7 +460,7 @@ const fmtTime = (s) => { s = Math.max(0, s); /* (the clock of the device was set
 const num = (x, d = 1) => Number(x).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 
 // the missing face: its drawing goes into the page's own sprite once; the lobby takes it from there
-$('svg.sprite').insertAdjacentHTML('beforeend', MEDAL_DEFS()); $('#previewMono').insertAdjacentHTML('afterbegin', letterMed().replace(/^<span[^>]*>|<span><\/span><\/span>$/g, ''));
+
 const friendMed = (name) => { const f = callNames[S.room]; return f && peers.size < 2 && String(f.n).trim().toLowerCase() === String(name).trim().toLowerCase() ? med(f.e, 90, { photo: photos()['p:' + f.i] || photos()['u:' + f.i] }) : ''; }; // a call to one of "Мои люди": their own medallion or photo instead of the letter
 
 // ---------------- toasts and requests: one pile, newest in front ----------------
@@ -524,12 +523,14 @@ function dropKnock(id) { const it = pile.find((p) => p.o.knock && String(p.o.id)
 function swapLabel(btn, ms) { btn.classList.add('is-swapped'); clearTimeout(btn._s); btn._s = setTimeout(() => btn.classList.remove('is-swapped'), ms || 2500); }
 
 function show(view) {
+  const was = document.body.dataset.view, lit = was && was !== view && view !== 'home' && view !== 'ended' ? Mv.mass($('#' + was)) : null; // (the lit key that leads on: its light opens into the next page)
   const at = document.activeElement, sec = $('#' + view), lost = at && at !== document.body && !!at.closest('.view') && !sec.contains(at);
   for (const v of ['home', 'lobby', 'call', 'ended']) $('#' + v).hidden = v !== view;
   if (lost) setTimeout(() => { if (document.body.dataset.view === view && (!document.activeElement || document.activeElement === document.body)) sec.focus({ preventScroll: true }); }, 60); // (the key that was pressed is gone with its page: the focus goes to the new page, whose name a screen reader says)
   if (document.body.dataset.view !== view && $('#ask').open) $('#ask').close(); // (a question belongs to the page that asked it: "Удалить всё?" lay over a call that had been answered meanwhile)
   document.body.dataset.view = view; document.body.classList.toggle('in-call', view === 'call'); if (pile.length) toastFit();
   if (view !== 'call') document.body.dataset.scene = '';
+  Mv.pour(lit, $('#' + was), sec);
 }
 const bool = (v, d) => (v === null || v === undefined ? d : v === '1');
 
@@ -843,48 +844,9 @@ function speakLevel(tile, l, allow = true) {
 
 // ---------------- the light (screens without live video only) ----------------
 // A GPU draws it for next to nothing; a software rasteriser (no GPU, a blocklisted driver) would burn the processor the call needs: then the baked still, like without WebGL
-const gpuOk = (() => { try { if (localStorage.getItem('gc-amb-sw') === '1') return true; const c = document.createElement('canvas'), g = c.getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!g) return false; const di = g.getExtension('WEBGL_debug_renderer_info'), r = String(g.getParameter(di ? di.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); g.getExtension('WEBGL_lose_context')?.loseContext(); return !/SwiftShader|llvmpipe|softpipe|lavapipe|Software|Basic Render/i.test(r); } catch { return false; } })();
-let amb = null;
-try { if (gpuOk) { amb = createAmbient($('#ambient'), { quality: S.quality === 'saver' ? 'eco' : 'auto' }); localStorage.removeItem('gc-amb'); /* (there used to be a switch) */ } else $('#ambient').classList.add('no-gl'); }
-catch (e) { console.warn('ambient', e); $('#ambient').classList.add('no-gl'); }
-function ambScene(name) {
-  const wide = !mNarrow.matches, short = mShort.matches;
-  const S2 = {
-    home: short ? { pane: [0, 0, 1, 1], focus: [0.72, 0.42], calm: [0, 0, 0, 0], gain: 0.3, flute: 20, scale: 1 }
-      : wide ? { pane: [0, 0, 1, 1], focus: [0.5, 0.42], calm: [0, 0, 0, 0], gain: 0.3, flute: 26, scale: 1.3 }
-        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.3, flute: 17, scale: 0.75 },
-    lobby: short ? { pane: [0, 0, 0.6, 1], focus: [0.28, 0.4], calm: [0, 0, 0, 0], gain: 0.62, flute: 20, scale: 1 }
-      : wide ? { pane: [0, 0, 0.63, 1], focus: [0.30, 0.42], calm: [0, 0, 0, 0], gain: 0.66, flute: 26, scale: 1.25 }
-        : { pane: [0, 0.09, 1, 0.56], focus: [0.5, 0.3], calm: [0, 0, 0, 0], gain: 0.7, flute: 17, scale: 0.75 },
-    alone: short ? { pane: [0, 0, 1, 1], focus: [0.7, 0.4], calm: [0.30, 0.5, 0.36, 0.5], gain: 0.22, flute: 20, scale: 0.9 }
-      : wide ? { pane: [0, 0, 1, 1], focus: [0.72, 0.4], calm: [0.24, 0.54, 0.30, 0.34], gain: 0.24, flute: 26, scale: 1.2 }
-        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.2, flute: 17, scale: 0.75 },
-    ended: short ? { pane: [0, 0, 1, 1], focus: [0.72, 0.46], calm: [0, 0, 0, 0], gain: 0.22, flute: 20, scale: 1 }
-      : wide ? { pane: [0, 0, 1, 1], focus: [0.72, 0.46], calm: [0, 0, 0, 0], gain: 0.22, flute: 26, scale: 1.3 }
-        : { pane: [0, 0, 1, 1], focus: [0.5, 0.24], calm: [0, 0, 0, 0], gain: 0.22, flute: 17, scale: 0.75 },
-  };
-  const sc = S2[name], H = $('#ambient').clientHeight || innerHeight; // the pane is told in shares of the light's own height: in the Home Screen app it runs under the reported window to the real edge (--vgap)
-  if (name === 'lobby') { // the pane is placed from the layout: never a near-tangent, never under the words
-    const a = $('#preview'), b = $('#lobbySide');
-    if (a && a.offsetWidth) {
-      const ar = a.getBoundingClientRect();
-      if (wide || short) sc.pane[2] = ((ar.right + b.getBoundingClientRect().left) / 2) / innerWidth;
-      else { sc.pane[1] = Math.max(0, (ar.top - 12) / H); sc.pane[3] = (ar.bottom - 56) / H; sc.focus[1] = (ar.top + 10) / H; }
-    }
-  }
-  return sc;
-}
-let ambName = null, ambOffT = 0, ambFirst = true;
-function setAmbient(name, instant) {
-  const body = document.body; if (!name && body.dataset.ambient === 'off') return; clearTimeout(ambOffT); // (first the question: every layout() of a call comes by here, and the second one used to cancel the switching off that the first had ordered - the light went on being drawn, unseen, behind the video)
-  if (!name) { // a remote picture is on screen: fade, then stop, hide and free the GL context
-    body.dataset.ambient = 'off'; ambName = null; body.dataset.amb = '';
-    ambOffT = setTimeout(() => amb?.hold('call'), instant ? 0 : 620); return;
-  }
-  amb?.release('call'); body.dataset.ambient = 'on'; body.dataset.amb = name;
-  if (name !== ambName || instant) amb?.scene(ambScene(name), instant || ambFirst || ambName === null);
-  ambName = name; ambFirst = false;
-}
+const skyNow = () => getComputedStyle(document.documentElement).getPropertyValue('--onyx-0').trim() || '#351354';
+let ambName = null; // the ground of a page is the hour outside (public/hour.js); what is said here is only which page it lies under, for the styles
+function setAmbient(name) { const b = document.body; ambName = name || null; b.dataset.ambient = name ? 'on' : 'off'; b.dataset.amb = name || ''; }
 
 // ---------------- Views: home ----------------
 let homeNoteKey = null, homeErrKey = null, entered = false;
@@ -901,21 +863,14 @@ function homeFace(which) {
   $('#homeFaces').dataset.face = which; $('.face-new').toggleAttribute('inert', which !== 'new'); $('#joinForm').toggleAttribute('inert', which !== 'code');
   if (which === 'code' && !isTouch()) setTimeout(() => $('#joinCode').focus(), 120);
 }
-const heroArt = () => { const a = ART, w = (x) => `srcset="${a}home-wide.${x} 1120w, ${a}home-wide-2.${x} 1600w" sizes="min(100vw,calc((100vh - 330px) * 2.65))"`, src = (m, x, f) => `<source media="${m}" type="image/${x}" srcset="${a}${f}.${x}">`, N = '(max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape)', P = '(min-width:700px) and (orientation:portrait)'; // (the same choice as the preload lines of server.js)
-  return `<picture class="scene hero-win">${src(N, 'avif', 'home-tall')}${src(P, 'avif', 'home-tall-2')}${src(N, 'webp', 'home-tall')}${src(P, 'webp', 'home-tall-2')}<source type="image/avif" ${w('avif')}><img src="${a}home-wide.webp" ${w('webp')} alt="" draggable="false" decoding="async" fetchpriority="high"></picture>`; };
+const heroArt = () => ['gran', 'mama'].map((n) => `<picture class="who-win ${n}"><source type="image/avif" srcset="/art/v3/${n}.avif"><img src="/art/v3/${n}.webp" width="620" height="878" alt="" draggable="false" decoding="async" fetchpriority="high"></picture>`).join(''); // (the same two files as the preload lines of server.js)
 const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
 function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
 const hasNote = () => SHUT.includes(homeNoteKey);
 function hero() { const shut = SHUT.includes(homeNoteKey), wait = homeNoteKey === 'noteFull' || homeNoteKey === 'deniedMany'; // full or too many tries: only wait, so an hourglass and not the closed door
-  paintArt($('#hero'), wait ? 'sand' : shut ? 'shut' : 'win', wait ? scene2('sand', 'hero-shut', true) : shut ? scene('s/closed', 'hero-shut', true) : heroArt()); $('#hero').dataset.hour = shut ? '' : Mv.hourOf(); if (!shut) ribbon(); }
-let ribboned = false; function ribbon() { // once per visit the golden ribbon between the two windows is drawn before your eyes; after that the page is a still picture again
-  if (ribboned) return; ribboned = true; if (!Mv.lively()) return; const im = $('#hero img'), tall = matchMedia('(max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape),(orientation:portrait)').matches, d = tall ? 'M262 214C330 214 348 276 385 308S468 334 520 368' : 'M308 246C392 236 432 288 482 316S604 364 654 352 772 282 812 366';
-  $('#hero').querySelector('picture').insertAdjacentHTML('beforeend', `<svg class="ribbon${tall ? ' tall' : ''}" viewBox="0 0 ${tall ? '780 607' : '1120 630'}" aria-hidden="true"><path class="rb-n" pathLength="1" d="${d}"/><path class="rb-l" pathLength="1" d="${d}"/></svg>`);
-  const v = $('#hero .ribbon'), go = () => { v.classList.add('go'); setTimeout(() => v.remove(), 1700); }; addEventListener('resize', () => v.remove(), { once: true }); im.decode().then(() => setTimeout(go, 450), () => v.remove()); setTimeout(() => v.remove(), 9000);
-}
+  paintArt($('#hero'), wait ? 'sand' : shut ? 'shut' : 'win', wait ? scene2('sand', 'hero-shut', true) : shut ? scene('s/closed', 'hero-shut', true) : heroArt()); if (!shut && window.Hour) $('#hero .mama')?.style.setProperty('--print', Hour.of(Hour.mine() + 420).vars['--print']); /* (seven hours further on: people of one family seldom live in one hour) */  }
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
 const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
-document.addEventListener('visibilitychange', () => { const h = $('#hero'); if (!document.hidden && h.dataset.hour) h.dataset.hour = Mv.hourOf(); });
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
 function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
@@ -1206,7 +1161,7 @@ function makeTile(id, name, isSelf) {
     <div class="tile-veil v-conn" role="status">${letterMed()}<div class="vc-art" aria-hidden="true"></div><b class="vc-h"></b><span class="vc-t"></span><button class="btn primary vc-retry" type="button" data-tip="connFail" hidden>${svg('reset', 'ic-s')}<span>${esc(t('connRetry'))}</span></button></div>
     <div class="tile-veil v-pause pausechip">${svg('pause')}<span class="vp-t">${esc(t('paused'))}</span><small>${esc(t('pausedSub'))}</small></div>
     <i class="ring"></i>
-    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<button class="chip chip-sm chip-btn zmode" type="button" data-zoomopen hidden></button>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
+    <div class="tile-foot"><span class="chip chip-sm name"><span class="slot">${svg('mic-off', 'ic-s')}</span><span class="shr">${svg('share', 'ic-s')}</span><span class="nm"></span><span class="hr" hidden></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="badges"></span>${isSelf ? backChip() + '<button class="chip chip-sm chip-btn zmode" type="button" data-zoomopen hidden></button>' : ''}<button class="tile-key" type="button" aria-haspopup="menu" aria-expanded="false">${svg('dots-v')}</button></div>${isSelf ? '<div class="zoomctl zs zs-v" role="group"></div><div class="zhud" aria-hidden="true"></div>' : ''}`;
   const tile = { id, el, video: el.querySelector('video'), name, isSelf, stopLevel: null, lastLoud: 0 };
   el.querySelector('.vc-retry').onclick = (e) => { e.stopPropagation(); const p = peers.get(id); if (p) retryPeer(p); };
   el.addEventListener('click', (e) => { // a tile in a group is itself the pin control
@@ -1931,7 +1886,7 @@ function layout() {
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
   muteAllRow(); layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (BK) bookSync(); const onStage = !!(AN?.sess || S.sharing || sharer); if (onStage && !S.stageUsed) { S.stageUsed = true; renderSwitches(); } document.body.classList.toggle('on-stage', onStage); if (pile.length) toastFit(); if (deskMode) { deskSync(); fitStage(); } // (on-stage: a lesson page, a board or a share is on, so a phone's chat sheet stays short)
 }
-addEventListener('resize', () => { clearTimeout(S.pgT); S.pgT = setTimeout(() => { const z = innerWidth + 'x' + innerHeight; if (S.entered && S.linkLog && S.pgSize !== z) logRow('page ' + z); S.pgSize = z; }, 1000); const mt = mainTile(); if (mt) onVideoSize(mt); layout(); if (ambName) amb?.scene(ambScene(ambName), true); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { const f = document.activeElement; panelRoom(); for (const p of peers.values()) if (p.connShown === 'fail') renderPeerState(p); /* (its drawing needs room) */ if (open && open.kind !== kindOf(open.el)) { if (!(isTouch() && open.kind === 'panel' && f?.matches('input, textarea') && open.el.contains(f))) closeOverlay(true); /* (a panel stays when the keyboard makes the window low; a sheet that has become a panel would lie under its own dark layer) */ } else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
+addEventListener('resize', () => { clearTimeout(S.pgT); S.pgT = setTimeout(() => { const z = innerWidth + 'x' + innerHeight; if (S.entered && S.linkLog && S.pgSize !== z) logRow('page ' + z); S.pgSize = z; }, 1000); const mt = mainTile(); if (mt) onVideoSize(mt); layout(); placeInk(true); placeThumbs(true); clearTimeout(S.rzT); S.rzT = setTimeout(() => { const f = document.activeElement; panelRoom(); for (const p of peers.values()) if (p.connShown === 'fail') renderPeerState(p); /* (its drawing needs room) */ if (open && open.kind !== kindOf(open.el)) { if (!(isTouch() && open.kind === 'panel' && f?.matches('input, textarea') && open.el.contains(f))) closeOverlay(true); /* (a panel stays when the keyboard makes the window low; a sheet that has become a panel would lie under its own dark layer) */ } else if (open?.kind === 'pop') placePop(open.el, open.trigger?.isConnected && open.trigger.offsetWidth ? open.trigger : $('#bMore')); }, 120); }); // (a tablet that is turned: the menu goes to where its key is now)
 addEventListener('orientationchange', () => setTimeout(layout, 200));
 setInterval(() => { // active speaker (speaker view)
   if (document.hidden || S.view !== 'speaker' || S.pin) return; const now = performance.now(); let best = null;
@@ -1944,10 +1899,10 @@ function mainParts(tl, on) {
   const el = tl.el; el.classList.toggle('main', on);
   el.querySelector('.glow')?.remove(); el.querySelector('.plate-cap')?.remove();
   if (!on) return;
-  el.insertAdjacentHTML('afterbegin', '<div class="glow" aria-hidden="true"><canvas></canvas><canvas></canvas></div>');
-  el.querySelector('.tile-media').insertAdjacentHTML('afterend', `<div class="plate-cap"><span class="who"><span class="slot">${svg('mic-off', 'ic-m')}</span><span class="nm"></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span>` +
+  el.insertAdjacentHTML('afterbegin', '<div class="glow" aria-hidden="true"><i></i></div>');
+  el.querySelector('.tile-media').insertAdjacentHTML('afterend', `<div class="plate-cap"><span class="who"><span class="slot">${svg('mic-off', 'ic-m')}</span><span class="nm"></span><span class="hr" hidden></span><span class="lvl" aria-hidden="true"><i></i><i></i><i></i></span></span>` +
     `<button class="chip chip-btn" type="button" data-tile="fill">${svg('fill', 'ic-s')}<span>${esc(t('fill'))}</span></button>${tl.isSelf ? backChip().replace(' hidden', '') : ''}<span class="hint">${esc(t('fitHint'))}</span></div>`);
-  setTileName(tl, tl.name); if (hintSeen) el.querySelector('.plate-cap .hint').classList.add('gone'); onVideoSize(tl);
+  setTileName(tl, tl.name); skyOf(tl, peers.get(tl.id)?.state?.tz); if (hintSeen) el.querySelector('.plate-cap .hint').classList.add('gone'); onVideoSize(tl);
 }
 function autoFit(ar) { const r = grid().getBoundingClientRect(); if (!r.width || !r.height || !ar) return false; const sa = r.width / r.height; return Math.min(sa / ar, ar / sa) < 0.75; } // filling would crop more than a quarter → show it whole
 function onVideoSize(tl) {
@@ -1975,44 +1930,14 @@ const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('
     else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   });
 })();
-let glowT = 0;
-function glowDraw(tl) {
-  const tile = tl.el, box = tile.querySelector('.glow'), media = tl.video, frame = tile.querySelector('.tile-media'); if (!box || !media) return;
-  const mw = media.videoWidth, mh = media.videoHeight; if (!mw) return;
-  const tr = tile.getBoundingClientRect(), fr = frame.getBoundingClientRect(); if (!tr.width || !tr.height) return;
-  const k = 32 / Math.max(tr.width, tr.height), cw = Math.max(8, Math.round(tr.width * k)), ch = Math.max(8, Math.round(tr.height * k));
-  const cvs = $$('canvas', box), next = cvs[0].classList.contains('on') ? cvs[1] : cvs[0], prev = next === cvs[0] ? cvs[1] : cvs[0];
-  next.width = cw; next.height = ch;
-  const x = next.getContext('2d'), px = (fr.left - tr.left) * k, py = (fr.top - tr.top) * k, pw = fr.width * k, ph = fr.height * k, e = 0.14, vertical = fr.width >= tr.width - 1;
-  if (tl.isSelf && media.classList.contains('mirror')) { x.translate(cw, 0); x.scale(-1, 1); } // your own picture is shown mirrored: so is its light
-  try { // each band carries the colours of the edge it touches, stretched outwards: the picture throws its light on the wall
-    if (vertical) { x.drawImage(media, 0, 0, mw, mh * e, 0, 0, cw, py + 0.5); x.drawImage(media, 0, mh * (1 - e), mw, mh * e, 0, py + ph - 0.5, cw, ch - py - ph + 0.5); }
-    else { x.drawImage(media, 0, 0, mw * e, mh, 0, 0, px + 0.5, ch); x.drawImage(media, mw * (1 - e), 0, mw * e, mh, px + pw - 0.5, 0, cw - px - pw + 0.5, ch); }
-    x.drawImage(media, px, py, pw, ph);
-    x.globalCompositeOperation = 'saturation'; x.globalAlpha = 0.25; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch);
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.3; x.fillStyle = '#0c0906'; x.fillRect(0, 0, cw, ch);
-  } catch { return; }
-  box.dataset.bands = vertical ? 'v' : 'h';
-  box.style.setProperty('--p0', ((vertical ? (fr.top - tr.top) / tr.height : (fr.left - tr.left) / tr.width) * 100).toFixed(1) + '%');
-  box.style.setProperty('--p1', ((vertical ? (fr.bottom - tr.top) / tr.height : (fr.right - tr.left) / tr.width) * 100).toFixed(1) + '%');
-  glowSmooth(next); next.classList.add('on'); prev.classList.remove('on');
+// around a picture shown whole lies the sky over the friend's window: flat colour, nothing is drawn and nothing is taken from the picture (styles.css: .glow)
+function glowSync() { document.body.classList.toggle('no-glow', !S.glow); }
+// everything of a friend stands in the hour of the friend: their clock comes with their state, the colours are worked out here. In another hour than mine the plate with the name says which
+function skyOf(tl, tz) {
+  if (!window.Hour || !tl?.el || !Number.isFinite(tz)) return; Hour.put(tl.el, Hour.of(tz));
+  const s = tz === Hour.mine() ? '' : t('thereAt', { t: Hour.clock(tz) }); for (const e of tl.el.querySelectorAll('.hr')) if (e.textContent !== s) { e.textContent = s; e.hidden = !s; }
 }
-// A 32-px still stretched in one step shows its pixels as blocks. Grow it in 2x steps with high-quality smoothing instead (a soft gradient), up to ~256 px on the long side.
-function glowSmooth(cv) {
-  try {
-    const grow = (from, k) => { const t = document.createElement('canvas'); t.width = from.width * k; t.height = from.height * k; const c = t.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; return [t, c]; };
-    let src = cv, soft = false; while (Math.max(src.width, src.height) < 256) {
-      const [t, c] = grow(src, 2); c.drawImage(src, 0, 0, t.width, t.height); src = t; if (soft) continue; soft = true;
-      for (const [dx, dy] of [[1, 0], [0, 1]]) { const [u, d] = grow(src, 1); [-1.5, -0.5, 0.5, 1.5].forEach((o, i) => { d.globalAlpha = 1 / (i + 1); d.drawImage(src, o * dx, o * dy); }); src = u; } // the softness is made here, once for each still: a CSS blur was worked out anew for every frame of the video above it
-    }
-    if (src !== cv) { cv.width = src.width; cv.height = src.height; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(src, 0, 0); }
-  } catch {}
-}
-function glowSync() {
-  clearInterval(glowT); document.body.classList.toggle('no-glow', !S.glow);
-  const m = [...tiles.values()].find((x) => x.el.classList.contains('main') && x.el.classList.contains('contain')); if (!m || !S.glow) return;
-  const go = () => { if (!document.hidden) glowDraw(m); }; setTimeout(go, 60); glowT = setInterval(go, IS_MOBILE ? 30000 : 10000); // the frame's light changes slowly; ten seconds is enough, a phone does it less often
-}
+setInterval(() => { if (!document.hidden) for (const [id, p] of peers) skyOf(tiles.get(id), p.state?.tz); }, 15e3);
 
 // ---- self view: 1:1 while held, thrown to the nearest corner with momentum
 const pipState = { corner: 'br', x: 0, y: 0, raf: 0 };
@@ -2032,6 +1957,7 @@ function pipSlots(pip) {
   const tb = $('#topbar').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), vertical = dk.height > dk.width, dkTop = dk.top - (parseFloat(getComputedStyle($('#dock')).translate.split(' ')[1]) || 0); // (where the dock stands: a resting one is 8 px lower)
   const mb = m + Math.max(0, r.bottom - innerHeight), top = Math.max(m, tb.bottom - r.top + 8), right = vertical ? r.right - dk.left + 10 : m;
   const lowL = !vertical && dk.left < r.left + m + w + 16 ? r.bottom - dkTop + 12 : mb, lowR = !vertical && dk.right > r.right - m - w - 16 ? r.bottom - dkTop + 12 : mb; // (mb: never in the strip under the reported window) clear the dock when it would sit under the window
+  if ((mNarrow.matches || mShort.matches) && grid().dataset.layout === 'alone') { const y = [r.width - w - right, top]; return { tl: [m, top], tr: y, bl: [m, top], br: y }; } // (alone on a phone the foot of the page is the key that sends the link: one's own picture keeps to the top)
   return { tl: [m, top], tr: [r.width - w - right, top], bl: [m, r.height - h - lowL], br: [r.width - w - right, r.height - h - lowR] };
 }
 function setPip(pip, x, y, s) { pipState.x = x; pipState.y = y; pip.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)` + (s ? ` scale(${s})` : ''); }
@@ -2625,7 +2551,7 @@ const mwState = () => { const of = (tl, p) => ({ id: tl.id, name: p ? dispName(t
 async function miniOpen() { // asked for at once, inside the press itself (the browser allows it only then); the contents come a moment later. Never called from a share
   if (mwBusy) return true; mwBusy = true; const n = peers.size; let w = null;
   try { w = await window.documentPictureInPicture.requestWindow({ width: n > 2 ? 440 : 340, height: n > 2 ? 360 : 300 }); } catch (e) { console.warn('mini window', e.name); mwBusy = false; return false; }
-  w.document.documentElement.style.background = '#0c0906'; let shut = false; w.addEventListener('pagehide', () => { shut = true; });
+  w.document.documentElement.style.background = skyNow(); let shut = false; w.addEventListener('pagehide', () => { shut = true; });
   const m = await (MW ? Promise.resolve(MW) : (mwP ||= part('/miniwin.js?v=1').then((k) => { addStrings(k.STR); return (MW = k.createMini({ t, esc, svg, lang: () => lang, css: () => $('link[href*="styles.css"]').href, state: mwState, leave: () => leave(), press: (a) => $(a === 'mic' ? '#bMic' : '#bCam').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })), closed: () => { adaptLayers(); } })); }).catch((e) => { console.warn('mini window', e); mwP = null; staleProbe('/miniwin.js?v=1'); return null; })));
   mwBusy = false; if (shut) return true; if (!m || !S.live) { w.close(); if (!m) noLoad(); return true; } m.open(w); live(t('mwOpen')); return true;
 }
@@ -2744,6 +2670,7 @@ function setLink(tl, want) {
   else apply();
 }
 function renderPeerState(p) {
+  skyOf(tiles.get(p.id), p.state?.tz);
   const tl = tiles.get(p.id); if (!tl) return;
   const dual = isDual(p), sharing = shReal(p) || (!!p.state.sharing && dual && screens.has(p.id) && (performance.now() < (p.shKeep || 0) || (!!p.pc && !pcUp(p.pc)))) /* (a new connection to somebody who presents: the last picture stays until the new one comes) */, legacy = sharing && !dual, was = tl.el.classList.contains('share'), hadScreen = screens.has(p.id);
   // Own line for the screen: the face tile stays a face (camera state from 'cm'), the screen is a tile of its own. Old way: the one tile turns into the share.
@@ -4192,14 +4119,14 @@ function leave(toHome, note) {
   binOut();
 }
 let endN = 0;
-function endArt() { const mv = !!S.movedTo, a = scene(mv ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), mv ? 'moved' : 'ended', mv ? a : a + `<span class="twin-box twin-lamp">${scene('s/ended', 'twin', true)}</span>`); }
+function endArt() { const mv = !!S.movedTo, a = scene(mv ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), mv ? 'moved' : 'ended', mv ? a : a + '<span class="twin-lamp"></span>'); }
 function showEnded(ms, names) {
   const art = $('#endedArt'), n = ++endN; art.classList.remove('go'); // (while the page is still hidden: the end of the next call begins dark as well)
   wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended');
   endArt(); const im = [...art.querySelectorAll('img')]; art.classList.toggle('there', im.length > 0 && im.every((i) => i.complete && i.naturalWidth > 0)); // (loaded during the call: it stands there from the first moment. The lamp is turned down by a dark copy of its shade that comes up; nothing moves before both are ready)
   Promise.race([Promise.all(im.map((i) => i.decode().catch(() => {}))), sleep(4000)]).then(() => { if (n === endN) art.classList.add('go'); });
   setAmbient(IS_MOBILE ? null : 'ended', IS_MOBILE); /* (a phone gets the calm dark ground: starting the light took it a moment just when the screens change) */ document.title = t('titleEnded');
-  const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s);
+  const s = Math.round(ms / 1000), mins = Math.max(1, Math.round(s / 60)), dur = s < 45 ? t('endedUnderMin') : plural('min', mins); $('#endedFigure').textContent = fmtTime(s); $('#endedFigure').style.setProperty('--n', fmtTime(s).length);
   { const mv = !!S.movedTo; $('#endedT').textContent = t(mv ? (IS_MOBILE ? 'mvTitleM' : 'mvTitle') : 'endedTitle'); $('#rejoin').textContent = t(mv && S.movedTo.c ? 'mvBack' : 'rejoin'); $('#ended').classList.toggle('moved', mv); }
   { const rm = t(myRooms().some((r) => r.c === S.doneRoom) ? 'endedRoomOwn' : 'endedRoom'); $('#endedLede').textContent = S.movedTo ? t('mvLede') + (giver ? ' ' + t('mvPages') : '') : names.length ? t('endedTalk', { dur, names: listNames(names) }) + ' ' + rm : rm; }
   const ea = $('#endedActions'); ea.classList.add('guard'); setTimeout(() => ea.classList.remove('guard'), 600); // a second tap of a double tap on Leave lands on nothing
@@ -5347,7 +5274,7 @@ function startRec() {
   const addAudio = (tr) => { if (!tr || nodes.has(tr.id)) return; try { const n = ctx.createMediaStreamSource(new MediaStream([tr])); n.connect(dest); nodes.set(tr.id, n); } catch {} };
   const name = `glass-${S.room}-`; if (S.audioTrack) addAudio(S.audioTrack); if (S.shareAudio) addAudio(S.shareAudio); for (const p of peers.values()) p.stream.getAudioTracks().forEach(addAudio); $$('#grid audio').forEach((a) => a.srcObject?.getAudioTracks().forEach(addAudio)); // (the voices, and the sound of what is shown)
   // the file is kept and sent on, so it wears the look of the call: a hairline of gold, the name of the site and the day at the foot, the letter in its medallion where a camera is off
-  const W = 1280, H = 720, FOOT = 34, GOLD = '#a97c3c', cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d'), SERIF = '"Noto Serif Display",Georgia,serif', medals = new Map(), day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
+  const W = 1280, H = 720, FOOT = 34, GOLD = '#a97c3c', cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d'), SERIF = '"Pliant",Georgia,serif', medals = new Map(), day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
   try { for (const f of [`400 20px ${SERIF}`, '500 18px "Onest"']) document.fonts.load(f, 'АяGz1').then(() => medals.clear()).catch(() => {}); } catch {}
   const medal = (l, px) => { const k = l + px; let c = medals.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = Math.ceil(px * 1.3); drawLetter(c.getContext('2d'), c.width / 2, c.height / 2, px, l); medals.set(k, c); } return c; }; // (drawn once, not thirty times a second)
   const cell = (tl, dx, dy, dw, dh, contain) => {
@@ -5355,13 +5282,13 @@ function startRec() {
     const own = tl.own, v = own ? S.shareEl : tl.video, ok = v?.videoWidth && (own || tl.isScreen || (!tl.el.classList.contains('cam-off') && !tl.el.classList.contains('vpaused')));
     if (ok) { const s = (contain || tl.el.classList.contains('contain') ? Math.min : Math.max)(dw / v.videoWidth, dh / v.videoHeight); const vw = v.videoWidth * s, vh = v.videoHeight * s; if (!own && tl.video.classList.contains('mirror')) { x.translate(dx + dw, 0); x.scale(-1, 1); x.drawImage(v, dw / 2 - vw / 2 + 0, dy + (dh - vh) / 2, vw, vh); } else x.drawImage(v, dx + (dw - vw) / 2, dy + (dh - vh) / 2, vw, vh); }
     else { const g = x.createRadialGradient(dx + dw / 2, dy + dh * 0.47, 0, dx + dw / 2, dy + dh * 0.47, Math.min(dw, dh) * 0.8); g.addColorStop(0, 'rgba(196,128,56,.32)'); g.addColorStop(1, 'rgba(12,9,6,0)'); x.fillStyle = g; x.fillRect(dx, dy, dw, dh); const m = medal(initial(tl.name), Math.round(Math.min(dw, dh) * 0.56)); x.drawImage(m, dx + (dw - m.width) / 2, dy + dh * 0.47 - m.height / 2); }
-    x.restore(); x.font = '500 18px "Glass Signs","Onest",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.strokeStyle = 'rgba(206,158,86,.36)'; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + 10.5, dy + dh - 41.5, tw - 1, 31, 9.5); x.stroke(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
+    x.restore(); x.font = '500 18px "Glass Signs","Pliant",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.strokeStyle = 'rgba(206,158,86,.36)'; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + 10.5, dy + dh - 41.5, tw - 1, 31, 9.5); x.stroke(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
   };
   const frame = () => { // the foot and the edge: never over a face
     x.font = `400 19px ${SERIF}`; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#cac3b9'; const y = H - FOOT / 2 - 2; x.fillText('Glass', 20, y); const gw = x.measureText('Glass').width; x.textAlign = 'right'; x.fillText(day, W - 20, y); const dw = x.measureText(day).width, x0 = 36 + gw, x1 = W - 36 - dw;
     x.fillStyle = GOLD; x.fillRect(x0 + 8, y, x1 - x0 - 16, 1); for (const sx of [x0, x1]) { x.beginPath(); x.moveTo(sx, y - 5); x.quadraticCurveTo(sx + 0.8, y - 0.8, sx + 5, y); x.quadraticCurveTo(sx + 0.8, y + 0.8, sx, y + 5); x.quadraticCurveTo(sx - 0.8, y + 0.8, sx - 5, y); x.quadraticCurveTo(sx - 0.8, y - 0.8, sx, y - 5); x.fill(); } x.strokeStyle = GOLD; x.lineWidth = 1; x.strokeRect(0.5, 0.5, W - 1, H - 1);
   };
-  const draw = () => { x.fillStyle = '#0c0906'; x.fillRect(0, 0, W, H); faces(W, H - FOOT); frame(); };
+  const draw = () => { x.fillStyle = skyNow(); x.fillRect(0, 0, W, H); faces(W, H - FOOT); frame(); };
   const faces = (W, H) => {
     const all = [...tiles.values()]; if (!all.length) return;
     // The screen is the lead; with its own line (protocol 5) every face stays in the strip, the presenter's included. Our own screen comes from the hidden element that plays it.
@@ -5409,7 +5336,7 @@ function placeThumbs(instant) { // one gliding thumb, moved by transform
   });
 }
 async function applyCameraRes() { const tr = S.rawVideo; if (!tr) return; const v = videoConstraints(); const big = S.cap4k ? { width: { ideal: 3840 }, height: { ideal: 2160 } } : v; try { await tr.applyConstraints({ width: big.width, height: big.height, frameRate: v.frameRate, ...(S.zoomHw && S.zoom > 1.001 ? zoomCons(S.zoom) : {}) }); } catch { if (S.cap4k) { S.cap4k = false; S.can4k = false; zoomUI(); } } } // applyConstraints replaces the set: the optical zoom is restated with it
-$$('#qualitySeg button').forEach((b) => (b.onclick = (e) => { S.quality = b.dataset.q; put('gc-quality', S.quality); renderQuality(); placeThumbs(e.detail === 0); amb?.setQuality(S.quality === 'saver' ? 'eco' : 'auto'); applyCameraRes(); applyQuality(); }));
+$$('#qualitySeg button').forEach((b) => (b.onclick = (e) => { S.quality = b.dataset.q; put('gc-quality', S.quality); renderQuality(); placeThumbs(e.detail === 0); applyCameraRes(); applyQuality(); }));
 $('#qualitySeg').addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = $$('#qualitySeg button'), i = bs.indexOf(document.activeElement); const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; e.preventDefault(); n.focus(); n.click(); });
 $('#sharpBtn').onclick = () => { S.sharp = !S.sharp; put('gc-sharp', S.sharp ? '1' : '0'); for (const tr of [S.rawVideo, S.videoTrack]) if (tr) tr.contentHint = S.sharp ? 'detail' : 'motion'; renderSwitches(); applyQuality(); };
 $('#spatialBtn').onclick = () => { if (!window.StereoPannerNode) return toast(t('capNo')); S.spatial = !S.spatial; put('gc-spatial', S.spatial ? '1' : '0'); renderSwitches(); applySpatial(); };

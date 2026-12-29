@@ -19,12 +19,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="__CARD__">
 <meta name="twitter:image" content="__SITE__/card.jpg">
-<meta name="theme-color" content="#0c0906">
+<meta name="theme-color" content="#351354">
 <meta name="glass-build" content="__BUILD__">
 <meta name="glass-calls" content="__CALLS__">
 <meta name="glass-sw" content="__SW__">
 <meta name="glass-moved" content="__MOVED__">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<script src="/hour.js?v=1"></script>
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -77,8 +78,8 @@
 <link rel="apple-touch-startup-image" media="(device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="/splash/2064x2752.png">
 <link rel="apple-touch-startup-image" media="(device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)" href="/splash/2752x2064.png">
 <!-- /splash -->
-<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/noto-serif-display-cyrillic-300.woff2">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/onest-cyrillic-wght.woff2">
+<link rel="preload" href="/fonts/pliant-cyrillic-1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/pliant-latin-1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css?v=48">
 <!--hero-->
 <!-- the page's code and its static imports are fetched side by side, not one level after another (the URLs match the imports exactly, the server puts the build id into every ?v=) -->
@@ -87,7 +88,6 @@
 <link rel="modulepreload" href="/audio.js?v=1">
 <link rel="modulepreload" href="/sfu.js?v=1">
 <link rel="modulepreload" href="/engine.js?v=1">
-<link rel="modulepreload" href="/ambient.js?v=1">
 <link rel="modulepreload" href="/art.js?v=1">
 <link rel="modulepreload" href="/motion.js?v=1">
 <link rel="modulepreload" href="/fxlib/funcat.js?v=1">
@@ -99,16 +99,16 @@
 
 <!-- One icon family: 24 px grid, round caps and joins, stroke set by the size class -->
 <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
-  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M11.9 1.6h0a3.6 3.6 0 0 1 3.6 3.6v5.4a3.6 3.6 0 0 1 -3.6 3.6h0a3.6 3.6 0 0 1 -3.6 -3.6v-5.4a3.6 3.6 0 0 1 3.6 -3.6zM4.8 10.3v.5a7 7 0 0 0 14.2 0v-.5M11.9 17.8v2.2M9.2 20h5.4M7.4 22.3h9"/><path d="M11.9 1.6h0a3.6 3.6 0 0 1 3.6 3.6v5.4a3.6 3.6 0 0 1 -3.6 3.6h0a3.6 3.6 0 0 1 -3.6 -3.6v-5.4a3.6 3.6 0 0 1 3.6 -3.6zM4.8 10.3v.5a7 7 0 0 0 14.2 0v-.5M11.9 17.8v2.2M9.2 20h5.4M7.4 22.3h9" transform="translate(.5)"/><path class="_b" d="M10.9 4.7h2.6M10.6 7h3.1M10.6 9.3h3.1M10.9 11.5h2.6"/></symbol>
-  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M3.6 3 20.4 21M8.3 6v-.8a3.6 3.6 0 0 1 7.2 0v5.5c0 .5-.1 1-.3 1.4M8.3 10.6a3.6 3.6 0 0 0 3.3 3.6M4.8 10.3v.5a7 7 0 0 0 9.5 6.6M19 10.3v.5a7 7 0 0 1-1.5 4.3M11.9 17.8v2.2M9.2 20h5.4M7.4 22.3h9"/><path d="M3.6 3 20.4 21M8.3 6v-.8a3.6 3.6 0 0 1 7.2 0v5.5c0 .5-.1 1-.3 1.4M8.3 10.6a3.6 3.6 0 0 0 3.3 3.6M4.8 10.3v.5a7 7 0 0 0 9.5 6.6M19 10.3v.5a7 7 0 0 1-1.5 4.3M11.9 17.8v2.2M9.2 20h5.4M7.4 22.3h9" transform="translate(.5)"/><path class="_b" d="M12.2 4.7h1.3"/></symbol>
-  <symbol id="i-cam" viewBox="0 0 24 24"><path class="_t" d="M4.3 8.2h8.6a2.4 2.4 0 0 1 2.4 2.4v6.8a2.4 2.4 0 0 1 -2.4 2.4h-8.6a2.4 2.4 0 0 1 -2.4 -2.4v-6.8a2.4 2.4 0 0 1 2.4 -2.4z"/><path d="M4.3 8.2h8.6a2.4 2.4 0 0 1 2.4 2.4v6.8a2.4 2.4 0 0 1 -2.4 2.4h-8.6a2.4 2.4 0 0 1 -2.4 -2.4v-6.8a2.4 2.4 0 0 1 2.4 -2.4zM15.3 12.4l5-2.8a.9.9 0 0 1 1.3.8v7.2a.9.9 0 0 1-1.3.8l-5-2.8"/><path d="M4.3 8.2h8.6a2.4 2.4 0 0 1 2.4 2.4v6.8a2.4 2.4 0 0 1 -2.4 2.4h-8.6a2.4 2.4 0 0 1 -2.4 -2.4v-6.8a2.4 2.4 0 0 1 2.4 -2.4zM15.3 12.4l5-2.8a.9.9 0 0 1 1.3.8v7.2a.9.9 0 0 1-1.3.8l-5-2.8" transform="translate(.5)"/><path class="_b" d="M3.1 4.7a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0zM9.4 4.7a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z"/><path class="_g" d="M5.6 14a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"/><path class="_h" d="M18.7 12.7v2.6"/><path class="_f" d="M7.5 14a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0z"/></symbol>
-  <symbol id="i-cam-off" viewBox="0 0 24 24"><path d="M3.6 3 20.4 21M11 8.2h1.9a2.4 2.4 0 0 1 2.4 2.4v2.4M15.3 12.4l5-2.8a.9.9 0 0 1 1.3.8v7.2c0 .4-.2.6-.5.8M5.3 8.2h-1a2.4 2.4 0 0 0-2.4 2.4v6.8a2.4 2.4 0 0 0 2.4 2.4h8.6a2.4 2.4 0 0 0 2-1"/><path d="M3.6 3 20.4 21M11 8.2h1.9a2.4 2.4 0 0 1 2.4 2.4v2.4M15.3 12.4l5-2.8a.9.9 0 0 1 1.3.8v7.2c0 .4-.2.6-.5.8M5.3 8.2h-1a2.4 2.4 0 0 0-2.4 2.4v6.8a2.4 2.4 0 0 0 2.4 2.4h8.6a2.4 2.4 0 0 0 2-1" transform="translate(.5)"/><path class="_b" d="M9.4 4.7a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0z"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4.6 3h14.5a2.6 2.6 0 0 1 2.6 2.6v9a2.6 2.6 0 0 1 -2.6 2.6h-14.5a2.6 2.6 0 0 1 -2.6 -2.6v-9a2.6 2.6 0 0 1 2.6 -2.6zM11.9 14.3V7M8.9 9.9l3-3 3 3M11.9 17.2v3.2M7.6 21.4h8.6"/><path d="M4.6 3h14.5a2.6 2.6 0 0 1 2.6 2.6v9a2.6 2.6 0 0 1 -2.6 2.6h-14.5a2.6 2.6 0 0 1 -2.6 -2.6v-9a2.6 2.6 0 0 1 2.6 -2.6zM11.9 14.3V7M8.9 9.9l3-3 3 3M11.9 17.2v3.2M7.6 21.4h8.6" transform="translate(.5)"/><path class="_g" d="M8.5 14.3H5.2M8.3 12.3l-2.9-1.4M15.4 14.3h3.3M15.6 12.3l2.9-1.4"/></symbol>
-  <symbol id="i-share-on" viewBox="0 0 24 24"><path class="_t" d="M4.6 3h14.5a2.6 2.6 0 0 1 2.6 2.6v9a2.6 2.6 0 0 1 -2.6 2.6h-14.5a2.6 2.6 0 0 1 -2.6 -2.6v-9a2.6 2.6 0 0 1 2.6 -2.6z"/><path d="M4.6 3h14.5a2.6 2.6 0 0 1 2.6 2.6v9a2.6 2.6 0 0 1 -2.6 2.6h-14.5a2.6 2.6 0 0 1 -2.6 -2.6v-9a2.6 2.6 0 0 1 2.6 -2.6zM11.9 17.2v3.2M7.6 21.4h8.6"/><path d="M4.6 3h14.5a2.6 2.6 0 0 1 2.6 2.6v9a2.6 2.6 0 0 1 -2.6 2.6h-14.5a2.6 2.6 0 0 1 -2.6 -2.6v-9a2.6 2.6 0 0 1 2.6 -2.6zM11.9 17.2v3.2M7.6 21.4h8.6" transform="translate(.5)"/><path class="_s" d="M10.2 7.4h3.5a1 1 0 0 1 1 1v3.5a1 1 0 0 1 -1 1h-3.5a1 1 0 0 1 -1 -1v-3.5a1 1 0 0 1 1 -1z"/><path class="_g" d="M16.95 10.1L18.95 10.1M6.95 10.1L4.95 10.1M7.3 6.9 5.4 5.7M7.3 13.3l-1.9 1.2M16.6 6.9l1.9-1.2M16.6 13.3l1.9 1.2"/></symbol>
-  <symbol id="i-smile" viewBox="0 0 24 24"><path class="_t" d="M5.2 12a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0z"/><path d="M5 12a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0zM8.7 13.4a3.7 3.7 0 0 0 6.3 0"/><path d="M5 12a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0zM8.7 13.4a3.7 3.7 0 0 0 6.3 0" transform="translate(.5)"/><path class="_s" d="M8.7 10.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM13.3 10.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z"/><path class="_g" d="M21.1 12L23.2 12M20.41 15.48L21.42 15.9M18.43 18.43L19.92 19.92M15.48 20.41L15.9 21.42M12 21.1L12 23.2M8.52 20.41L8.1 21.42M5.57 18.43L4.08 19.92M3.59 15.48L2.58 15.9M2.9 12L.8 12M3.59 8.52L2.58 8.1M5.57 5.57L4.08 4.08M8.52 3.59L8.1 2.58M12 2.9L12 .8M15.48 3.59L15.9 2.58M18.43 5.57L19.92 4.08M20.41 8.52L21.42 8.1"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M9.7 7.2c4.5 0 7.9 2.8 7.9 6.4s-3.4 6.4-7.9 6.4c-.9 0-1.7-.1-2.5-.3L3.1 21.5l.7-3.5c-1.3-1.2-2-2.7-2-4.4 0-3.6 3.4-6.4 7.9-6.4z"/><path d="M9.7 7.2c4.5 0 7.9 2.8 7.9 6.4s-3.4 6.4-7.9 6.4c-.9 0-1.7-.1-2.5-.3L3.1 21.5l.7-3.5c-1.3-1.2-2-2.7-2-4.4 0-3.6 3.4-6.4 7.9-6.4z" transform="translate(.5)"/><path class="_b" d="M6.5 12.2h6.8M6.5 15.1h4"/><path class="_g" d="M9.3 4.5c1.2-1.3 3.1-2.1 5.2-2.1 4 0 7.2 2.7 7.2 6 0 1.7-.8 3.2-2.1 4.3l.7 3.2-2.8-1.1"/></symbol>
-  <symbol id="i-more" viewBox="0 0 24 24"><path class="_s" d="M4.6 9.6l2.4 2.4-2.4 2.4-2.4-2.4zM12 9.6l2.4 2.4-2.4 2.4-2.4-2.4zM19.4 9.6l2.4 2.4-2.4 2.4-2.4-2.4z"/></symbol>
-  <symbol id="i-hangup" viewBox="0 0 24 24"><path class="_s" d="M12 7.2c4.6 0 8.5 1.5 10.4 4 .8 1.1.9 2.4.5 3.7l-.4 1.2c-.3.9-1.1 1.3-2 1.1l-3.5-.8c-.9-.2-1.4-.9-1.4-1.7v-2.1c-1.1-.4-2.3-.6-3.6-.6s-2.5.2-3.6.6v2.1c0 .8-.5 1.5-1.4 1.7l-3.5.8c-.9.2-1.7-.2-2-1.1l-.4-1.2c-.4-1.3-.3-2.6.5-3.7 1.9-2.5 5.8-4 10.4-4z"/><path class="_x" d="M2.6 14.5l4.5-1.1M21.4 14.5l-4.5-1.1M8.2 9.5a14 14 0 0 1 7.6 0"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect class="_s" x="7.6" y="1.8" width="8.8" height="13" rx="4.4"/><path d="M4.4 11.4a7.6 7.6 0 0 0 15.2 0M12 19v3.2" stroke-width="2.4"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><rect class="_s" x="7.6" y="1.8" width="8.8" height="13" rx="4.4"/><path d="M4.4 11.4a7.6 7.6 0 0 0 15.2 0M12 19v3.2" stroke-width="2.4"/><path class="_c" d="M4.4 1.2 22.6 21"/><path d="M2.6 2.4 20.8 22.2" stroke-width="2.6"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path class="_s" d="M4.6 5h8.3a3.2 3.2 0 0 1 3.2 3.2v7.6a3.2 3.2 0 0 1-3.2 3.2H4.6a3.2 3.2 0 0 1-3.2-3.2V8.2A3.2 3.2 0 0 1 4.6 5zM17.8 10.1l3.4-2.5a1 1 0 0 1 1.6.8v7.2a1 1 0 0 1-1.6.8l-3.4-2.5z"/></symbol>
+  <symbol id="i-cam-off" viewBox="0 0 24 24"><path class="_s" d="M4.6 5h8.3a3.2 3.2 0 0 1 3.2 3.2v7.6a3.2 3.2 0 0 1-3.2 3.2H4.6a3.2 3.2 0 0 1-3.2-3.2V8.2A3.2 3.2 0 0 1 4.6 5zM17.8 10.1l3.4-2.5a1 1 0 0 1 1.6.8v7.2a1 1 0 0 1-1.6.8l-3.4-2.5z"/><path class="_c" d="M4.4 1.2 22.6 21"/><path d="M2.6 2.4 20.8 22.2" stroke-width="2.6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path class="_s" fill-rule="evenodd" d="M4.2 3.4h15.6a2.8 2.8 0 0 1 2.8 2.8v9.2a2.8 2.8 0 0 1-2.8 2.8H4.2a2.8 2.8 0 0 1-2.8-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8zM12 6l-4.3 4.5h2.9v4.7h2.8v-4.7h2.9z"/><path d="M8 21.4h8" stroke-width="2.4"/></symbol>
+  <symbol id="i-share-on" viewBox="0 0 24 24"><path class="_s" fill-rule="evenodd" d="M4.2 3.4h15.6a2.8 2.8 0 0 1 2.8 2.8v9.2a2.8 2.8 0 0 1-2.8 2.8H4.2a2.8 2.8 0 0 1-2.8-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8zM9 7.8v6h6v-6z"/><path d="M8 21.4h8" stroke-width="2.4"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><path class="_s" fill-rule="evenodd" d="M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8zM8.4 7.2a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zm7.2 0a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM6.4 13.4h11.2a5.6 5.6 0 0 1-11.2 0z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path class="_s" d="M5.4 3h13.2a4 4 0 0 1 4 4v6.6a4 4 0 0 1-4 4h-5.3l-4.9 4.3a1 1 0 0 1-1.7-.8v-3.5H5.4a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path class="_s" d="M4.2 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zm7.8 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zm7.8 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/></symbol>
+  <symbol id="i-hangup" viewBox="0 0 24 24"><path class="_s" d="M12 7.4c-4.3 0-8.200 1.400-10.700 3.800a2 2 0 0 0-.1 2.750l2 2.300a1.700 1.700 0 0 0 2.100.36l2.950-1.650a1.700 1.700 0 0 0 .85-1.480V11.600a12 12 0 0 1 5.800 0v1.880c0 .6.330 1.180.850 1.480l2.950 1.650a1.700 1.700 0 0 0 2.100-.36l2-2.300a2 2 0 0 0-.1-2.750C20.200 8.800 16.300 7.400 12 7.400z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M7.7 2.5h8.2M9.1 2.5l.6 6c-.1 2-1.3 3.3-3.1 4.3-.8.5-1.3 1.2-1.3 2.1v.9h13v-.9c0-.9-.5-1.6-1.3-2.1-1.8-1-3-2.3-3.1-4.3l.6-6M11.8 15.8v6"/><path d="M7.7 2.5h8.2M9.1 2.5l.6 6c-.1 2-1.3 3.3-3.1 4.3-.8.5-1.3 1.2-1.3 2.1v.9h13v-.9c0-.9-.5-1.6-1.3-2.1-1.8-1-3-2.3-3.1-4.3l.6-6M11.8 15.8v6" transform="translate(.5)"/><path class="_b" d="M12.1 5.2v5.6M8.7 13.2h6.8"/></symbol>
   <symbol id="i-pin-on" viewBox="0 0 24 24"><path d="M11.8 17v5"/><path d="M11.8 17v5" transform="translate(.5)"/><path class="_s" d="M7.2 1.8h9.6c.9 0 .9 1.4 0 1.4h-.9l-.6 5.2c0 1.7 1.1 2.8 2.9 3.8 1 .6 1.6 1.5 1.6 2.6v1c0 .4-.3.7-.7.7H4.9c-.4 0-.7-.3-.7-.7v-1c0-1.1.6-2 1.6-2.6 1.8-1 2.9-2.1 2.9-3.8l-.6-5.2h-.9c-.9 0-.9-1.4 0-1.4z"/><path class="_g" d="M2.2 5l1.7 1M21.8 5l-1.7 1M1.7 9.5h1.8M22.3 9.5h-1.8"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7.6 13.2V5.8a1.5 1.5 0 0 1 3 0v4.6M10.6 9.8V3.3a1.5 1.5 0 0 1 3 0v6.5M13.6 10V4.4a1.5 1.5 0 0 1 3 0v6.4M16.6 11V7.3a1.5 1.5 0 0 1 3 0v5.5c0 2.8-1.1 4.6-3.2 5.6H9.7c-1.3-.6-2.3-1.6-3.2-2.9l-2.9-4.2a1.5 1.5 0 0 1 2.4-1.8l1.6 2"/><path d="M7.6 13.2V5.8a1.5 1.5 0 0 1 3 0v4.6M10.6 9.8V3.3a1.5 1.5 0 0 1 3 0v6.5M13.6 10V4.4a1.5 1.5 0 0 1 3 0v6.4M16.6 11V7.3a1.5 1.5 0 0 1 3 0v5.5c0 2.8-1.1 4.6-3.2 5.6H9.7c-1.3-.6-2.3-1.6-3.2-2.9l-2.9-4.2a1.5 1.5 0 0 1 2.4-1.8l1.6 2" transform="translate(.5)"/><path class="_b" d="M9.9 21.2h6.8"/><path class="_g" d="M10.9 15c1.1-1.3 3-1.8 5-1.4"/></symbol>
@@ -179,8 +179,6 @@
   <symbol id="i-speaker-off" viewBox="0 0 24 24"><path d="M11.7 5c0-.9-1-1.3-1.7-.8L6.2 7.5H3.5A1.6 1.6 0 0 0 1.9 9.1v5.8a1.6 1.6 0 0 0 1.6 1.6h2.7l3.8 3.3c.7.5 1.7.1 1.7-.8zM16 9.3l5.2 5.4M21.2 9.3 16 14.7"/><path d="M11.7 5c0-.9-1-1.3-1.7-.8L6.2 7.5H3.5A1.6 1.6 0 0 0 1.9 9.1v5.8a1.6 1.6 0 0 0 1.6 1.6h2.7l3.8 3.3c.7.5 1.7.1 1.7-.8zM16 9.3l5.2 5.4M21.2 9.3 16 14.7" transform="translate(.5)"/><path class="_g" d="M6.3 10.2v3.6"/></symbol>
 </svg>
 
-<!-- The light. Lives only where there is no live remote video; hidden and its GL context freed during a call. -->
-<div class="ambient" id="ambient" aria-hidden="true"></div>
 
 <main id="app">
 
@@ -269,7 +267,6 @@
             </div>
             </div>
           </div>
-          <i class="crop c-tl"></i><i class="crop c-tr"></i><i class="crop c-bl"></i><i class="crop c-br"></i>
           <figcaption class="chip chip-sm name"><span class="slot"><svg class="ic ic-s"><use href="#i-mic-off"/></svg></span><span class="nm" data-i18n="you">Вы</span></figcaption>
           <div class="dock dock-mini" role="group" data-i18n-attr="aria-label:micAndCam">
             <button class="key" id="pvMic" type="button" aria-pressed="true" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span></button>

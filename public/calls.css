@@ -1,10 +1,10 @@
 /* "Позвонить другу": the sheet of people and the incoming call (public/calls.js brings this file) */
 /* the code of an invitation is a ticket: ivory paper, notched ends, an engraved line inside, a star where the hyphen is (the hyphen stays in the text) */
-.p-code{--n:radial-gradient(circle 11px at 0 50%,rgba(0,0,0,0) 10.5px,#000 11px);position:relative;display:block;margin:0;padding:24px 20px;text-align:center;white-space:nowrap;font:400 clamp(1.75rem,8.4vw,2.25rem)/1 var(--serif);letter-spacing:.05em;font-variant-numeric:lining-nums;color:#14100d;background:linear-gradient(#fbf6ea,#efe5cd);border-radius:8px;-webkit-mask:var(--n) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 50%,rgba(0,0,0,0) 10.5px,#000 11px) 100% 0/51% 100% no-repeat;mask:var(--n) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 50%,rgba(0,0,0,0) 10.5px,#000 11px) 100% 0/51% 100% no-repeat;-webkit-user-select:text;user-select:text}
-.p-code::before{content:"";position:absolute;inset:6px 18px;border:1.5px solid #b98a43;outline:.8px solid rgba(74,52,32,.55);outline-offset:-5px;border-radius:4px;pointer-events:none}
-.p-code i{position:relative;display:inline-block;width:.9em;font-style:normal;color:transparent}.p-code i::before{content:"";position:absolute;left:50%;top:50%;width:.46em;height:.46em;translate:-50% -50%;background:#a97c3c;clip-path:var(--star)}
-.p-warn{display:flex;gap:10px;align-items:flex-start;margin:0;padding:12px 14px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:inset 0 0 0 1px rgba(206,158,86,.42);font-size:var(--t-15);line-height:1.45;color:var(--ivory)}
-.p-warn .ic{flex:none;width:32px;height:32px;padding:6px;margin:-1px 2px 0 -2px;border-radius:50%;color:var(--champagne);background:radial-gradient(circle at 50% 10%,#43351f,#291f13 66%);box-shadow:inset 0 0 0 1px rgba(206,158,86,.5)}
+.p-code{--n:radial-gradient(circle 11px at 0 50%,rgba(0,0,0,0) 10.5px,#000 11px);position:relative;display:block;margin:0;padding:24px 20px;text-align:center;white-space:nowrap;font:700 clamp(1.75rem,8.4vw,2.25rem)/1 var(--serif);letter-spacing:.05em;font-variant-numeric:lining-nums;color:var(--onyx-1);background:linear-gradient(var(--ivory),var(--champagne));border-radius:8px;-webkit-mask:var(--n) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 50%,rgba(0,0,0,0) 10.5px,#000 11px) 100% 0/51% 100% no-repeat;mask:var(--n) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 50%,rgba(0,0,0,0) 10.5px,#000 11px) 100% 0/51% 100% no-repeat;-webkit-user-select:text;user-select:text}
+.p-code::before{content:"";position:absolute;inset:6px 18px;border:1.5px solid var(--line-field);outline:.8px solid color-mix(in srgb,var(--shade) 24.8%,transparent);outline-offset:-5px;border-radius:4px;pointer-events:none}
+.p-code i{position:relative;display:inline-block;width:.9em;font-style:normal;color:transparent}.p-code i::before{content:"";position:absolute;left:50%;top:50%;width:.46em;height:.46em;translate:-50% -50%;background:var(--line-field);clip-path:var(--star)}
+.p-warn{display:flex;gap:10px;align-items:flex-start;margin:0;padding:12px 14px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 21%,transparent);font-size:var(--t-15);line-height:1.45;color:var(--ivory)}
+.p-warn .ic{flex:none;width:32px;height:32px;padding:6px;margin:-1px 2px 0 -2px;border-radius:50%;color:var(--champagne);background:radial-gradient(circle at 50% 10%,var(--onyx-3),var(--onyx-1) 66%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 25%,transparent)}
 .p-out:empty{display:none}
 .p-self{display:grid;gap:var(--s-12);margin-top:var(--s-8);padding-top:var(--s-16);border-top:1px solid var(--line)}
 .p-line{display:flex;gap:8px}.p-line .input{flex:1;min-width:0;letter-spacing:.06em}.p-line .btn{flex:none;height:auto;min-height:44px}
@@ -26,11 +26,11 @@
 @media (max-height:480px){ #peopleBody .sheet-art,#peopleBody .sheet-art:not(.cover){width:150px;margin:-12px auto -8px} }
 
 /* somebody is calling: the whole screen. The face stands in the laurel ring; behind it a lamp breathes and its rays turn very slowly. Everything that moves is opacity and transform. */
-.ringing{position:fixed;inset:0;width:100%;max-width:none;height:calc(100dvh + var(--vgap,0px));max-height:none;margin:0;padding:0;border:0;color:var(--ivory);background:radial-gradient(120% 58% at 50% 100%,rgba(74,44,18,.5) 0,rgba(12,9,6,0) 100%),var(--onyx-0);overflow:hidden}
+.ringing{position:fixed;inset:0;width:100%;max-width:none;height:calc(100dvh + var(--vgap,0px));max-height:none;margin:0;padding:0;border:0;color:var(--ivory);background:radial-gradient(120% 58% at 50% 100%,color-mix(in srgb,var(--shade) 22.5%,transparent) 0,transparent 100%),var(--onyx-0);overflow:hidden}
 .ringing::backdrop{background:var(--onyx-0)}
 .ring-in{--w:min(92vw,50dvh,460px);position:relative;height:100dvh;display:grid;grid-template:"top" auto "face" minmax(0,1fr) "who" auto "keys" auto / minmax(0,1fr);justify-items:center;padding:max(20px,var(--safe-t)) max(24px,var(--safe-r)) calc(max(24px,var(--safe-b)) + 20px) max(24px,var(--safe-l))}
 .ring-top{grid-area:top;position:relative;z-index:2;display:flex;align-items:center;gap:14px;width:min(100%,300px);margin:0;padding:10px 0;font:500 var(--t-13)/1.4 var(--sans);color:var(--champagne);white-space:nowrap}
-.ring-top::before,.ring-top::after{content:"";flex:1;height:7px;background:linear-gradient(90deg,rgba(211,164,87,0),#a97c3c) 0 50%/100% 1px no-repeat}
+.ring-top::before,.ring-top::after{content:"";flex:1;height:7px;background:linear-gradient(90deg,transparent,var(--line-field)) 0 50%/100% 1px no-repeat}
 .ring-top::after{scale:-1 1}
 .ring-face{grid-area:face;align-self:center;position:relative;width:var(--w);height:var(--w);z-index:1}
 .ring-face > .scene{width:100%;height:100%}
@@ -43,10 +43,10 @@
 .ring-who:focus{outline:none}
 .ring-sky{position:absolute;left:50%;top:0;width:0;height:100%}
 .ring-sky i{position:absolute;left:0;top:calc((100% - 200px) * .46);width:calc(var(--w) * 2.3);height:calc(var(--w) * 2.3);margin:calc(var(--w) * -1.15) 0 0 calc(var(--w) * -1.15);border-radius:50%}
-.ring-sky i:first-child{background:radial-gradient(closest-side,rgba(214,143,58,.42),rgba(150,88,30,.2) 42%,rgba(12,9,6,0) 100%)}
-.ring-sky i:last-child{background:repeating-conic-gradient(rgba(228,190,120,.16) 0 .5deg,rgba(228,190,120,0) .9deg 5.6deg,rgba(228,190,120,.16) 6deg);-webkit-mask:radial-gradient(closest-side,transparent 40%,#000 52%,transparent 96%);mask:radial-gradient(closest-side,transparent 40%,#000 52%,transparent 96%)}
+.ring-sky i:first-child{background:radial-gradient(closest-side,color-mix(in srgb,var(--ivory) 21%,transparent),color-mix(in srgb,var(--ivory) 10%,transparent) 42%,transparent 100%)}
+.ring-sky i:last-child{background:repeating-conic-gradient(color-mix(in srgb,var(--ivory) 8%,transparent) 0 .5deg,transparent .9deg 5.6deg,color-mix(in srgb,var(--ivory) 8%,transparent) 6deg);-webkit-mask:radial-gradient(closest-side,transparent 40%,#000 52%,transparent 96%);mask:radial-gradient(closest-side,transparent 40%,#000 52%,transparent 96%)}
 .is-gone .ring-sky{display:none}
-.is-gone .ring-face::before{content:"";position:absolute;inset:-14%;background:radial-gradient(circle closest-side,var(--onyx-0) 78%,rgba(12,9,6,0))}.is-gone .ring-face > *{position:relative}.is-gone .ring-face > .med{position:absolute}
+.is-gone .ring-face::before{content:"";position:absolute;inset:-14%;background:radial-gradient(circle closest-side,var(--onyx-0) 78%,transparent)}.is-gone .ring-face > *{position:relative}.is-gone .ring-face > .med{position:absolute}
 .is-live .ring-sky i:first-child{animation:ring-breath 3s var(--ease-in-out,ease-in-out) infinite alternate}
 .is-live .ring-sky i:last-child{animation:ring-turn 90s linear infinite}
 .is-live .ring-face::before,.is-live .ring-face::after{content:"";position:absolute;left:50%;top:48.54%;width:68%;height:68%;margin:-34%;border-radius:50%;box-shadow:0 0 0 1.5px var(--champagne);opacity:0;animation:ring-out 3s var(--ease-out) infinite}
@@ -60,8 +60,8 @@
 .ring-key::before{content:"";position:absolute;inset:-8px -20px}
 .ring-o{display:grid;place-items:center;width:var(--k);height:var(--k);border-radius:50%;transition:filter var(--d-hover)}
 .ring-o .ic{width:50%;height:50%;stroke-width:1.1}
-.ring-yes .ring-o{color:var(--champagne-ink);background:radial-gradient(circle at 50% 30%,#fff3cf,#efcb7e 48%,#c98f3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(110,66,16,.35),0 0 0 5px rgba(12,9,6,.7),0 0 0 6px #a97c3c,0 14px 34px -12px rgba(6,4,2,.9)}
-.ring-no .ring-o{color:var(--ivory);background:linear-gradient(#d53b45,#a81f2d);box-shadow:inset 0 1px 0 rgba(255,220,200,.4),0 0 0 5px rgba(12,9,6,.7),0 0 0 6px rgba(200,80,80,.5),0 14px 34px -12px rgba(6,4,2,.9)}
+.ring-yes .ring-o{color:var(--champagne-ink);background:radial-gradient(circle at 50% 30%,var(--ivory),var(--champagne) 48%,var(--line-field));box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px color-mix(in srgb,var(--shade) 15.8%,transparent),0 0 0 5px color-mix(in srgb,var(--onyx-0) 70%,transparent),0 0 0 6px var(--line-field),0 14px 34px -12px color-mix(in srgb,var(--shade) 40.5%,transparent)}
+.ring-no .ring-o{color:var(--ivory);background:linear-gradient(#d53b45,#a81f2d);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ivory) 40%,transparent),0 0 0 5px color-mix(in srgb,var(--onyx-0) 70%,transparent),0 0 0 6px color-mix(in srgb,var(--rouge) 50%,transparent),0 14px 34px -12px color-mix(in srgb,var(--shade) 40.5%,transparent)}
 .is-live .ring-yes .ring-o{animation:ring-nod 3s var(--ease-in-out,ease-in-out) infinite}
 @keyframes ring-nod{0%,60%,100%{transform:none}72%{transform:rotate(-7deg) scale(1.03)}84%{transform:rotate(6deg) scale(1.03)}92%{transform:rotate(-2deg)}}
 .ring-key.busy .ring-o{opacity:.55;animation:none}
@@ -80,7 +80,7 @@
 
 /* we are calling: the friend in the same ring, on the waiting screen of the call (the words are written by paint() in calls.js) */
 .wait-ring{position:absolute;inset:0;display:grid;place-items:center;--w:min(100cqw,100cqh,440px)}
-.wait-ring::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--w) * 1.8);height:calc(var(--w) * 1.8);margin:calc(var(--w) * -.9);border-radius:50%;background:radial-gradient(closest-side,rgba(214,143,58,.3),rgba(150,88,30,.12) 45%,rgba(12,9,6,0));opacity:.35}
+.wait-ring::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--w) * 1.8);height:calc(var(--w) * 1.8);margin:calc(var(--w) * -.9);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ivory) 15%,transparent),color-mix(in srgb,var(--ivory) 6%,transparent) 45%,transparent);opacity:.35}
 .wait-ring::after{content:"";position:absolute;left:50%;top:calc(50% - var(--w) * .0146);width:calc(var(--w) * .68);height:calc(var(--w) * .68);margin:calc(var(--w) * -.34);border-radius:50%;box-shadow:0 0 0 1.5px var(--champagne);opacity:0}
 .is-live .wait-ring::before{animation:ring-breath 3s var(--ease-in-out,ease-in-out) infinite alternate}
 .is-live .wait-ring::after{animation:ring-out 3s var(--ease-out) infinite}
@@ -100,4 +100,4 @@
 /* who you are, in the first invitation */
 .p-me{display:grid;gap:var(--s-12)}
 .p-me .row{padding-block:var(--s-8)}
-.p-me .row b{font:400 1.375rem/1.2 var(--serif-s,var(--serif));color:var(--ivory)}
+.p-me .row b{font:700 1.375rem/1.2 var(--serif-s,var(--serif));color:var(--ivory)}

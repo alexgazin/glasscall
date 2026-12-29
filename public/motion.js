@@ -68,6 +68,19 @@ export function turn(cv, r, dir) {
   const o = { duration: 460, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' }; sh.animate([{ opacity: 0 }, { opacity: 1 }], o); move(L, [{ transform: 'rotateY(0)' }, { transform: `rotateY(${dir > 0 ? -96 : 96}deg)` }], o, 'm', end); setTimeout(end, 900);
 }
 
+// ---- the light that leads on. The main key of a page is the corner of a sheet of light as large as the window, most of it below the edge. Pressed, the whole sheet slides in, the page changes under it,
+// and then it draws back to the lit key of the next page (home -> the lobby -> alone in a call) or, with somebody there, goes down into the lit keys of the dock and leaves the picture. One rectangle that only slides:
+// nothing is stretched, a touch or the next change of page ends it at once
+const MASS = '#newCall,#joinByCode,#joinBtn,#passGo,#waitCopy,#rejoin'; let flood = null;
+export const mass = (sec) => { for (const e of sec?.querySelectorAll(MASS) || []) if (!e.closest('[inert]')) { const r = box(e); if (r) return { r, el: e }; } return null; };
+export function pour(m, old, sec) {
+  flood?.(); if (!m || !old || RM.matches || document.hidden || !old.animate) return; const s = document.createElement('div'), w = document.createElement('span'), cs = getComputedStyle(m.el), X = m.r.left, Y = m.r.top, up = (x, y) => ({ transform: `translate3d(${x}px,${y}px,0)` });
+  s.className = 'light-sheet'; s.setAttribute('aria-hidden', 'true'); s.style.borderTopLeftRadius = cs.borderTopLeftRadius; w.textContent = m.el.innerText.trim(); for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'lineHeight', 'letterSpacing', 'wordSpacing']) w.style[k] = cs[k]; w.style.top = cs.paddingTop; w.style.left = cs.paddingLeft; s.append(w); document.body.append(s); old.classList.add('leaving');
+  let a = s.animate([up(X, Y), up(0, 0)], { duration: 340, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards' }); w.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: 340, fill: 'forwards' });
+  const end = flood = () => { if (flood === end) flood = null; a.onfinish = null; a.cancel(); s.remove(); old.classList.remove('leaving'); }; s.addEventListener('pointerdown', end); setTimeout(end, 1600);
+  a.onfinish = () => { old.classList.remove('leaving'); const n = mass(sec), h = innerHeight + 8, k = n && n.r.bottom > innerHeight * 0.4 ? [n.r.left, n.r.top] : [0, h]; a = s.animate([up(0, 0), up(...k)], { duration: 460, easing: 'cubic-bezier(.45,0,.12,1)', fill: 'forwards' }); a.onfinish = end; };
+}
+
 // ---- a change of whole screens without a video on them. The page answers taps while the two screens cross (see ::view-transition in styles.css)
 export function screens(fn) {
   if (!document.startViewTransition || RM.matches || document.hidden || document.querySelector('.view:not([hidden]) video')?.srcObject) return void fn();
