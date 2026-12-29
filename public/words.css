@@ -114,3 +114,17 @@
 @media (max-width:699.98px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{width:auto;height:clamp(0px,46dvh - 240px,190px)} }   /* (under the lesson page the sheet is short: the fields and the words of help first) */
 @media (max-width:699.98px) and (max-height:710px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{display:none} }
 .wd .panel-body:has(.cd-end){padding-top:6px}
+
+/* a word is a card, an answer is a plate of the sheet: no rings, no thin numbers */
+.wd-run{background:var(--onyx-3);box-shadow:none}.wd-run b,.wd-p b{font-weight:700;font-size:1.0625rem}.wd-r.is-ed{box-shadow:inset 5px 0 0 var(--champagne)}
+.wd-c{min-height:40px;padding:6px 14px;font-size:var(--t-15)}
+.cd-top{font-weight:650;font-size:var(--t-14);color:var(--ivory-2)}.cd-bar{height:8px}
+.cd-q{justify-content:flex-start}.cd-q b,.cd-card b{font:850 2.125rem/1.04 var(--serif);font-stretch:112%;letter-spacing:-.035em}.cd-q b{text-align:left}
+.cd-o:not(#x){border-radius:18px 4px 4px 4px;min-height:58px;padding:8px 16px;gap:14px;font-weight:650;font-size:1.0625rem;box-shadow:none}
+.cd-o i:not(#x){width:auto;min-width:16px;height:auto;border-radius:0;box-shadow:none;background:none;font:800 1.25rem/1 var(--serif);color:var(--ivory-2)}
+.cd-o.is-ok:not(#x){background:var(--lit);color:var(--lit-ink)}.cd-o.is-ok i:not(#x){color:inherit}.cd-o.is-no:not(#x){background:var(--rouge);color:#fff}.cd-o.is-no i:not(#x){color:inherit}
+.cd-card,.cd-card.is-open{justify-items:start;padding:24px 28px}.cd-card b{text-align:left}.cd-card span{font-size:1.125rem;font-weight:550}.cd-say{justify-content:flex-start}
+.cd-end{text-align:left}.cd-end h3{font:850 2.125rem/1.02 var(--serif);font-stretch:112%;letter-spacing:-.035em}
+.cd-two:not(#x){margin-right:-28px;align-items:end}.cd-two .btn:not(#x){width:auto;margin:0}.panel .cd-two .btn.primary:is(.lg,.wide):not(#x){width:auto;margin:0}.panel .cd-two .btn.ghost:is(.lg,.wide):not(#x){justify-self:stretch;min-height:64px}
+@media (max-width:699.98px),(max-height:480px){ .cd-two:not(#x){margin-right:-24px} }
+@media (max-width:699.98px) and (max-height:620px),(max-height:480px){ .cd-q b,.cd-card b{font-size:1.625rem}.cd-o:not(#x){min-height:46px} }

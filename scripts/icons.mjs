@@ -121,6 +121,9 @@ export const draw = (o) => (o.w || '') + (o.m ? `<path d="${o.m}"/>` : '') + (o.
 export const clean = (s) => s.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1').replace(/\.0+(?=\D)/g, '');
 // the ten signs of the dock are masses, not lines: a word stands under each, and both are read across a room
 export const MASS = {
+  'hand': '<path class="_s" d="M7.400 12.600V5.600a1.650 1.650 0 0 1 3.300 0V3.300a1.650 1.650 0 0 1 3.300 0v1.300a1.650 1.650 0 0 1 3.300 0v2.500a1.600 1.600 0 0 1 3.200 0v7.300c0 4.600-2.900 7.800-7.300 7.800-3.300 0-5.400-1.300-7.100-3.900l-3.700-5.700a1.700 1.700 0 0 1 2.700-2z"/><path class="_c" style="stroke-width:1.100" d="M10.700 5.600v5.800M14 4.800v6.600M17.300 7v4.800"/>',
+  'spin': '<path d="M12 3.2a8.8 8.8 0 1 1-8.800 8.800" stroke-width="4.2"/>', // waiting: three quarters of a fat ring, it turns
+  'signal-low': '<path class="_s" d="M2.600 14.500h2.800a1.100 1.100 0 0 1 1.100 1.100v4.300A1.100 1.100 0 0 1 5.400 21H2.600a1.100 1.100 0 0 1-1.100-1.100v-4.300a1.100 1.100 0 0 1 1.100-1.100z"/><path class="_s" opacity=".34" d="M10.600 8.700h2.800a1.100 1.100 0 0 1 1.100 1.100v10.100a1.100 1.100 0 0 1-1.100 1.100h-2.800a1.100 1.100 0 0 1-1.100-1.100V9.800a1.100 1.100 0 0 1 1.100-1.100zM18.600 3h2.800a1.100 1.100 0 0 1 1.100 1.100v15.800a1.100 1.100 0 0 1-1.100 1.100h-2.800a1.100 1.100 0 0 1-1.100-1.100V4.100A1.100 1.100 0 0 1 18.600 3z"/>',
   'mic': '<rect class="_s" x="7.6" y="1.8" width="8.8" height="13" rx="4.4"/><path d="M4.4 11.4a7.6 7.6 0 0 0 15.2 0M12 19v3.2" stroke-width="2.4"/>',
   'mic-off': '<rect class="_s" x="7.6" y="1.8" width="8.8" height="13" rx="4.4"/><path d="M4.4 11.4a7.6 7.6 0 0 0 15.2 0M12 19v3.2" stroke-width="2.4"/><path class="_c" d="M4.4 1.2 22.6 21"/><path d="M2.6 2.4 20.8 22.2" stroke-width="2.6"/>',
   'cam': '<path class="_s" d="M4.6 5h8.3a3.2 3.2 0 0 1 3.2 3.2v7.6a3.2 3.2 0 0 1-3.2 3.2H4.6a3.2 3.2 0 0 1-3.2-3.2V8.2A3.2 3.2 0 0 1 4.6 5zM17.8 10.1l3.4-2.5a1 1 0 0 1 1.6.8v7.2a1 1 0 0 1-1.6.8l-3.4-2.5z"/>',
@@ -132,7 +135,7 @@ export const MASS = {
   'more': '<path class="_s" d="M4.2 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zm7.8 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zm7.8 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/>',
   'hangup': '<path class="_s" d="M12 7.4c-4.3 0-8.200 1.400-10.700 3.800a2 2 0 0 0-.1 2.750l2 2.300a1.700 1.700 0 0 0 2.100.36l2.950-1.650a1.700 1.700 0 0 0 .85-1.480V11.600a12 12 0 0 1 5.800 0v1.880c0 .6.330 1.180.850 1.480l2.950 1.650a1.700 1.700 0 0 0 2.100-.36l2-2.300a2 2 0 0 0-.1-2.750C20.200 8.800 16.300 7.400 12 7.400z"/>',
 };
-export const symbol = (id) => MASS[id] ? `<symbol id="i-${id}" viewBox="0 0 24 24">${MASS[id]}</symbol>` : clean(`<symbol id="i-${id}" viewBox="0 0 24 24">${draw(ICONS[id] || T[id])}</symbol>`);
+export const symbol = (id) => MASS[id] ? clean(`<symbol id="i-${id}" viewBox="0 0 24 24">${MASS[id]}</symbol>`) : clean(`<symbol id="i-${id}" viewBox="0 0 24 24">${draw(ICONS[id] || T[id])}</symbol>`);
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const put = (f, re, to) => { const a = fs.readFileSync(f, 'utf8'); if (!re.test(a)) throw new Error('no place for the icons in ' + f); fs.writeFileSync(f, a.replace(re, () => to)); };
   const all = Object.keys(ICONS).map((id) => '  ' + symbol(id)).join('\n'); put('public/index.html', /(?<=<svg class="sprite"[^>]*>\n)[\s\S]*?(?=\n<\/svg>)/, all);

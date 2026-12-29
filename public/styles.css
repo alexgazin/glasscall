@@ -604,7 +604,7 @@ body.no-glow .glow{display:none!important}
 .tile.share{background:var(--onyx-0)}
 
 /* presenter: never your own screen played back. A composed state with one Stop key that is not red. */
-.present{position:relative;border-radius:var(--r-20);overflow:hidden;background:linear-gradient(100deg,color-mix(in srgb,var(--onyx-0) 95%,transparent) 0%,color-mix(in srgb,var(--onyx-0) 84%,transparent) 42%,color-mix(in srgb,var(--onyx-0) 22%,transparent) 100%),var(--onyx-1) url("/img/still-wide.jpg") 100% 50%/cover;display:grid;align-content:center;justify-items:start;gap:var(--s-16);padding:clamp(24px,7cqw,104px);container-type:size;min-height:0}
+.present{position:relative;border-radius:var(--r-20);overflow:hidden;background:var(--onyx-1);display:grid;align-content:center;justify-items:start;gap:var(--s-16);padding:clamp(24px,7cqw,104px);container-type:size;min-height:0}
 .present::after{content:"";position:absolute;inset:0;border-radius:inherit;outline:var(--picture-edge);outline-offset:-1px;pointer-events:none}
 .present .lede{color:var(--ivory-2);max-width:40ch}
 .present-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-12);margin-top:var(--s-16)}
@@ -821,7 +821,7 @@ body:not([data-view="call"]) .panel{box-shadow:var(--edge),var(--toplight),var(-
 .msg .txt.imgbox.gone{width:auto;max-width:100%;display:flex;align-items:center;gap:8px;padding:9px 13px;line-height:1.4;background:none;color:var(--stone);font-style:italic;box-shadow:none}
 .msg .txt.fcard{display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 12px;align-items:center;width:min(280px,calc(100vw - 120px));padding:11px 13px;white-space:normal}
 .fic{grid-row:span 2;width:40px;height:48px;display:block}
-.paper{display:block;width:100%;height:100%;overflow:visible;font:700 11px/1 var(--serif-s)}.paper text{fill:var(--onyx-3);font-family:var(--serif-s)}
+.paper{display:block;width:100%;height:100%;overflow:visible;font:700 11px/1 var(--serif-s)}.paper text{fill:#1d2c7c;font-family:var(--serif-s)}
 .paper .run{fill:none;stroke:var(--champagne);stroke-width:0;stroke-dasharray:var(--p,0) 1;transition:stroke-dasharray 160ms linear}
 .is-run .paper .run{stroke-width:3.5}.is-run .paper{scale:.94}
 .fname{font-weight:500;line-height:1.3;overflow-wrap:anywhere;min-width:0}
@@ -1040,7 +1040,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .grid[data-layout="grid"],.grid[data-layout="lead"],.grid[data-layout="present"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}
   .grid[data-layout="solo"] > .tile.main > .tile-foot{left:12px;bottom:calc(max(12px,var(--safe-b) + 4px) + 64px);max-width:calc(100% - 132px)}
   .grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot{right:12px}
-  .present{padding:28px 24px;background:linear-gradient(180deg,color-mix(in srgb,var(--onyx-0) 25%,transparent) 0%,color-mix(in srgb,var(--onyx-0) 86%,transparent) 46%,color-mix(in srgb,var(--onyx-0) 95%,transparent) 100%),var(--onyx-1) url("/img/still-plate.jpg") 50% 0/auto 62%;background-repeat:no-repeat;align-content:end}
+  .present{padding:28px 24px;background:var(--onyx-1);align-content:end}
   .present-actions{width:100%}
   .present-actions .btn{flex:1 1 100%}
   .present-time{margin:4px 0 0}
@@ -1173,7 +1173,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
   .linkrow{margin-top:var(--s-8);gap:var(--s-8);width:max-content;max-width:calc(100vw - 96px - var(--gutter))}
   .linkrow .btn,.linkrow #waitShare,.linkrow #waitQr{flex:0 0 auto}.linkrow #waitShare,.linkrow #waitQr{padding:0 16px}
   .url{flex-basis:100%}
-  .present{padding:20px 24px;align-content:center;background:linear-gradient(100deg,color-mix(in srgb,var(--onyx-0) 96%,transparent) 0%,color-mix(in srgb,var(--onyx-0) 93%,transparent) 62%,color-mix(in srgb,var(--onyx-0) 60%,transparent) 100%),var(--onyx-1) url("/img/still-wide.jpg") 100% 50%/cover;gap:var(--s-8)}
+  .present{padding:20px 24px;align-content:center;background:var(--onyx-1);gap:var(--s-8)}
   .present .lede{font-size:var(--t-15)}
   .present-actions{margin-top:var(--s-8);width:auto}.present-actions .btn{flex:0 0 auto}.present-actions .btn.lg{height:44px;padding:0 20px;font-size:var(--t-15)}
   .present-time{margin:0 0 0 4px}
@@ -1240,7 +1240,7 @@ video.media{display:block;background:transparent}
 
 .fx-chip:disabled{opacity:.45;cursor:not-allowed}
 .fx-live.empty video{visibility:hidden}
-.fx-live.empty{background:var(--onyx-1) url("/img/still-plate.jpg") center/cover}
+.fx-live.empty{background:var(--onyx-1)}
 .dg{font-size:var(--t-15);line-height:1.45;color:var(--ivory-2);text-wrap:pretty}
 .verdict + .dg{margin-top:calc(-1 * var(--s-16))}
 .dg + .dg{margin-top:calc(-1 * var(--s-24))}
@@ -2158,12 +2158,10 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 
 @media (hover:hover) and (pointer:fine){ .btn.primary:hover::after{border-color:color-mix(in srgb,var(--ivory) 31%,transparent)} .room-card:not(.room-plus):has(.room-go:hover){box-shadow:var(--edge),var(--toplight),0 0 0 1px color-mix(in srgb,var(--ivory) 27.5%,transparent)} .room-go:hover .med{scale:1.05} }
 .room-go .med{transition:scale var(--d-hover) var(--ease-out)}
-.iv-qr:not(.off){box-shadow:0 0 0 4px var(--onyx-2),0 0 0 5px var(--line-2);margin:5px}
 .colophon{color:var(--stone)}
 @media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){ .rooms-h{justify-content:center} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .rooms-h{display:none} }
 @media (prefers-contrast:more){ .panel-head::after{background:none} }
-.chip.state[data-s="hand"]{background:var(--chip);color:var(--champagne);box-shadow:inset 0 0 0 1px var(--champagne-line)}
 @media (max-width:699.98px) and (orientation:portrait){ /* while the host decides, the camera steps back and the door is the picture */
   .lobby:has(.lobby-side[data-face="wait"]) .ptile.preview{height:clamp(120px,22dvh,220px)}
   .lobby:has(.lobby-side[data-face="wait"]) .meter-row{display:none}
@@ -2706,9 +2704,9 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 .select select,.lobby .select select{font-weight:450}
 .facts > div,.facts > div:first-child,.nc-body,.adv-body,.fx-hint,.composer{border:0}
 /* a switch: a track and a round knob, the only round things here, so that it is a switch at the first look. Off it is hollow and the knob is small, on it is full of light */
-.switch{width:52px;height:30px;border-radius:15px;background:transparent;box-shadow:inset 0 0 0 3px var(--line-field)}
-.switch::before{inset:0;border-radius:15px;background:var(--lamp);box-shadow:none}
-.switch::after{left:8px;top:8px;width:14px;height:14px;border-radius:50%;background:var(--ivory);box-shadow:none}
+.switch{width:52px;height:30px;border-radius:14px 4px 4px 4px;background:transparent;box-shadow:inset 0 0 0 3px var(--line-field)}
+.switch::before{inset:0;border-radius:inherit;background:var(--lamp);box-shadow:none}
+.switch::after{left:8px;top:8px;width:14px;height:14px;border-radius:6px 2px 2px 2px;background:var(--ivory);box-shadow:none}
 [aria-checked="true"] > .switch::after{translate:18px 0;scale:1.5;background:var(--lamp-ink)}
 .seg{height:48px;padding:0;border-radius:var(--cut-s);background:var(--onyx-3);box-shadow:none}.seg > button{font-weight:650;color:var(--ivory-2)}.seg > button[aria-checked="true"],.seg > button[aria-pressed="true"]{color:var(--onyx-0)}
 .seg{grid-auto-columns:minmax(max-content,1fr)}.seg > button{padding:0 10px;font-size:var(--t-14)}.panel .seg > button{padding:0 7px;font-size:.84375rem;letter-spacing:-.01em}
@@ -3151,3 +3149,176 @@ body:not([data-view="call"]) .panel{box-shadow:none}
   html.installed :is(.call-main,.grid[data-layout="solo"]):not(#x){bottom:0}
   html.installed .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){margin-bottom:0}
 }
+
+/* ====================================================================================================================================
+   ALL THE OTHER SCREENS, by the same law. No pills, no thin rings, no drops of shade: a surface is a mass with one large corner, what is chosen stands in the colour of the words, the way on is a corner of light at the edge of its sheet.
+   ==================================================================================================================================== */
+:root{--r-6:7px 2px 2px 2px;--r-10:12px 4px 4px 4px;--r-14:16px 4px 4px 4px;--r-20:22px 5px 5px 5px;--r-28:32px 6px 6px 6px;--r-pill:13px 4px 4px 4px;--float:0 0 #0000;--float-lg:0 0 #0000;--rule:none;--hair:0 0 #0000;--champagne-line:transparent;--picture-edge:0 solid transparent}
+@media (prefers-contrast:no-preference){ :root{--line:transparent;--line-2:transparent} }
+.turns{animation-timing-function:linear}
+.rays5{width:52px;height:40px;margin:0}.rays5 rect{fill:color-mix(in srgb,var(--ivory) 22%,transparent)}.rays5 rect.on{fill:var(--champagne)}
+.verdict{line-height:1.12;gap:18px}
+.sep,.dm-sep,.in-desk .an-sep{background:none}
+
+/* ---- the keys of a sheet: the way on is the corner of light at its right edge, words at the bottom left; the other way is as wide as its words */
+.panel .btn.primary:is(.lg,.wide):not(#x){--pad:28px;justify-self:stretch;width:calc(100% + var(--pad));margin-right:calc(-1 * var(--pad));height:auto;min-height:80px;padding:22px 24px 17px 22px;border-radius:36px 0 0 0;display:flex;align-items:flex-end;justify-content:flex-start;gap:12px;text-align:left;white-space:normal;font:800 1.5rem/1.02 var(--serif);font-stretch:110%;letter-spacing:-.028em}
+.panel .btn.ghost:is(.lg,.wide):not(#x){justify-self:start;width:auto;max-width:100%;height:auto;min-height:52px;padding:10px 20px;border-radius:18px 5px 5px 5px;font-size:1.0625rem;line-height:1.15;text-align:left;white-space:normal;justify-content:flex-start}
+.panel .btn.primary:is(.lg,.wide):not(#x) > .ic{width:26px;height:26px;flex:none}
+.panel .btn:is(.lg,.wide)[disabled]:not(#x),.panel .btn.primary:is(.lg,.wide)[aria-disabled="true"]:not(#x){background:var(--onyx-3);color:var(--stone)}
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel .btn.primary:is(.lg,.wide):not(#x){--pad:24px;min-height:76px} }
+@media (max-width:359.98px){ .panel .btn.primary:is(.lg,.wide):not(#x){font-size:1.3125rem} }
+.sheet-art{margin-left:0;margin-right:auto}
+.room-note,.p-warn,.room-url{text-align:left}
+
+/* ---- a question: the same, on a sheet that lies in the corner of the window */
+.ask,.bk-dlg{overflow:hidden}
+:is(.ask,.st-ask):not(#x){border-radius:var(--cut-p);padding:34px 28px 0;background:var(--onyx-1);box-shadow:none;text-align:left}
+.ask::backdrop,.bk-dlg::backdrop{background:color-mix(in srgb,var(--shade) 58%,transparent)}
+:is(.ask > h2,.st-ask h2,.bk-dlg > h2):not(#x){margin:0;padding:0;font:800 1.75rem/1.04 var(--serif);font-stretch:112%;letter-spacing:-.028em}
+.ask p{margin-top:12px;font-size:1.0625rem;line-height:1.4}
+.ask-b:not(#x),.st-ask :is(.gm-acts,.fm-acts):not(#x){display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:flex-end;gap:8px;width:auto;max-width:none;margin:30px -28px 0}
+.ask-b .btn.lg:not(#x),.st-ask .btn:not(#x){width:auto;flex:0 1 auto;height:auto;min-height:60px;padding:14px 20px;border-radius:0 24px 0 0;font:700 1.0625rem/1.12 var(--sans);text-align:left;white-space:normal;justify-content:flex-start}
+.ask-b .btn.primary.lg:not(#x),.st-ask .btn.primary:not(#x){order:2;flex:1 1 auto;min-height:88px;align-items:flex-end;padding:24px 24px 19px;border-radius:36px 0 0 0;font:800 1.5rem/1.02 var(--serif);font-stretch:110%;letter-spacing:-.028em}
+.ask-b .btn.ghost.lg:not(#x),.st-ask .btn.ghost:not(#x){margin-right:auto}
+.st-ask:has(.btn:nth-child(3)) .btn.primary:not(#x){flex:1 1 100%}.st-ask:has(.btn:nth-child(3)) .btn.ghost:last-child:not(#x){border-radius:0 24px 0 0;margin-right:auto}.st-ask:has(.btn:nth-child(3)) .btn.ghost:not(:last-child):not(#x){order:1;border-radius:24px 0 0 0;margin-right:0}.st-ask:has(.btn:nth-child(3)) :is(.gm-acts,.fm-acts):not(#x){flex-wrap:wrap}.st-ask:has(.btn:nth-child(3)) .btn.primary:not(#x){order:3}
+.simple .ask:not(#x){margin:auto 0 0;width:100vw;max-width:none}
+@media (max-width:699.98px) and (orientation:portrait){ .ask:not(#x){margin:auto 0 0;width:100vw;max-width:none;padding:32px 20px 0;border-radius:var(--cut-p)}.ask-b:not(#x){margin:28px -20px 0}.ask-b .btn.lg:not(#x){padding-bottom:calc(14px + var(--safe-b))}.ask-b .btn.primary.lg:not(#x){padding-bottom:calc(19px + var(--safe-b))} }
+@media (max-height:480px) and (orientation:landscape){ .ask:not(#x){padding-top:22px}.ask-b:not(#x){margin-top:18px}.ask-b .btn.primary.lg:not(#x){min-height:68px;padding-top:16px} }
+:is(.gm-ask,.fm-ask):not(#x){place-content:end stretch;padding:0;grid-template-columns:minmax(0,1fr);overflow:hidden auto}.st-ask:not(#x){width:100%;max-width:none;margin:0}
+
+/* ---- names in a group: every name stands flush in the corner of its own window, in the sky of its person */
+.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share) > .tile-foot,.dk-faces > .tile:not(.inset) > .tile-foot:not(#x){left:0;right:0;bottom:0;gap:0;align-items:flex-end}
+.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share) > .tile-foot > .name{height:auto;min-height:0;padding:9px 16px 9px 12px;gap:1px 8px;border-radius:0 18px 0 0;background:var(--onyx-0);line-height:1.12;display:flex;flex-wrap:wrap;align-items:center}
+.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share) > .tile-foot > .name .nm{font:800 1.125rem/1.12 var(--serif);font-stretch:108%;letter-spacing:-.02em}
+.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share) > .tile-foot > .name .hr:not([hidden]){display:block;flex:0 0 100%;order:9;margin:0;font:600 .8125rem/1.2 var(--sans);color:var(--ivory-2);white-space:nowrap}
+.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) .badges > .state{border-radius:16px 0 0 0;height:36px;margin-left:auto;font-size:var(--t-14)}.badges > .state + .state{margin-left:0!important}
+/* (one friend on the whole screen: what is said about them is a tab standing on the plate with the name, never squeezed between the plate and the slab) */
+.grid[data-layout="solo"] > .tile.main > .tile-foot > .badges:not(#x){position:absolute;left:0;bottom:100%;display:flex;gap:0;margin:0;max-width:none;width:max-content;order:0}
+.grid[data-layout="solo"] > .tile.main > .tile-foot > .badges > .state:not(#x){flex:none;border-radius:0;width:auto;height:40px;margin:0;background:var(--onyx-0);color:var(--ivory);padding:0 14px 0 20px;gap:8px;font:700 var(--t-15)/1 var(--sans)}.grid[data-layout="solo"] > .tile.main > .tile-foot > .badges > .state .lbl{display:inline}
+.grid[data-layout="solo"] > .tile.main > .tile-foot > .badges > .state:last-child:not(#x){border-radius:0 18px 0 0;padding-right:20px}.grid[data-layout="solo"] > .tile.main > .tile-foot > .badges > .state[data-s="hand"]:not(#x){background:var(--lamp);color:var(--lamp-ink)}
+.grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot > .badges:not(#x){left:auto;right:0}.grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot > .badges > .state:not(#x){border-radius:0}.grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot > .badges > .state:first-child:not(#x){border-radius:18px 0 0 0}
+.badges > .state[data-s="hand"]{padding:0 12px 0 8px}.chip.state[data-s="hand"]:not(#x){background:var(--lamp);color:var(--lamp-ink);box-shadow:none}.state .ic{width:22px;height:22px}
+@container tile (max-width:219px){ .grid .state:not(#x):not(#x){width:36px;padding:0;justify-content:center} }
+@container tile (max-width:230px) or (max-height:150px){
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name{padding:6px 12px 6px 9px;border-radius:0 14px 0 0}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name .nm{font-size:.9375rem;letter-spacing:-.02em}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name .hr{display:none}
+}
+@container tile (max-width:150px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot,.dk-faces > .tile:not(.inset) > .tile-foot:not(#x){flex-direction:row;align-items:flex-end;justify-content:flex-start}.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name{flex:0 1 auto} }
+@container tile (max-width:120px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name{padding:4px 8px 4px 6px}.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name .nm{font-size:.8125rem} }
+
+/* ---- notices: a sheet of the corner. Somebody at the door: their name is what is read, two large keys */
+.toast{min-height:60px;padding:12px 14px 12px 18px;gap:14px;border-radius:28px 5px 5px 5px;font-size:1.0625rem;line-height:1.3;overflow:hidden}
+.toast[data-sky]{background:var(--onyx-0);color:var(--ivory)}.toast > .ic{width:28px;height:28px;padding:0;margin:0}.toast > .turns{padding:0}
+.toast .monogram{font:850 2.5rem/.8 var(--serif);font-stretch:116%;color:var(--ivory)}
+.toast .btn.sm:not(#x){height:44px;padding:0 16px;border-radius:16px 4px 4px 4px;font-size:var(--t-15)}
+.toast .t-bar{left:0;right:0;height:4px}.t-bar > b{background:color-mix(in srgb,var(--ivory) 45%,transparent) 0 0/100% 100% no-repeat}
+.toast:not(.knock):has(.t-acts){padding-bottom:0;padding-right:0}.toast:not(.knock):has(.t-acts) .t-acts{margin:0 0 0 auto;gap:0}.toast:not(.knock):has(.t-acts) .t-acts .btn.sm:not(#x){border-radius:0;height:48px}.toast:not(.knock):has(.t-acts) .t-acts .btn.sm:first-child:not(#x){border-radius:20px 0 0 0}.toast:not(.knock):has(.t-acts) .t-body{padding:2px 14px 8px 0}
+.toast.knock:not(#x){padding:18px 0 0 20px;gap:14px 16px;align-items:center;min-height:0}
+.toast.knock > .monogram,.toast.knock > .med{display:none}
+.toast.knock .t-body{flex:1 1 100%;display:block;padding:0 20px 0 0}.toast.knock .t-body b{display:block;font:850 clamp(1.625rem,7cqw,2.125rem)/1 var(--serif);font-stretch:112%;letter-spacing:-.035em}.toast.knock .t-body span{display:block;margin-top:6px;font-size:1.0625rem;font-weight:600}
+.toast.knock .t-acts{flex:1 1 100%;margin:0 0 0 -20px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.toast.knock .btn.sm:not(#x){height:56px;padding:0 20px;border-radius:0 22px 0 0;font-size:1.0625rem}.toast.knock .btn.sm.primary:not(#x){flex:0 1 62%;height:76px;align-items:flex-end;justify-content:flex-start;padding:0 20px 17px;border-radius:34px 0 0 0;font:800 1.5rem/1 var(--serif);font-stretch:110%;letter-spacing:-.028em}
+@media (max-width:699.98px) and (orientation:portrait){ .toasts{left:0;right:0;top:calc(var(--safe-t) + var(--vvt,0px))}.toast{border-radius:0 0 0 32px;padding-left:20px}.toast.knock:not(#x){padding-top:20px} }
+
+/* ---- the chat: their words in the sky they were written under */
+.msg .txt{color:var(--ivory)}.msg .txt[data-sky]{background:var(--onyx-0)}.msg .who b{color:var(--ivory)}
+.msg.own .txt{color:var(--onyx-0)}
+.sys{text-align:left;justify-content:flex-start}.sys.unread,.sys.dayline{justify-content:flex-start;color:var(--champagne);font-weight:650}
+.quote{border-radius:4px;box-shadow:inset 4px 0 0 var(--ivory-2);padding:4px 10px 4px 14px;color:var(--ivory-2)}
+.rx{border-radius:10px 3px 3px 3px;box-shadow:none;background:var(--onyx-3)}.rx[aria-pressed="true"],.rx-pick button[aria-pressed="true"],.rx-more button[aria-pressed="true"]{background:var(--ivory);color:var(--onyx-0);box-shadow:none}
+.msg.sel .txt{box-shadow:none;outline:3px solid var(--ivory);outline-offset:2px}
+.composer .ib .ic{width:24px;height:24px;stroke-width:2.4}
+.chat-log mark{background:var(--lamp);color:var(--lamp-ink);box-shadow:none}
+.drop-hint::before{border:4px dashed var(--ivory)}.fbar i{background:var(--champagne)}
+
+/* ---- words under the talk: in the sky of the one who speaks, above the plate with the name */
+.caps p{padding:10px 16px 11px;border-radius:18px 4px 4px 4px;background:var(--onyx-0);color:var(--ivory);font-size:1.125rem;line-height:1.3;text-align:left}.caps b{color:var(--ivory);font-weight:800;margin-right:.5em}
+.caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + 12px)}
+@media (max-width:699.98px) and (orientation:portrait){ body[data-scene="call"] .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + 206px);left:12px;right:12px} }
+
+/* ---- in front of the door */
+.lobby-face.lf-wait{justify-items:start;text-align:left}.lf-pass > .face-lede{margin:0;text-align:left}.lobby-art{justify-items:start;margin-left:0}
+.wait-line{font-weight:800;line-height:1.1}.wait-line .turns{width:34px;height:34px;flex:none;color:var(--ivory)}
+#waitCancel:not(#x){background:var(--key-2);color:var(--key-2-ink);width:auto;height:calc(72px + var(--safe-b));padding:0 32px var(--safe-b);border-radius:0 28px 0 0;text-align:left}
+.lobby-side[data-face="wait"] .join-bar:not(#x){display:flex;justify-content:flex-start;background:none}
+@media (max-width:699.98px) and (min-height:620.02px){ .lobby-side[data-face="wait"] .lf-wait:not(#x){display:flex;flex-direction:column;align-items:stretch;flex:1 1 auto;gap:12px}.lobby-side[data-face="wait"] .lobby-art{flex:1 1 0;min-height:0;display:block}.lobby-side[data-face="wait"] .lobby-art .scene:not(#x){width:auto;height:100%;max-width:100%}.lobby-side[data-face="wait"] .join-bar:not(#x){margin-top:8px} }
+@media (max-width:699.98px) and (orientation:portrait){ .lf-pass .join-bar:not(#x){display:flex;flex-direction:column;align-items:stretch;margin-top:auto}.lf-pass .join-bar .textbtn{order:-1;align-self:flex-start;margin:0 var(--gutter) 10px} }
+
+/* ---- the lesson: calm masses, no rings; what is chosen is dark on light */
+:is(.dm-seg button,.dm-pb,.wd-c,.wd-acc button,.gmp-seg button):not(#x){border-radius:12px 4px 4px 4px;background:var(--onyx-3);box-shadow:none;color:var(--ivory);font-weight:650}
+:is(.dm-seg button[aria-checked="true"],.dm-pb[aria-pressed="true"],.dm-pb[aria-checked="true"],.wd-acc button[aria-pressed="true"],.gmp-seg button[aria-checked="true"]):not(#x){background:var(--ivory);color:var(--onyx-0);box-shadow:none}
+.dm-sl,.dm-seg-w .dm-sl{color:var(--ivory);font-weight:650}
+.dk-chip,.dk-vk,.dk-card,.dk-stop,.dk-row{box-shadow:none}.dk-chip,.dk-stop,.dk-row{font-weight:650;font-size:var(--t-14)}
+.dk-row:not(#x){background:var(--onyx-2);border-radius:14px 4px 4px 4px}
+.dk-key::before,.in-desk .an-k::before,.an-k{background:var(--onyx-3);box-shadow:none}
+.in-desk .an-k:is([aria-pressed="true"],.on):not(#x)::before,.dk-key:is([aria-pressed="true"],.on):not(#x)::before{background:var(--lamp);box-shadow:none}
+#grid[data-rail="fold"] :is(.dk-faces > .tile,.dk-row,.dk-stop,.d-idle .an-fab,.bk-bar):not(#x),#grid:is([data-desk="stack"],[data-desk="strip"]) :is(.dk-row,.bk-bar):not(#x){border-radius:14px 4px 4px 4px;box-shadow:none}
+#grid[data-rail="fold"] .dk-faces > .tile.speaking:not(#x){box-shadow:0 0 0 4px var(--lamp)}
+.an-fab,.d-idle .an-fab:not(#x){background:var(--ivory);color:var(--onyx-0);font-weight:700;box-shadow:none}
+.an-kk{border-radius:6px 2px 2px 2px;background:color-mix(in srgb,var(--onyx-0) 14%,transparent);color:inherit}
+.an-bar,.an-ted,.an-osel,.zs-v,.an-compact .an-fly,#grid[data-rail="fold"] .dk-rail.an-open .d-draw{box-shadow:none!important;border:0}
+.an-ted:not(#x){padding:8px;gap:4px;border-radius:26px 0 0 0;background:var(--onyx-1)}.an-ta.docked:not(#x){border-radius:12px 4px 4px 4px;box-shadow:none;outline:0;background:var(--onyx-3)}
+.an-ta:not(.docked){border:3px solid var(--key-2);border-radius:4px}.an-ta:not(.docked):focus{box-shadow:none}
+.in-desk .an-flyS{border-radius:12px 4px 4px 4px;box-shadow:0 0 0 6px var(--onyx-1)}
+.dk-lc:not(#x){min-height:46px;padding:4px 6px 4px 14px;gap:10px;border-radius:18px 4px 4px 4px;background:var(--ivory);color:var(--onyx-0);box-shadow:none;font-size:1.0625rem;font-weight:750}
+.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:64px}.desk-plate:has(#lcPoll) .an-osel,.tile:has(#lcPoll) .an-osel{top:176px}
+.dk-tmr b{font:800 1.5rem/1 var(--figs,var(--serif));letter-spacing:-.02em}.dk-tmr:not(:has(.dk-lcx)):not(#x){padding-right:18px}
+.lc-ring{stroke:color-mix(in srgb,currentColor 26%,transparent);stroke-width:4.6}.lc-ring .on{stroke:currentColor;stroke-linecap:butt}
+.dk-tmr.is-low:not(#x){background:var(--rouge);color:#fff}.dk-tmr.is-done:not(#x){background:var(--lamp);color:var(--lamp-ink)}.is-done .lc-ring{stroke:currentColor}
+.dk-lcx:not(#x){border-radius:10px 3px 3px 3px;width:36px;height:36px;color:inherit;background:color-mix(in srgb,currentColor 14%,transparent)}
+.dk-poll:not(#x){border-radius:24px 5px 5px 5px;padding:12px 12px 14px 16px;background:var(--onyx-1);color:var(--ivory)}
+.dk-pt1,.dk-pl{font:800 1.125rem/1.1 var(--serif);letter-spacing:-.02em}
+.dk-pv:not(#x){min-width:56px;height:56px;border-radius:16px 4px 4px 4px;background:var(--key-2);color:var(--key-2-ink);box-shadow:none;font:800 1.5rem/1 var(--serif)}.dk-pv[aria-pressed="true"]:not(#x){background:var(--lamp);color:var(--lamp-ink);box-shadow:none}
+.dk-pc::after{height:8px;border-radius:2px;background:linear-gradient(var(--champagne),var(--champagne)) 0 0/calc(var(--v,0) * 100%) 100% no-repeat,var(--onyx-3)}.dk-pc b{font-weight:800}
+.desk-plate .bd-sheet{border-radius:0}
+.bd-hint button{font-weight:700}
+.hold-sign,.pz-bar{border-radius:18px 4px 4px 4px;background:var(--onyx-1);box-shadow:none;font-weight:650}
+.mkr{background:var(--onyx-3);box-shadow:none}
+
+/* ---- the simple view: the slab goes from edge to edge, as everywhere */
+@media (max-width:699.98px){ .simple #dock:not(#x){left:0;right:0;width:100%;transform:none;border-radius:0;gap:0}.simple #dock .dock-group{gap:0;flex:2 1 0}.simple #dock .key:not(#x),.simple #dock .key-leave:not(#x){flex:1 1 0;width:auto;margin:0} }
+#exitSimple:not(#x),.simple .chip-btn.exit{border-radius:0 0 0 20px}
+
+/* ---- the shape a portrait is cut to */
+.crop-win{border-radius:var(--cut);box-shadow:none}.crop-z input::-webkit-slider-runnable-track{background:var(--line-field)}.crop-z input::-moz-range-track{background:var(--line-field)}
+:is(.crop-z input,.fm-r)::-webkit-slider-thumb{border-radius:8px 3px 3px 3px;background:var(--ivory);box-shadow:none}:is(.crop-z input,.fm-r)::-moz-range-thumb{border-radius:8px 3px 3px 3px;background:var(--ivory);box-shadow:none}
+.float-emoji .stk{filter:none}
+
+/* somebody at the door while I am alone: the notice hangs at the top, clear of the words and the key of the page */
+@media (min-width:700px) and (min-height:480.02px){
+  body[data-scene="alone"] .toasts:not(.above){--dir:1;left:max(var(--gutter),var(--safe-l));top:64px;bottom:auto;width:min(440px,44vw)}body[data-scene="alone"] .toasts:not(.above) .toast{bottom:auto;top:0;transform-origin:50% 100%}
+  .call.has-panel .alone .statement{font-size:clamp(2.25rem,min(4.2vw,9vh),4rem)}
+}
+
+/* "you are showing your screen": the sheet in my sky, the words at the bottom left, the key under them */
+.present:not(.has-pv,.boardcard):not(#x){align-content:end;gap:10px;padding:clamp(20px,5cqw,56px)}.present:not(.has-pv,.boardcard) .statement{font:800 clamp(2rem,6.4cqw,4.5rem)/.98 var(--serif);font-stretch:112%;letter-spacing:-.04em}
+/* the simple view on a computer: the plate with the name stands on the floor beside the slab, the slab has no slits */
+@media (min-width:700px) and (min-height:480.02px){ .simple .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){left:0;bottom:0;max-width:calc(50% - 200px)}.simple .grid[data-layout="solo"] > .tile.main > .tile-foot > .name{height:100px}.simple #dock:not(#x){gap:0}.simple #dock > *{margin:0} }
+/* the menu of one person: whole lines */
+@media (min-width:700px) and (min-height:480.02px){ #tilePop:not(#x){width:304px} }
+.fx-live figcaption:not(#x){left:0;bottom:0;border-radius:0 13px 0 0;height:36px;padding:0 14px}
+.pop-title:not(#x){font:800 1.375rem/1.1 var(--serif);font-stretch:112%;letter-spacing:-.025em}
+
+/* the narrowest phones: a long sentence on the large key takes two lines and is never cut */
+@media (max-width:359.98px) and (orientation:portrait){ .join-bar :is(#joinBtn,#passGo):not(#x){font-size:clamp(1.25rem,7.4vw,1.5rem);line-height:1;white-space:normal;text-align:left;text-wrap:balance} }
+.dk-chip:not(#x){background:var(--onyx-2)}.field.invalid .input:not(#x){box-shadow:inset 0 0 0 3px var(--rouge-text)}
+body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .toast:not([data-sky],.knock){background:var(--onyx-4)}
+/* a notice on a computer comes out of the left edge; with one friend on the whole screen it stands on the plate with their name, not over it */
+@media (min-width:700px) and (min-height:480.02px){
+  body:not([data-scene="alone"],[data-view="home"]) .toasts{left:0}body:not([data-scene="alone"],[data-view="home"]) .toast:not(.knock){border-radius:0 28px 0 0}
+  body:not([data-scene="alone"],[data-view="home"]):has(.grid[data-layout="solo"]) .toasts:not(.above){bottom:calc(var(--dock-h) + 8px + var(--safe-b))}
+  body:not([data-scene="alone"],[data-view="home"]) .toast.knock:not(#x){border-radius:0 28px 0 0}
+}
+.fx-chip.is-wide:not(#x){grid-template-columns:112px minmax(0,1fr) 52px}.is-wide .nm:not(#x){font-weight:700;font-size:1.0625rem}
+.is-wide:not(#x)::after{width:52px;height:30px;border-radius:14px 4px 4px 4px;background:linear-gradient(var(--ivory),var(--ivory)) 8px 8px/14px 14px no-repeat;box-shadow:inset 0 0 0 3px var(--line-field)}
+.is-wide[aria-pressed="true"]:not(#x)::after{background:linear-gradient(var(--lamp-ink),var(--lamp-ink)) 25px 5px/20px 20px no-repeat,var(--lamp);box-shadow:none}
+/* a wrong password on a phone: the words of what went wrong are more than the drawing */
+@media (max-width:699.98px){ .lf-pass:has(.field.invalid) .key-art{display:none} }
+/* the steps "to the home screen": cut paper on the sky */
+.step-pic:not(#x){padding:0;border-radius:var(--cut-s);background:#7ac6f2;stroke:#1d2c7c;stroke-width:3.4;box-shadow:none}.step-pic .pb{fill:#1d2c7c;stroke:none}.step-pic .ps{fill:#fff3e0;stroke:none}.step-pic .l1{fill:#ffd79d;stroke:none}.step-pic .l2{fill:#ff7a1c;stroke:none}.step-pic .tf{fill:#a9b9d3;stroke:none}
+.step-pic .th:not(#x){fill:none;stroke:#a9b9d3;stroke-width:3.6;opacity:1}.step-pic .lit:not(#x){fill:#e2402a;stroke:none}.step-pic .ink:not(#x){fill:none;stroke:#fff3e0;stroke-width:3.2}.step-pic .dot:not(#x){stroke-width:4.4}
+.a2-lamp:not(#x){justify-items:start}.a2-lamp img{box-shadow:none;border-radius:20px 5px 5px 5px}.a2-hide{margin:0;padding-left:0}
+/* the smallest phone on its side: the head of the lobby has room for its two words, a field that takes the keyboard stands clear of the head and of the key */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ #lobbyName{scroll-margin:84px 0 96px} }
+@media (max-height:340px) and (min-width:480px) and (max-width:620px) and (orientation:landscape){ .lobby .masthead .wordmark{display:none}.lobby .masthead{justify-content:flex-start;gap:20px}.join-bar :is(#joinBtn,#passGo):not(#x){--mh:60px;font-size:1.375rem} }

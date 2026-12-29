@@ -5,7 +5,7 @@
 .iv-h{font:700 1.375rem/1.2 var(--serif-s);margin:0 0 var(--s-16);padding-bottom:16px;position:relative}
 .iv-b{display:grid;grid-template-columns:188px minmax(0,1fr);gap:var(--s-16);align-items:start}
 .iv-qr{border-radius:var(--r-10);overflow:hidden;aspect-ratio:1;background:var(--ivory)}
-.iv-qr.off{display:grid;place-items:center;background:var(--onyx-0);box-shadow:0 0 0 4px var(--onyx-2),0 0 0 5px color-mix(in srgb,var(--ivory) 25%,transparent);margin:5px;color:var(--champagne)}.iv-qr.off .scene{width:min(100%,150px);height:auto}.iv-qr.off .turns{width:36px;height:36px}
+.iv-qr.off{display:grid;place-items:center;background:var(--onyx-0);box-shadow:0 0 0 4px var(--onyx-2),0 0 0 5px color-mix(in srgb,var(--ivory) 25%,transparent);color:var(--ivory)}.iv-qr.off .scene{width:min(100%,150px);height:auto}.iv-qr.off .turns{width:36px;height:36px}
 .iv-qr:not(.off) svg{display:block;width:100%;height:100%}
 .iv-s{display:grid;gap:var(--s-8);min-width:0}
 .iv-p{margin:0;font-size:var(--t-15);line-height:1.45;color:var(--ivory-2);text-wrap:pretty}
@@ -17,4 +17,12 @@
 .pop-invite .iv-move{min-height:56px;margin:var(--s-12) -8px -8px;width:calc(100% + 16px);padding:8px;border-top:0}
 .iv-move .row-l{display:grid;gap:2px;flex:1;text-align:left;white-space:normal}
 .iv-move b{font-weight:500}.iv-move small{font-size:var(--t-14);color:var(--ivory-2);line-height:1.35}
-@media (max-width:480px),(max-height:480px){ .iv-b{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center} .iv-qr{width:min(60vw,38dvh,232px)} .iv-s{width:100%}.iv-url{justify-self:center} }
+@media (max-width:480px),(max-height:480px){ .iv-b{grid-template-columns:minmax(0,1fr);justify-items:start;text-align:left} .iv-qr{width:min(64vw,40dvh,260px)} .iv-s{width:100%} }
+
+/* the same sheet as everywhere: words on the left, the code on a scrap of paper, the key is the corner of light */
+.iv-qr:not(#x){border-radius:var(--cut);margin:0;box-shadow:none}.iv-qr.off:not(#x){background:var(--onyx-3)}
+.iv:not(#x){padding:20px 24px 0;overflow-x:hidden}.is-sheet .iv:not(#x){padding:6px 24px 0}.pop-invite:not(#x){padding:0;overflow:hidden}
+.iv-h:not(#x){font:800 1.875rem/1.05 var(--serif);font-stretch:112%;letter-spacing:-.025em;margin:0 0 14px;padding:0}
+.iv-url:not(#x){padding:0;box-shadow:none;border-radius:0;color:var(--ivory);font-weight:650;font-size:var(--t-15)}
+.iv-b{gap:18px 22px;align-items:end}.iv-s .btn:not(#x){width:calc(100% + 24px);height:auto;min-height:80px;margin-right:-24px;padding:20px 20px 17px 22px;border-radius:36px 0 0 0;display:flex;align-items:flex-end;justify-content:flex-start;text-align:left;white-space:normal;font:800 1.5rem/1.02 var(--serif);font-stretch:110%;letter-spacing:-.028em}
+.pop-invite .iv-move:not(#x){min-height:64px;margin:12px -24px 0;width:calc(100% + 48px);padding:10px 20px 10px 24px;border-radius:0;gap:16px}.iv-move b{font-weight:700}

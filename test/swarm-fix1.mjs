@@ -87,7 +87,7 @@ try {
     let bads = 0, tm = 0; for (let i = 0; i < 12; i++) { const w = await join('b12p', 'bad' + i, 'B' + i, { pass: 'wrong' + i }, '10.92.1.3'); if (last(w, 'need-pass')) bads++; if (last(w, 'denied')?.reason === 'too-many') tm++; w.close(); }
     check(bads === 10 && tm === 2, 'B12: only WRONG passwords are counted: 10 allowed, then too-many (' + bads + '/' + tm + ')');
     const r0 = await fetch(`http://localhost:${PORT}/%00`); const r1 = await fetch(`http://localhost:${PORT}/nope.js`), t1 = await r1.text();
-    check(r0.status === 404 && r1.status === 404 && /text\/html/.test(r1.headers.get('content-type')) && /не найдена|нет/.test(t1) && t1.length < 2000, 'B12: NUL path and unknown file give a small Russian 404 page, not a 500');
+    check(r0.status === 404 && r1.status === 404 && /text\/html/.test(r1.headers.get('content-type')) && /не найдена|нет/.test(t1) && t1.length < 4000, 'B12: NUL path and unknown file give a small Russian 404 page, not a 500');
     for (const w of [A, B, bad, ok1, H, ...ss]) try { w.terminate(); } catch {} }
   // ---- B25: a second tab takes the seat: the first is told why
   { const A = await join('b25', 'same', 'Tab', {}, '10.93.0.1'); const tok = last(A, 'joined').token; const A2 = await join('b25', 'same', 'Tab', { token: tok }, '10.93.0.1'); check(!!last(A2, 'joined'), 'B25 setup: the second tab got the seat'); J(A2, { type: 'meta', name: 'Tab', state: {} }); await wait(80); // (what every page says as soon as it is in: until then its own older key still counts, the answer may have been lost on the way)

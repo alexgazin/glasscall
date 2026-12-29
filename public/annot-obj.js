@@ -87,7 +87,7 @@ export function installObjects(A, X) {
   };
   O.paintSel = (ctx, sf) => { const s = A.sel && A.objs.get(A.sel); if (s && A.drawing && !A.edit?.inPlace) drawSel(ctx, sf, s); if (A.edit?.inPlace && A.edit.sf === sf) placeEdit(A.edit); };
   O.draw = (ctx, sf) => { for (const o of A.objs.values()) drawObj(ctx, sf, o); }; // (a picture to save, a recording: all of them, no frames)
-  const HR = () => (coarse.matches ? 8 : 5.5), GOLD = '#8a5a17';
+  const HR = () => (coarse.matches ? 8 : 5.5), GOLD = '#1d2c7c';
   function handles(sf, o) { // positions in the object's own space (px, unzoomed); the handles keep their size on screen
     const b = box(sf, o), k = V(sf).k, hw = b.W / 2, hh = b.H / 2, near = Math.min(b.W, b.H) * k < (coarse.matches ? 44 : 26), h = near ? [{ n: 'scale', l: [hw + (coarse.matches ? 16 : 4) / k, hh + (coarse.matches ? 16 : 4) / k] }] : [{ n: 'scale', l: [-hw, -hh] }, { n: 'scale', l: [hw, -hh] }, { n: 'scale', l: [hw, hh] }, { n: 'scale', l: [-hw, hh] }]; // (a small object has one corner to pull, a little outside it: four would lie under one finger)
     if (o.k === 't' && b.H * k >= 46) h.push({ n: 'stretch', l: [hw, 0], s: 1 }, { n: 'stretch', l: [-hw, 0], s: -1 }); // (a one-line label is too low for side handles next to the corner ones: its width follows the words, or the corners)
@@ -95,9 +95,9 @@ export function installObjects(A, X) {
   }
   function drawSel(ctx, sf, o) {
     const { b, h, k, up } = handles(sf, o), hw = b.W / 2, hh = b.H / 2, mine = canMod(o) && !A.edit; ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(rad(o.r));
-    ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(241,235,222,.85)'; ctx.strokeRect(-hw, -hh, b.W, b.H); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.strokeRect(-hw, -hh, b.W, b.H); // (a fine gold line with a light one under it: it is seen on a white page and on a dark one)
+    ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,243,224,.9)'; ctx.strokeRect(-hw, -hh, b.W, b.H); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.strokeRect(-hw, -hh, b.W, b.H); // (a fine gold line with a light one under it: it is seen on a white page and on a dark one)
     if (mine) {
-      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - up + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(241,235,222,.85)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - up + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,243,224,.9)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.stroke();
       for (const q of h) { const r = HR() / k; ctx.beginPath(); if (q.n === 'rotate') { const R2 = r * 1.35, i2 = R2 * 0.42; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, d = i % 2 ? i2 : i % 4 ? R2 * 0.72 : R2; ctx[i ? 'lineTo' : 'moveTo'](q.l[0] + Math.sin(a) * d, q.l[1] - Math.cos(a) * d); } ctx.closePath(); } else if (q.n === 'stretch') ctx.roundRect ? ctx.roundRect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3, r * 0.5) : ctx.rect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3); else ctx.arc(q.l[0], q.l[1], r, 0, 6.3);
         ctx.fillStyle = q.n === 'rotate' ? '#e4c78a' : '#fffaf0'; ctx.lineJoin = 'round'; ctx.lineWidth = 3 / k; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.fill(); }
     }
@@ -240,7 +240,7 @@ export function installObjects(A, X) {
     if (E.bar) { E.bar.addEventListener('pointerdown', (e) => { if (e.target !== ta) e.preventDefault(); }); E.bar.addEventListener('click', (e) => { const b = e.target.closest('[data-ed]'); if (!b) return; if (b.dataset.ed === 'ok') closeEdit(false); else binEdit(E); }); }
     if (!dock) placeEdit(E); syncUI(); onInput(E, true); ta.focus({ preventScroll: true }); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch {} dirty(); env.live?.(tr('anTextEdit'));
   }
-  function placeDock(E) { const vv = window.visualViewport, bar = E.bar; if (!bar) return; const w = vv ? vv.width : innerWidth, top = vv ? vv.offsetTop : 0, left = vv ? vv.offsetLeft : 0, h = vv ? vv.height : innerHeight; const bw = Math.min(w - 12, 600); bar.style.left = Math.round(left + (w - bw) / 2) + 'px'; bar.style.width = Math.round(bw) + 'px'; bar.style.top = 'auto'; bar.style.bottom = 'auto'; bar.style.transform = `translateY(${Math.round(top + h - bar.offsetHeight - 6)}px)`; }
+  function placeDock(E) { const vv = window.visualViewport, bar = E.bar; if (!bar) return; const w = vv ? vv.width : innerWidth, top = vv ? vv.offsetTop : 0, left = vv ? vv.offsetLeft : 0, h = vv ? vv.height : innerHeight; const bw = Math.min(w, 600); bar.style.left = Math.round(left + (w - bw) / 2) + 'px'; bar.style.width = Math.round(bw) + 'px'; bar.style.top = 'auto'; bar.style.bottom = 'auto'; bar.style.transform = `translateY(${Math.round(top + h - bar.offsetHeight)}px)`; }
   function placeEdit(E) { // the textarea sits exactly over the object (same size, same turn), also while the picture is zoomed
     const sf = E.sf, o = E.o; measure(sf); sf.box.scrollTop = 0; sf.box.scrollLeft = 0; { const p = E.R, q = sf.rect; if (p && (p.x !== q.x || p.y !== q.y || p.w !== q.w || p.h !== q.h)) { const X = (x) => q.x + ((x - p.x) / p.w) * q.w, Y = (y) => q.y + ((y - p.y) / p.h) * q.h; E.left = X(E.left); E.top = Y(E.top); E.cx = X(E.cx); E.cy = Y(E.cy); } E.R = { x: q.x, y: q.y, w: q.w, h: q.h }; } /* (the window, the chat or a panel has changed the size of the picture under the open field: the words stay at their place of the page) */ const L = lay(sf, { ...o, t: E.ta.value || ' ' }), v = V(sf), k = v.k; if (o.auto) { const need = Math.min(0.7 * sf.rect.w, natural(sf, { ...o, t: E.ta.value || ' ' })); if (Math.abs(need - L.W) > 1) { o.w = Math.max(MIN_W, Math.round((Math.max(need, (MIN_W / MAXC) * sf.rect.w) / sf.rect.w) * MAXC)); o._l = null; } }
     const L2 = lay(sf, { ...o, t: E.ta.value || ' ' }), W = L2.W, H = L2.H, ta = E.ta, R = sf.rect;
