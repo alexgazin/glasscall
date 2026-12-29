@@ -40,5 +40,5 @@ function penalty(M) { // the four rules that keep the pattern easy to read
 export function qrSvg(text, label = '') { // ivory plate, near-black squares: about 16:1
   const M = qrMatrix(text); if (!M) return ''; const N = M.length, q = 4; let d = '';
   M.forEach((r, y) => { for (let x = 0; x < N; x++) if (r[x]) { let w = 1; while (r[x + w]) w++; d += `M${x + q} ${y + q}h${w}v1h-${w}z`; x += w; } });
-  return `<svg class="qr" viewBox="0 0 ${N + 2 * q} ${N + 2 * q}" shape-rendering="crispEdges" role="img" aria-label="${label.replace(/[&<>"]/g, '')}"><rect width="100%" height="100%" fill="#f1ebde"/><path d="${d}" fill="#14100d"/></svg>`;
+  return `<svg class="qr" viewBox="0 0 ${N + 2 * q} ${N + 2 * q}" shape-rendering="crispEdges" role="img" aria-label="${label.replace(/[&<>"]/g, '')}"><rect width="100%" height="100%" fill="#fff3e0"/><path d="${d}" fill="#14100d"/></svg>`;
 }

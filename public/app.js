@@ -475,6 +475,7 @@ function toast(o, ms) {
   el.className = 'toast pre' + (o.kind === 'err' ? ' t-err' : '') + (o.knock ? ' knock' : '');
   el.setAttribute('role', o.kind === 'err' || o.knock ? 'alert' : 'status');
   if (o.id != null) el.dataset.id = o.id;
+  if (window.Hour && Number.isInteger(o.tz) && Math.abs(o.tz) <= 840) Hour.put(el, Hour.of(o.tz)); // (somebody writes: their notice stands in the sky of their hour)
   const acts = (o.actions || []).map((a, i) => `<button class="btn sm ${a.primary ? 'primary' : 'ghost'}" type="button" data-i="${i}">${esc(a.label)}</button>`).join('');
   el.innerHTML = (o.pic || (o.icon ? svg(o.icon, 'ic-m') : '')) + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"><b></b></i>`);
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
@@ -1145,7 +1146,7 @@ function setState(tl, key, on) { // the state chips beside the name: one recipe,
   if (!on) { have.remove(); return; }
   const s = STATE[key], c = document.createElement('span'); if (key === 'weak' || key === 'torn') { c.setAttribute('role', 'img'); c.setAttribute('aria-label', t(s.key)); c.title = t(s.key); }
   c.className = 'chip chip-sm state' + (s.accent ? ' chip-accent' : '') + (S.entered && !RM.matches ? ' arrive' : ''); c.dataset.s = key;
-  c.innerHTML = (key === 'hand' ? `<img class="stk hand-stk" src="${ART}r/raised.webp" alt="" width="160" height="160" draggable="false" decoding="async">` : svg(s.ico, 'ic-s')) + (key === 'weak' ? '' : `<span class="lbl">${esc(t(s.key))}</span>`); el.querySelector('.badges').appendChild(c);
+  c.innerHTML = svg(s.ico, 'ic-s') + (key === 'weak' ? '' : `<span class="lbl">${esc(t(s.key))}</span>`); el.querySelector('.badges').appendChild(c);
 }
 const backChip = () => `<button class="chip chip-sm chip-btn selfback" type="button" data-tile="back" hidden aria-label="${esc(t('selfBackAria'))}">${svg('back', 'ic-s')}<span>${esc(t('selfBack'))}</span></button>`;
 function uniqName(id, base) { // the later of two identical names shows as "Name (2)" (tiles, pens, chat): who is who stays clear
@@ -1469,7 +1470,7 @@ async function savePage() { // the shared page with everybody's ink as one PNG. 
   const board = AN.sess.kind === 'board', lead = grid().querySelector(':scope > .tile.lead'), vt = lead ? [...screens.values(), ...tiles.values()].find((x) => x.el === lead) : null;
   const video = board ? null : S.sharing ? S.shareEl : vt?.video; if (!board && !(video?.videoWidth > 0)) { toast({ icon: 'alert', text: t('imgNoFrame'), dwell: 3500 }); return; }
   if (board && AN.page()?.bg && !AN.P.img() && !(await AN.P.ready(AN.page(), { dead: false })) && AN.sess) toast({ icon: 'alert', text: t('svMiss1'), dwell: 6000 }); if (!AN.sess) return;
-  const blob = await AN.exportImage({ video, paper: board ? '#f1ebde' : null, ar: board ? (AN.sess.ar || 160) / 100 : 0 });
+  const blob = await AN.exportImage({ video, paper: board ? '#fff3e0' : null, ar: board ? (AN.sess.ar || 160) / 100 : 0 });
   if (!blob) { toast({ kind: 'err', icon: 'alert', text: t('imgFail'), dwell: 4000 }); return; }
   saveOut(blob, `glass-${board ? 'board' : 'page'}-${stampName()}.png`);
 }
@@ -1538,7 +1539,7 @@ function anSurfaces() {
   if (sess?.kind === 'share') {
     if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), kind: 'preview', arOf: () => deskPlateInfo()?.ar }); } }
     else { const tl = screens.get(sess.owner) || tiles.get(sess.owner); if (tl && !tl.isSelf && tl.el.classList.contains('share')) add($('.tile-media', tl.el), { video: tl.video, kind: 'share' }); }
-  } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { paper: '#f1ebde', kind: 'board' }); }
+  } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { paper: '#fff3e0', kind: 'board' }); }
   for (const sf of [...AN.surfaces]) if (!want.has(sf.box) || !sf.box.isConnected) AN.detach(sf);
   if (AN.drawing && !AN.surfaces.size) AN.setDrawing(false);
   AN.setNote(sess?.kind === 'share' && oldHost(sess.owner) ? t('anOldHost') : '');
@@ -1801,7 +1802,7 @@ function anSurfacesLegacy() { // which pictures carry the drawing layer right no
   if (sess?.kind === 'share') {
     if (S.sharing) { if (sess.owner === S.id && pvMode() !== 'off') { const st = $('#pvStage'); if (st) add(st, { video: $('video', st), host: $('#presentCard'), fabHost: $('.present-actions'), kind: 'preview' }); } }
     else { const tl = screens.get(sess.owner) || tiles.get(sess.owner); if (tl && !tl.isSelf && tl.el.classList.contains('share')) add($('.tile-media', tl.el), { video: tl.video, host: tl.el, kind: 'share' }); }
-  } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { host: $('#boardCard'), fabHost: $('.bd-head'), paper: '#f1ebde', kind: 'board' }); }
+  } else if (sess?.kind === 'board') { const sh = $('#boardSheet'); if (sh) add(sh, { host: $('#boardCard'), fabHost: $('.bd-head'), paper: '#fff3e0', kind: 'board' }); }
   for (const sf of [...AN.surfaces]) if (!want.has(sf.box) || !sf.box.isConnected) AN.detach(sf);
   if (AN.drawing && !AN.surfaces.size) AN.setDrawing(false);
   AN.setNote(sess?.kind === 'share' && oldHost(sess.owner) ? t('anOldHost') : '');
@@ -2594,7 +2595,7 @@ async function togglePip() {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let recog = null, lastCapSend = 0, capAt = 0; const capEls = new Map();
 function showCaption(id, name, text, final) {
   if (!S.caps) return; const box = $('#caps'); let e = capEls.get(id);
-  if (!e) { const el = document.createElement('p'); const b = document.createElement('b'); const sp = document.createElement('span'); el.append(b, sp); box.appendChild(el); e = { el, sp, timer: null }; capEls.set(id, e); b.textContent = name; if (id !== S.id) b.style.color = `var(--p-${hueOf(id)})`; }
+  if (!e) { const el = document.createElement('p'); const b = document.createElement('b'); const sp = document.createElement('span'); el.append(b, sp); box.appendChild(el); e = { el, sp, timer: null }; capEls.set(id, e); b.textContent = name; const z = peers.get(id)?.state?.tz; if (window.Hour && Number.isInteger(z) && Math.abs(z) <= 840) Hour.put(el, Hour.of(z)); }
   e.sp.textContent = text; e.el.classList.toggle('interim', !final); clearTimeout(e.timer); e.timer = setTimeout(() => { e.el.remove(); capEls.delete(id); }, final ? 4500 : 6000);
 }
 function startCaps() {
@@ -4535,12 +4536,13 @@ function msgEl(m, mine) {
   el.innerHTML = `<span class="who"><b${mine ? '' : ` style="--who:var(--p-${hueOf(m.from)})"`}>${esc((mine ? t('you') : m.name) || '')}</b><time>${hhmm(m.ts)}</time><i class="ed" hidden>${esc(t('edited'))}</i></span><span class="line"><span class="txt"></span><button type="button" class="mk" aria-expanded="false"></button></span><span class="rxs"></span>`;
   el.querySelector('.txt').textContent = m.text;
   el.dataset.mid = m.id; el.querySelector('.mk').innerHTML = svg('dots-v', 'ic-s'); if (m.img || m.file) el.classList.add('mmedia'); if (m.re) el.querySelector('.who').after(quoteEl(m));
+  if (!mine) { const z = peers.get(m.from)?.state?.tz; if (window.Hour && Number.isInteger(z) && Math.abs(z) <= 840 && Hour.of(z).light !== Hour.of(Hour.mine()).light) Hour.put(el.querySelector('.txt'), Hour.of(z)); } // (it is day there and night here, or the other way round: their words come in the sky they were written under)
   paintMsg(el); return el;
 }
 function paintMsg(el) { // text, edited flag, deleted state: everything that can change after the message arrived
   if (typeof el === 'number') el = chatLog.querySelector(`.msg[data-mid="${el}"]`); const m = el && chatMsgs.get(+el.dataset.mid); if (!m) return;
   const tx = el.querySelector('.txt'), mk = el.querySelector('.mk'), media = !m.del && !!(m.img || m.file); el.classList.toggle('deleted', m.del); el.classList.toggle('mmedia', media); el.classList.toggle('mentioned', m.from !== S.id && !m.del && !media && mentionsMe(m.text));
-  if (m.del) { tx.className = 'txt'; delete tx.dataset.built; tx.removeAttribute('style'); tx.removeAttribute('dir'); tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
+  if (m.del) { tx.className = 'txt'; delete tx.dataset.built; tx.removeAttribute('style'); delete tx.dataset.sky; tx.removeAttribute('dir'); tx.textContent = t('msgDeleted'); el.querySelector('.rxs').textContent = ''; el.querySelector('.msg-menu')?.remove(); el.classList.remove('sel'); mk.hidden = true; el.querySelector('.quote')?.remove(); }
   else { if (m.file) paintFile(tx, m); else if (m.img) paintImg(tx, m); else { const big = hasStk(m.text) && m.text.trim().length <= 8; tx.classList.toggle('is-stk', big); tx.dir = 'auto'; if (big) { tx.innerHTML = stk(m.text); tx.firstChild.alt = stkName(m.text); } else richText(tx, m.text); } mk.setAttribute('aria-label', t('msgMenu') + ': ' + firstLine(plainOf(m), 50)); }
   el.querySelector('.ed').hidden = !m.ed || m.del;
 }
@@ -4718,7 +4720,7 @@ function addChat(m, quiet) {
 }
 function chatNote(m, ment) { // one line about a message while the chat is closed (or, for one that names you, while you read further up)
   const preview = firstLine(plainOf(m).replace(/\s+/g, ' ')), openIt = { label: t('openChat'), run: () => (open?.name === 'chat' ? jumpTo(m.id) : openOverlay('chat', isTouch() ? $('#bMore') : $('#bChat'))) };
-  toast({ pic: letterMed(initial(m.name)), html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${signs(preview)}` : `<b>${esc(m.name)}:</b> ${signs(preview)}`, dwell: ment ? 7000 : 5000, actions: S.simple ? [] : [openIt], chatNote: true });
+  toast({ pic: letterMed(initial(m.name)), tz: peers.get(m.from)?.state?.tz, html: ment ? `<b>${esc(t('mentionToast', { name: m.name }))}</b> ${signs(preview)}` : `<b>${esc(m.name)}:</b> ${signs(preview)}`, dwell: ment ? 7000 : 5000, actions: S.simple ? [] : [openIt], chatNote: true });
 }
 function onChatHistory(m) { // what was said before we came: no badge, no toast. What was said while the connection was away (chatBack) counts as new: the badge, the line "new" and one notice for all of it
   if (!Array.isArray(m.msgs)) return; const back = S.chatBack, miss = [], isOpen = open?.name === 'chat', top = chatLog.scrollTop, atEnd = chatLog.hidden || chatLog.scrollHeight - top - chatLog.clientHeight < 60; S.chatBack = false;
@@ -4834,7 +4836,7 @@ const cleanFileName = (v) => { // the same rules as the server: no path, no cont
   return s || 'file';
 };
 const extOf = (name) => { const m = /\.([\p{L}\p{N}]{1,6})$/u.exec(name); return m ? m[1].toUpperCase() : ''; };
-const paperSvg = (name, mime) => { const x = extOf(name).slice(0, 4), k = fileIcon(name, mime); return `<svg class="paper" viewBox="0 0 40 48"><path d="M5 1.5h20.5L38.500 14.500V44a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 44V4A2.500 2.500 0 0 1 5 1.500z" fill="#f1eada"/><path d="M25.500 1.500 38.500 14.500H28a2.500 2.500 0 0 1-2.500-2.500z" fill="#c9a465"/><path d="M24 5H7.500A1.500 1.500 0 0 0 6 6.500v35A1.500 1.500 0 0 0 7.500 43h26a1.500 1.500 0 0 0 1.500-1.500V18" fill="none" stroke="#a97c3c" stroke-width=".8"/><use href="#i-${k}" x="10" y="${x ? 11 : 15}" width="${x ? 17 : 20}" height="${x ? 17 : 20}" style="--i2:#8a5d1c;color:#3a2814" fill="none" stroke="currentColor" stroke-width="1.3"/>${x ? `<text x="20.500" y="39" text-anchor="middle" font-size="${x.length > 3 ? 9 : 11}">${esc(x)}</text>` : ''}<path class="run" pathLength="1" d="M5 1.500h20.500L38.500 14.500V44a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 44V4A2.500 2.500 0 0 1 5 1.500z"/></svg>`.replace(/(\.\d)00/g, '$1'); };
+const paperSvg = (name, mime) => { const x = extOf(name).slice(0, 4), k = fileIcon(name, mime); return `<svg class="paper" viewBox="0 0 40 48"><path d="M5 1.5h20.5L38.500 14.500V44a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 44V4A2.500 2.500 0 0 1 5 1.500z" fill="#fff3e0"/><path d="M25.500 1.500 38.500 14.500H28a2.500 2.500 0 0 1-2.500-2.500z" fill="#ff8a2b"/><path d="M24 5H7.500A1.500 1.500 0 0 0 6 6.500v35A1.500 1.500 0 0 0 7.500 43h26a1.500 1.500 0 0 0 1.500-1.500V18" fill="none" stroke="none"/><use href="#i-${k}" x="10" y="${x ? 11 : 15}" width="${x ? 17 : 20}" height="${x ? 17 : 20}" style="color:#1d2c7c" fill="none" stroke="currentColor" stroke-width="1.3"/>${x ? `<text x="20.500" y="39" text-anchor="middle" font-size="${x.length > 3 ? 9 : 11}">${esc(x)}</text>` : ''}<path class="run" pathLength="1" d="M5 1.500h20.500L38.500 14.500V44a2.500 2.500 0 0 1-2.500 2.500H5A2.500 2.500 0 0 1 2.500 44V4A2.500 2.500 0 0 1 5 1.500z"/></svg>`.replace(/(\.\d)00/g, '$1'); };
 function fileIcon(name, mime) { // only picks an icon: the type is never used to decide how a file is shown or opened
   const e = extOf(name).toLowerCase(), mm = String(mime || '');
   if (/^image\//.test(mm) || /^(jpe?g|png|gif|webp|heic|avif|bmp|svg|tiff?)$/.test(e)) return 'image'; if (/^video\//.test(mm) || /^(mp4|mov|m4v|webm|mkv|avi)$/.test(e)) return 'film';
@@ -5310,7 +5312,7 @@ function startRec() {
     const own = tl.own, v = own ? S.shareEl : tl.video, ok = v?.videoWidth && (own || tl.isScreen || (!tl.el.classList.contains('cam-off') && !tl.el.classList.contains('vpaused')));
     if (ok) { const s = (contain || tl.el.classList.contains('contain') ? Math.min : Math.max)(dw / v.videoWidth, dh / v.videoHeight); const vw = v.videoWidth * s, vh = v.videoHeight * s; if (!own && tl.video.classList.contains('mirror')) { x.translate(dx + dw, 0); x.scale(-1, 1); x.drawImage(v, dw / 2 - vw / 2 + 0, dy + (dh - vh) / 2, vw, vh); } else x.drawImage(v, dx + (dw - vw) / 2, dy + (dh - vh) / 2, vw, vh); }
     else { const root = document.documentElement.style, c = tl.el.style?.getPropertyValue('--ivory') ? tl.el.style : root, ink = c.getPropertyValue('--ivory') || '#eef1f6'; x.fillStyle = c.getPropertyValue('--onyx-0') || '#00304f'; x.fillRect(dx, dy, dw, dh); const m = medal(initial(tl.name), Math.round(Math.min(dw, dh) * 0.7), ink); x.drawImage(m, dx + (dw - m.width) / 2, dy + dh * 0.47 - m.height / 2); }
-    x.restore(); x.font = '500 18px "Glass Signs","Glass Pliant",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
+    x.restore(); x.font = '500 18px "Glass Signs","Glass Pliant",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = (tl.el.style?.getPropertyValue('--onyx-0') || document.documentElement.style.getPropertyValue('--onyx-0') || '#00304f'); x.beginPath(); x.roundRect(dx, dy + dh - 36, tw, 36, [0, 16, 0, 0]); x.fill(); x.fillStyle = (tl.el.style?.getPropertyValue('--ivory') || document.documentElement.style.getPropertyValue('--ivory') || '#eef1f6'); x.fillText(label, dx + 12, dy + dh - 17);
   };
   const frame = () => { // the foot and the edge: never over a face
     x.font = `700 19px ${SERIF}`; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = document.documentElement.style.getPropertyValue('--ivory') || '#eef1f6'; const y = H - FOOT / 2 - 2; x.fillText('Glass', 20, y); x.textAlign = 'right'; x.fillText(day, W - 20, y);
@@ -5325,7 +5327,7 @@ function startRec() {
     if (sharer || board) {
       const others = all.filter((a) => a !== sharer), sw = others.length ? W * .78 : W, dx = g, dy = g, dw = sw - 2 * g, dh = H - 2 * g;
       if (sharer) { cell(sharer, dx, dy, dw, dh, true); const v = sharer.own ? S.shareEl : sharer.video; if (AN?.sess?.kind === 'share' && v?.videoWidth) { const k = Math.min(dw / v.videoWidth, dh / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k; AN.renderInk(x, { x: dx + (dw - vw) / 2, y: dy + (dh - vh) / 2, w: vw, h: vh }); } } // the marks are part of the picture: they go into the file
-      else { const ar = (board.ar || 160) / 100, k = Math.min(dw / ar, dh), bw = k * ar, bh = k, bx = dx + (dw - bw) / 2, by = dy + (dh - bh) / 2; x.fillStyle = '#14100d'; x.fillRect(dx, dy, dw, dh); x.fillStyle = '#f1ebde'; x.beginPath(); x.roundRect(bx, by, bw, bh, 8); x.fill(); AN.renderInk(x, { x: bx, y: by, w: bw, h: bh }); }
+      else { const ar = (board.ar || 160) / 100, k = Math.min(dw / ar, dh), bw = k * ar, bh = k, bx = dx + (dw - bw) / 2, by = dy + (dh - bh) / 2; x.fillStyle = '#14100d'; x.fillRect(dx, dy, dw, dh); x.fillStyle = '#fff3e0'; x.beginPath(); x.roundRect(bx, by, bw, bh, 8); x.fill(); AN.renderInk(x, { x: bx, y: by, w: bw, h: bh }); }
       others.forEach((o, i) => { const h = (H - g) / others.length - g; cell(o, sw, g + i * (h + g), W - sw - g, h); }); return;
     }
     const n = all.length; let best = 1, bA = 0; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c); const a = Math.min((W - g) / c, ((H - g) / r) * 1.78); if (a > bA) { bA = a; best = c; } }
@@ -5408,7 +5410,7 @@ function placeInk(instant) { // the hairline under the tabs runs to its new plac
 }
 $$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); fxShow(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], Mv.spring('sheet')); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
 // the previews: our own engine on the drawn portrait (scripts/fxthumbs.mjs), 2-4 KB each, fetched when a row is about to be seen
-const FXPIC = '/art/v2/fx/', fxSee = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const i = e.target; fxSee.unobserve(i); i.onload = () => i.classList.add('in'); i.onerror = () => { i.closest('.fx-chip')?.classList.add('is-plain'); i.outerHTML = svg('blend'); }; i.src = i.dataset.src; } }, { root: $('#fxGrid'), rootMargin: '60px 0px' });
+const FXPIC = '/art/v4/fx/', fxSee = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const i = e.target; fxSee.unobserve(i); i.onload = () => i.classList.add('in'); i.onerror = () => { i.closest('.fx-chip')?.classList.add('is-plain'); i.outerHTML = svg('blend'); }; i.src = i.dataset.src; } }, { root: $('#fxGrid'), rootMargin: '60px 0px' });
 function renderFx() {
   $$('#fxTabs [role="tab"]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === fxTab)));
   const isEnh = fxTab === 'enh'; $('#fxSearchWrap').hidden = isEnh; $('#fxRandom').hidden = isEnh;
@@ -5526,7 +5528,7 @@ function sizeWhyGroup(out) { // the same for the one connection of a group: the 
 }
 const res = (w, h, f) => (w && h ? `${w}\u00a0×\u00a0${h}, ${plural('fr', Math.round(f || 0))}` : '—');
 const mbpsTxt = (x) => `${num(x)}\u00a0${t('mbps')}`;
-const raySign = (n) => `<svg class="rays5" viewBox="0 0 48 28" aria-hidden="true">${[-160, -125, -90, -55, -20].map((a, i) => { const k = (d, r) => `${(24 + Math.cos((d * Math.PI) / 180) * r).toFixed(1)} ${(26 + Math.sin((d * Math.PI) / 180) * r).toFixed(1)}`; return `<path class="${i < n ? 'on' : ''}" d="M${k(a - 9, 12)}L${k(a, i % 2 ? 23 : 25)}L${k(a + 9, 12)}Z"/>`; }).join('')}<path class="${n ? 'on' : ''}" d="M16 26a8 8 0 0 1 16 0z"/></svg>`; // all five lit: a good connection
+const raySign = (n) => `<svg class="rays5" viewBox="0 0 52 40" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<rect class="${i < n ? 'on' : ''}" x="${i * 10.6}" y="${28 - i * 7}" width="8" height="${12 + i * 7}" rx="1.6"/>`).join('')}</svg>`; // five fat steps, all lit: a good connection
 function statsVerdict(dg, less) { const u = [...new Set(dg)], kin = kinN() > 1 ? `<p class="dg">${esc(t('manyWin'))}</p>` : ''; /* (less: the picture is small for a good reason, so not "without limits") */ return u.length ? `<p class="verdict">${raySign(Math.max(1, 4 - u.length))}<span>${esc(u[0])}</span></p>` + u.slice(1).map((x) => `<p class="dg">${esc(x)}</p>`).join('') + kin : `<p class="verdict">${raySign(5)}<span>${esc(t(less ? 'diagOkS' : 'diagOk'))}</span></p>` + kin; }
 function netState(weak) { // the words that say it: the top chip, the More row, a chip on a person's tile
   $('#netFlag').hidden = !weak; $('#roomWrap').classList.toggle('has-net', weak); $('#mStatsV').textContent = t(weak ? 'statsWeak' : 'statsGood');

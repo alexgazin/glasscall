@@ -160,7 +160,7 @@ try {
   await stroke(A, [[0.1, 0.3], [0.4, 0.3]], { tool: 'p' }); await wait(300); await stroke(B, [[0.1, 0.6], [0.4, 0.6]]); await wait(400);
   const bi = async () => [await ink(B, 0.25, 0.3), await ink(A, 0.25, 0.6), await ink(C, 0.25, 0.3)]; const okb = await until(async () => { const [x, y, z] = await bi(); return near(x, RED) && near(y, BLUE) && near(z, RED); }); if (!okb) { console.log('board px', JSON.stringify(await bi())); for (const [n, pg] of [['A', A], ['B', B], ['C', C]]) { await pg.screenshot({ path: SH + 'dbg-board-' + n + '.png' }); console.log(n, JSON.stringify(await AN(pg, (a) => ({ n: a.surfaces.size, k: [...a.surfaces].map((sf) => sf.kind + ':' + sf.box.id), st: [...a.strokes.values()].map((x) => x.from.slice(0, 4) + x.t + x.p.length) })))); } }
   check(okb, 'both draw on the board and everybody sees both');
-  const paper = await ink(A, 0.9, 0.9); check(near(paper, hex('#f1ebde'), 6), 'the board is a sheet of paper (ivory) and the ink sits on it');
+  const paper = await ink(A, 0.9, 0.9); check(near(paper, hex('#fff3e0'), 6), 'the board is a sheet of paper (ivory) and the ink sits on it');
   check(await A.evaluate(() => { const a = window.__glass.an(), sf = [...a.surfaces][0]; a.measure(sf); return Math.abs(sf.rect.w / sf.rect.h - a.sess.ar / 100) < 0.02; }), 'the board has the opener\'s aspect ratio for everybody');
   const LBd = await boxes(A); check(layoutOk(LBd), 'board: faces stay in the strip, toolbar below the paper');
   const LBc = await boxes(C); if (!layoutOk(LBc, true)) console.log('LBc', JSON.stringify(LBc)); check(layoutOk(LBc, true), 'board on a phone: same');

@@ -45,18 +45,18 @@ export function browserKind(ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.t
   return known || /; wv\)/.test(ua) ? 'inapp-android' : 'android';
 }
 
-// small drawings of the steps, in the hand of the icons: fine gold lines, the one thing to press in solid champagne, a small sun where Glass itself is
-const pic = (body) => `<svg class="step-pic" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`, PHONE = '<rect x="14" y="3" width="36" height="58" rx="8"/><rect class="th" x="16.800" y="5.800" width="30.400" height="52.400" rx="5.600"/>', CARD = '<rect x="7" y="5" width="50" height="54" rx="9"/><rect class="th" x="9.800" y="7.800" width="44.400" height="48.400" rx="6.600"/>';
-const sun = (x, y, r) => `<circle class="lit" cx="${x}" cy="${y}" r="${r}"/><path class="ray" d="${Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6, p = (d) => `${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d).toFixed(1)}`; return `M${p(r + 1.6)}L${p(r + (i % 2 ? 3.2 : 4.6))}`; }).join('')}"/>`, row = (y) => `<rect class="lit" x="12" y="${y}" width="40" height="15" rx="5"/><path class="ink" d="M17 ${y + 7.5}h17M41 ${y + 4}h7v7h-7zM44.500 ${y + 5.7}v3.600M42.700 ${y + 7.5}h3.600"/>`;
+// small drawings of the steps, cut out of paper like all the others: a dark phone with a light page, the one thing to press in red, the sign of Glass where Glass itself is
+const pic = (body) => `<svg class="step-pic" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`, PHONE = '<path class="pb" d="M24 3h22a4 4 0 0 1 4 4v50a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V13A10 10 0 0 1 24 3z"/><path class="ps" d="M25 7h20.500v50H18.500V13.500A6.500 6.500 0 0 1 25 7z"/>', CARD = '<path class="ps" d="M21 5h32a4 4 0 0 1 4 4v46a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V19A14 14 0 0 1 21 5z"/>';
+const sun = (x, y, r) => { const q = r * 1.75, a = r * 0.92, o = r * 0.32; return `<rect class="pb" x="${x - q}" y="${y - q}" width="${2 * q}" height="${2 * q}" rx="${(r * 0.5).toFixed(1)}"/><path class="l1" d="M${x} ${(y - a + o).toFixed(1)}a${a} ${a} 0 0 0 0 ${2 * a}z"/><path class="l2" d="M${x} ${(y - a - o).toFixed(1)}a${a} ${a} 0 0 1 0 ${2 * a}z"/>`; }, row = (y) => `<path class="lit" d="M17 ${y}h36v16H12v-11a5 5 0 0 1 5-5z"/><path class="ink" d="M18 ${y + 8}h15M45 ${y + 4}v8M41 ${y + 8}h8"/>`;
 const PIC = {
-  shareLow: pic(`${PHONE}${sun(32, 21, 5)}<path class="th" d="M22 33h20M25 37h14"/><circle class="lit" cx="32" cy="48.500" r="8"/><path class="ink" d="M32 51v-7.500M29.200 46l2.800-2.800 2.800 2.800M28.500 48v4.500h7V48"/>`),
-  shareTop: pic(`${PHONE}<rect class="th" x="19.500" y="9.500" width="14" height="6.500" rx="3.200"/><circle class="lit" cx="41.500" cy="13" r="7"/><path class="ink" d="M41.500 15.500V9M39.200 11l2.300-2.300 2.300 2.300M38.500 13v3.500h6V13"/>${sun(31, 33, 5)}<path class="th" d="M22 46h20M25 50h14"/>`),
-  list: pic(`${CARD}<path class="th" d="M15 15h24M15 24h18"/>${row(31)}<path class="th" d="M15 53h14"/>`),
-  listDeep: pic(`${CARD}<path class="th" d="M15 13h20M15 20h15M15 27h18"/><path d="M47 11v18M43.800 26l3.200 3.200 3.200-3.200"/>${row(37)}`),
-  add: pic(`${CARD}<rect class="lit" x="33" y="11.500" width="18" height="10" rx="5"/><path class="ink" d="m38.500 16.500 2.300 2.300 4.500-4.600"/><rect x="13" y="28" width="19" height="19" rx="5.500"/>${sun(22.5, 37.5, 3.6)}<path class="th" d="M37 34h13M37 41h9"/>`),
-  dots: pic(`${PHONE}<rect class="th" x="19.500" y="9.500" width="15" height="6.500" rx="3.200"/><circle class="lit" cx="42" cy="13" r="7"/><path class="ink dot" d="M42 9.500v.01M42 13v.01M42 16.500v.01"/>${sun(31, 33, 5)}<path class="th" d="M22 46h20M25 50h14"/>`),
-  home: pic(`${PHONE}<path class="th" d="M21 13h7v7h-7zM36 13h7v7h-7zM21 28h7v7h-7z"/><rect x="32.500" y="24.500" width="14" height="14" rx="4"/>${sun(39.5, 31.5, 2.6)}<path class="th" d="M24 52h16"/>`),
-  out: pic(`<rect x="6" y="13" width="38" height="44" rx="8"/><rect class="th" x="8.800" y="15.800" width="32.400" height="38.400" rx="5.600"/>${sun(24, 37, 5)}<circle class="lit" cx="47" cy="16" r="11"/><path class="ink" d="M42.500 20.500l9-9M45 11.500h6.500V18"/>`),
+  shareLow: pic(`${PHONE}${sun(32, 20, 5)}<path class="th" d="M24 34h16"/><circle class="lit" cx="32" cy="48" r="9.500"/><path class="ink" d="M32 53v-9M28 47l4-4 4 4"/>`),
+  shareTop: pic(`${PHONE}<path class="th" d="M24 13h6"/><circle class="lit" cx="42" cy="13" r="9.500"/><path class="ink" d="M42 18V9M38 12l4-4 4 4"/>${sun(32, 34, 5)}<path class="th" d="M24 49h16"/>`),
+  list: pic(`${CARD}<path class="th" d="M20 14h20M15 23h18"/>${row(30)}<path class="th" d="M15 53h16"/>`),
+  listDeep: pic(`${CARD}<path class="th" d="M20 13h12M15 21h15M15 29h17"/><path d="M47 11v17M42 23.500l5 5 5-5"/>${row(37)}`),
+  add: pic(`${CARD}<path class="lit" d="M37 10h15v13H32v-8a5 5 0 0 1 5-5z"/><path class="ink" d="m37.500 16.500 3 3 6-6"/>${sun(22.5, 39, 5.5)}<path class="th" d="M38 35h12M38 44h8"/>`),
+  dots: pic(`${PHONE}<path class="th" d="M24 13h6"/><circle class="lit" cx="42" cy="13" r="9.500"/><path class="ink dot" d="M42 8v.01M42 13v.01M42 18v.01"/>${sun(32, 34, 5)}<path class="th" d="M24 49h16"/>`),
+  home: pic(`${PHONE}<path class="tf" d="M22 12h7v7h-7zM35 12h7v7h-7zM22 27h7v7h-7z"/>${sun(36.5, 30.5, 4.2)}<path class="th" d="M25 51h14"/>`),
+  out: pic(`<path class="pb" d="M16 13h24a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V23a10 10 0 0 1 10-10z"/><path class="ps" d="M17 17h23v36H10V24a7 7 0 0 1 7-7z"/>${sun(24, 38, 5)}<circle class="lit" cx="47" cy="16" r="12"/><path class="ink" d="M42.500 20.500l9-9M45 11.500h6.500V18"/>`),
 };
 for (const k in PIC) PIC[k] = PIC[k].replace(/(\.\d)00/g, '$1');
 const STEPS = {

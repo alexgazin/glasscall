@@ -16,7 +16,7 @@ const STK_ROW = [['s', 'star', 'anStickStar', '1'], ['c', 'tick', 'anStickTick',
 const rid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 const clampI = (v) => Math.max(0, Math.min(MAXC, Math.round(v)));
 const lum = (hex) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#f1ebde');
+const flagInk = (hex) => (lum(hex) > 0.3 ? '#14100d' : '#fff3e0');
 
 export function createAnnot(env) { // env: { send(msg) -> bool, me() -> { id, n }, nameOf(id), t(key, vars), canWatch() }
   const A = { sess: null, strokes: new Map(), surfaces: new Set(), tool: 'p', color: null, wi: 1, drawing: false, lasers: new Map(), flags: new Map(), mine: [], redoSt: [], down: false, penAt: 0, penSeen: false, raf: 0, flashes: [],
