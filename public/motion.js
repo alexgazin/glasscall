@@ -71,7 +71,7 @@ export function turn(cv, r, dir) {
 // ---- the light that leads on. The main key of a page is the corner of a sheet of light as large as the window, most of it below the edge. Pressed, the whole sheet slides in, the page changes under it,
 // and then it draws back to the lit key of the next page (home -> the lobby -> alone in a call) or, with somebody there, goes down into the lit keys of the dock and leaves the picture. One rectangle that only slides:
 // nothing is stretched, a touch or the next change of page ends it at once
-const MASS = '#newCall,#joinByCode,#joinBtn,#passGo,#waitCopy,#rejoin'; let flood = null;
+const MASS = '#newCall,#joinByCode,#joinBtn,#passGo,#waitShare,#waitCopy,#rejoin'; let flood = null;
 export const mass = (sec) => { for (const e of sec?.querySelectorAll(MASS) || []) if (!e.closest('[inert]')) { const r = box(e); if (r) return { r, el: e }; } return null; };
 export function pour(m, old, sec) {
   flood?.(); if (!m || !old || RM.matches || document.hidden || !old.animate) return; const s = document.createElement('div'), w = document.createElement('span'), cs = getComputedStyle(m.el), X = m.r.left, Y = m.r.top, up = (x, y) => ({ transform: `translate3d(${x}px,${y}px,0)` });

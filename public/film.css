@@ -73,9 +73,6 @@
 .fmp-f .input{height:48px}
 .fmp-f .help{margin:0 0 6px;color:var(--ivory-2);text-wrap:pretty}
 .fmp-f .help.err{color:var(--rouge-text)}
-.fmp-n{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.fmp-n li{display:flex;gap:12px;font:400 var(--t-13)/1.45 var(--sans);color:var(--ivory-2)}
-.fmp-n .ic{flex:none;margin-top:1px;color:var(--champagne)}
 .fmp-now{display:grid;gap:12px;padding:14px 16px;border-radius:var(--r-14);background:var(--onyx-2);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 25%,transparent)}
 .fmp-now span{display:grid;gap:2px;min-width:0}
 .fmp-now small{font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2)}
