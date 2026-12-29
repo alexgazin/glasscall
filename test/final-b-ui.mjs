@@ -36,10 +36,10 @@ try {
     await openTile(Bc, idA); await wait(500); check(!(await visible(Bc, '#tilePop [data-tile="kick"]')) && !(await visible(Bc, '#tilePop [data-tile="mute"]')), `${size}: a guest's tile menu has no remove / mute rows`); await Bc.keyboard.press('Escape'); await wait(300);
     await Bc.click('#bMore'); await wait(500); check(!(await visible(Bc, '#mMuteAll')) && !(await visible(Bc, '#mProtect')), `${size}: a guest's More menu has no "mute everyone" and no room protection`); await Bc.keyboard.press('Escape'); await wait(300);
     // the host
-    await A.click('#bMore'); await wait(600); check(await visible(A, '#mMuteAll') && await visible(A, '#mProtect'), `${size}: the host's More menu has "Заглушить всех" and room protection`); await shot(A, `more-host-${size}`);
+    await A.click('#bMore'); await wait(600); check(await visible(A, '#mProtect') && !(await visible(A, '#mMuteAll')), `${size}: two people: room protection is there, "Заглушить всех" is not`); const third = await mk('1280x720', 'Оля', room); check(await until(() => visible(A, '#mMuteAll'), 15000), `${size}: a third person comes: the host's open More menu has "Заглушить всех"`); await shot(A, `more-host-${size}`);
     check((await inside(A, '#mMuteAll'))?.ok, `${size}: the row is inside the window (${JSON.stringify(await inside(A, '#mMuteAll'))})`);
     await A.evaluate(() => document.querySelector('#mMuteAll').click()); check(await until(async () => !(await Bc.evaluate(() => window.__glass.S.micOn)), 6000) && await hasToast(Bc, /Ведущий.*микрофон/), `${size}: "mute everyone": the guest's microphone is off and they are told`);
-    check(await hasToast(A, /Всем отправлена просьба/), `${size}: the host sees that the request was sent`);
+    check(await hasToast(A, /Всем отправлена просьба/), `${size}: the host sees that the request was sent`); await third.evaluate(() => document.querySelector('#bLeave').click()); check(await until(() => A.evaluate(() => window.__glass.peers.size === 1), 15000) && !(await visible(A, '#mMuteAll')), `${size}: two again: the row is gone`); if (await visible(A, '#morePop')) { await A.keyboard.press('Escape'); await wait(400); }
     await Bc.evaluate(() => { const S = window.__glass.S; S.micOn = true; if (S.audioTrack) S.audioTrack.enabled = true; }); await kill(A); await kill(Bc);
     await openTile(A, idB); await wait(500); check(await visible(A, '#tilePop [data-tile="kick"]') && await visible(A, '#tilePop [data-tile="mute"]'), `${size}: the host's tile menu has "Попросить выключить микрофон" and "Убрать из звонка…"`); await shot(A, `tile-menu-host-${size}`);
     check((await inside(A, '#tilePop'))?.ok, `${size}: the tile menu fits the window (${JSON.stringify(await inside(A, '#tilePop'))})`);
@@ -99,11 +99,11 @@ try {
   }
   // ---------------- screenshots of the host menus on every size (phone layouts)
   if (want('shots')) for (const size of Object.keys(SIZES)) {
-    const A = await mk(size, 'Анна', 'fb-sh-' + size); const idA = await idOf(A); const Bc = await mk('1280x720', 'Миша', 'fb-sh-' + size); const idB = await idOf(Bc); await until(() => A.evaluate((id) => !!document.querySelector(`.tile[data-id="${id}"]`), idB), 15000); await wait(800);
-    await A.click('#bMore'); await wait(700); await shot(A, `more-${size}`); const mi = await inside(A, '#mMuteAll'); check(mi?.ok, `${size}: "Заглушить всех" is reachable inside the window (${JSON.stringify(mi)})`); await A.keyboard.press('Escape'); await wait(400);
+    const A = await mk(size, 'Анна', 'fb-sh-' + size); const idA = await idOf(A); const Bc = await mk('1280x720', 'Миша', 'fb-sh-' + size); const idB = await idOf(Bc); await until(() => A.evaluate((id) => !!document.querySelector(`.tile[data-id="${id}"]`), idB), 15000); const third = await mk('1280x720', 'Оля', 'fb-sh-' + size); await until(() => A.evaluate(() => window.__glass.peers.size === 2), 15000); await wait(800);
+    await A.click('#bMore'); await wait(700); await shot(A, `more-${size}`); await A.evaluate(() => document.querySelector('#mMuteAll').scrollIntoView({ block: 'nearest' })); await wait(200); /* (the last row of the menu: a very small screen scrolls to it) */ const mi = await inside(A, '#mMuteAll'); check(mi?.ok, `${size}: "Заглушить всех" is reachable inside the window (${JSON.stringify(mi)})`); await A.keyboard.press('Escape'); await wait(400);
     await openTile(A, idB); await wait(600); await shot(A, `tile-menu-${size}`); const tp = await inside(A, '#tilePop'); check(tp?.ok && await visible(A, '#tilePop [data-tile="kick"]'), `${size}: the host tile menu with the remove row fits (${JSON.stringify(tp)})`);
     const hit = await A.evaluate(() => { const e = document.querySelector('#tilePop [data-tile="kick"]'), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { h: Math.round(r.height), hit: !!t && (t === e || e.contains(t)) }; }); check(hit.hit && hit.h >= (SIZES[size][2] ? 44 : 36), `${size}: the remove row can be tapped (${JSON.stringify(hit)})`);
-    await A.keyboard.press('Escape'); await wait(300); await A.evaluate(() => document.querySelector('#mProtect') && 0); await A.context().close(); await Bc.context().close();
+    await A.keyboard.press('Escape'); await wait(300); await A.evaluate(() => document.querySelector('#mProtect') && 0); await A.context().close(); await Bc.context().close(); await third.context().close();
   }
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 } catch (e) { console.error(e); ok = false; }

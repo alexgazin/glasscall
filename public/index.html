@@ -11,14 +11,14 @@
 <meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="__CARD__">
 <meta property="og:description" content="Видеозвонок для своих. Откройте ссылку, назовите имя, и вы в разговоре. Ничего устанавливать не нужно.">
-<meta property="og:image" content="__SITE__/card.jpg?v=2">
+<meta property="og:image" content="__SITE__/card.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Glass: видеозвонок для своих">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="__CARD__">
-<meta name="twitter:image" content="__SITE__/card.jpg?v=2">
+<meta name="twitter:image" content="__SITE__/card.jpg?v=3">
 <meta name="theme-color" content="#00304f">
 <meta name="glass-build" content="__BUILD__">
 <meta name="glass-calls" content="__CALLS__">
@@ -283,6 +283,7 @@
       <div class="lobby-side" id="lobbySide" data-face="form">
         <div class="lobby-head">
           <h1 class="title-room" id="lobbyRoom" translate="no"></h1>
+          <p class="room-code" id="lobbyCode" translate="no" hidden></p>
           <p class="lede sm" id="lobbyWho" hidden></p>
         </div>
 
@@ -297,8 +298,8 @@
           <div class="rows" id="lobbyRows">
             <button class="row row-nav" type="button" id="ncRow" aria-expanded="false" aria-controls="ncBody"><span class="row-k" data-i18n="ncT">Связь</span><span class="row-v" id="ncV" role="status"></span><svg class="ic ic-m"><use href="#i-chev-down"/></svg></button>
             <div class="nc-body" id="ncBody" hidden></div>
-            <div class="only-wide" id="lobbyDevices"></div>
-            <button class="row row-nav only-narrow" type="button" id="openDevices"><span class="row-k" data-i18n="devices">Звук и камера</span><span class="row-v" data-i18n="devDefault">По умолчанию</span><svg class="ic ic-m"><use href="#i-chev-right"/></svg></button>
+            <button class="row row-nav" type="button" id="openDevices" aria-expanded="false" aria-controls="lobbyDevices"><span class="row-k" data-i18n="devices">Звук и камера</span><span class="row-v" data-i18n="devDefault">По умолчанию</span><svg class="ic ic-m"><use href="#i-chev-down"/></svg></button>
+            <div class="nc-body lobby-dev" id="lobbyDevices" hidden></div>
             <button class="row row-nav" type="button" id="pvFx"><span class="row-k" data-i18n="effects">Эффекты</span><span class="row-v" id="pvFxV" data-i18n="fxNone">Нет</span><svg class="ic ic-m"><use href="#i-chev-right"/></svg></button>
             <details class="adv" id="adv">
               <summary class="row row-nav"><span class="row-k" data-i18n="roomPass">Пароль комнаты</span><span class="row-v" id="advV" data-i18n="fxNone">Нет</span><svg class="ic ic-m"><use href="#i-chev-down"/></svg></summary>
@@ -393,8 +394,8 @@
         <p class="lede" data-i18n="aloneLede"></p>
         <div class="linkrow">
           <span class="url" id="roomUrl" translate="no"></span>
-          <button class="btn primary" type="button" id="waitCopy"><span class="swap"><span data-i18n="copyLink">Скопировать ссылку</span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
-          <button class="btn ghost only-touch" type="button" id="waitShare" data-i18n="shareLink">Поделиться…</button>
+          <button class="btn primary" type="button" id="waitShare" data-i18n="shareLink" hidden>Отправить ссылку</button>
+          <button class="btn primary wait-main" type="button" id="waitCopy"><span class="swap"><span data-i18n="copyLink">Скопировать ссылку</span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
           <button class="btn ghost" type="button" id="waitQr" data-i18n="showQr" data-i18n-attr="aria-label:showQrA">QR‑код</button>
         </div>
         </div>
@@ -438,29 +439,31 @@
     <button class="row row-hand" type="button" id="handBtn" aria-keyshortcuts="Y" aria-pressed="false"><svg class="ic ic-m"><use href="#i-hand"/></svg><span class="swap"><span data-i18n="hand">Поднять руку</span><span aria-hidden="true" data-i18n="handDown">Опустить руку</span></span><kbd class="kbd">Y</kbd></button>
   </div>
 
-  <!-- More: a popover that grows from its key (mouse), a sheet (narrow). Rare things on top, frequent ones next to the hand. -->
+  <!-- More. With a mouse: a low wide sheet that stands on the dock, one line for each kind of thing; on a phone a sheet over the dock. First, as large words, what people do together, then what belongs to the picture, then the call itself. No signs: the words are the menu. -->
   <div class="pop sheetable" id="morePop" role="menu" data-i18n-attr="aria-label:moreBtn" hidden>
     <div class="grab only-sheet" aria-hidden="true"><i></i></div>
     <div class="menu-scroll">
-      <div class="menu-group">
-        <button class="row" role="menuitem" type="button" id="mProtect" hidden><svg class="ic ic-m"><use href="#i-lock"/></svg><span class="row-l" data-i18n="protectDots">Защита комнаты…</span></button>
-        <button class="row" role="menuitem" type="button" id="mMuteAll" hidden><svg class="ic ic-m"><use href="#i-mic-off"/></svg><span class="row-l" data-i18n="modMuteAll">Заглушить всех</span></button>
-        <button class="row" role="menuitem" type="button" id="mSettings"><svg class="ic ic-m"><use href="#i-sliders"/></svg><span class="row-l" data-i18n="settingsDots">Настройки…</span></button>
-        <button class="row" role="menuitem" type="button" id="mStats"><svg class="ic ic-m"><use href="#i-pulse"/></svg><span class="row-l" data-i18n="stats">Связь и качество</span><span class="row-v" id="mStatsV" data-i18n="statsGood">Хорошая</span></button>
-        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mRec"><svg class="ic ic-m"><use href="#i-rec"/></svg><span class="row-l" data-i18n="rec">Запись звонка</span><span class="switch" aria-hidden="true"></span></button>
+      <div class="menu-group mg-us">
+        <button class="row" role="menuitem" type="button" id="mFilm" hidden><span class="row-l" data-i18n="film">Смотрим вместе</span><span class="row-v" id="mFilmV"></span></button>
+        <button class="row" role="menuitem" type="button" id="mGames" hidden><span class="row-l" data-i18n="games">Игры</span><span class="row-v" id="mGamesV"></span></button>
+        <button class="row" role="menuitem" type="button" id="mSnap"><span class="row-l" data-i18n="snap">Сделать снимок</span></button>
+        <button class="row" role="menuitem" type="button" id="mBoard"><span class="row-l" data-i18n="boardOpen">Доска</span></button>
+        <button class="row" role="menuitem" type="button" id="mWords" hidden><span class="row-l" data-i18n="words">Слова</span><span class="row-v tnum" id="mWordsV"></span></button>
       </div>
-      <div class="menu-group">
-        <button class="row" role="menuitem" type="button" id="mView" hidden><svg class="ic ic-m"><use href="#i-grid"/></svg><span class="row-l" data-i18n="view">Вид</span><span class="row-v" id="mViewT"></span></button>
-        <button class="row" role="menuitem" type="button" id="mPip"><svg class="ic ic-m"><use href="#i-pip"/></svg><span class="row-l" data-i18n="pip">Картинка в картинке</span></button>
-        <button class="row" role="menuitem" type="button" id="mBoard"><svg class="ic ic-m"><use href="#i-board"/></svg><span class="row-l" data-i18n="boardOpen">Доска</span></button>
-        <button class="row" role="menuitem" type="button" id="mWords" hidden><svg class="ic ic-m"><use href="#i-cards"/></svg><span class="row-l" data-i18n="words">Слова</span><span class="row-v tnum" id="mWordsV"></span></button>
-        <button class="row" role="menuitem" type="button" id="mFilm" hidden><svg class="ic ic-m"><use href="#i-film"/></svg><span class="row-l" data-i18n="film">Смотрим вместе</span><span class="row-v" id="mFilmV"></span></button>
-        <button class="row" role="menuitem" type="button" id="mGames" hidden><svg class="ic ic-m"><use href="#i-dice"/></svg><span class="row-l" data-i18n="games">Игры</span><span class="row-v" id="mGamesV"></span></button>
-        <button class="row" role="menuitem" type="button" id="mSnap"><svg class="ic ic-m"><use href="#i-snap"/></svg><span class="row-l" data-i18n="snap">Сделать снимок</span></button>
-        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mCaps"><svg class="ic ic-m"><use href="#i-cc"/></svg><span class="row-l" data-i18n="caps">Субтитры</span><span class="switch" aria-hidden="true"></span></button>
-        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mFit" aria-keyshortcuts="F" hidden><svg class="ic ic-m"><use href="#i-fit"/></svg><span class="row-l" data-i18n="fit">Кадр целиком</span><kbd class="kbd only-fine">F</kbd><span class="switch" aria-hidden="true"></span></button>
-        <button class="row" role="menuitem" type="button" id="mFx"><svg class="ic ic-m"><use href="#i-blend"/></svg><span class="row-l" data-i18n="effectsDots">Эффекты…</span><span class="row-v" id="mFxV" data-i18n="fxNone">Нет</span></button>
-        <button class="row" role="menuitem" type="button" id="mZoom" hidden><svg class="ic ic-m"><use href="#i-zoom"/></svg><span class="row-l" data-i18n="zoomL">Увеличение камеры</span><span class="row-v tnum" id="mZoomV"></span></button>
+      <div class="menu-group mg-pic">
+        <button class="row" role="menuitem" type="button" id="mFx"><span class="row-l" data-i18n="effects">Эффекты</span><span class="row-v" id="mFxV" data-i18n="fxNone">Нет</span></button>
+        <button class="row" role="menuitem" type="button" id="mZoom" hidden><span class="row-l" data-i18n="zoomL">Увеличение камеры</span><span class="row-v tnum" id="mZoomV"></span></button>
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mFit" aria-keyshortcuts="F" hidden><span class="row-l" data-i18n="fit">Кадр целиком</span><kbd class="kbd only-fine">F</kbd><span class="switch" aria-hidden="true"></span></button>
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mCaps"><span class="row-l" data-i18n="caps">Субтитры</span><span class="switch" aria-hidden="true"></span></button>
+        <button class="row" role="menuitem" type="button" id="mPip"><span class="row-l" data-i18n="pip">Картинка в картинке</span></button>
+        <button class="row" role="menuitem" type="button" id="mView" hidden><span class="row-l" data-i18n="view">Вид</span><span class="row-v" id="mViewT"></span></button>
+      </div>
+      <div class="menu-group mg-call">
+        <button class="row" role="menuitem" type="button" id="mSettings"><span class="row-l" data-i18n="settings">Настройки</span></button>
+        <button class="row" role="menuitem" type="button" id="mStats"><span class="row-l" data-i18n="stats">Связь и качество</span><span class="row-v" id="mStatsV" data-i18n="statsGood">Хорошая</span></button>
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mRec"><span class="row-l" data-i18n="rec">Запись звонка</span><span class="switch" aria-hidden="true"></span></button>
+        <button class="row" role="menuitem" type="button" id="mProtect" hidden><span class="row-l" data-i18n="protect">Защита комнаты</span></button>
+        <button class="row" role="menuitem" type="button" id="mMuteAll" hidden><span class="row-l" data-i18n="modMuteAll">Заглушить всех</span></button>
       </div>
     </div>
     <div class="sheet-quick only-touch">
@@ -589,11 +592,11 @@
     <header class="panel-head"><h2 class="panel-title" id="sheetTitle" data-i18n="settings">Настройки</h2><button class="ib ib-quiet" type="button" id="sheetClose" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></header>
     <div class="panel-body">
       <section class="sec" id="devSec">
-        <h3 class="sec-h has-ic"><svg class="ic ic-m"><use href="#i-sliders"/></svg><span data-i18n="devicesSec">Устройства</span></h3>
+        <h3 class="sec-h"><span data-i18n="devicesSec">Устройства</span></h3>
         <div class="rows" id="sheetDevices"></div>
       </section>
       <section class="sec">
-        <h3 class="sec-h has-ic"><svg class="ic ic-m"><use href="#i-cam"/></svg><span data-i18n="quality">Качество видео</span></h3>
+        <h3 class="sec-h"><span data-i18n="quality">Качество видео</span></h3>
         <div class="seg" id="qualitySeg" role="radiogroup" data-i18n-attr="aria-label:quality">
           <i class="seg-thumb" aria-hidden="true"></i>
           <button type="button" role="radio" aria-checked="false" data-q="ultra" data-hint="qHintUltra">4K</button>
@@ -608,7 +611,7 @@
         </div>
       </section>
       <section class="sec">
-        <h3 class="sec-h has-ic"><svg class="ic ic-m"><use href="#i-speaker"/></svg><span data-i18n="audioSec">Звук</span></h3>
+        <h3 class="sec-h"><span data-i18n="audioSec">Звук</span></h3>
         <div class="rows">
           <button class="row row-switch" type="button" role="switch" aria-checked="true" id="soundsBtn"><span class="row-l"><b data-i18n="sounds"></b><small data-i18n="soundsHint"></small></span><span class="switch" aria-hidden="true"></span></button>
           <button class="row row-switch" type="button" role="switch" aria-checked="false" id="denoiseBtn"><span class="row-l"><b data-i18n="denoise"></b><small data-i18n="denoiseHint"></small></span><span class="switch" aria-hidden="true"></span></button>
@@ -617,13 +620,13 @@
         </div>
       </section>
       <section class="sec" id="secShowWrap" hidden>
-        <h3 class="sec-h has-ic"><svg class="ic ic-m"><use href="#i-share"/></svg><span data-i18n="secShow">Показ экрана</span></h3>
+        <h3 class="sec-h"><span data-i18n="secShow">Показ экрана</span></h3>
         <div class="rows">
           <button class="row row-switch" type="button" role="switch" aria-checked="false" id="monBtn"><span class="row-l"><b data-i18n="monT">Glass на другом мониторе</b><small data-i18n="monHint"></small></span><span class="switch" aria-hidden="true"></span></button>
         </div>
       </section>
       <section class="sec">
-        <h3 class="sec-h has-ic"><svg class="ic ic-m"><use href="#i-window"/></svg><span data-i18n="uiSec">Интерфейс</span></h3>
+        <h3 class="sec-h"><span data-i18n="uiSec">Интерфейс</span></h3>
         <div class="rows">
           <button class="row row-switch" type="button" role="switch" aria-checked="true" id="autoHideBtn"><span class="row-l"><b data-i18n="autoHide"></b><small><span class="only-fine" data-i18n="autoHideHintFine"></span><span class="only-touch" data-i18n="autoHideHintTouch"></span></small></span><span class="switch" aria-hidden="true"></span></button>
           <button class="row row-switch" type="button" role="switch" aria-checked="false" id="simpleBtn"><span class="row-l"><b data-i18n="simpleT"></b><small data-i18n="simpleHint"></small></span><span class="switch" aria-hidden="true"></span></button>
