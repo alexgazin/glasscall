@@ -119,7 +119,7 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
   }
   function help() {
     const k = browserKind(), app = k.startsWith('inapp'), bip = !app && x.bip(); title.textContent = t('a2hsT');
-    body.innerHTML = `<div class="a2-lamp" aria-hidden="true"><img src="/icon-192.png?v=3" width="72" height="72" alt=""></div><p class="room-note">${esc(t(app ? 'inApp1' : 'a2hsP'))}</p>` + (bip ? `<button class="btn primary lg wide" type="button" data-a2="do">${esc(t('a2hsDo'))}</button>` : `<ol class="steps">${STEPS[k].map(([p, s]) => `<li>${PIC[p]}<span>${esc(t(s))}</span></li>`).join('')}</ol>`) +
+    body.innerHTML = `<div class="a2-lamp" aria-hidden="true"><img src="/icon-192.png?v=4" width="72" height="72" alt=""></div><p class="room-note">${esc(t(app ? 'inApp1' : 'a2hsP'))}</p>` + (bip ? `<button class="btn primary lg wide" type="button" data-a2="do">${esc(t('a2hsDo'))}</button>` : `<ol class="steps">${STEPS[k].map(([p, s]) => `<li>${PIC[p]}<span>${esc(t(s))}</span></li>`).join('')}</ol>`) +
       (app ? `<button class="btn primary lg wide" type="button" data-a2="copy">${esc(t('inAppCopy'))}</button>` : `<p class="help">${esc(t('a2hsApart'))}</p>`) + `<button class="textbtn a2-hide" type="button" data-a2="hide">${esc(t('a2hsHide'))}</button>`;
     body.onclick = async (ev) => {
       const a = ev.target.closest('[data-a2]')?.dataset.a2; if (!a || mode !== 'a2hs') return;

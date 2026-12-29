@@ -102,11 +102,10 @@
 @media (max-width:359.98px){.wd-go .btn{padding:0 10px;gap:6px}.wd-go .btn .ic{display:none}.wd-go .btn + .btn{flex:0 1 auto}}
 /* the finish of the drawings: a card has an engraved frame, answers are enamel plates */
 /* a card is a card: ivory paper in a fine double line; it is turned over by its back, the owl */
-.cd-card,.cd-card.is-open{position:relative;background:linear-gradient(160deg,var(--ivory),var(--champagne));box-shadow:inset 0 0 0 1px var(--line-field),0 10px 26px -14px color-mix(in srgb,var(--shade) 40.5%,transparent);transform-style:preserve-3d}
-.cd-card::after{content:"";position:absolute;inset:6px;border-radius:14px;border:1.5px solid var(--line-field);outline:.8px solid color-mix(in srgb,var(--shade) 24.8%,transparent);outline-offset:-5px;pointer-events:none}
-.cd-card b{color:var(--onyx-1)}.cd-card span{color:var(--onyx-4)}
+.cd-card,.cd-card.is-open{position:relative;border-radius:34px 6px 6px 6px;background:#fff3e0;box-shadow:none;transform-style:preserve-3d}
+.cd-card b{color:#1d2c7c}.cd-card span{color:#3b4578}
 .cd-back{position:absolute;inset:0;z-index:1;border-radius:inherit;background:var(--ivory) center/100% 100% no-repeat;display:none}
-.is-turn .cd-back{display:block;background-image:url("/art/v2/g/card-back.webp")}
+.is-turn .cd-back{display:block;background-image:url("/art/v4/g/card-back.webp")}
 .cd-card:active{filter:brightness(.97)}
 .cd-o:not(.is-ok,.is-no){background:linear-gradient(var(--onyx-3),var(--onyx-1));box-shadow:var(--hair),var(--toplight)}
 .cd-o i{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 30%,transparent)}

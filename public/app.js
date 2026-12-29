@@ -844,7 +844,7 @@ function speakLevel(tile, l, allow = true) {
 
 // ---------------- the light (screens without live video only) ----------------
 // A GPU draws it for next to nothing; a software rasteriser (no GPU, a blocklisted driver) would burn the processor the call needs: then the baked still, like without WebGL
-const skyNow = () => getComputedStyle(document.documentElement).getPropertyValue('--onyx-0').trim() || '#082289';
+const skyNow = () => getComputedStyle(document.documentElement).getPropertyValue('--onyx-0').trim() || '#00304f';
 let ambName = null; // the ground of a page is the hour outside (public/hour.js); what is said here is only which page it lies under, for the styles
 function setAmbient(name) { const b = document.body; ambName = name || null; b.dataset.ambient = name ? 'on' : 'off'; b.dataset.amb = name || ''; }
 
@@ -863,12 +863,12 @@ function homeFace(which) {
   $('#homeFaces').dataset.face = which; $('.face-new').toggleAttribute('inert', which !== 'new'); $('#joinForm').toggleAttribute('inert', which !== 'code');
   if (which === 'code' && !isTouch()) setTimeout(() => $('#joinCode').focus(), 120);
 }
-const heroArt = drawnPair;
+const heroArt = drawnPair, tallPair = () => document.body.classList.contains('has-rooms') && matchMedia('(min-width:480px) and (orientation:landscape)').matches; // (beside a list there is room for the narrow pair only)
 const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
 function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
 const hasNote = () => SHUT.includes(homeNoteKey);
 function hero() { const shut = SHUT.includes(homeNoteKey), wait = homeNoteKey === 'noteFull' || homeNoteKey === 'deniedMany'; // full or too many tries: only wait, so an hourglass and not the closed door
-  paintArt($('#hero'), wait ? 'sand' : shut ? 'shut' : 'win', wait ? scene2('sand', 'hero-shut', true) : shut ? scene('s/closed', 'hero-shut', true) : heroArt()); homeSky(); }
+  paintArt($('#hero'), wait ? 'sand' : shut ? 'shut' : tallPair() ? 'win2' : 'win', wait ? scene2('sand', 'hero-shut', true) : shut ? scene('s/closed', 'hero-shut', true) : heroArt(tallPair())); homeSky(); }
 // the other half of the first page is the sky of whoever is called: eight hours behind mine, because then one of the two always has day while the other has night. On a tall page only the picture is parted, the words and keys stand in my hour
 function homeSky() {
   if (!window.Hour) return; const o = Hour.of(Hour.mine() - 480), wide = getComputedStyle($('.sky-b')).display !== 'none', set = (el, on) => { if (el) on ? Hour.put(el, o) : Hour.off(el); };
@@ -881,7 +881,7 @@ addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preve
 function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
   const f = CALLS ? myPeople() : 0, more = !!CALLS && !f; // one quiet line leads to both as long as there is nobody to call
-  document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any); if (!$('#home').hidden) homeSky();
+  document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any); if (!$('#home').hidden) hero();
   if (ambName === 'home') setAmbient('home', true); keepSync();
 }
 function homeLoad() {
@@ -1021,7 +1021,7 @@ $('#adv').addEventListener('toggle', () => { const see = () => { if ($('#adv').o
 $('#ncRow').onclick = () => { const b = $('#ncBody'); b.hidden = !b.hidden; b._h = ''; $('#ncRow').setAttribute('aria-expanded', String(!b.hidden)); if (!nc || nc.no) ncStart(); else ncDraw(); if (!b.hidden) b.scrollIntoView({ block: 'nearest' }); };
 function deniedHow() { // the words, and a small drawing of the place to press: the sign to the left of the address
   const k = howKey(); $('#deniedHow').textContent = t({ howApp: 'deniedHowApp', howIos: 'deniedHowIos', howIosOld: 'deniedHowIosOld', howIosIn: 'deniedHowIosIn', howMac: 'deniedHowSafariMac' }[k] || 'deniedHowChrome');
-  $('#deniedBar').innerHTML = k === 'howMac' || k === 'howApp' ? '' : `<svg viewBox="0 0 232 48" width="232" height="48" fill="none" stroke-linecap="round"><rect x="1" y="7" width="230" height="34" rx="17" fill="#0c0906" stroke="#8b6f45"/><circle cx="22" cy="24" r="21" fill="#3a2814" stroke="#e4c78a" stroke-width="1.5"/>${k === 'howIos' ? '<rect x="13.500" y="15" width="17" height="11" rx="3" stroke="#f1ebde" stroke-width="1.8"/><path d="M14 30.500h16M14 34.500h10" stroke="#f1ebde" stroke-width="1.8"/>' : k === 'howIosOld' ? '<text x="22" y="30" text-anchor="middle" font-size="17" fill="#f1ebde" font-family="system-ui,sans-serif"><tspan font-size="13">а</tspan>А</text>' : '<path d="M13 19.500h8M27 19.500h4M13 28.500h4M23 28.500h8" stroke="#f1ebde" stroke-width="1.8"/><circle cx="24" cy="19.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/><circle cx="20" cy="28.500" r="2.600" stroke="#e4c78a" stroke-width="1.800"/>'}<path d="M56 24h64M130 24h22" stroke="#8d7550" stroke-width="3"/></svg>`;
+  $('#deniedBar').innerHTML = k === 'howMac' || k === 'howApp' ? '' : `<svg viewBox="0 0 232 48" width="232" height="48" fill="none" stroke-linecap="round"><rect x="1" y="7" width="230" height="34" rx="8" fill="#fff3e0"/><circle cx="22" cy="24" r="21" fill="#ff8a2b"/>${k === 'howIos' ? '<rect x="13.500" y="15" width="17" height="11" rx="3" stroke="#1d2c7c" stroke-width="2.6"/><path d="M14 30.500h16M14 34.500h10" stroke="#1d2c7c" stroke-width="2.6"/>' : k === 'howIosOld' ? '<text x="22" y="30" text-anchor="middle" font-size="17" fill="#1d2c7c" font-family="system-ui,sans-serif"><tspan font-size="13">а</tspan>А</text>' : '<path d="M13 19.500h8M27 19.500h4M13 28.500h4M23 28.500h8" stroke="#1d2c7c" stroke-width="2.6"/><circle cx="24" cy="19.500" r="2.600" stroke="#1d2c7c" stroke-width="2.6"/><circle cx="20" cy="28.500" r="2.600" stroke="#1d2c7c" stroke-width="2.6"/>'}<path d="M56 24h64M130 24h22" stroke="#8d7550" stroke-width="3"/></svg>`;
 }
 // Every browser of an iPhone, and Safari on a Mac, empties what a page has stored after seven days without a visit: after the holidays a teacher was a stranger in her own room. The keys (rooms, list of people, name) therefore also lie in a cookie of the server's (/api/keep), which is not under that rule.
 const KEEP = IS_SAFARI && !INSTALLED, kGet = (k) => { try { return localStorage.getItem(k); } catch { return ''; } }, b64u = (x) => btoa(String.fromCharCode(...new TextEncoder().encode(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); let keepT = 0, keepP = null;
@@ -1144,7 +1144,7 @@ function setState(tl, key, on) { // the state chips beside the name: one recipe,
   if (!on) { have.remove(); return; }
   const s = STATE[key], c = document.createElement('span'); if (key === 'weak' || key === 'torn') { c.setAttribute('role', 'img'); c.setAttribute('aria-label', t(s.key)); c.title = t(s.key); }
   c.className = 'chip chip-sm state' + (s.accent ? ' chip-accent' : '') + (S.entered && !RM.matches ? ' arrive' : ''); c.dataset.s = key;
-  c.innerHTML = (key === 'hand' ? `<img class="stk hand-stk" src="${ART2}r/raised.webp" alt="" width="128" height="128" draggable="false" decoding="async">` : svg(s.ico, 'ic-s')) + (key === 'weak' ? '' : `<span class="lbl">${esc(t(s.key))}</span>`); el.querySelector('.badges').appendChild(c);
+  c.innerHTML = (key === 'hand' ? `<img class="stk hand-stk" src="${ART}r/raised.webp" alt="" width="160" height="160" draggable="false" decoding="async">` : svg(s.ico, 'ic-s')) + (key === 'weak' ? '' : `<span class="lbl">${esc(t(s.key))}</span>`); el.querySelector('.badges').appendChild(c);
 }
 const backChip = () => `<button class="chip chip-sm chip-btn selfback" type="button" data-tile="back" hidden aria-label="${esc(t('selfBackAria'))}">${svg('back', 'ic-s')}<span>${esc(t('selfBack'))}</span></button>`;
 function uniqName(id, base) { // the later of two identical names shows as "Name (2)" (tiles, pens, chat): who is who stays clear
@@ -1973,8 +1973,9 @@ function pipSlots(pip) {
   const tb = $('#topbar').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), vertical = dk.height > dk.width, dkTop = dk.top - (parseFloat(getComputedStyle($('#dock')).translate.split(' ')[1]) || 0); // (where the dock stands: a resting one is 8 px lower)
   const mb = m + Math.max(0, r.bottom - innerHeight), top = Math.max(m, tb.bottom - r.top + 8), right = vertical ? r.right - dk.left + 10 : m;
   const lowL = !vertical && dk.left < r.left + m + w + 16 ? r.bottom - dkTop + 12 : mb, lowR = !vertical && dk.right > r.right - m - w - 16 ? r.bottom - dkTop + 12 : mb; // (mb: never in the strip under the reported window) clear the dock when it would sit under the window
-  if ((mNarrow.matches || mShort.matches) && grid().dataset.layout === 'alone') { const y = [r.width - w - right, top]; return { tl: [m, top], tr: y, bl: [m, top], br: y }; } // (alone on a phone the foot of the page is the key that sends the link: one's own picture keeps to the top)
-  return { tl: [m, top], tr: [r.width - w - right, top], bl: [m, r.height - h - lowL], br: [r.width - w - right, r.height - h - lowR] };
+  if ((mNarrow.matches || mShort.matches) && grid().dataset.layout === 'alone') { const y = [r.width - w - (vertical ? right : 0), Math.max(0, tb.bottom - r.top)]; return { tl: [m, top], tr: y, bl: [m, top], br: y }; } // (alone on a phone the foot of the page is the key that sends the link: one's own picture keeps to the top)
+  const u = mb - m, foot = (low) => r.height - h - (low === mb ? u : low - 12); // (the lower corners: flush with the edge of the window and with the dock, in a corner of my own sky)
+  return { tl: [m, top], tr: [r.width - w - right, top], bl: [0, foot(lowL)], br: [r.width - w - (vertical ? right - 10 : 0), foot(lowR)] };
 }
 function setPip(pip, x, y, s) { pipState.x = x; pipState.y = y; pip.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)` + (s ? ` scale(${s})` : ''); }
 function layoutPip(instant) {
@@ -5289,20 +5290,19 @@ function startRec() {
   const ctx = ensureAudioCtx(); const dest = ctx.createMediaStreamDestination(); const nodes = new Map();
   const addAudio = (tr) => { if (!tr || nodes.has(tr.id)) return; try { const n = ctx.createMediaStreamSource(new MediaStream([tr])); n.connect(dest); nodes.set(tr.id, n); } catch {} };
   const name = `glass-${S.room}-`; if (S.audioTrack) addAudio(S.audioTrack); if (S.shareAudio) addAudio(S.shareAudio); for (const p of peers.values()) p.stream.getAudioTracks().forEach(addAudio); $$('#grid audio').forEach((a) => a.srcObject?.getAudioTracks().forEach(addAudio)); // (the voices, and the sound of what is shown)
-  // the file is kept and sent on, so it wears the look of the call: a hairline of gold, the name of the site and the day at the foot, the letter in its medallion where a camera is off
-  const W = 1280, H = 720, FOOT = 34, GOLD = '#a97c3c', cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d'), SERIF = '"Glass Pliant",Georgia,serif', medals = new Map(), day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
-  try { for (const f of [`400 20px ${SERIF}`, '500 18px "Onest"']) document.fonts.load(f, 'АяGz1').then(() => medals.clear()).catch(() => {}); } catch {}
-  const medal = (l, px) => { const k = l + px; let c = medals.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = Math.ceil(px * 1.3); drawLetter(c.getContext('2d'), c.width / 2, c.height / 2, px, l); medals.set(k, c); } return c; }; // (drawn once, not thirty times a second)
+  // the file is kept and sent on, so it wears the look of the call: the name of the site and the day at the foot, the letter in the sky of its person where a camera is off
+  const W = 1280, H = 720, FOOT = 34, cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d'), SERIF = '"Glass Pliant",system-ui,sans-serif', medals = new Map(), day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
+  try { for (const f of [`700 20px ${SERIF}`]) document.fonts.load(f, 'АяGz1').then(() => medals.clear()).catch(() => {}); } catch {}
+  const medal = (l, px, ink) => { const k = l + px + ink; let c = medals.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = Math.ceil(px * 1.3); drawLetter(c.getContext('2d'), c.width / 2, c.height / 2, px, l, ink); medals.set(k, c); } return c; }; // (drawn once, not thirty times a second)
   const cell = (tl, dx, dy, dw, dh, contain) => {
-    x.save(); x.beginPath(); x.roundRect(dx, dy, dw, dh, 14); x.clip(); x.fillStyle = '#14100d'; x.fillRect(dx, dy, dw, dh);
+    x.save(); x.beginPath(); x.roundRect(dx, dy, dw, dh, 5); x.clip(); x.fillStyle = '#000b14'; x.fillRect(dx, dy, dw, dh);
     const own = tl.own, v = own ? S.shareEl : tl.video, ok = v?.videoWidth && (own || tl.isScreen || (!tl.el.classList.contains('cam-off') && !tl.el.classList.contains('vpaused')));
     if (ok) { const s = (contain || tl.el.classList.contains('contain') ? Math.min : Math.max)(dw / v.videoWidth, dh / v.videoHeight); const vw = v.videoWidth * s, vh = v.videoHeight * s; if (!own && tl.video.classList.contains('mirror')) { x.translate(dx + dw, 0); x.scale(-1, 1); x.drawImage(v, dw / 2 - vw / 2 + 0, dy + (dh - vh) / 2, vw, vh); } else x.drawImage(v, dx + (dw - vw) / 2, dy + (dh - vh) / 2, vw, vh); }
-    else { const g = x.createRadialGradient(dx + dw / 2, dy + dh * 0.47, 0, dx + dw / 2, dy + dh * 0.47, Math.min(dw, dh) * 0.8); g.addColorStop(0, 'rgba(196,128,56,.32)'); g.addColorStop(1, 'rgba(12,9,6,0)'); x.fillStyle = g; x.fillRect(dx, dy, dw, dh); const m = medal(initial(tl.name), Math.round(Math.min(dw, dh) * 0.56)); x.drawImage(m, dx + (dw - m.width) / 2, dy + dh * 0.47 - m.height / 2); }
-    x.restore(); x.font = '500 18px "Glass Signs","Glass Pliant",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.strokeStyle = 'rgba(206,158,86,.36)'; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + 10.5, dy + dh - 41.5, tw - 1, 31, 9.5); x.stroke(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
+    else { const root = document.documentElement.style, c = tl.el.style?.getPropertyValue('--ivory') ? tl.el.style : root, ink = c.getPropertyValue('--ivory') || '#eef1f6'; x.fillStyle = c.getPropertyValue('--onyx-0') || '#00304f'; x.fillRect(dx, dy, dw, dh); const m = medal(initial(tl.name), Math.round(Math.min(dw, dh) * 0.7), ink); x.drawImage(m, dx + (dw - m.width) / 2, dy + dh * 0.47 - m.height / 2); }
+    x.restore(); x.font = '500 18px "Glass Signs","Glass Pliant",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
   };
   const frame = () => { // the foot and the edge: never over a face
-    x.font = `400 19px ${SERIF}`; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#cac3b9'; const y = H - FOOT / 2 - 2; x.fillText('Glass', 20, y); const gw = x.measureText('Glass').width; x.textAlign = 'right'; x.fillText(day, W - 20, y); const dw = x.measureText(day).width, x0 = 36 + gw, x1 = W - 36 - dw;
-    x.fillStyle = GOLD; x.fillRect(x0 + 8, y, x1 - x0 - 16, 1); for (const sx of [x0, x1]) { x.beginPath(); x.moveTo(sx, y - 5); x.quadraticCurveTo(sx + 0.8, y - 0.8, sx + 5, y); x.quadraticCurveTo(sx + 0.8, y + 0.8, sx, y + 5); x.quadraticCurveTo(sx - 0.8, y + 0.8, sx - 5, y); x.quadraticCurveTo(sx - 0.8, y - 0.8, sx, y - 5); x.fill(); } x.strokeStyle = GOLD; x.lineWidth = 1; x.strokeRect(0.5, 0.5, W - 1, H - 1);
+    x.font = `700 19px ${SERIF}`; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = document.documentElement.style.getPropertyValue('--ivory') || '#eef1f6'; const y = H - FOOT / 2 - 2; x.fillText('Glass', 20, y); x.textAlign = 'right'; x.fillText(day, W - 20, y);
   };
   const draw = () => { x.fillStyle = skyNow(); x.fillRect(0, 0, W, H); faces(W, H - FOOT); frame(); };
   const faces = (W, H) => {
