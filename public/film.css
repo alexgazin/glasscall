@@ -1,9 +1,9 @@
 /* "Смотрим вместе" (film.js): loaded with it, never in a plain call. Tokens are the ones of styles.css. */
 /* the stage: the same bands for the top bar and the dock as beside a game (games.css); rows and columns are written by film.js */
-.grid[data-layout="play"]{display:grid;gap:var(--gap);align-content:stretch;padding:56px max(12px,var(--safe-r)) 76px max(12px,var(--safe-l))}
+.grid[data-layout="play"]{display:grid;gap:var(--gap);align-content:stretch;padding:56px max(12px,var(--safe-r)) calc(var(--dock-h) + 8px) max(12px,var(--safe-l))}
 .grid[data-layout="play"] > .tile{border-radius:var(--r-14)}
 .grid[data-layout="play"] > .tile:not(.contain) .media{object-position:50% 28%}
-@media (max-width:699.98px){.grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}}
+@media (max-width:699.98px){.grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(var(--dock-h) + var(--dock-t,0px) + 8px);--gap:6px}}
 .simple .grid[data-layout="play"]{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 104px)}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t)) + 44px) calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px) max(8px,var(--safe-b)) max(8px,var(--safe-l));--gap:6px}
@@ -85,7 +85,7 @@
 @media (max-width:699.98px){#film{height:auto;max-height:calc(min(88dvh,680px) - var(--kb))}}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){.fmp .panel-body{padding:0 20px 12px;gap:12px}}
 /* the finish of the drawings */
-.fm{box-shadow:var(--hair),var(--toplight)}
+.fm:not(#x){border-radius:var(--cut-p);box-shadow:none}.grid[data-layout="play"] > .tile:not(#x){border-radius:14px 4px 4px 4px}
 .fm-bar{background:var(--rule) 0 0/100% 1px no-repeat}
 .fm-r{--ft:linear-gradient(90deg,var(--line-field),var(--champagne))}
 .fm-r::-webkit-slider-runnable-track{background:var(--ft) 0/var(--p) 100% no-repeat,var(--onyx-4)}

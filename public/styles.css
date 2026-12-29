@@ -1906,21 +1906,11 @@ video.media{display:block;background:transparent}
   .steps{gap:8px}.step-pic{width:52px;height:52px}.steps li{grid-template-columns:52px minmax(0,1fr)}
 }
 
-/* people one can call, above the rooms. Both on a tall phone: two rows; on a short or wide one they share a single row that moves sideways */
+/* people one can call, above the rooms */
 .mine{width:100%;min-width:0}
 .mine > :not([hidden]) ~ .rooms{margin-top:var(--s-16)}
 .room-n{text-align:left}
 .room-n small{display:block;font:400 var(--t-12)/1.3 var(--sans);color:var(--champagne);overflow:hidden;text-overflow:ellipsis}
-.has-both .rooms-row{flex-wrap:nowrap;overflow-x:auto}
-@media (hover:none){ .has-both .rooms-row{scrollbar-width:none} }
-@media (max-width:699.98px) and (max-height:759.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){
-  .has-both .mine{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:var(--s-12) calc(-1 * var(--gutter)) 0;width:calc(100% + 2 * var(--gutter));padding:4px var(--gutter)}
-  .has-both .mine::-webkit-scrollbar{display:none}
-  .has-both .mine .rooms{flex:none;width:auto;margin:0}
-  .has-both .mine .rooms-h{display:none}
-  .has-both .mine .rooms-row{overflow:visible;margin:0;padding:0;min-height:0}
-}
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .has-both .mine{margin:var(--s-8) 0 0;width:100%;padding:4px 0} }
 
 /* ───────── the connection check in the lobby ───────── */
 #ncV[data-k="warn"]{color:var(--champagne)}
@@ -2004,7 +1994,7 @@ body.simple{--dock-h:96px}
 /* a laptop's low window with people or rooms on the page: their row stays one line, so the headline never climbs into the name of the site */
 @media (min-width:700px) and (min-height:480.02px) and (max-height:800px){
   .has-rooms .rooms-row{flex-wrap:nowrap;overflow-x:auto}
-  .has-both .display{font-size:clamp(2.5rem,8vh,4rem)}.has-both .home-form{margin-top:var(--s-16)}.has-both .mine{margin-top:var(--s-16)}
+  .has-both .display{font-size:clamp(2.5rem,8vh,4rem)}.has-both .home-form{margin-top:var(--s-16)}
 }
 
 /* a call that goes on here from another device: whose it is is known already, a password is not asked */
@@ -2040,8 +2030,8 @@ body.simple{--dock-h:96px}
 body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 
 /* ====================================================================================================================================
-   The drawn pictures (public/art.js, public/art/v1). One hand draws everything: gold engraving on onyx. Three rules:
-   · a picture stands on the plain ground, never on the bright light (its edges melt into var(--onyx-1)), and never over a live video;
+   The drawn pictures (public/art.js, public/art/v4). One hand draws everything: paper cut flat, a line of blue crayon. Three rules:
+   · a picture stands straight in the sky of the page and never over a live video;
    · its box is there before it is, so nothing moves when it arrives; it comes in with a short fade;
    · it gives way: on a small screen the words and the keys come first, and a picture that would be a stamp is not shown at all.
    ==================================================================================================================================== */
@@ -2878,14 +2868,15 @@ html[lang="en"] #home .display{font-size:min(calc((50vw - var(--gutter) - clamp(
   .room-go{height:clamp(64px,10vh,84px);font-size:min(6.8vw,2rem);line-height:1;gap:16px;padding-left:var(--gutter)}.room-n:not(#x){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 }
 @media (max-width:699.98px) and (max-height:700px) and (orientation:portrait){ .home-body .lede{display:none} #home{--mh:calc(92px + var(--safe-b))} #home .display,html[lang="en"] #home .display{font-size:min(11.6vw,3.25rem)} body:not(.has-rooms) #home:not(.is-shut) .home-say{padding-top:52px} #home .home-links{padding-top:4px}#home .home-form > .field{padding:8px var(--gutter) 14px} #home .input-display{height:52px} }
+@media (max-width:383.98px){ #newCall:not(#x),#joinByCode:not(#x){font-size:7.3vw} }
 @media (max-width:359.98px){ #home .home-links{gap:0 14px;flex-wrap:nowrap}#home .home-links .textbtn{font-size:.8125rem;letter-spacing:-.02em;white-space:nowrap} #home :is(#haveCode,#codeBack){padding:0 12px var(--safe-b) 16px;font-size:var(--t-14)} #newCall:not(#x),#joinByCode:not(#x){--in:16px} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   #home{--mh:78px} #home .masthead{padding-left:max(24px,var(--safe-l));padding-right:max(20px,var(--safe-r))}
   #home .display,html[lang="en"] #home .display{font-size:min(calc((50vw - 56px) / 10.6),2.5rem)} .home-say{padding:10px 20px 0 max(24px,var(--safe-l))} .home-body .lede{display:none}
   #home .home-form > .field{padding:8px 20px max(12px,var(--safe-b)) max(24px,var(--safe-l));grid-template-columns:auto minmax(0,1fr);align-items:center} #home .home-form .help{grid-column:2}
-  #home .input-display{height:48px;font-size:1.125rem} #newCall:not(#x),#joinByCode:not(#x){--in:18px;font-size:1.5rem} #home .home-links{display:none}
+  #home .input-display{height:48px;font-size:1.125rem} #newCall:not(#x),#joinByCode:not(#x){--in:18px;font-size:1.3125rem} body:not(.has-rooms) #home .home-links:not([hidden]){display:flex;padding:0 20px 0 max(24px,var(--safe-l));min-height:36px;gap:0 20px}.has-rooms #home .home-links{display:none} #home #joinCode:not(#x){font-size:1rem;padding:0 12px} #home label[for="joinCode"]{justify-self:start;background:var(--onyx-0);padding:3px 8px;border-radius:4px}
   #home :is(#haveCode,#codeBack){height:52px;font-size:var(--t-15);padding:0 18px}
-  .room-go{height:52px;font-size:1.375rem}.room-go .med{--m:40px!important}.has-rooms #home:not(.is-shut) .home-say{padding-top:52px}.has-rooms #home:not(.is-shut) .home-say > .display{display:none}.has-rooms #home .mine{margin-top:0}
+  .room-go{height:52px;font-size:1.375rem}.room-go .med{--m:40px!important}.has-rooms #home:not(.is-shut) .home-say{padding-top:52px}.has-rooms #home:not(.is-shut) .home-say > .display{display:none}.has-rooms #home .mine{margin-top:0}.has-rooms #home:not(.is-shut):not(#x) .masthead > .wordmark{left:max(24px,var(--safe-l));right:auto;top:4px}.has-rooms #home:not(.is-shut):not(#x) .masthead > .mast-r{left:auto;right:calc(60vw + 16px);top:4px}
 }
 
 /* ---- LOBBY: your own picture on one half, the way in on the other */
@@ -2991,7 +2982,8 @@ html[lang="en"] #home .display{font-size:min(calc((50vw - var(--gutter) - clamp(
 .lvl{height:16px;gap:3px}.lvl i{width:4px;height:16px;background:var(--lamp)}[data-sky="light"] .lvl i{background:var(--champagne)}
 .glow{background:var(--onyx-0)}.glow::after{display:none}
 .tile.pip{border-radius:var(--cut);box-shadow:none}
-.grid[data-pip="br"] > .tile.pip:not(.dragging){border-radius:28px 0 0 0;box-shadow:0 0 0 8px var(--mysky)}.grid[data-pip="bl"] > .tile.pip:not(.dragging){border-radius:0 28px 0 0;box-shadow:0 0 0 8px var(--mysky)}   @media (max-width:699.98px) and (orientation:portrait){ .grid[data-layout="alone"][data-pip="br"] > .tile.pip:not(.dragging){border-radius:0 0 0 28px}.grid[data-layout="alone"][data-pip="bl"] > .tile.pip:not(.dragging){border-radius:0 0 28px 0} }   /* (my own window lies in a corner of my own sky, flush with the edge and with the dock) */
+.grid[data-pip="br"] > .tile.pip:not(.dragging){border-radius:28px 0 0 0;box-shadow:0 0 0 8px var(--mysky)}.grid[data-pip="bl"] > .tile.pip:not(.dragging){border-radius:0 28px 0 0;box-shadow:0 0 0 8px var(--mysky)}   @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .grid[data-layout="alone"] > .tile.pip:not(#x):not(.dragging){border-radius:0 0 28px 0} }
+@media (max-width:699.98px) and (orientation:portrait){ .grid[data-layout="alone"][data-pip="br"] > .tile.pip:not(.dragging){border-radius:0 0 0 28px}.grid[data-layout="alone"][data-pip="bl"] > .tile.pip:not(.dragging){border-radius:0 0 28px 0} }   /* (my own window lies in a corner of my own sky, flush with the edge and with the dock) */
 .tile-off,.tile-veil.v-conn{background:var(--onyx-0)}
 /* the camera is off, the person is there: the letter, as large as the place, in the sky of the person */
 .monogram,.preview .monogram{width:auto;height:auto;font:850 58cqmin/.8 var(--serif);font-stretch:118%;letter-spacing:-.05em;color:var(--ivory);transition:color 220ms}.tile.speaking .monogram{color:var(--lamp)}   /* (the light goes on in it while they speak) */
@@ -3089,6 +3081,14 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 .call.has-panel .call-main{right:var(--panel-w)}.call.has-panel .dock{left:max(calc((100vw - var(--panel-w)) / 2),calc(210px + var(--dock-w,512px) / 2))}
 @media (min-width:700px) and (min-height:480.02px){ .grid[data-layout="solo"] > .tile.main > .tile-foot{max-width:calc(50% - var(--dock-w,580px) / 2 - 10px)}.call.has-panel .grid[data-layout="solo"] > .tile.main > .tile-foot{max-width:210px} }
 @media (min-width:700px) and (max-width:979.98px) and (min-height:480.02px){ .call .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){max-width:50%;bottom:calc(var(--dock-h) + var(--dock-t))} #dock .key{width:74px} }   /* (no room beside the slab: the plate stands on it) */
+@media (min-width:700px) and (max-width:799.98px){ :root{--panel-w:min(380px,50vw)} }
+@media (min-width:700px) and (max-width:1199.98px) and (min-height:480.02px){   /* (chat or games open and little room beside them: the slab takes the whole width of what is left, so leaving is always in sight) */
+  .call.has-panel:not([data-desk="side"]) .dock:not(.dock-mini):not(#x){left:0;right:auto;width:calc(100vw - var(--panel-w));transform:none;border-radius:0;justify-content:stretch;background:var(--onyx-0)}
+  .call.has-panel:not([data-desk="side"]) .dock .dock-group:has(> .key:not([hidden])){flex:var(--n,1) 1 0;display:flex}
+  .call.has-panel:not([data-desk="side"]) .dock .dock-group .key:not(#x){flex:1 1 0;width:auto;min-width:0;margin:0}
+  .call.has-panel:not([data-desk="side"]) .dock .kl{font-size:.75rem;letter-spacing:-.03em}
+  .call.has-panel:not([data-desk="side"]) .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){max-width:50%;bottom:calc(var(--dock-h) + var(--dock-t))}
+}
 .panel-head{padding:26px 18px 12px 28px}.panel-body{padding:8px 28px 32px;gap:30px}.tabs,.pills{padding-left:28px;padding-right:28px}
 .sec-h.has-ic > .ic:not(#x),#sheet .row > .ic:first-child,#peopleBody .row > .ic:first-child,.room-acts .row > .ic:first-child,.iv-move > .ic:first-child{background:none;box-shadow:none;border-radius:0;padding:0;margin:0;width:26px;height:26px;color:var(--ivory)}
 .sec-h,.panel .sec-h{font-size:1.1875rem;color:var(--ivory);line-height:1.2}
@@ -3143,4 +3143,11 @@ body:not([data-view="call"]) .panel{box-shadow:none}
   .dock:not(.dock-mini) .dock-group:has(> .key:not([hidden])){flex:var(--n,1) 1 0;display:flex;flex-direction:column;width:100%}.dock-group:has(#bMic){--n:2}.dock-group:has(#bFlip:not([hidden])){--n:3}
   #dock .key{flex:1 1 0;width:100%;height:auto;min-height:0}#dock .key-leave{flex:1.3 1 0;width:100%;height:auto;margin:0}
   .grid[data-layout="solo"] > .tile.main > .tile-foot > .name{height:48px;font-size:1.25rem}
+}
+/* The Home Screen app on an iPhone, the window reported too short: the masses go down to the real edge of the screen and their words stay above the line where touches are sure to arrive (--vgap is 0 everywhere else, and then nothing here changes) */
+@media (max-width:699.98px) and (orientation:portrait){
+  html.installed body .view:not(#x){height:calc(100dvh + var(--vgap));bottom:auto}
+  html.installed :is(.view,.ringing){--safe-b:max(var(--vgap),env(safe-area-inset-bottom,0px));--dock-t:max(0px,var(--vgap),calc(env(safe-area-inset-bottom,0px) - 8px))}
+  html.installed :is(.call-main,.grid[data-layout="solo"]):not(#x){bottom:0}
+  html.installed .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){margin-bottom:0}
 }

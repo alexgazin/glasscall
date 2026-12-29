@@ -872,7 +872,7 @@ function hero() { const shut = SHUT.includes(homeNoteKey), wait = homeNoteKey ==
 // the other half of the first page is the sky of whoever is called: eight hours behind mine, because then one of the two always has day while the other has night. On a tall page only the picture is parted, the words and keys stand in my hour
 function homeSky() {
   if (!window.Hour) return; const o = Hour.of(Hour.mine() - 480), wide = getComputedStyle($('.sky-b')).display !== 'none', set = (el, on) => { if (el) on ? Hour.put(el, o) : Hour.off(el); };
-  set($('#hero .mama'), true); for (const el of ['.sky-b', '#homeFaces']) set($('#home ' + el), wide); set($('#home .mast-r'), wide);
+  set($('#hero .mama'), true); for (const el of ['.sky-b', '#homeFaces']) set($('#home ' + el), wide); set($('#home .mast-r'), wide && !(mShort.matches && document.body.classList.contains('has-rooms'))); // (a phone on its side with a list: the name and the language stand over the list, in my sky)
 }
 addEventListener('resize', () => { if (!$('#home').hidden) homeSky(); }); setInterval(() => { if (!document.hidden && !$('#home').hidden) homeSky(); }, 3e5);
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
@@ -1973,7 +1973,7 @@ function pipSlots(pip) {
   const tb = $('#topbar').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(), vertical = dk.height > dk.width, dkTop = dk.top - (parseFloat(getComputedStyle($('#dock')).translate.split(' ')[1]) || 0); // (where the dock stands: a resting one is 8 px lower)
   const mb = m + Math.max(0, r.bottom - innerHeight), top = Math.max(m, tb.bottom - r.top + 8), right = vertical ? r.right - dk.left + 10 : m;
   const lowL = !vertical && dk.left < r.left + m + w + 16 ? r.bottom - dkTop + 12 : mb, lowR = !vertical && dk.right > r.right - m - w - 16 ? r.bottom - dkTop + 12 : mb; // (mb: never in the strip under the reported window) clear the dock when it would sit under the window
-  if ((mNarrow.matches || mShort.matches) && grid().dataset.layout === 'alone') { const y = [r.width - w - (vertical ? right : 0), Math.max(0, tb.bottom - r.top)]; return { tl: [m, top], tr: y, bl: [m, top], br: y }; } // (alone on a phone the foot of the page is the key that sends the link: one's own picture keeps to the top)
+  if ((mNarrow.matches || mShort.matches) && grid().dataset.layout === 'alone') { const y = [vertical ? 0 : r.width - w, Math.max(0, tb.bottom - r.top)]; return { tl: [m, top], tr: y, bl: [m, top], br: y }; } // (alone on a phone the foot of the page is the key that sends the link: one's own picture keeps to the top)
   const u = mb - m, foot = (low) => r.height - h - (low === mb ? u : low - 12); // (the lower corners: flush with the edge of the window and with the dock, in a corner of my own sky)
   return { tl: [m, top], tr: [r.width - w - right, top], bl: [0, foot(lowL)], br: [r.width - w - (vertical ? right - 10 : 0), foot(lowR)] };
 }

@@ -107,9 +107,9 @@
 .cd-back{position:absolute;inset:0;z-index:1;border-radius:inherit;background:var(--ivory) center/100% 100% no-repeat;display:none}
 .is-turn .cd-back{display:block;background-image:url("/art/v4/g/card-back.webp")}
 .cd-card:active{filter:brightness(.97)}
-.cd-o:not(.is-ok,.is-no){background:linear-gradient(var(--onyx-3),var(--onyx-1));box-shadow:var(--hair),var(--toplight)}
+.cd-o:not(.is-ok,.is-no){background:var(--onyx-3);box-shadow:none}
 .cd-o i{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 30%,transparent)}
-.cd-bar{background:var(--onyx-3)}.cd-bar i{background:linear-gradient(90deg,var(--line-field),var(--champagne))}
+.cd-bar{background:var(--onyx-3)}.cd-bar i{background:var(--champagne)}
 .wd .sheet-art{margin-top:2px}
 @media (max-width:699.98px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{width:auto;height:clamp(0px,46dvh - 240px,190px)} }   /* (under the lesson page the sheet is short: the fields and the words of help first) */
 @media (max-width:699.98px) and (max-height:710px){ body.on-stage #words:not([data-view="pick"],[data-view="play"]) .sheet-art{display:none} }

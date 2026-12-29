@@ -1,9 +1,9 @@
 /* the games of a call (games.js): loaded with them, never in a plain call. Tokens are the ones of styles.css. */
 /* the stage: the card and the faces; the rows and columns are written by games.js. The bands for the top bar and the dock are the ones of a group call */
-.grid[data-layout="play"]{display:grid;gap:var(--gap);align-content:stretch;padding:56px max(12px,var(--safe-r)) 76px max(12px,var(--safe-l))}
+.grid[data-layout="play"]{display:grid;gap:var(--gap);align-content:stretch;padding:56px max(12px,var(--safe-r)) calc(var(--dock-h) + 8px) max(12px,var(--safe-l))}
 .grid[data-layout="play"] > .tile{border-radius:var(--r-14)}
 .grid[data-layout="play"] > .tile:not(.contain) .media{object-position:50% 28%} /* (a low tile cuts an upright picture: the head stays) */
-@media (max-width:699.98px){.grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(max(12px,var(--safe-b) + 4px) + 60px);--gap:6px}}
+@media (max-width:699.98px){.grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t) + 4px) + 44px) 8px calc(var(--dock-h) + var(--dock-t,0px) + 8px);--gap:6px}}
 .simple .grid[data-layout="play"]{padding-bottom:calc(max(12px,var(--safe-b) + 4px) + 104px)}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .grid[data-layout="play"]{padding:calc(max(8px,var(--safe-t)) + 44px) calc(max(10px,var(--safe-r)) + var(--dock-h) + 10px) max(8px,var(--safe-b)) max(8px,var(--safe-l));--gap:6px}
@@ -153,7 +153,7 @@
   .gm-abc[data-lg="ru"]{grid-template-columns:repeat(11,minmax(0,1fr))}.gm-abc[data-lg="en"]{grid-template-columns:repeat(9,minmax(0,1fr))}.gm-l{height:34px;font-size:var(--t-13)}
   .gm-h h2:has(.gm-hw) .gm-nm{display:none}.gm-hw{display:inline}.gm-side:has(.gm-tools) .gm-secret,.gm-side:has(.gm-tools) .gm-gs:empty{display:none}.gm-side:has(.gm-tools){align-content:start;gap:4px;padding-top:2px}.gm-side:has(.gm-tools) .gm-c{height:34px}.gm-side:has(.gm-tools) > .gm-acts{gap:4px}.gm-side:has(.gm-tools) > .gm-acts .btn{height:34px;font-size:var(--t-13)}
 }
-@media (hover:hover) and (pointer:fine){.gm-l:not([disabled]):hover{background:var(--onyx-3)}.gm-board.is-my .gm-cell:not([aria-disabled]):hover{background:radial-gradient(closest-side,color-mix(in srgb,var(--ivory) 10%,transparent),transparent)}.gm-c:not([aria-pressed="true"]):hover{background:color-mix(in srgb,var(--ivory) 6%,transparent)}.gmp-g:not([disabled]):hover{background:color-mix(in srgb,var(--ivory) 5%,transparent)}}
+@media (hover:hover) and (pointer:fine){.gm-l:not([disabled]):hover{background:var(--onyx-4)}.gm-board.is-my .gm-cell:not([aria-disabled]):hover{background:radial-gradient(closest-side,color-mix(in srgb,var(--ivory) 10%,transparent),transparent)}.gm-c:not([aria-pressed="true"]):hover{background:color-mix(in srgb,var(--ivory) 6%,transparent)}.gmp-g:not([disabled]):hover{background:color-mix(in srgb,var(--ivory) 5%,transparent)}}
 @media (forced-colors:active){.gm-c0,.gm-c1,.gm-c2,.gm-c3,.gm-c4,.gm-lamps,.gm-mask,.gm-board{forced-color-adjust:none}.gm-cell.is-win{outline:3px solid Highlight}}
 @media (prefers-reduced-motion:reduce){.gm-m,.gm-line,.gm-mask span,.gm-lamps i::before,.gm-lamps i::after{animation:none!important}}
 
@@ -184,8 +184,8 @@
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){.gmp .panel-body{padding:0 20px 12px;gap:10px}.gmp-g{min-height:60px;padding:8px 12px}}
 /* the finish of the drawings */
 .gm{box-shadow:var(--hair),var(--toplight)}
-.gm-l:not([disabled]){background:linear-gradient(var(--onyx-3),var(--onyx-1));box-shadow:var(--hair),var(--toplight)}
-.gm-l:not([disabled]):active{background:var(--onyx-3)}.gm-board.is-my .gm-cell:not([aria-disabled]):active{background:radial-gradient(closest-side,color-mix(in srgb,var(--ivory) 15%,transparent),transparent)}
+.gm-l:not([disabled]){background:var(--onyx-3);box-shadow:none}
+.gm-l:not([disabled]):active{background:var(--onyx-4)}.gm-board.is-my .gm-cell:not([aria-disabled]):active{background:radial-gradient(closest-side,color-mix(in srgb,var(--ivory) 15%,transparent),transparent)}
 .gmp-g{box-shadow:var(--hair),var(--toplight)}
 /* the end of a game: the cup for a win, the lamp for a word nobody guessed; the words and the key come first when the card is low */
 .gm-end .scene{width:min(170px,30cqh,60%);height:auto;aspect-ratio:1;margin:-8px 0 -4px}
@@ -196,4 +196,4 @@
 @container gm (max-height:470px){ .gm-pop{display:none} }
 .gm[data-k="croc"][data-ph="over"] .gm-sheet canvas{outline:1.5px solid var(--line-field);outline-offset:-8px}
 @container gm (max-height:330px){ .gm-art{display:none} }
-.gm-c[aria-pressed="true"],.gmp-seg button[aria-checked="true"],.gm-seat.is-turn{background:linear-gradient(var(--onyx-4),var(--onyx-3));color:var(--ivory);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 35%,transparent)}
+.gm-c[aria-pressed="true"],.gmp-seg button[aria-checked="true"],.gm-seat.is-turn{background:var(--onyx-4);color:var(--ivory);box-shadow:none}.gm-seat:not(#x){border-radius:12px 4px 4px 4px}.gm:not(#x){border-radius:var(--cut-p);box-shadow:none}.grid[data-layout="play"] > .tile:not(#x){border-radius:14px 4px 4px 4px}
