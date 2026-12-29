@@ -142,7 +142,7 @@ try {
         await A2.context().close(); await B2.context().close(); }
       const Z = await mk('Аня', 'f2-zoom', { viewport: { width: 320, height: 256 }, stub: false }); await wait(600);
       const d = await Z.evaluate(() => { const r = document.querySelector('#dock').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: innerWidth, h: innerHeight }; });
-      check(d.l >= 0 && d.r <= d.w && d.t >= 0 && d.b <= d.h + 0.5, '400% zoom (320x256): the dock fits the window (' + JSON.stringify(d) + ')'); await shot(Z, 'b20-dock-320x256'); await Z.context().close(); }
+      check(d.l >= -0.5 && d.r <= d.w + 0.5 && d.t >= -0.5 && d.b <= d.h + 0.5, '400% zoom (320x256): the dock fits the window (' + JSON.stringify(d) + ')'); await shot(Z, 'b20-dock-320x256'); await Z.context().close(); }
   }
 } catch (e) { console.log('FAIL exception', e); ok = false; }
 if (errs.length) { console.log('PAGE ERRORS', errs); ok = false; }

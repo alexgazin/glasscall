@@ -164,7 +164,7 @@ try {
     const lg = (await A.innerText('#chatLog')).replace(/\u00a0/g, ' '); check(lg.includes('Участник Маша в звонке') && !/вошёл|вышел/.test(lg), 'the join line has no gendered verb: ' + lg.replace(/\n/g, ' | '));
     await B.click('#bLeave'); await until(async () => /вышел/.test(await A.innerText('#chatLog')), 15000); check((await A.innerText('#chatLog')).replace(/\u00a0/g, ' ').includes('Участник Маша вышел'), 'the leave line is neutral');
     await A.click('#bLeave'); await A.waitForSelector('#ended:not([hidden])'); await wait(800);
-    const ld = (await A.innerText('#endedLede')).replace(/\u00a0/g, ' '); check(/меньше минуты|Участники: Маша/.test(ld) && !/В звонке/.test(ld) && !/1 минуту/.test(ld), 'B26 the ended screen: "меньше минуты", "Участники", not "В звонке": ' + ld);
+    const ld = (await A.innerText('#endedLede')).replace(/\u00a0/g, ' '); check(ld.trim() === 'Вы и Маша', 'B26 the ended screen names who was there and says the time once: ' + ld);
     await A.screenshot({ path: SHOTS + 'b26-ended-1280.png' });
     await close(A);
     const R2 = 'f3-copy2-' + Date.now() % 100000;

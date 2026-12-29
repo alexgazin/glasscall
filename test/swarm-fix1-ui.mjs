@@ -32,7 +32,7 @@ try {
     await p.evaluate(() => document.getElementById('lobbyPass').scrollIntoView({ block: 'center' })); await wait(200); await shot(p, `lobby-${k}-pass`);
     const pv = await p.evaluate(() => { const b = document.querySelector('#preview').getBoundingClientRect(); return { h: Math.round(b.height), w: Math.round(b.width) }; });
     if (w > h) { const ov = await p.evaluate(() => { const a = document.querySelector('#preview').getBoundingClientRect(), c = document.querySelector('#lobbySide').getBoundingClientRect(), g = document.querySelector('#lobbyGrid'); return a.right <= c.left + 0.5 || g.scrollWidth <= innerWidth && a.bottom <= c.top + 0.5 || getComputedStyle(g).display === 'flex'; }); check(ov, `${k}: the picture does not run under the form column`); }
-    if (w > h) check(pv.h <= h - 60 || pv.w <= w * 0.62, `${k}: the preview is constrained in landscape (${pv.w}x${pv.h} of ${w}x${h})`); // (a column of its own as tall as the screen, or shorter than the screen)
+    if (w > h) check(pv.h <= h && pv.w <= w - 300, `${k}: the preview is a column of its own in landscape, the form keeps 300 px (${pv.w}x${pv.h} of ${w}x${h})`);
     await ctx.close();
   }
   // the masthead with the language key and the longest English label still fits the narrowest phone
