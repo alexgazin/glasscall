@@ -3344,3 +3344,4 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 @media (max-width:699.98px){ .dk-tmr:not(#x){padding-top:6px;padding-bottom:6px}.dk-tmr b{font-size:1.25rem} }
 /* the words being written on a page lie on the paper itself, at any hour (the ink of the hour is dark by day) */
 .an-ta:not(.docked):not(#x){background:rgba(255,243,224,.94);border-color:#1d2c7c}.an-ta:not(.docked):focus{box-shadow:0 0 0 1px #1d2c7c}
+@media (max-width:699.98px){ .dk-tmr:not(:has(.dk-lcx)):not(#x):not(#x){min-height:40px;padding-top:4px;padding-bottom:4px} }
