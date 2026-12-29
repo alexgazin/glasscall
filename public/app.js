@@ -5,7 +5,7 @@ import { Sfu, carried } from '/sfu.js?v=1';
 import { createEngine, gain } from '/engine.js?v=1';
 import { copyPlan, ownNeed, cleanWith, leastSeen, least } from '/engine.js?v=1';
 import * as Mv from '/motion.js?v=1';
-import { med, photos, stk, stkName, stkSrc, hasStk, scene, scene2, cover, letterMed, drawLetter, ART, ART2 } from '/art.js?v=1';
+import { hero as drawnPair, med, photos, stk, stkName, stkSrc, hasStk, scene, scene2, cover, letterMed, drawLetter, ART, ART2 } from '/art.js?v=1';
 
 // A browser can forbid its storage (cookies blocked: the very word localStorage throws) or have no room left (setItem throws). Things are then remembered until the page is closed, and every key goes on working.
 for (const k of ['localStorage', 'sessionStorage']) try { window[k].getItem('gc-lang'); } catch { const m = new Map(); Object.defineProperty(window, k, { configurable: true, value: { getItem: (a) => m.get(a) ?? null, setItem: (a, v) => { m.set(a, String(v)); }, removeItem: (a) => { m.delete(a); } } }); }
@@ -54,10 +54,9 @@ if (INSTALLED) { document.documentElement.classList.add('installed');
 const I18N = {
   ru: {
     title1: 'Звонки', title2: 'для своих.',
-    homeLede: 'Ссылка, имя~— и~вы в~разговоре. Без~аккаунтов, напрямую между~вами.',
+    homeLede: 'Ссылка, имя~— и~вы в~разговоре. Без~аккаунтов и~установки.',
     yourName: 'Ваше имя', namePh: 'Например, Саша', newCall: 'Создать звонок', haveCode: 'Войти по~коду',
     roomCode: 'Код комнаты', joinCode: 'Войти', back: 'Назад',
-    colophon: 'Картинка и~звук идут напрямую между участниками.',
     langOther: 'English', toHomeAria: 'Glass, на главную',
     errName: 'Назовите себя: так вас увидят в~звонке.', errCode: 'Введите код комнаты или вставьте ссылку целиком.',
     noteBadLink: 'Такой комнаты нет. Проверьте ссылку или создайте новый звонок.',
@@ -176,13 +175,14 @@ const I18N = {
     sharp: 'Максимальная чёткость', sharpHint: 'Резкость важнее плавности: для разговора лицом к~лицу.',
     sounds: 'Звуки', soundsHint: 'Тихие сигналы: вход и выход участников, стук в~комнату, новое сообщение, поднятая рука.',
     shareOver: '{name} уже показывает экран. Ваш показ заменит его у всех. Показать свой экран?', shareOverB: 'Открыта доска ({name}). Ваш показ заменит её у всех. Показать свой экран?', shareOverYes: 'Показать свой', shareOverNo: 'Отмена', sessTaken: 'Теперь экран показывает {name}', sessTakenMe: 'Теперь все видят ваш экран', sessLost: 'Теперь показывает {name}, ваш показ остановлен', boardLost: 'Теперь показывает {name}. Доска вернётся после показа.',
-    glow: 'Небо друга вокруг кадра', glowHint: 'Когда кадр показан целиком, вокруг него~— цвет неба за~окном друга.', thereAt: 'там {t}',
+    glow: 'Небо друга вокруг кадра', glowHint: 'Когда кадр показан целиком, вокруг него~— цвет неба за~окном друга.', thereAt: 'сейчас там~{t}',
     audioSec: 'Звук', denoise: 'Умное шумоподавление', denoiseHint: 'Убирает клавиатуру, вентилятор и~улицу. Для~музыки и~пения — «Студийный звук».',
     spatial: 'Пространственный звук', spatialHint: 'Голос слышен с~той стороны, где человек на~экране. Лучше в~наушниках.',
     studio: 'Студийный звук', studioHint: 'Без~обработки, стерео: для музыки и~хорошего микрофона. Только в~наушниках.',
     myPeople: 'Позвонить', peopleHub: 'Люди и~комнаты', personAdd: 'Добавить человека', myRooms: 'Мои комнаты', roomPerm: 'Постоянная комната', a2hsOpen: 'На~экран «Домой»', ncT: 'Связь', ncRun: 'Проверяем…', ncFail: 'Не~проверена',
     simpleT: 'Простой вид', simpleHint: 'В~звонке только три крупные кнопки со~словами: микрофон, камера, выход. Вернуться: «Обычный вид» вверху.', simpleOff: 'Обычный вид', simpleTitle: 'Звонок',
     simpleOffT: 'Вернуть обычный вид?', simpleOffP: 'Появятся все кнопки и~меню.', simpleOffY: 'Да, вернуть', simpleOffN: 'Оставить как есть', simpleLeaveT: 'Закончить разговор?', simpleLeaveY: 'Да, выйти', simpleLeaveN: 'Остаться',
+    klMic: 'Слышно', klMicOff: 'Не~слышно', klCam: 'Видно', klCamOff: 'Не~видно', klFlip: 'Камера', klShare: 'Экран', klReact: 'Реакции', klChat: 'Чат', klMore: 'Ещё', klLeave: 'Выйти',   // (the words under the signs of the dock)
     kwMic: 'Микрофон', kwMicOff: 'Микрофон выключен', kwCam: 'Камера', kwCamOff: 'Камера выключена', kwLeave: 'Выйти', simpleAlone: 'Подождите немного: когда кто‑нибудь войдёт, он~появится здесь сам.',
     uiSec: 'Интерфейс', autoHide: 'Прятать панели',
     autoHideHintFine: 'Через несколько секунд без~движения мыши. Клавиша~H~— спрятать сразу.', autoHideHintTouch: 'Через несколько секунд. Коснитесь экрана, чтобы вернуть.',
@@ -228,10 +228,9 @@ const I18N = {
   },
   en: {
     title1: 'Calls for', title2: 'your people.',
-    homeLede: 'A link, a name, and you are talking. No accounts, straight between you.',
+    homeLede: 'A link, a name, and you are talking. No accounts, nothing to install.',
     yourName: 'Your name', namePh: 'For example, Sasha', newCall: 'Start a call', haveCode: 'Join with a code',
     roomCode: 'Room code', joinCode: 'Join', back: 'Back',
-    colophon: 'Picture and sound travel directly between the people in the call.',
     langOther: 'Русский', toHomeAria: 'Glass, home',
     errName: 'Tell us your name: it is how the others will see you.', errCode: 'Enter the room code or paste the whole link.',
     noteBadLink: 'There is no such room. Check the link or start a new call.',
@@ -350,13 +349,14 @@ const I18N = {
     sharp: 'Maximum sharpness', sharpHint: 'Sharpness before smoothness: for talking face to face.',
     sounds: 'Sounds', soundsHint: 'Quiet cues: someone joins or leaves, knocks at the door, writes or raises a hand.',
     shareOver: '{name} is already presenting. Your share will replace it for everyone. Share your screen?', shareOverB: 'The board is open ({name}). Your share will replace it for everyone. Share your screen?', shareOverYes: 'Share mine', shareOverNo: 'Cancel', sessTaken: '{name} is now presenting', sessTakenMe: 'Everyone now sees your screen', sessLost: '{name} is now presenting, your share has stopped', boardLost: '{name} is now presenting. The board comes back after that.',
-    glow: 'Your friend’s sky around the picture', glowHint: 'When the picture is shown whole, the colour of the sky at your friend’s window lies around it.', thereAt: '{t} there',
+    glow: 'Your friend’s sky around the picture', glowHint: 'When the picture is shown whole, the colour of the sky at your friend’s window lies around it.', thereAt: 'it is~{t} there',
     audioSec: 'Sound', denoise: 'Smart noise reduction', denoiseHint: 'Removes keyboard, fan and street noise. For music and singing use Studio sound.',
     spatial: 'Spatial sound', spatialHint: 'A voice comes from the side where the person is on screen. Best with headphones.',
     studio: 'Studio sound', studioHint: 'Unprocessed stereo, for music and a good microphone. Headphones only.',
     myPeople: 'Call', peopleHub: 'People and rooms', personAdd: 'Add a person', myRooms: 'My rooms', roomPerm: 'A permanent room', a2hsOpen: 'Add to Home Screen', ncT: 'Connection', ncRun: 'Checking…', ncFail: 'Not checked',
     simpleT: 'Simple view', simpleHint: 'In a call only three large buttons with words: microphone, camera, leave. To go back: “Normal view” at the top.', simpleOff: 'Normal view', simpleTitle: 'Call',
     simpleOffT: 'Back to the normal view?', simpleOffP: 'All buttons and menus will appear.', simpleOffY: 'Yes, go back', simpleOffN: 'Keep it as it is', simpleLeaveT: 'End the conversation?', simpleLeaveY: 'Yes, leave', simpleLeaveN: 'Stay',
+    klMic: 'Heard', klMicOff: 'Muted', klCam: 'Seen', klCamOff: 'Hidden', klFlip: 'Flip', klShare: 'Screen', klReact: 'React', klChat: 'Chat', klMore: 'More', klLeave: 'Leave',
     kwMic: 'Microphone', kwMicOff: 'Microphone is off', kwCam: 'Camera', kwCamOff: 'Camera is off', kwLeave: 'Leave', simpleAlone: 'Wait a little: when someone joins, they appear here by themselves.',
     uiSec: 'Interface', autoHide: 'Hide panels',
     autoHideHintFine: 'After a few seconds without mouse movement. The H key hides them at once.', autoHideHintTouch: 'After a few seconds. Tap the screen to bring them back.',
@@ -844,7 +844,7 @@ function speakLevel(tile, l, allow = true) {
 
 // ---------------- the light (screens without live video only) ----------------
 // A GPU draws it for next to nothing; a software rasteriser (no GPU, a blocklisted driver) would burn the processor the call needs: then the baked still, like without WebGL
-const skyNow = () => getComputedStyle(document.documentElement).getPropertyValue('--onyx-0').trim() || '#351354';
+const skyNow = () => getComputedStyle(document.documentElement).getPropertyValue('--onyx-0').trim() || '#082289';
 let ambName = null; // the ground of a page is the hour outside (public/hour.js); what is said here is only which page it lies under, for the styles
 function setAmbient(name) { const b = document.body; ambName = name || null; b.dataset.ambient = name ? 'on' : 'off'; b.dataset.amb = name || ''; }
 
@@ -863,19 +863,25 @@ function homeFace(which) {
   $('#homeFaces').dataset.face = which; $('.face-new').toggleAttribute('inert', which !== 'new'); $('#joinForm').toggleAttribute('inert', which !== 'code');
   if (which === 'code' && !isTouch()) setTimeout(() => $('#joinCode').focus(), 120);
 }
-const heroArt = () => ['gran', 'mama'].map((n) => `<picture class="who-win ${n}"><source type="image/avif" srcset="/art/v3/${n}.avif"><img src="/art/v3/${n}.webp" width="620" height="878" alt="" draggable="false" decoding="async" fetchpriority="high"></picture>`).join(''); // (the same two files as the preload lines of server.js)
+const heroArt = drawnPair;
 const SHUT = ['noteDeclined', 'noteLocked', 'noteFull', 'noteBadLink', 'deniedNames', 'deniedMany', 'deniedRemoved']; // refusals that are said on the home page: the door is closed
 function paintArt(el, k, html) { if (!el || el.dataset.k === k) return; el.dataset.k = k; el.innerHTML = html; } // one picture of a screen: asked for when that screen is shown, kept while it says the same
 const hasNote = () => SHUT.includes(homeNoteKey);
 function hero() { const shut = SHUT.includes(homeNoteKey), wait = homeNoteKey === 'noteFull' || homeNoteKey === 'deniedMany'; // full or too many tries: only wait, so an hourglass and not the closed door
-  paintArt($('#hero'), wait ? 'sand' : shut ? 'shut' : 'win', wait ? scene2('sand', 'hero-shut', true) : shut ? scene('s/closed', 'hero-shut', true) : heroArt()); if (!shut && window.Hour) $('#hero .mama')?.style.setProperty('--print', Hour.of(Hour.mine() + 420).vars['--print']); /* (seven hours further on: people of one family seldom live in one hour) */  }
+  paintArt($('#hero'), wait ? 'sand' : shut ? 'shut' : 'win', wait ? scene2('sand', 'hero-shut', true) : shut ? scene('s/closed', 'hero-shut', true) : heroArt()); homeSky(); }
+// the other half of the first page is the sky of whoever is called: eight hours behind mine, because then one of the two always has day while the other has night. On a tall page only the picture is parted, the words and keys stand in my hour
+function homeSky() {
+  if (!window.Hour) return; const o = Hour.of(Hour.mine() - 480), wide = getComputedStyle($('.sky-b')).display !== 'none', set = (el, on) => { if (el) on ? Hour.put(el, o) : Hour.off(el); };
+  set($('#hero .mama'), true); for (const el of ['.sky-b', '#homeFaces']) set($('#home ' + el), wide); set($('#home .mast-r'), wide);
+}
+addEventListener('resize', () => { if (!$('#home').hidden) homeSky(); }); setInterval(() => { if (!document.hidden && !$('#home').hidden) homeSky(); }, 3e5);
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
 const a2hsWanted = () => isTouch() && !INSTALLED && localStorage.getItem('gc-a2hs') !== '0';
 addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preventDefault(); bip = e; }); addEventListener('appinstalled', () => { bip = null; a2hsOff(); });
 function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
   const f = CALLS ? myPeople() : 0, more = !!CALLS && !f; // one quiet line leads to both as long as there is nobody to call
-  document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any);
+  document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any); if (!$('#home').hidden) homeSky();
   if (ambName === 'home') setAmbient('home', true); keepSync();
 }
 function homeLoad() {
@@ -1852,7 +1858,7 @@ function layout() {
     tileAria(x);
   }
   if (Mv.holding() && S.entered) requestAnimationFrame(() => { const m = mainTile(); if (S.lastLay === 'solo' && m && !m.isSelf) { if (m.opened) Mv.drop(true); else Mv.holdIn(m.el); } else if (S.lastLay !== 'alone' || !callNames[S.room]) Mv.drop(true); });
-  if (!Mv.holding() && lay === 'solo' && S.lastLay === 'alone' && main && S.entered && !RM.matches) main.el.animate([{ opacity: 0, scale: '1.03' }, { opacity: 1, scale: '1' }], Mv.spring('soft')); // someone arrives: the picture settles in
+  if (!Mv.holding() && lay === 'solo' && S.lastLay === 'alone' && main && !main.isSelf && S.entered && !RM.matches) comeIn(main); // someone arrives: the picture settles in
   S.lastLay = lay; g.dataset.layout = lay; g.dataset.selfview = sv ? '1' : ''; zoomUI(); g.classList.toggle('has-share', !!sharer);
   document.body.dataset.scene = S.sharing ? 'sharing' : sharer ? 'watching' : lay === 'alone' ? 'alone' : lay === 'solo' ? 'call' : 'group';
   const cs = getComputedStyle(g); const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.columnGap) || 8;
@@ -1913,6 +1919,7 @@ function onVideoSize(tl) {
 function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
   const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto && !tl.isSelf : false); // a choice made for the 1:1 stage does not follow the picture into a grid
+  el.classList.toggle('whole', share || tl.fit === true); // (asked for whole: to the last edge. By itself a phone shows a wide picture as large as the page allows)
   if (el.classList.contains('contain') === fit) return;
   el.classList.toggle('contain', fit);
   if (isMain) { $('#mFit').setAttribute('aria-checked', String(fit)); glowSync(); if (fit) fitHint(tl); }
@@ -1926,7 +1933,7 @@ const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('
   grid().addEventListener('pointerup', (e) => {
     const m = e.target.closest('.tile.main'); if (S.simple || !m || e.target.closest('button') || e.button) return;
     if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28 && m.classList.contains('selfview')) { if (S.rawVideo) setCamZoom(S.zoom > 1.05 ? 1 : 2, 0.5, 0.5); last.t = 0; } // yourself: a double tap is zoom 1x <-> 2x
-    else if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28) { const tl = mainTile(); if (tl) setFit(tl, !m.classList.contains('contain')); last.t = 0; }
+    else if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28) { const tl = mainTile(); if (tl) setFit(tl, m.classList.contains('contain') ? false : tl.auto && mNarrow.matches ? null : true); last.t = 0; }
     else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   });
 })();
@@ -1934,10 +1941,19 @@ const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('
 function glowSync() { document.body.classList.toggle('no-glow', !S.glow); }
 // everything of a friend stands in the hour of the friend: their clock comes with their state, the colours are worked out here. In another hour than mine the plate with the name says which
 function skyOf(tl, tz) {
-  if (!window.Hour || !tl?.el || !Number.isFinite(tz)) return; Hour.put(tl.el, Hour.of(tz));
+  if (!window.Hour || !tl?.el || !Number.isInteger(tz) || Math.abs(tz) > 840) return; Hour.put(tl.el, Hour.of(tz));
   const s = tz === Hour.mine() ? '' : t('thereAt', { t: Hour.clock(tz) }); for (const e of tl.el.querySelectorAll('.hr')) if (e.textContent !== s) { e.textContent = s; e.hidden = !s; }
 }
 setInterval(() => { if (!document.hidden) for (const [id, p] of peers) skyOf(tiles.get(id), p.state?.tz); }, 15e3);
+
+// somebody comes in where I was alone: their clock is a moment behind their name, and without it nobody knows the colour. Meanwhile the empty half stays my sky
+function comeIn(tl) {
+  const t0 = performance.now(), hold = tl.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 500 });
+  (function look() {
+    const tz = peers.get(tl.id)?.state?.tz, known = Number.isInteger(tz) && Math.abs(tz) <= 840; if (!known && performance.now() - t0 < 320) return void setTimeout(look, 30);
+    hold.cancel(); if (!S.live || mainTile() !== tl || !window.Hour) return; skyOf(tl, tz); Mv.arrive(tl.name, (e) => Hour.put(e, Hour.of(known ? tz : Hour.mine())));
+  })();
+}
 
 // ---- self view: 1:1 while held, thrown to the nearest corner with momentum
 const pipState = { corner: 'br', x: 0, y: 0, raf: 0 };
@@ -4119,7 +4135,7 @@ function leave(toHome, note) {
   binOut();
 }
 let endN = 0;
-function endArt() { const mv = !!S.movedTo, a = scene(mv ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), mv ? 'moved' : 'ended', mv ? a : a + '<span class="twin-lamp"></span>'); }
+function endArt() { const mv = !!S.movedTo, a = scene(mv ? 's/calling' : 's/ended', '', true); paintArt($('#endedArt'), mv ? 'moved' : 'ended', mv ? a : a + `<span class="twin-lamp">${scene('s/out', '', true)}</span>`); }
 function showEnded(ms, names) {
   const art = $('#endedArt'), n = ++endN; art.classList.remove('go'); // (while the page is still hidden: the end of the next call begins dark as well)
   wordsLinks(); $('#endedChat').hidden = ![...chatMsgs.values()].some((m) => !m.del);  show('ended');
@@ -5274,7 +5290,7 @@ function startRec() {
   const addAudio = (tr) => { if (!tr || nodes.has(tr.id)) return; try { const n = ctx.createMediaStreamSource(new MediaStream([tr])); n.connect(dest); nodes.set(tr.id, n); } catch {} };
   const name = `glass-${S.room}-`; if (S.audioTrack) addAudio(S.audioTrack); if (S.shareAudio) addAudio(S.shareAudio); for (const p of peers.values()) p.stream.getAudioTracks().forEach(addAudio); $$('#grid audio').forEach((a) => a.srcObject?.getAudioTracks().forEach(addAudio)); // (the voices, and the sound of what is shown)
   // the file is kept and sent on, so it wears the look of the call: a hairline of gold, the name of the site and the day at the foot, the letter in its medallion where a camera is off
-  const W = 1280, H = 720, FOOT = 34, GOLD = '#a97c3c', cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d'), SERIF = '"Pliant",Georgia,serif', medals = new Map(), day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
+  const W = 1280, H = 720, FOOT = 34, GOLD = '#a97c3c', cvs = document.createElement('canvas'); cvs.width = W; cvs.height = H; const x = cvs.getContext('2d'), SERIF = '"Glass Pliant",Georgia,serif', medals = new Map(), day = new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
   try { for (const f of [`400 20px ${SERIF}`, '500 18px "Onest"']) document.fonts.load(f, 'АяGz1').then(() => medals.clear()).catch(() => {}); } catch {}
   const medal = (l, px) => { const k = l + px; let c = medals.get(k); if (!c) { c = document.createElement('canvas'); c.width = c.height = Math.ceil(px * 1.3); drawLetter(c.getContext('2d'), c.width / 2, c.height / 2, px, l); medals.set(k, c); } return c; }; // (drawn once, not thirty times a second)
   const cell = (tl, dx, dy, dw, dh, contain) => {
@@ -5282,7 +5298,7 @@ function startRec() {
     const own = tl.own, v = own ? S.shareEl : tl.video, ok = v?.videoWidth && (own || tl.isScreen || (!tl.el.classList.contains('cam-off') && !tl.el.classList.contains('vpaused')));
     if (ok) { const s = (contain || tl.el.classList.contains('contain') ? Math.min : Math.max)(dw / v.videoWidth, dh / v.videoHeight); const vw = v.videoWidth * s, vh = v.videoHeight * s; if (!own && tl.video.classList.contains('mirror')) { x.translate(dx + dw, 0); x.scale(-1, 1); x.drawImage(v, dw / 2 - vw / 2 + 0, dy + (dh - vh) / 2, vw, vh); } else x.drawImage(v, dx + (dw - vw) / 2, dy + (dh - vh) / 2, vw, vh); }
     else { const g = x.createRadialGradient(dx + dw / 2, dy + dh * 0.47, 0, dx + dw / 2, dy + dh * 0.47, Math.min(dw, dh) * 0.8); g.addColorStop(0, 'rgba(196,128,56,.32)'); g.addColorStop(1, 'rgba(12,9,6,0)'); x.fillStyle = g; x.fillRect(dx, dy, dw, dh); const m = medal(initial(tl.name), Math.round(Math.min(dw, dh) * 0.56)); x.drawImage(m, dx + (dw - m.width) / 2, dy + dh * 0.47 - m.height / 2); }
-    x.restore(); x.font = '500 18px "Glass Signs","Pliant",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.strokeStyle = 'rgba(206,158,86,.36)'; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + 10.5, dy + dh - 41.5, tw - 1, 31, 9.5); x.stroke(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
+    x.restore(); x.font = '500 18px "Glass Signs","Glass Pliant",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; let label = tl.name; while (label.length > 2 && x.measureText(label).width > dw - 44) label = label.slice(0, -2) + '…'; const tw = x.measureText(label).width + 24; x.fillStyle = 'rgba(12,9,6,.86)'; x.beginPath(); x.roundRect(dx + 10, dy + dh - 42, tw, 32, 10); x.fill(); x.strokeStyle = 'rgba(206,158,86,.36)'; x.lineWidth = 1; x.beginPath(); x.roundRect(dx + 10.5, dy + dh - 41.5, tw - 1, 31, 9.5); x.stroke(); x.fillStyle = '#f1ebde'; x.fillText(label, dx + 22, dy + dh - 25);
   };
   const frame = () => { // the foot and the edge: never over a face
     x.font = `400 19px ${SERIF}`; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#cac3b9'; const y = H - FOOT / 2 - 2; x.fillText('Glass', 20, y); const gw = x.measureText('Glass').width; x.textAlign = 'right'; x.fillText(day, W - 20, y); const dw = x.measureText(day).width, x0 = 36 + gw, x1 = W - 36 - dw;

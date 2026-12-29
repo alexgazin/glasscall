@@ -121,7 +121,20 @@ export const extra = Object.fromEntries(Object.entries(T));
 /* one drawing: washes, the main line twice, then the gold */
 export const draw = (o) => (o.w || '') + (o.t ? `<path class="_t" d="${o.t}"/>` : '') + (o.m ? `<path d="${o.m}"/><path d="${o.m}" transform="translate(.5)"/>` : '') + (o.s ? `<path class="_s" d="${o.s}"/>` : '') + (o.x ? `<path class="_x" d="${o.x}"/>` : '') + (o.b ? `<path class="_b" d="${o.b}"/>` : '') + (o.b2 ? `<path class="_g" d="${o.b2}"/>` : '') + (o.g ? `<path class="_g" d="${o.g}"/>` : '') + (o.h ? `<path class="_h" d="${o.h}"/>` : '') + (o.f ? `<path class="_f" d="${o.f}"/>` : '');
 export const clean = (s) => s.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1').replace(/\.0+(?=\D)/g, '');
-export const symbol = (id) => clean(`<symbol id="i-${id}" viewBox="0 0 24 24">${draw(ICONS[id] || T[id])}</symbol>`);
+// the ten signs of the dock are masses, not lines: a word stands under each, and both are read across a room
+export const MASS = {
+  'mic': '<rect class="_s" x="7.6" y="1.8" width="8.8" height="13" rx="4.4"/><path d="M4.4 11.4a7.6 7.6 0 0 0 15.2 0M12 19v3.2" stroke-width="2.4"/>',
+  'mic-off': '<rect class="_s" x="7.6" y="1.8" width="8.8" height="13" rx="4.4"/><path d="M4.4 11.4a7.6 7.6 0 0 0 15.2 0M12 19v3.2" stroke-width="2.4"/><path class="_c" d="M4.4 1.2 22.6 21"/><path d="M2.6 2.4 20.8 22.2" stroke-width="2.6"/>',
+  'cam': '<path class="_s" d="M4.6 5h8.3a3.2 3.2 0 0 1 3.2 3.2v7.6a3.2 3.2 0 0 1-3.2 3.2H4.6a3.2 3.2 0 0 1-3.2-3.2V8.2A3.2 3.2 0 0 1 4.6 5zM17.8 10.1l3.4-2.5a1 1 0 0 1 1.6.8v7.2a1 1 0 0 1-1.6.8l-3.4-2.5z"/>',
+  'cam-off': '<path class="_s" d="M4.6 5h8.3a3.2 3.2 0 0 1 3.2 3.2v7.6a3.2 3.2 0 0 1-3.2 3.2H4.6a3.2 3.2 0 0 1-3.2-3.2V8.2A3.2 3.2 0 0 1 4.6 5zM17.8 10.1l3.4-2.5a1 1 0 0 1 1.6.8v7.2a1 1 0 0 1-1.6.8l-3.4-2.5z"/><path class="_c" d="M4.4 1.2 22.6 21"/><path d="M2.6 2.4 20.8 22.2" stroke-width="2.6"/>',
+  'share': '<path class="_s" fill-rule="evenodd" d="M4.2 3.4h15.6a2.8 2.8 0 0 1 2.8 2.8v9.2a2.8 2.8 0 0 1-2.8 2.8H4.2a2.8 2.8 0 0 1-2.8-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8zM12 6l-4.3 4.5h2.9v4.7h2.8v-4.7h2.9z"/><path d="M8 21.4h8" stroke-width="2.4"/>',
+  'share-on': '<path class="_s" fill-rule="evenodd" d="M4.2 3.4h15.6a2.8 2.8 0 0 1 2.8 2.8v9.2a2.8 2.8 0 0 1-2.8 2.8H4.2a2.8 2.8 0 0 1-2.8-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8zM9 7.8v6h6v-6z"/><path d="M8 21.4h8" stroke-width="2.4"/>',
+  'smile': '<path class="_s" fill-rule="evenodd" d="M12 1.6a10.4 10.4 0 1 0 0 20.8 10.4 10.4 0 0 0 0-20.8zM8.4 7.2a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zm7.2 0a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM6.4 13.4h11.2a5.6 5.6 0 0 1-11.2 0z"/>',
+  'chat': '<path class="_s" d="M5.4 3h13.2a4 4 0 0 1 4 4v6.6a4 4 0 0 1-4 4h-5.3l-4.9 4.3a1 1 0 0 1-1.7-.8v-3.5H5.4a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z"/>',
+  'more': '<path class="_s" d="M4.2 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zm7.8 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zm7.8 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z"/>',
+  'hangup': '<path class="_s" d="M12 7.4c-4.3 0-8.200 1.400-10.700 3.800a2 2 0 0 0-.1 2.750l2 2.300a1.700 1.700 0 0 0 2.100.36l2.950-1.650a1.700 1.700 0 0 0 .85-1.480V11.600a12 12 0 0 1 5.800 0v1.880c0 .6.330 1.180.850 1.480l2.950 1.650a1.700 1.700 0 0 0 2.100-.36l2-2.300a2 2 0 0 0-.1-2.750C20.200 8.800 16.300 7.400 12 7.400z"/>',
+};
+export const symbol = (id) => MASS[id] ? `<symbol id="i-${id}" viewBox="0 0 24 24">${MASS[id]}</symbol>` : clean(`<symbol id="i-${id}" viewBox="0 0 24 24">${draw(ICONS[id] || T[id])}</symbol>`);
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const put = (f, re, to) => { const a = fs.readFileSync(f, 'utf8'); if (!re.test(a)) throw new Error('no place for the icons in ' + f); fs.writeFileSync(f, a.replace(re, () => to)); };
   const all = Object.keys(ICONS).map((id) => '  ' + symbol(id)).join('\n'); put('public/index.html', /(?<=<svg class="sprite"[^>]*>\n)[\s\S]*?(?=\n<\/svg>)/, all);

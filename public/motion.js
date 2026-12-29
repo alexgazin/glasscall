@@ -75,10 +75,25 @@ const MASS = '#newCall,#joinByCode,#joinBtn,#passGo,#waitCopy,#rejoin'; let floo
 export const mass = (sec) => { for (const e of sec?.querySelectorAll(MASS) || []) if (!e.closest('[inert]')) { const r = box(e); if (r) return { r, el: e }; } return null; };
 export function pour(m, old, sec) {
   flood?.(); if (!m || !old || RM.matches || document.hidden || !old.animate) return; const s = document.createElement('div'), w = document.createElement('span'), cs = getComputedStyle(m.el), X = m.r.left, Y = m.r.top, up = (x, y) => ({ transform: `translate3d(${x}px,${y}px,0)` });
-  s.className = 'light-sheet'; s.setAttribute('aria-hidden', 'true'); s.style.borderTopLeftRadius = cs.borderTopLeftRadius; w.textContent = m.el.innerText.trim(); for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'lineHeight', 'letterSpacing', 'wordSpacing']) w.style[k] = cs[k]; w.style.top = cs.paddingTop; w.style.left = cs.paddingLeft; s.append(w); document.body.append(s); old.classList.add('leaving');
+  s.className = 'light-sheet'; s.setAttribute('aria-hidden', 'true'); s.style.borderTopLeftRadius = cs.borderTopLeftRadius; w.textContent = m.el.innerText.trim(); s.style.background = cs.backgroundColor; s.style.color = cs.color; /* (the light of the key itself: on the first page it is the light of the other hour) */ for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStretch', 'lineHeight', 'letterSpacing', 'wordSpacing']) w.style[k] = cs[k]; w.style.top = cs.paddingTop; w.style.left = cs.paddingLeft; s.append(w); document.body.append(s); old.classList.add('leaving');
   let a = s.animate([up(X, Y), up(0, 0)], { duration: 340, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'forwards' }); w.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: 340, fill: 'forwards' });
   const end = flood = () => { if (flood === end) flood = null; a.onfinish = null; a.cancel(); s.remove(); old.classList.remove('leaving'); }; s.addEventListener('pointerdown', end); setTimeout(end, 1600);
-  a.onfinish = () => { old.classList.remove('leaving'); const n = mass(sec), h = innerHeight + 8, k = n && n.r.bottom > innerHeight * 0.4 ? [n.r.left, n.r.top] : [0, h]; a = s.animate([up(0, 0), up(...k)], { duration: 460, easing: 'cubic-bezier(.45,0,.12,1)', fill: 'forwards' }); a.onfinish = end; };
+  a.onfinish = () => { old.classList.remove('leaving'); const n = mass(sec), h = innerHeight + 8, to = n ? getComputedStyle(n.el).backgroundColor : cs.backgroundColor; if (to !== s.style.backgroundColor) { const o = document.createElement('i'); o.style.background = to; s.append(o); o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'both' }); }
+    const k = n && n.r.bottom > innerHeight * 0.4 ? [n.r.left, n.r.top] : [0, h]; a = s.animate([up(0, 0), up(...k)], { duration: 460, easing: 'cubic-bezier(.45,0,.12,1)', fill: 'forwards' }); a.onfinish = end; };
+}
+
+// ---- somebody comes in. Until now the whole window was my sky: theirs comes in from the side and fills the empty half, their name stands in it and grows heavy, then the edge between the two runs away, and there is the face.
+// Under a second, transform and opacity only; a touch, a key or the next change ends it
+let come = null;
+export function arrive(name, dress) {
+  come?.(); if (RM.matches || document.hidden) return; const d = document.createElement('div'), sky = document.createElement('i'), n = document.createElement('p'), low = innerHeight > innerWidth, ax = low ? 'Y' : 'X', T = (v) => ({ transform: `translate${ax}(${v}%)` });
+  d.className = 'arrive-sky' + (low ? ' is-low' : ''); d.setAttribute('aria-hidden', 'true'); d.style.background = getComputedStyle(document.documentElement).getPropertyValue('--onyx-0'); dress(d); for (const w of [420, 640, 900]) { const b = document.createElement('b'); b.textContent = name; b.style.fontWeight = w; n.append(b); } d.append(sky, n); document.body.append(d);
+  const w = [...n.children].map((b) => b.offsetWidth), k = Math.min(1, ((low ? innerWidth : innerWidth / 2) - 48) / w[2]), [a, b, c] = n.children, f = 'both', soft = 'cubic-bezier(.2,.8,.2,1)', X = (i, s = 1) => `scaleX(${((w[2] / w[i]) * s).toFixed(4)})`; n.style.scale = k; // (the three weights are drawn to one width: the letters stay where they are and only gain weight)
+  const go = [sky.animate([{ ...T(100), easing: soft }, { ...T(50), offset: 0.34 }, { ...T(50), offset: 0.64, easing: 'cubic-bezier(.6,0,.2,1)' }, T(0)], { duration: 720, fill: f }),
+    a.animate([{ opacity: 0, transform: X(0, 0.94) }, { opacity: 1, transform: X(0), offset: 0.6 }, { opacity: 1, transform: X(0) }], { duration: 250, delay: 60, fill: f }),
+    b.animate([{ opacity: 0, transform: X(1) }, { opacity: 1, transform: X(1) }], { duration: 110, delay: 260, fill: f }), c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, delay: 360, fill: f }),
+    n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, delay: 690, fill: f }), d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, delay: 720, fill: f })];
+  const end = come = () => { if (come === end) come = null; for (const x of go) x.cancel(); d.remove(); for (const e of ['pointerdown', 'keydown']) removeEventListener(e, end, true); }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, end, true); go[5].onfinish = end; setTimeout(end, 1400);
 }
 
 // ---- a change of whole screens without a video on them. The page answers taps while the two screens cross (see ::view-transition in styles.css)

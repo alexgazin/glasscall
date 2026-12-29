@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="__CARD__">
 <meta name="twitter:image" content="__SITE__/card.jpg">
-<meta name="theme-color" content="#351354">
+<meta name="theme-color" content="#082289">
 <meta name="glass-build" content="__BUILD__">
 <meta name="glass-calls" content="__CALLS__">
 <meta name="glass-sw" content="__SW__">
@@ -78,8 +78,8 @@
 <link rel="apple-touch-startup-image" media="(device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="/splash/2064x2752.png">
 <link rel="apple-touch-startup-image" media="(device-width:1032px) and (device-height:1376px) and (-webkit-device-pixel-ratio:2) and (orientation:landscape)" href="/splash/2752x2064.png">
 <!-- /splash -->
-<link rel="preload" href="/fonts/pliant-cyrillic-1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/pliant-latin-1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/glass-pliant-cyrillic-1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/glass-pliant-latin-1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css?v=48">
 <!--hero-->
 <!-- the page's code and its static imports are fetched side by side, not one level after another (the URLs match the imports exactly, the server puts the build id into every ?v=) -->
@@ -191,6 +191,7 @@
 
     <div class="home-body">
       <!-- the drawn windows (or, with a refusal in words, the closed door): put here by startHome(), so a guest with a call link never downloads them -->
+      <i class="sky-b" aria-hidden="true"></i><!-- (on a wide screen: the other half of the page, the sky of whoever is being called) -->
       <div class="hero" id="hero" aria-hidden="true"></div>
       <div class="home-say">
       <h1 class="display" id="homeTitle"><span class="ln"><span data-i18n="title1">Звонки</span></span><span class="ln"><span data-i18n="title2">для своих.</span></span><span id="homeShut" hidden></span></h1>
@@ -240,7 +241,6 @@
       </p>
     </div>
 
-    <p class="colophon rise r4" data-i18n="colophon"></p>
   </section>
 
   <!-- ───────── LOBBY ───────── -->
@@ -366,21 +366,21 @@
       <nav class="dock chrome" id="dock" data-i18n-attr="aria-label:dockAria">
         <i class="dock-glide" aria-hidden="true"></i>
         <div class="dock-group">
-          <button class="key" id="bMic" type="button" aria-pressed="true" aria-keyshortcuts="M" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span><span class="kw" id="kwMic" aria-hidden="true"></span></button>
-          <button class="key" id="bCam" type="button" aria-pressed="true" aria-keyshortcuts="V" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span><span class="kw" id="kwCam" aria-hidden="true"></span></button>
-          <button class="key only-touch" id="bFlip" type="button" hidden data-i18n-attr="aria-label:flip"><svg class="ic flip-ico"><use href="#i-flip"/></svg></button>
+          <button class="key" id="bMic" type="button" aria-pressed="true" aria-keyshortcuts="M" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span><span class="kw" id="kwMic" aria-hidden="true"></span><span class="kl" aria-hidden="true"><b data-i18n="klMic"></b><b data-i18n="klMicOff"></b></span></button>
+          <button class="key" id="bCam" type="button" aria-pressed="true" aria-keyshortcuts="V" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span><span class="kw" id="kwCam" aria-hidden="true"></span><span class="kl" aria-hidden="true"><b data-i18n="klCam"></b><b data-i18n="klCamOff"></b></span></button>
+          <button class="key only-touch" id="bFlip" type="button" hidden data-i18n-attr="aria-label:flip"><svg class="ic flip-ico"><use href="#i-flip"/></svg><span class="kl" aria-hidden="true"><b data-i18n="klFlip"></b></span></button>
         </div>
         <i class="dock-sep only-fine" aria-hidden="true"></i>
         <div class="dock-group">
-          <button class="key only-fine" id="bShare" type="button" aria-pressed="false" aria-keyshortcuts="S" data-i18n-attr="aria-label:share" data-tip-on="shareStop" data-tip-off="share" data-key="S"><span class="duo"><svg class="ic"><use href="#i-share-on"/></svg><svg class="ic"><use href="#i-share"/></svg></span></button>
-          <button class="key only-fine" id="bReact" type="button" aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="R" data-i18n-attr="aria-label:reactions" data-tip="reactions" data-key="R"><svg class="ic"><use href="#i-smile"/></svg></button>
-          <button class="key" id="bChat" type="button" aria-expanded="false" aria-keyshortcuts="C" data-i18n-attr="aria-label:chat" data-tip="chat" data-key="C"><svg class="ic"><use href="#i-chat"/></svg><span class="badge tnum" id="chatBadge" hidden></span></button>
+          <button class="key only-fine" id="bShare" type="button" aria-pressed="false" aria-keyshortcuts="S" data-i18n-attr="aria-label:share" data-tip-on="shareStop" data-tip-off="share" data-key="S"><span class="duo"><svg class="ic"><use href="#i-share-on"/></svg><svg class="ic"><use href="#i-share"/></svg></span><span class="kl" aria-hidden="true"><b data-i18n="klShare"></b></span></button>
+          <button class="key only-fine" id="bReact" type="button" aria-haspopup="true" aria-expanded="false" aria-keyshortcuts="R" data-i18n-attr="aria-label:reactions" data-tip="reactions" data-key="R"><svg class="ic"><use href="#i-smile"/></svg><span class="kl" aria-hidden="true"><b data-i18n="klReact"></b></span></button>
+          <button class="key" id="bChat" type="button" aria-expanded="false" aria-keyshortcuts="C" data-i18n-attr="aria-label:chat" data-tip="chat" data-key="C"><svg class="ic"><use href="#i-chat"/></svg><span class="badge tnum" id="chatBadge" hidden></span><span class="kl" aria-hidden="true"><b data-i18n="klChat"></b></span></button>
         </div>
         <i class="dock-sep only-fine" aria-hidden="true"></i>
         <div class="dock-group">
-          <button class="key" id="bMore" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:moreBtn" data-tip="moreBtn"><svg class="ic"><use href="#i-more"/></svg><span class="badge tnum only-touch" id="moreBadge" hidden></span></button>
+          <button class="key" id="bMore" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:moreBtn" data-tip="moreBtn"><svg class="ic"><use href="#i-more"/></svg><span class="badge tnum only-touch" id="moreBadge" hidden></span><span class="kl" aria-hidden="true"><b data-i18n="klMore"></b></span></button>
         </div>
-        <button class="key key-leave" id="bLeave" type="button" aria-keyshortcuts="Shift+L" data-i18n-attr="aria-label:leave" data-tip="leave" data-key="Shift L"><svg class="ic"><use href="#i-hangup"/></svg><span class="kw" id="kwLeave" aria-hidden="true"></span></button>
+        <button class="key key-leave" id="bLeave" type="button" aria-keyshortcuts="Shift+L" data-i18n-attr="aria-label:leave" data-tip="leave" data-key="Shift L"><svg class="ic"><use href="#i-hangup"/></svg><span class="kw" id="kwLeave" aria-hidden="true"></span><span class="kl" aria-hidden="true"><b data-i18n="klLeave"></b></span></button>
       </nav>
 
       <div class="grid" id="grid" data-layout="alone"></div>

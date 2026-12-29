@@ -1,5 +1,7 @@
 Copyright 2025 The Pliant Project Authors (https://github.com/TheJonassss/Pliant)
 
+Modified version: "Glass Pliant" (glass-pliant-*.woff2). Changed for this site: the bearings and pairs of the Cyrillic letters, the space between words and the colon; weights 400-900 and widths 100-118 only; the glyphs a page of this site needs.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org

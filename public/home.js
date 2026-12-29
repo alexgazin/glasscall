@@ -70,7 +70,7 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
   const face = (r, px = 40) => med(r.e, px, { or: 'house', photo: photos()['r:' + r.c] }); // (`e` stays an emoji in the storage: older tabs understand it)
   function render() {
     const a = list(); x.homeRooms(a.length); x.keepFocus(row, () => { row.innerHTML = a.map((r) => `<li class="room-card"><button class="room-go" type="button" data-room="${esc(r.c)}" aria-label="${esc(t('roomGo', { name: r.n }))}">${face(r)}<span class="room-n">${esc(r.n)}</span></button><button class="ib ib-quiet room-more" type="button" data-roommore="${esc(r.c)}" aria-haspopup="dialog" aria-label="${esc(t('roomMore', { name: r.n }))}">${svg('dots-v')}</button></li>`).join('') +
-      `<li class="room-card room-plus"><button class="room-go" type="button" data-roomnew aria-label="${esc(t('roomNewT'))}">${svg('plus', 'ic-m')}</button></li>`; });
+      `<li class="room-card room-plus"><button class="room-go" type="button" data-roomnew aria-label="${esc(t('roomNewT'))}">${svg('plus', 'ic-m')}<span class="room-n">${esc(t('roomNewT'))}</span></button></li>`; });
     if (mode && x.isOpen()) { if (mode === 'edit' && $('#roomNameIn')) edit(true); else draw(); } // (a form that is being filled in keeps what was typed)
   }
   const byCode = (c) => list().find((r) => r.c === c);

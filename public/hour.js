@@ -1,9 +1,10 @@
 // The hour outside. The ground of the page is the sky over the reader's own window right now, one flat colour, worked out from the clock of the device; nothing is asked and nothing is sent.
 // A classic script in the head: the colour is there before the first paint. window.Hour.of(tz) gives the same colours for somebody whose clock stands `tz` minutes ahead of UTC (it comes with their state), so a friend far away brings their own sky.
 (function () {
-  // [hours from sunrise or sunset, lightness, chroma, hue] in OKLCH. Two halves that never blend into each other: a light sky with dark words, a deep sky with light words
-  var DAY = [['r', -0.6, 0.83, 0.052, 14], ['r', 0.8, 0.85, 0.05, 28], ['r', 2.6, 0.82, 0.082, 236], ['s', -2.2, 0.8, 0.095, 247], ['s', 0, 0.8, 0.075, 285]],
-    NIGHT = [['s', 0, 0.368, 0.145, 4], ['s', 1.4, 0.34, 0.135, 342], ['s', 3.4, 0.29, 0.12, 316], ['s', 6.6, 0.255, 0.115, 277], ['r', -3.2, 0.26, 0.115, 268], ['r', -0.6, 0.36, 0.125, 292]];
+  // The places where the sky rests: [kind, at, lightness, chroma, hue] in OKLCH. 'r' and 's' are hours from sunrise and sunset, 'n' is a part of the night (0 the sunset, 1 the sunrise).
+  // Two halves that never blend into each other: a light sky with dark words, a deep sky with light words. Between two resting places with far hues the sky turns within a quarter of an hour, so nobody meets the grey or the violet that lies between them.
+  var DAY = [['r', -0.6, 0.862, 0.082, 19], ['r', 0.3, 0.87, 0.08, 21], ['r', 0.301, 0.925, 0.085, 94], ['r', 1.5, 0.93, 0.07, 98], ['r', 1.501, 0.868, 0.074, 232], ['m', 0, 0.845, 0.088, 240], ['s', -1.6, 0.858, 0.088, 228], ['s', -1.599, 0.905, 0.1, 92], ['s', 0, 0.88, 0.125, 86]],
+    NIGHT = [['s', 0, 0.39, 0.156, 8], ['s', 0.9, 0.365, 0.148, 5], ['s', 0.901, 0.385, 0.19, 264], ['n', 0.28, 0.325, 0.17, 265], ['n', 0.44, 0.205, 0.066, 262], ['n', 0.62, 0.195, 0.055, 256], ['r', -2.4, 0.25, 0.066, 244], ['r', -0.6, 0.365, 0.086, 236]];
   function lab(k) { var h = (k[4] * Math.PI) / 180; return [k[2], k[3] * Math.cos(h), k[3] * Math.sin(h)]; }
   function hex(c) {
     var l = Math.pow(c[0] + 0.3963377774 * c[1] + 0.2158037573 * c[2], 3), m = Math.pow(c[0] - 0.1055613458 * c[1] - 0.0638541728 * c[2], 3), s = Math.pow(c[0] - 0.0894841775 * c[1] - 1.291485548 * c[2], 3);
@@ -11,30 +12,35 @@
       x = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055; return ('0' + Math.round(255 * Math.min(1, Math.max(0, x))).toString(16)).slice(-2);
     }).join('');
   }
-  var mix = function (a, b, k) { return a.map(function (x, i) { return x + (b[i] - x) * k; }); }, W = [0.985, 0.004, 0.004], P = [0.24, 0.06, -0.08];
+  var ok = function (l, c, h) { return hex(lab([0, 0, l, c, h])); }, mix = function (a, b, k) { return a.map(function (x, i) { return x + (b[i] - x) * k; }); }, W = [0.985, 0, -0.006];
   // when the sun comes up and goes down: by the season, for the middle of the inhabited north (or south: told by which half of the year has summer time). A few minutes off, never an hour of the wrong colour in the middle of the day
   function sun(d, south) { var n = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, half = 6.1 + 2.05 * Math.cos(((n - 172) / 365.25) * 2 * Math.PI) * (south ? -1 : 1); return [12.5 - half, 12.5 + half]; }
   function sky(h, r, s) { // h: 0..24
-    var light = h >= r - 0.6 && h < s, list = (light ? DAY : NIGHT).map(function (k) { return { t: (k[0] === 'r' ? r : s) + k[1], k: k }; }); if (!light) { if (h < 12) h += 24; list.forEach(function (x) { if (x.k[0] === 'r') x.t += 24; }); }
+    var light = h >= r - 0.6 && h < s; if (!light && h < 12) h += 24;
+    var list = (light ? DAY : NIGHT).map(function (k) { return { t: k[0] === 'm' ? (r + s) / 2 : k[0] === 'n' ? s + (r + 24 - s) * k[1] : (k[0] === 'r' ? r + (light ? 0 : 24) : s) + k[1], k: k }; });
     var i = 0; while (i < list.length - 2 && h > list[i + 1].t) i++; var a = list[i], b = list[i + 1], q = Math.min(1, Math.max(0, (h - a.t) / (b.t - a.t || 1)));
     return { light: light, c: mix(lab(a.k), lab(b.k), q) };
   }
   function tokens(x) {
-    var c = x.c, L = x.light, ink = L ? mix([0.27, c[1] * 1.1, c[2] * 1.1], P, 0.35) : mix(W, c, 0.05), n = Math.max(0.1, Math.hypot(c[1], c[2])) / Math.hypot(c[1], c[2]), a = c[1] * n, b = c[2] * n, deep = [c[0] - (L ? 0.1 : c[0] * 0.2), c[1] * (L ? 1.15 : 0.92), c[2] * (L ? 1.15 : 0.92)];
+    var c = x.c, L = x.light, C = Math.hypot(c[1], c[2]), H = (Math.atan2(c[2], c[1]) * 180) / Math.PI, ink = L ? lab([0, 0, 0.245, 0.072, 266]) : mix(W, c, 0.05), deep = [c[0] - (L ? 0.1 : c[0] * 0.2), c[1] * (L ? 1.15 : 0.92), c[2] * (L ? 1.15 : 0.92)];
     return {
-      '--onyx-0': hex(c), '--onyx-1': hex(L ? mix(c, W, 0.5) : deep), '--onyx-2': hex(L ? mix(c, W, 0.32) : mix(c, deep, 0.45)), '--onyx-3': hex(L ? mix(c, W, 0.62) : mix(c, W, 0.085)), '--onyx-4': hex(L ? mix(c, W, 0.86) : mix(c, W, 0.14)),
-      '--ivory': hex(ink), '--ivory-2': hex(mix(ink, c, L ? 0.1 : 0.12)), '--stone': hex(mix(ink, c, L ? 0.17 : 0.19)), '--smoke': hex(mix(ink, c, 0.45)), '--line-field': hex(mix(ink, c, L ? 0.36 : 0.42)),
-      '--champagne': L ? '#7d2c05' : '#ffc27d', '--champagne-ink': L ? '#fff4ea' : '#2c0f1a', '--lamp': L ? '#ff9a4d' : '#ffb35c', '--lamp-2': L ? '#ffb27a' : '#ffc787', '--lamp-ink': '#2c0f1a',
-      '--off': hex(L ? [0.3, c[1] * 1.1, c[2] * 1.1] : [0.17, c[1] * 0.6, c[2] * 0.6]), '--off-ink': hex(L ? mix(W, c, 0.2) : mix(ink, c, 0.12)), '--print': hex(L ? [0.31, a * 1, b * 1] : c),
-      '--champagne-tint': hex(L ? mix(c, W, 0.75) : mix(c, W, 0.14)), '--rouge-text': L ? '#8f0d22' : '#ffb1a6', '--shade': hex([L ? 0.34 : 0.12, c[1] * 0.7, c[2] * 0.7])
+      '--onyx-0': hex(c), '--onyx-1': hex(L ? mix(c, W, 0.5) : deep), '--onyx-2': hex(L ? mix(c, W, 0.32) : mix(c, deep, 0.45)), '--onyx-3': hex(L ? mix(c, W, 0.66) : mix(c, W, 0.13)), '--onyx-4': hex(L ? mix(c, W, 0.92) : mix(c, W, 0.19)),
+      '--ivory': hex(ink), '--ivory-2': hex(mix(ink, c, L ? 0.1 : 0.08)), '--stone': hex(mix(ink, c, L ? 0.17 : 0.105)), '--smoke': hex(mix(ink, c, 0.45)), '--line-field': hex(mix(ink, c, L ? 0.36 : 0.36)),
+      // the lamp: in the dark the light of a bulb, pale and warm, with dark words; by day the ember of the same lamp, deep enough to be seen against the sky, with light words
+      '--lamp': L ? ok(0.57, 0.19, 40) : ok(0.9, 0.086, 77), '--lamp-2': L ? ok(0.525, 0.175, 40) : ok(0.95, 0.05, 82), '--lamp-ink': L ? '#fffaf3' : ok(0.21, 0.04, 40), '--champagne': L ? ok(0.42, 0.135, 42) : ok(0.9, 0.086, 77), '--champagne-ink': L ? '#fffaf3' : ok(0.21, 0.04, 40),
+      // the second key: the sky itself, several hours nearer to noon in the dark, nearer to night by day
+      '--key-2': L ? ok(0.485, 0.125, 256) : ok(0.7, Math.min(0.12, C * 0.8), H), '--key-2b': L ? ok(0.43, 0.12, 258) : ok(0.77, Math.min(0.1, C * 0.7), H), '--key-2-ink': L ? '#ffffff' : hex([0.17, c[1] * 0.4, c[2] * 0.4]),
+      '--off': hex(L ? lab([0, 0, 0.25, 0.07, 266]) : [0.115, c[1] * 0.35, c[2] * 0.35]), '--off-ink': hex(L ? mix(W, c, 0.2) : mix(ink, c, 0.12)), '--print': hex(L ? lab([0, 0, 0.27, 0.085, 266]) : c),
+      '--champagne-tint': hex(L ? mix(c, W, 0.75) : mix(c, W, 0.19)), '--plate': L ? '#1d2c7c' : c[1] > 0 && c[0] > 0.3 ? '#1b1547' : ok(0.62, 0.15, 268), /* (what a drawing prints in the colour of the hour: hair, a cord) */ '--rouge': L ? ok(0.485, 0.195, 16) : '#d8203a', '--rouge-up': L ? ok(0.53, 0.205, 17) : '#e2334a', /* (by day the lamp is an ember: the red of leaving goes over to crimson, so that the two are never taken for one another) */ '--rouge-text': L ? '#8f0d22' : '#ffd8d3', '--shade': hex([L ? 0.34 : 0.1, c[1] * 0.7, c[2] * 0.7])
     };
   }
   var south = (function () { var y = new Date().getFullYear(), a = -new Date(y, 0, 1).getTimezoneOffset(), b = -new Date(y, 6, 1).getTimezoneOffset(); return a > b; })();
-  function at(ms, tz) { var d = new Date(ms + tz * 6e4), w = window.__hour, h = tz === mine() && w != null ? +w : d.getUTCHours() + d.getUTCMinutes() / 60, u = sun(d, south); return { h: h, x: sky(h, u[0], u[1]) }; }
+  function at(ms, tz) { var d = new Date(ms + tz * 6e4), w = window.__hour, h = w != null ? (+w + (tz - mine()) / 60 + 48) % 24 : d.getUTCHours() + d.getUTCMinutes() / 60, u = sun(d, south); return { h: h, x: sky(h, u[0], u[1]) }; }
   var mine = function () { return -new Date().getTimezoneOffset(); }, memo = {};
   function of(tz) { var n = Math.floor(Date.now() / 3e5), k = tz + '|' + n + '|' + (window.__hour || ''); if (memo[k]) return memo[k]; var a = at(Date.now(), tz); return (memo[k] = { light: a.x.light, vars: tokens(a.x), hour: a.h }); }
   function put(el, o) { for (var k in o.vars) el.style.setProperty(k, o.vars[k]); el.style.colorScheme = o.light ? 'light' : 'dark'; el.setAttribute('data-sky', o.light ? 'light' : 'dark'); }
+  function off(el) { if (!el.hasAttribute('data-sky')) return; for (var k in of(mine()).vars) el.style.removeProperty(k); el.style.colorScheme = ''; el.removeAttribute('data-sky'); }
   function paint() { var o = of(mine()), m = document.querySelector('meta[name="theme-color"]'); put(document.documentElement, o); if (m) m.content = o.vars['--onyx-0']; }
-  window.Hour = { of: of, put: put, mine: mine, paint: paint, clock: function (tz) { var d = new Date(Date.now() + tz * 6e4); return ('0' + d.getUTCHours()).slice(-2) + ':' + ('0' + d.getUTCMinutes()).slice(-2); }, _sky: function (h) { var u = sun(new Date(), south); return tokens(sky(h, u[0], u[1])); } };
+  window.Hour = { of: of, put: put, off: off, mine: mine, paint: paint, clock: function (tz) { var w = window.__hour, d = new Date(Date.now() + tz * 6e4), m = w != null ? Math.round((((+w + (tz - mine()) / 60 + 48) % 24) * 60)) + 19 : d.getUTCHours() * 60 + d.getUTCMinutes(); return ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }, _sky: function (h, day) { var u = sun(day ? new Date(day) : new Date(), south), x = sky(h, u[0], u[1]), t = tokens(x); t.light = x.light; return t; } };
   paint(); setInterval(paint, 3e5); document.addEventListener('visibilitychange', function () { if (!document.hidden) paint(); });
 })();
