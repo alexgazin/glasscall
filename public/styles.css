@@ -3047,6 +3047,10 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 }
 @media (max-width:699.98px) and (orientation:portrait){ .panel,.pop.sheetable{right:0;left:0;top:auto}#morePop{max-height:min(74dvh,640px)}.call.has-panel .dock{left:0} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .call.has-panel .dock{left:auto}.pop.sheetable .row{min-height:46px;font-size:1.0625rem} }
+/* the tools of the lesson: the same squarish masses; what is chosen is lit, and a sign on light is dark */
+.in-desk .an-k:not(#x),.in-desk .an-k:not(#x)::before,.dk-key:not(#x)::before{border-radius:11px 4px 4px 4px}
+:is(.in-desk .an-k,.dk-key):is([aria-pressed="true"],.on):not(#x){color:var(--lamp-ink)}
+.bd-hint:not(#x){color:#5b5148}   /* (on the paper of the board: 6.5:1 at any hour) */
 @media (prefers-reduced-motion:reduce){ .js .who-win,.mass-in,.view.ended #rejoin,.v-conn .monogram{animation:none!important} }
 @media (forced-colors:active){ .who-win img,.scene img{mix-blend-mode:normal} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
