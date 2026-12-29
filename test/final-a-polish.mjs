@@ -7,7 +7,7 @@ export async function run({ mk, shot, until, kill, menu, AN, check, SIZES, wait 
     const d = await P.evaluate(() => { const r = (id) => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), vis: getComputedStyle(e).display !== 'none' && b.width > 0, in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight }; };
       const dock = document.getElementById('dock').getBoundingClientRect(); return { chat: r('bChat'), more: r('bMore'), leave: r('bLeave'), dock: { l: Math.round(dock.left), r: Math.round(dock.right), t: Math.round(dock.top), b: Math.round(dock.bottom) }, vw: innerWidth, vh: innerHeight,
         kbd: [...document.querySelectorAll('.kbd')].filter((e) => e.offsetParent !== null && getComputedStyle(e).display !== 'none').length }; });
-    const expectChat = !touch || (SIZES[size][0] >= 360 && SIZES[size][1] >= 360);
+    const expectChat = true; // (one slab with words: the chat has its place on the smallest phone too)
     check(d.chat.vis === expectChat, `${size}: the dock ${expectChat ? 'has' : 'omits'} the chat key (${JSON.stringify(d.chat)})`);
     check(d.dock.l >= 0 && d.dock.r <= d.vw && d.dock.t >= 0 && d.dock.b <= d.vh, `${size}: the dock fits the window (${JSON.stringify(d.dock)})`);
     if (touch) check(d.kbd === 0, `${size}: no keyboard hints are visible on touch (${d.kbd})`);

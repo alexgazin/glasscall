@@ -2930,7 +2930,8 @@ html[lang="en"] #home .display{font-size:min(calc((50vw - var(--gutter) - clamp(
   .lobby-grid{padding:0;gap:0;height:100dvh;grid-template-columns:minmax(0,1fr) max(300px,46vw)}.lobby-stage{padding:0;align-content:stretch}.lobby-stage .ptile.preview{height:100%;min-height:0;border-radius:0}.lobby-stage .meter-row{display:none}
   .lobby-side{padding:calc(max(10px,var(--safe-t)) + 42px) 0 0;gap:8px}.lobby-side .lobby-head,.lobby-side .lobby-face > :not(.join-bar){margin-left:24px;margin-right:max(20px,var(--safe-r))}.lobby .join-bar{margin:auto 0 0 24px!important;padding:8px 0 0}
   .lobby .masthead{left:auto;right:0;width:max(300px,46vw);padding-left:24px;padding-right:max(20px,var(--safe-r))}.lobby-face .input-display{height:48px} }
-@media (max-height:480px) and (min-width:480px) and (max-width:640px) and (orientation:landscape){ .lobby .masthead .wordmark{display:none}.lobby .masthead{justify-content:flex-start} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .lobby-side{scroll-padding:68px 0 88px} }   /* (a field that takes the focus stops under the top line, not behind it) */
+@media (max-height:480px) and (min-width:480px) and (max-width:700px) and (orientation:landscape){ .lobby .masthead .wordmark{display:none}.lobby .masthead{justify-content:flex-start} }
 
 .btn[disabled]:not(#x),.btn[aria-disabled="true"]:not(#x){background:var(--onyx-3);color:var(--stone)}   /* (the way is shut: no light in it) */
 /* ---- CALL. The dock is a slab of my sky that stands on the lower edge of the window: keys side by side, no gaps, a word under every sign. A lit key: you are heard, you are seen. An unlit one: you are not, and it says so */
@@ -3059,7 +3060,8 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar,.topbar{top:max
   .linkrow :is(#waitQr,#waitCopy,#waitShare):not(.wait-main){flex:0 1 auto;height:52px;padding:0 20px;border-radius:0}.linkrow :is(#waitCopy,#waitShare):not(.wait-main):not(#x),.linkrow:has(#waitShare[hidden]) #waitQr:not(#x){border-radius:24px 0 0 0;margin-left:auto}.calling .linkrow:has(#waitShare[hidden]) #waitQr:not(#x){border-radius:0;margin-left:8px}
 }
 @media (max-width:699.98px) and (max-height:700px) and (orientation:portrait){ .alone .lede{display:none} }
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .alone-say{padding:52px 0 0 max(24px,var(--safe-l))}.alone{right:calc(var(--dock-h) + var(--safe-r))}.alone .stage-art .scene:not(#x) img{object-position:10% 100%}.alone .statement{font-size:2rem}.linkrow .wait-main:not(#x){--mh:60px;--in:18px;font-size:1.25rem;border-radius:24px 0 0 0}.linkrow :is(#waitQr,#waitCopy,#waitShare):not(.wait-main){height:44px} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .alone-say{padding:52px 0 0 max(24px,var(--safe-l))}.alone{right:calc(var(--dock-h) + var(--safe-r))}.alone .stage-art .scene:not(#x) :is(img,.plate){object-position:10% 100%;-webkit-mask-position:10% 100%;mask-position:10% 100%}.alone.can-share .stage-art{height:calc(100% - 52px);align-self:start}.alone .statement{font-size:2rem}.linkrow .wait-main:not(#x){--mh:60px;--in:18px;font-size:1.25rem;border-radius:24px 0 0 0}.linkrow :is(#waitQr,#waitCopy,#waitShare):not(.wait-main){height:44px} }
+@media (max-height:480px) and (min-width:480px) and (max-width:760px) and (orientation:landscape){ .alone .lede{display:none}.alone.can-share .linkrow{flex-wrap:wrap;gap:6px 0;width:min(23rem,62vw)}.alone.can-share .linkrow .wait-main:not(#x){order:3;flex:1 1 100%}.alone.can-share .linkrow :is(#waitQr,#waitCopy):not(.wait-main):not(#x){padding:0 16px;font-size:1rem;border-radius:18px 4px 4px 4px}.alone.can-share .linkrow #waitCopy:not(.wait-main):not(#x){margin-left:0}.alone.can-share .stage-art{height:100%} }   /* (a small phone on its side: my own picture has the corner, the ways to the link stand over the main key) */
 
 /* ---- END. How long you were together, as large as it can be said */
 .ended-body{left:0;right:0;top:0;bottom:0;padding:0;column-gap:0;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -3081,6 +3083,7 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar,.topbar{top:max
   .ended-actions .btn{flex:0 0 auto}.ended-actions #rejoin{flex:1 1 0}
 }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ #ended{--mh:72px}#rejoin:not(#x){--in:18px;font-size:1.25rem}#endedHome{height:48px}.figure{font-size:34vh}.ended-say{padding:44px 0 12px max(24px,var(--safe-l));gap:8px} }
+@media (max-height:480px) and (min-width:480px) and (max-width:760px) and (orientation:landscape){ #ended .figure{font-size:28vh}.ended-say{padding-bottom:84px;gap:6px}#ended .statement{font-size:1.5rem}#ended .lede{max-width:none;font-size:1.125rem} }
 
 /* ---- sheets, menus, messages */
 .panel{top:0;right:0;bottom:var(--kb);border-radius:var(--cut-p);background:var(--onyx-1);box-shadow:none}
@@ -3159,6 +3162,13 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 .in-desk .an-k:not(#x),.in-desk .an-k:not(#x)::before,.dk-key:not(#x)::before{border-radius:11px 4px 4px 4px}
 :is(.in-desk .an-k,.dk-key):is([aria-pressed="true"],.on):not(#x){color:var(--lamp-ink)}
 .bd-hint:not(#x){color:#5b5148}   /* (on the paper of the board: 6.5:1 at any hour) */
+/* Large text set in the device: the words of the keys are large already, so they grow little and stay whole; what stands in a column never pushes it wider than the screen */
+.panel-body{grid-template-columns:minmax(0,1fr)}.lobby-side,.lobby-face{min-width:0;grid-template-columns:minmax(0,1fr)}
+.big-text #dock .kl{font-size:calc(.875rem*var(--tsi,1))}.big-text .panel .seg > button{padding:0 4px;font-size:min(calc(.9375rem*var(--tsi,1)),3.3vw)}
+.big-text #morePop:not(.is-sheet){max-width:100vw}.big-text #morePop:not(.is-sheet) .menu-scroll{grid-template-columns:repeat(3,auto)}.big-text #morePop:not(.is-sheet) .mg-us .row{font-size:min(1.875rem,2.7vw)}
+@media (max-width:699.98px) and (orientation:portrait){ .big-text .join-bar :is(#joinBtn,#passGo):not(#x){font-size:min(2rem,7.8vw)}.big-text .linkrow :is(#waitQr,#waitCopy,#waitShare):not(.wait-main):not(#x){font-size:min(1.0625rem,4.1vw);padding:0 14px}.big-text #endedHome:not(#x){font-size:min(.9375rem,4vw);padding:0 12px var(--safe-b)}.big-text .meter-row{font-size:min(.9375rem,4vw)}.big-text #haveCode:not(#x){font-size:min(1rem,4vw);padding-inline:14px} }
+@media (max-width:359.98px){ .big-text #home .home-links .textbtn:not(#x){font-size:3.9vw}.big-text .linkrow .wait-main:not(#x):not(#y){font-size:min(1.5rem,7.4vw)}.big-text .meter-row{font-size:3.6vw}.big-text .panel .panel-body{padding-inline:16px} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .big-text :is(#newCall,#joinByCode,#rejoin):not(#x){font-size:calc(1.4375rem*var(--tsi,1))}.big-text .join-bar :is(#joinBtn,#passGo):not(#x){font-size:calc(1.625rem*var(--tsi,1))}.big-text .lobby .masthead .wordmark{display:none}.big-text .lobby .masthead{justify-content:flex-start} }
 @media (prefers-reduced-motion:reduce){ .js .who-win,.mass-in,.view.ended #rejoin,.v-conn .monogram{animation:none!important} }
 @media (forced-colors:active){ .scene img{mix-blend-mode:normal} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
