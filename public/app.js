@@ -1780,7 +1780,7 @@ function anSession(sess, was) {
 function anHint(sess) { // once per browser: a share has started and drawing is allowed. Calm, one line, one key; never again.
   if (S.simple || (S.filmShare && S.sharing) || !AN?.canDraw() || localStorage.getItem('gc-anhint')) return; /* (a film: its own word about the sound stands there) */ try { localStorage.setItem('gc-anhint', '1'); } catch {}
   const show = () => { S.hintToast = toast({ icon: 'share', text: t(isTouch() ? 'anHintTouch' : 'anHint'), dwell: 7000, actions: [{ label: t('anDraw'), primary: true, run: () => { AN?.setDrawing(true); } }] }); };
-  const later = (n = 0) => { if (S.shHintT && pile.includes(S.shHintT) && n < 25) return setTimeout(() => later(n + 1), 400); AN?.canDraw() && AN.sess?.s === sess.s && show(); }; // (the choose-a-window hint is on screen: this one waits until it is gone, so each reads in full)
+  const later = (n = 0) => { if ((pile.includes(S.shHintT) || pile.includes(S.stopAsk)) && n < 25) return setTimeout(() => later(n + 1), 400); AN?.canDraw() && AN.sess?.s === sess.s && show(); }; // (the choose-a-window hint or the question whether to stop is on screen: this one waits until it is gone, it never lies over their keys)
   if ((S.hostNoteUntil || 0) > Date.now()) afterHostNote(() => later()); else later(); // (behind the host note, never on top of it)
 }
 function anHintDrop() { if (S.hintToast) { dismiss(S.hintToast, true); S.hintToast = null; } } // drawing has begun, or the picture is gone: the hint (and its Draw key) has nothing left to offer
