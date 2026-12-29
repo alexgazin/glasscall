@@ -3307,7 +3307,7 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 /* a notice on a computer comes out of the left edge; with one friend on the whole screen it stands on the plate with their name, not over it */
 @media (min-width:700px) and (min-height:480.02px){
   body:not([data-scene="alone"],[data-view="home"]) .toasts{left:0;min-width:min(250px,calc(100vw - 32px))}body:not([data-scene="alone"],[data-view="home"]) .toast:not(.knock){border-radius:0 28px 0 0}
-  body:not([data-scene="alone"],[data-view="home"]):has(.grid[data-layout="solo"]) .toasts:not(.above){bottom:calc(var(--dock-h) + 8px + var(--safe-b))}
+  body:not([data-scene="alone"],[data-view="home"]) .toasts:not(.above){bottom:calc(var(--dock-h) + 8px + var(--safe-b))}
   body:not([data-scene="alone"],[data-view="home"]) .toast.knock:not(#x){border-radius:0 28px 0 0}
 }
 .fx-chip.is-wide:not(#x){grid-template-columns:112px minmax(0,1fr) 52px}.is-wide .nm:not(#x){font-weight:700;font-size:1.0625rem}
@@ -3322,8 +3322,8 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 /* the smallest phone on its side: the head of the lobby has room for its two words, a field that takes the keyboard stands clear of the head and of the key */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ #lobbyName{scroll-margin:84px 0 96px} }
 @media (max-height:340px) and (min-width:480px) and (max-width:620px) and (orientation:landscape){ .lobby .masthead .wordmark{display:none}.lobby .masthead{justify-content:flex-start;gap:20px}.join-bar :is(#joinBtn,#passGo):not(#x){--mh:60px;font-size:1.375rem} }
-/* on its side: the words that are spoken run along the foot, between the name and one's own picture, never over a mouth */
-@media (max-height:480px) and (min-width:640px) and (orientation:landscape){ body[data-scene="call"] .caps:not(#x){bottom:8px;left:max(196px,24vw);right:calc(max(150px,18vw) + var(--dock-h));width:auto;translate:none;justify-items:start}body[data-scene="call"] .grid[data-layout="solo"][data-pip="bl"] ~ .caps:not(#x){left:max(150px,18vw);right:calc(max(196px,24vw) + var(--dock-h))} }
+/* on its side: the words rise out of the name of the one who says them, beside the face and never over the mouth */
+@media (max-height:480px) and (min-width:640px) and (orientation:landscape){ body[data-scene="call"] .caps:not(#x){bottom:52px;left:0;right:auto;width:min(37vw,340px);translate:none;transform:none;justify-items:start}body[data-scene="call"] .caps p{border-radius:0 18px 0 0}body[data-scene="call"] .grid[data-layout="solo"][data-pip="bl"] ~ .caps:not(#x){left:max(150px,18vw)} }
 /* a low window of a computer has all seven keys in the column: signs without words, each with its own room */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape) and (hover:hover) and (pointer:fine){ body:not(.simple) #dock .dock-group:has(#bShare:not([hidden])){--n:3}body:not(.simple) #dock .dock-group:has(#bMore):not(:has(#bShare)){--n:1}body:not(.simple) #dock .kl{display:none} }
 /* the simple view on a phone on its side: the slab is the right edge of the screen, three masses from top to bottom */
@@ -3332,8 +3332,11 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
   .simple #dock:not(#x){left:auto;right:0;top:0;bottom:0;transform:none;width:calc(var(--dock-h) + var(--safe-r));height:auto;padding:0 var(--safe-r) 0 0;gap:0;border-radius:32px 0 0 0;display:flex;flex-direction:column}
   .simple #dock .dock-group{display:contents}.simple #dock .key:not(#x),.simple #dock .key-leave:not(#x){flex:1 1 0;width:100%;height:auto;min-height:0;margin:0}
   .simple .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){left:0;bottom:0}.simple .simple-off:not(#x){right:calc(var(--dock-h) + var(--safe-r));padding-right:18px}
-  .simple .caps:not(#x){bottom:8px}
 }
 .simple-off:not(#x){top:0;right:0;height:calc(44px + var(--safe-t));padding:var(--safe-t) calc(18px + var(--safe-r)) 0 20px;border-radius:0 0 0 20px}
 /* (a low window: the name alone, the clock would reach the chin) */
 @container tile (max-height:200px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name .hr:not([hidden]){display:none} }
+/* (a narrow window: the hand says it by itself, half a word says nothing) */
+@container tile (max-width:319.98px){ .grid:not([data-layout="solo"]) .state[data-s="hand"]:not(#x):not(#x){width:44px;padding:0;justify-content:center}.grid:not([data-layout="solo"]) .state[data-s="hand"] .lbl{display:none} }
+@media (max-width:359.98px){ .meter-row:not(#x){gap:10px}.meter-row .meter{min-width:0;flex:1 1 0;overflow:hidden}.meter-cap{white-space:nowrap;flex:none} }
+@media (max-width:699.98px){ .dk-tmr:not(#x){padding-top:6px;padding-bottom:6px}.dk-tmr b{font-size:1.25rem} }

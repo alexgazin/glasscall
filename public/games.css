@@ -210,3 +210,9 @@
 .gmp-f p,.fmp-f label{font-weight:650;color:var(--ivory-2);font-size:var(--t-14)}
 @container gm (max-aspect-ratio:11/10) and (min-height:400.02px){ .gm-side > .gm-acts:has(> .btn.primary:only-child){margin:6px -12px -12px 0} .gm-side > .gm-acts > .btn.primary:only-child:not(#x){height:auto;min-height:72px;align-items:flex-end;justify-content:flex-start;padding:0 20px 16px 22px;border-radius:34px 0 0 0;font:800 1.5rem/1 var(--serif);font-stretch:110%;letter-spacing:-.028em} }
 @container gm (min-width:640px) and (min-height:440px) and (min-aspect-ratio:11/10){ .gm-l:not(#x){height:clamp(44px,9cqh,60px);font-size:1.25rem}.gm-lamps{margin-bottom:0} }
+/* the one whose turn it is stands on the paper of the board: a red cross and an orange ring are both seen there at any hour */
+.gm-seat.is-turn:not(#x){background:#fff3e0;color:#141d3f}
+/* the garland never touches the words under it; a short room makes the letters of the word smaller, not the air between things */
+.gm-lamps:not(#x){margin-bottom:0}
+@container gm (max-height:400px){ .gm-mask{--tw:min(40px,(100cqw - 24px) / var(--n) - 4px,11cqh)}.gm-side:has(.gm-abc){gap:4px;padding-top:4px} }
+@container gm (max-height:380px) and (max-aspect-ratio:11/10){ .gm-lamps:not(#x){--b:20px}.gm-word:not(#x){gap:3px;padding-bottom:4px}.gm-mask{--tw:min(34px,(100cqw - 24px) / var(--n) - 4px)} }
