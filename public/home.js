@@ -55,7 +55,7 @@ const PIC = {
   listDeep: pic(`${CARD}<path class="th" d="M20 13h12M15 21h15M15 29h17"/><path d="M47 11v17M42 23.500l5 5 5-5"/>${row(37)}`),
   add: pic(`${CARD}<path class="lit" d="M37 10h15v13H32v-8a5 5 0 0 1 5-5z"/><path class="ink" d="m37.500 16.500 3 3 6-6"/>${sun(22.5, 39, 5.5)}<path class="th" d="M38 35h12M38 44h8"/>`),
   dots: pic(`${PHONE}<path class="th" d="M24 13h6"/><circle class="lit" cx="42" cy="13" r="9.500"/><path class="ink dot" d="M42 8v.01M42 13v.01M42 18v.01"/>${sun(32, 34, 5)}<path class="th" d="M24 49h16"/>`),
-  home: pic(`${PHONE}<path class="tf" d="M22 12h7v7h-7zM35 12h7v7h-7zM22 27h7v7h-7z"/>${sun(38.5, 30.5, 5)}<path class="th" d="M25 51h14"/>`),
+  home: pic(`${PHONE}<path class="tf" d="M22 12h7v7h-7zM35 12h7v7h-7zM22 27h7v7h-7z"/>${sun(36.5, 30.5, 4.2)}<path class="th" d="M25 51h14"/>`),
   out: pic(`<path class="pb" d="M16 13h24a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V23a10 10 0 0 1 10-10z"/><path class="ps" d="M17 17h23v36H10V24a7 7 0 0 1 7-7z"/>${sun(24, 38, 5)}<circle class="lit" cx="47" cy="16" r="12"/><path class="ink" d="M42.500 20.500l9-9M45 11.500h6.500V18"/>`),
 };
 for (const k in PIC) PIC[k] = PIC[k].replace(/(\.\d)00/g, '$1');

@@ -83,3 +83,4 @@
 .p-me .row b{font:700 1.375rem/1.2 var(--serif-s,var(--serif));color:var(--ivory)}
 
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling #waitAgain:not(#x){--mh:64px;margin-top:4px}.calling:has(#waitAgain:not([hidden])) .lede{display:none}.calling .linkrow{margin-top:8px} }   /* (a phone on its side: the words stay clear of one's own picture) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling:not(:has(#waitAgain:not([hidden]))) .alone-say:not(#x){padding-bottom:max(18px,var(--safe-b))} }
