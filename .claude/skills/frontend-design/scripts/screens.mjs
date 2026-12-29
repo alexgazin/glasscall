@@ -16,7 +16,7 @@ export const browser = { args: ['--use-fake-ui-for-media-stream', '--use-fake-de
 export const scale = {
   space: [0, 2, 4, 6, 8, 10, 12, 16, 20, 24, 28, 32, 36, 40, 48, 56, 64, 80, 96], spaceVars: '^--(s-\\d+|gutter)$',
   type: [12, 13, 14, 15, 16, 17, 20, 24, 30], typeVars: '^--(t-\\d+|d-(s|m|l|xl))$',
-  radius: [7, 13, 20, 32, 40], radiusVars: '^--(cut|round)',
+  radius: [7, 13, 18, 20, 28, 32, 40], radiusVars: '^--(cut|round)',
 };
 // The selectors of the rules that carry the mark `own: reason` (section 7): measured by their own thing, so the scale does not ask them. dir: the project or the copy of another commit
 export const marks = (dir) => { const out = new Set(), pub = path.join(dir, 'public'); for (const f of fs.readdirSync(pub).filter((n) => n.endsWith('.css'))) { const s = fs.readFileSync(path.join(pub, f), 'utf8'); for (const m of s.matchAll(/\/\*\s*own:/g)) { let i = m.index, line = s.slice(s.lastIndexOf('\n', i) + 1, i), end = /\}\s*$/.test(line) ? s.lastIndexOf('}', i) : i, open = s.lastIndexOf('{', end), from = Math.max(s.lastIndexOf('}', open - 1), s.lastIndexOf('{', open - 1), s.lastIndexOf('*/', open - 1) + 1); const q = s.slice(from + 1, open).replace(/::[\w-]+(\([^)]*\))?/g, '').trim(); if (q && !q.startsWith('@') && !q.startsWith(':root')) out.add(q); } } return [...out]; };
@@ -44,6 +44,8 @@ export const defaults = ['320', '390', '844x390', '820', '1280', '1920'];
 export const safe = { '390x844': { t: 59, b: 34 }, '844x390': { l: 59, r: 59, b: 21 } };
 
 // ---------- the people and the way to every screen
+// Larger text as the page itself takes it: textSize() in app.js keeps it within 1.2 to 1.5 by the window; a page without app.js takes the browser's
+export const enlarge = (p, k) => p.evaluate((k) => { if (window.__glass || document.documentElement.style.getPropertyValue('--tsi')) { window.__textScale = k === 100 ? undefined : k / 100; dispatchEvent(new Event('resize')); } else document.documentElement.style.fontSize = k === 100 ? '' : k + '%'; }, k);
 const init = ({ hour, name, key }) => { window.__noIdle = window.__robot = true; window.__hour = hour; try { if (name && !localStorage.getItem('gc-name')) localStorage.setItem('gc-name', name); if (key) localStorage.setItem('gc-callkey', key); } catch { /* a page without storage */ } };
 const SHARE = async (dir) => (await import(path.join(dir, 'test/annot-lib.mjs'))).FAKE_SHARE;
 const person = async (t, name, o = {}) => { const p = await t.page({ viewport: o.vp || { width: 900, height: 600 }, plain: !o.main, init: [init, { hour: t.hour, name: o.stored ? name : '', key: o.key }], script: await SHARE(t.dir) }); p.nick = name; return p; };
@@ -57,8 +59,8 @@ const friends = [['family-tea-41', 'Семья', '🏡'], ['anna-petrovna-7', '�
 export const scenes = {
   page: { open: (t) => person(t, 'Маша', { main: 1, vp: t.vp }), screens: {
     home: { title: 'Главная', root: 'body', to: async (p, t) => { await p.goto(t.url); await p.waitForSelector('#home:not([hidden])'); await p.evaluate(() => localStorage.clear()); await wait(500); } },
-    home2: { title: 'Главная того, кто уже был', root: 'body', to: async (p, t) => { await p.goto(t.url); await p.evaluate((f) => { localStorage.setItem('gc-name', 'Маша'); localStorage.setItem('gc-rooms', JSON.stringify(f.map(([c, n, e]) => ({ c, n, e, at: Date.now() })))); }, friends); await p.reload(); await wait(700); }, back: (p) => p.evaluate(() => localStorage.clear()) },
     code: { title: 'Главная: вход по коду', root: 'body', to: async (p, t) => { await p.goto(t.url); await p.click('#haveCode'); await wait(400); } },
+    home2: { title: 'Главная того, кто уже был', root: 'body', to: async (p, t) => { await p.goto(t.url); await p.evaluate((f) => { localStorage.setItem('gc-name', 'Маша'); localStorage.setItem('gc-rooms', JSON.stringify(f.map(([c, n, e]) => ({ c, n, e, at: Date.now() })))); }, friends); await p.reload(); await wait(700); } }, // (after `home` and `code`: the page keeps a second copy of its rooms in IndexedDB, and what was once there comes back)
     lost: { title: 'Такой страницы нет', root: 'body', to: (p, t) => p.goto(t.url + '/nope/nope') },
   } },
   lobby: { open: async (t) => { const p = await person(t, 'Маша', { main: 1, vp: t.vp }); await p.goto(`${t.url}/r/${t.id}`); await p.waitForSelector('#lobbyName'); await p.fill('#lobbyName', 'Маша'); await wait(900); return p; }, screens: { lobby: { title: 'Перед входом в звонок', root: 'body' } } },
