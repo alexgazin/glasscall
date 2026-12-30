@@ -55,6 +55,8 @@ async function run(kind, label) {
   const kz = await AN(P, (a) => [...a.surfaces][0].view.k); check(kz > 1.5 && (await objs(P))[0].r === o2.r, `${label}: two fingers elsewhere still zoom the picture (k = ${kz.toFixed(2)}) and leave the text alone`);
   await P.tap('.an-zchip'); await wait(300);
   // a sticker: one tap
+  check((kind === 'land' || !(await P.isVisible('.an-bar [data-act="fly:m"]'))) && await P.isVisible('.an-osel [data-oa="done"]'), `${label}: while the text is held its own keys stand ${kind === 'land' ? 'at the foot, the drawing keys at the side' : 'in place of the drawing keys'}`);
+  await P.tap('.an-osel [data-oa="done"]'); await wait(300); check(await P.isVisible('.an-bar [data-act="fly:m"]') && (await P.locator('.an-osel').count()) === 0, `${label}: the tick gives the drawing keys back`);
   await P.click('.an-bar [data-act="fly:m"]'); await wait(250); await shot(P, `p-${kind}-more`);
   const sk = await P.evaluate(() => [...document.querySelectorAll('.an-fly [data-act^="k:"]')].map((k) => { const r = k.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), k.getAttribute('aria-label')]; })); check(sk.length === 3 && sk.every(([w, h]) => w >= 36 && h >= 36), `${label}: three sticker keys in the flyout (${sk.map((s) => s.join('x')).join(', ')})`);
   await P.click('.an-fly [data-act="k:s"]'); const w2 = await where(P, 0.75, 0.75); await tap(P, w2); await wait(300);
