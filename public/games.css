@@ -177,7 +177,7 @@
 @media (max-width:699.98px){#games{height:auto;max-height:min(88dvh,640px)}.gmp.has-back .panel-head{padding-left:var(--s-16)}
   /* the light is the last thing of the sheet: it goes down to the edge of the glass, its words stay above the line of the phone */
   .gmp.has-back:not(#x),.gmp.has-back .panel-body{padding-bottom:0}.gmp.has-back .panel-body > .btn.primary.wide:not(#x){min-height:calc(var(--h-key-s) + var(--safe-b));padding-bottom:calc(var(--s-20) + var(--safe-b))}}
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.gmp .panel-body{padding:0 var(--s-20) var(--s-12);gap:var(--s-10)}.gmp-g{min-height:var(--h-xl);padding:var(--s-8) var(--s-12)}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.gmp .panel-body{padding-top:0;padding-bottom:var(--s-12);gap:var(--s-10)}.gmp-g{min-height:var(--h-xl);padding:var(--s-8) var(--s-12)}}
 /* the finish of the drawings */
 .gm-l:not([disabled]){background:var(--onyx-3);box-shadow:none}
 .gm-l:not([disabled]):active{background:var(--onyx-4)}.gm-board.is-my .gm-cell:not([aria-disabled]):active{background:color-mix(in srgb,#1d2c7c 18%,transparent)}
@@ -234,3 +234,4 @@
 .big-text .gm-h h2,.big-text .gm-nm{white-space:normal;line-height:1.05}.big-text .gmp-seg{gap:var(--s-4)}.big-text .gmp-seg button{padding-inline:var(--s-2);letter-spacing:-.03em}   /* (larger letters: the name of the game takes two lines, not three dots) */
 @container gm (max-height:400px){ .gm[data-ph="ready"] .gm-main:not(#x):not(#y){padding-inline:var(--s-10)} }
 @container gm (max-aspect-ratio:5/4) and (min-width:421px){ .gm-tools{justify-content:flex-start} }   /* (a wide card: the colours stay together) */
+@container gm (min-aspect-ratio:11/10) and (max-height:400px){ .gm-seats{gap:var(--s-4)}.gm-seat:not(#x){padding:0 var(--s-8) 0 var(--s-4)} }   /* (a phone on its side: both players and the score in one line) */
