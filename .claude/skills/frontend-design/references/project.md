@@ -25,7 +25,9 @@
 
 `home` главная · `home2` она же для того, кто уже был · `code` вход по коду · `lost` нет такой страницы · `lobby` перед входом · `alone` в комнате один · `call` вдвоём · `more` меню «Ещё» · `settings` настройки · `chat` · `film` · `games` · `effects` · `invite` · `group` втроём · `end` конец · `lesson` урок (мышью учитель, пальцем ученик) · `board` доска · `simple` простой вид · `ring` вам звонят.
 
-Не снимаются, смотреть руками: общее фото, маленькое окно, страница «нет сети», подсказки и всплывающие слова, зум, меню одной картинки, «Мои слова», пароль и ожидание у двери, запрет камеры, сама игра и сам фильм.
+Из `scripts/scenes-play.mjs`, там несколько людей сразу: `chatfull chatmenu chatadd chatemoji chatfind chatpic` чат с ответом, картинкой и файлом · `react hand caps toast quit` реакции, рука, субтитры, всплывающие слова, вопрос перед доской · `gamepick ttt tttwin word wordwin crocready croc crocwin crocguess` игры до конца · `photoask photo` общее фото · `filmask filmplay filmbad` фильм (YouTube заменён своим) · `three four six sixone` группа · `boardnew boarddraw deskmenu helpers words cards cardsrun pagepick book pages` учитель · `pupil pupildraw pupilcards pupilwrong pupildone` ученик · `sharedraw sharemenu` показ экрана.
+
+Не снимаются, смотреть руками: маленькое окно (у него свой документ), страница «нет сети», подсказки, зум, меню одной картинки, «Мои слова», пароль и ожидание у двери, запрет камеры.
 
 ## Запуск
 

@@ -1,6 +1,7 @@
 // The one file of the skill that knows THIS project: how its server starts, how each screen is reached, which changed file belongs to which screens, which places are excused and why.
 // Copied into another project: rewrite this file and references/project.md; look.mjs and measure.mjs stay as they are.
 import crypto from 'node:crypto'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import { play } from './scenes-play.mjs';
 const face = process.env.FACE && fs.existsSync(process.env.FACE) ? [`--use-file-for-fake-video-capture=${fs.realpathSync(process.env.FACE)}`] : []; // (the browser refuses a path with .. in it. A drawn face; without it the browser's own test picture)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -83,18 +84,19 @@ export const scenes = {
   simple: { open: async (t) => { const p = await person(t, 'Бабушка', { main: 1, vp: t.vp }), q = await person(t, 'Маша'); await join(t, p, t.id, '?simple=1'); await join(t, q, t.id); await both(p); await wait(1500); await hush(p); return p; }, screens: { simple: { title: 'Простой вид', root: '#call' } } },
   ring: { open: async (t) => { const k = () => crypto.randomBytes(32).toString('hex'), a = k(), b = k(), api = (key, m) => fetch(t.url + '/api/calls', { method: 'POST', headers: { 'x-call-key': key }, body: JSON.stringify(m) }).then((r) => r.json()); await api(a, { a: 'set', n: 'Дима' }); await api(b, { a: 'set', n: 'Маша' }); const i = await api(a, { a: 'invite', k: 'f', n: 'Дима' }), x = await api(b, { a: 'accept', c: i.c, n: 'Маша' }); if (!x.f) throw new Error('друзья не подружились: ' + JSON.stringify([i, x]).slice(0, 160));
     const p = await person(t, 'Маша', { main: 1, vp: t.vp, stored: 1, key: b }), q = await person(t, 'Дима', { stored: 1, key: a }); await p.goto(t.url); await q.goto(t.url); await p.waitForSelector('[data-person]'); await q.waitForSelector('[data-person]'); await wait(500); await q.click('[data-person]'); await p.waitForSelector('#ringing[open]', { timeout: 12000 }); await wait(900); return p; }, screens: { ring: { title: 'Вам звонят', root: '#ringing', still: 1 } } },
+  ...play({ person, join, both, hush, esc, pick, wait }),
 };
 
 // ---------- `changed`: which screens a changed file shows on. in: the same, but by the changed lines (the big stylesheet serves everybody); a line that no pattern knows means `common`
 export const common = ['home', 'lobby', 'call', 'more', 'settings', 'end'];
 export const files = [
   { file: /^public\/(home|art|hour|ambient)\.js$|^public\/art\//, screens: ['home', 'home2', 'code', 'alone', 'end', 'ring', 'lost'] },
-  { file: /^public\/(calls\.(css|js)|names\.js)$/, screens: ['home2', 'ring'] }, { file: /^public\/(film(-link)?\.(css|js)|film\.html)$/, screens: ['film'] }, { file: /^public\/games\.(css|js)$/, screens: ['games'] },
+  { file: /^public\/(calls\.(css|js)|names\.js)$/, screens: ['home2', 'ring'] }, { file: /^public\/(film(-link)?\.(css|js)|film\.html)$/, screens: ['film'] }, { file: /^public\/games\.(css|js)$/, screens: ['games', 'gamepick', 'croc', 'crocguess', 'crocwin', 'ttt', 'tttwin', 'word', 'wordwin'] },
   { file: /^public\/(invite\.(css|js)|qr\.js)$/, screens: ['invite', 'alone'] }, { file: /^public\/(annot.*|words)\.(css|js)$/, screens: ['lesson', 'board'] }, { file: /^public\/(fx\.js|fxlib\/)/, screens: ['effects'] }, { file: /^public\/motion\.js$/, screens: ['more', 'settings', 'call'] },
   { file: /^server\.js$/, screens: ['lost'] },
   { file: /^public\/(styles\.css|index\.html|app\.js)$/, in: [
     [/==\/?TOKENS==|^\s*--[\w-]+:/, 'all'], [/\.home|masthead|\.hero|\.faces?\b|#home|newCall|haveCode|colophon/, ['home', 'home2', 'code']], [/\.rooms|room-card|\.mine/, ['home2']], [/lobby|\.ptile|preview|join-bar|\.meter/, ['lobby']], [/\.alone|#wait|linkrow|stage-art/, ['alone']], [/ended|\.figure\b/, ['end']], [/\.dock|\.key\b|\.topbar|\.tile|\.grid|\.chip|#call\b/, ['call', 'group', 'alone']], [/\.menu-|morePop|\.mg-|sheet-quick/, ['more']],
     [/has-panel/, ['settings', 'chat', 'film', 'games', 'effects']], [/\.chat|\.msg|#chat|\.att-|\.fcard/, ['chat']], [/\.sec\b|\.seg\b|#sheet\b|\.select/, ['settings']], [/\.fx-|#fx|panel-fx/, ['effects']], [/desk|\.an-|board|share/i, ['lesson', 'board']], [/simple/, ['simple']], [/\.panel|\.pop\b|\.row\b|\.switch|sheetable/, ['more', 'settings', 'chat', 'film', 'games', 'effects', 'invite']], [/\.btn|\.input|\.textbtn/, ['home', 'code', 'lobby', 'alone', 'settings', 'film', 'end']],
   ] },
-  { file: /^public\/(photo|miniwin|photopick)\.(css|js)$/, screens: [], note: 'общее фото и маленькое окно этот прибор не снимает: смотреть руками' },
+  { file: /^public\/(photo|miniwin|photopick)\.(css|js)$/, screens: ['photoask', 'photo'], note: 'маленькое окно этот прибор не снимает: смотреть руками' },
 ];

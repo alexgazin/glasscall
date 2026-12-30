@@ -4519,7 +4519,7 @@ function richText(box, text) { // plain text, links and @mentions, all built as 
     let raw = mm[0]; while (/[.,;:!?'"»”’…—–\]}]$/.test(raw) || (raw.endsWith(')') && raw.split(')').length > raw.split('(').length)) raw = raw.slice(0, -1);
     let u; try { u = new URL(raw); } catch { continue; } if (u.protocol !== 'http:' && u.protocol !== 'https:' || !u.hostname) continue;
     const a = document.createElement('a'), shown = niceHost(u.host) + niceTail((u.pathname + u.search + u.hash).replace(/^\/$/, ''));
-    a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = shown.length > 40 ? shown.slice(0, 39) + '…' : shown; a.title = u.href;
+    a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; for (const x of (shown.length > 40 ? shown.slice(0, 39) + '…' : shown).match(/[^/?&=]*[/?&=]|[^/?&=]+/g) || []) a.append(x, document.createElement('wbr')); /* (a long address breaks behind a stroke, not inside a word) */ a.title = u.href;
     plain(text.slice(i, mm.index)); box.append(a); i = mm.index + raw.length;
   }
   plain(text.slice(i));
