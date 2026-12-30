@@ -59,11 +59,11 @@
   .ring-in{--w:min(50vw,100dvh);grid-template:"face who" minmax(0,1fr) "face keys" auto / var(--w) minmax(0,1fr)}
   .ring-face{align-self:end}.ring-face:has(.wreath){align-self:stretch;height:auto;display:grid;align-items:end}.ring-face:has(.wreath) > .wreath{height:var(--w)}
   .ring-who{padding:var(--s-32) max(var(--gutter),var(--safe-r)) var(--s-24) var(--gutter)}
-  .ring-who .statement{font-size:clamp(2rem,min(calc((100vw - var(--w) - clamp(24px,3.4vw,56px) - var(--gutter)) / (.76 * var(--n,8))),28dvh),9rem) /* own: слово меряется шириной своего места: делится на число букв */}
+  .ring-who .statement{font-size:clamp(2rem,min(calc((100vw - var(--w) - clamp(24px,3.4vw,56px) - var(--gutter)) / (.82 * var(--n,8))),28dvh),9rem) /* own: слово меряется шириной своего места: делится на число букв */}
   .ring-key:not(#x){font-size:var(--d-s)}.ring-no:not(#x){font-size:var(--t-17);border-radius:var(--cut-e-r)}
   .ring-keys .textbtn{padding-left:var(--gutter)}
 }
-@media (max-height:480px) and (orientation:landscape){ .ring-in{--mh:var(--h-key-s)}.ring-key:not(#x){--in:var(--s-24);padding-bottom:max(calc(var(--in) - var(--s-4)),var(--safe-b))}.ring-yes .ring-o .ic{width:var(--ic-xl);height:var(--ic-xl)}.ring-who{padding-top:var(--s-12);padding-bottom:var(--s-8)}.ring-no:not(#x){height:var(--h-xl);padding-bottom:max(calc(var(--in) - var(--s-4)),var(--safe-b))}.ring-no .ring-o .ic{width:var(--ic-l);height:var(--ic-l)} }
+@media (max-height:480px) and (orientation:landscape){ .ring-in{--mh:var(--h-key-s)}.ring-key:not(#x){--in:var(--s-24);font-size:var(--t-20);gap:var(--s-8);padding-bottom:max(calc(var(--in) - var(--s-4)),var(--safe-b))}.ring-yes .ring-o .ic{width:var(--ic-xl);height:var(--ic-xl)}.ring-who{padding-top:var(--s-12);padding-bottom:var(--s-8)}.ring-no:not(#x){height:var(--h-xl);font-size:var(--t-15);padding-bottom:max(calc(var(--in) - var(--s-4)),var(--safe-b))}.ring-no .ring-o .ic{width:var(--ic-l);height:var(--ic-l)} }
 @media (max-width:699.98px){ .big-text .ring-key:not(#x){font-size:calc(var(--t-24)*var(--tsi,1))}.big-text .ring-no:not(#x){font-size:calc(var(--t-15)*var(--tsi,1))} }
 @media (max-width:699.98px) and (orientation:portrait){ .ring-key:not(#x){padding-left:var(--s-20);padding-right:var(--s-20);gap:var(--s-8)}.ring-keys{gap:var(--s-12)} }
 @media (max-height:620px) and (max-width:699.98px) and (orientation:portrait){ .ring-in{--w:48dvh} }
@@ -91,3 +91,4 @@
 
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling #waitAgain:not(#x){--mh:var(--h-xl);margin-top:var(--s-4)}.calling:has(#waitAgain:not([hidden])) .lede{display:none}.calling .linkrow{margin-top:var(--s-8)} }   /* (a phone on its side: the words stay clear of one's own picture) */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling:not(:has(#waitAgain:not([hidden]))) .alone-say:not(#x){padding-bottom:max(var(--s-20),var(--safe-b))} }
+@media (max-width:359.98px){ .big-text .ring-key:not(#x){font-size:calc(var(--t-17)*var(--tsi,1))}.big-text .ring-no:not(#x){font-size:calc(var(--t-13)*var(--tsi,1))}.big-text #peopleBody .sheet-art:not(.cover){margin-left:calc(var(--s-16) * -1)} }
