@@ -29,7 +29,7 @@ try {
     if (info.length !== 2 || info.some((i) => !i.w || i.t <= 0)) fail(`${n} did not receive 2 live videos`);
   }
   await a.click('#bMore'); await a.click('#mStats'); await new Promise((r) => setTimeout(r, 2500)); await a.click('#stats .st-more > summary'); // (the numbers are under "Подробно")
-  const st = await a.innerText('#stats'); console.log(st.slice(0, 600)); if (!/Camera delivers|Камера отдаёт/.test(st)) fail('stats panel lacks camera line');
+  const st = await a.innerText('#stats'); console.log(st.slice(0, 600)); if (!/Your camera sends|Ваша камера даёт/.test(st)) fail('stats panel lacks camera line');
   await a.screenshot({ path: 'shots/call-desktop.png' }); await b.screenshot({ path: 'shots/call-mobile.png' });
   await c.dblclick('#bLeave'); await new Promise((r) => setTimeout(r, 1500));
   if ((await a.$$('.tile:not(.self)')).length !== 1) fail('peer-left not handled');

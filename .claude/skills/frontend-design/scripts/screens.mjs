@@ -36,7 +36,9 @@ export const law = { sideways: 'раздел 8', cut: 'раздел 8', overlap:
 
 // ---------- a place that is excused, with the reason. rule as in `law`, sel: the thing itself or anything around it; screens: only there. An excuse that no longer meets anything is named in the report.
 export const excuse = [
-  { rule: 'scale', sel: '#homeTitle,#ringN,.figure,.gp-n', why: 'слово экрана меряется шириной своего места (cqw), DESIGN.md, раздел 2' },
+  { rule: 'overlap', sel: '.fm[data-st="ask"] .fm-h', why: 'заголовок здесь только для голосового помощника: вопрос говорит сам' },
+  { rule: 'scale', sel: '#grid', why: 'поле вокруг картинок это место под панель звонка и верхнюю строку, их высоты, а не воздух' },
+  { rule: 'scale', sel: '#homeTitle,#ringN,.figure,.gp-n,.gm-word,.gm-mid h3', why: 'слово экрана меряется шириной своего места (cqw), DESIGN.md, раздел 2' },
   { rule: 'step', sel: '#chatLog', why: 'слова одного человека подряд стоят тесно, между людьми шире: это и есть группы' },
   { rule: 'edge', sel: '.turns', why: 'колесо крутится: рамка повёрнутого знака шире самого знака' },
   { rule: 'safe', sel: '.iv-url', why: 'адрес кончается тремя точками до края: дальше лежит только невидимый остаток строки' },

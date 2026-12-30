@@ -245,7 +245,7 @@ MEDIASOUP=<node_modules> node test/groupday.mjs   # целый день груп
 node test/fx.mjs <video.y4m> # эффекты на видео с лицом (снимки в shots/fx)
 node test/fxall.mjs [video.y4m] [bg,face,mask,filter]  # ВСЕ эффекты: ошибки отрисовки, «лицо есть — картинка изменилась», «лица нет — кадр цел» + миниатюры
 node test/fxtwo.mjs           # двое в одном кадре: оба меняются, никого не путает, «Сюрприз» сменяется
-node .claude/skills/frontend-design/scripts/look.mjs changed --base   # ВИД: снимки настоящих страниц на шести окнах с замерами по DESIGN.md, рядом с прежним видом (порядок работы: SKILL.md там же)
+node .claude/skills/frontend-design/scripts/look.mjs changed --base   # ВИД: снимки настоящих страниц на девяти окнах с замерами по DESIGN.md, рядом с прежним видом (порядок работы: SKILL.md там же)
 ```
 ### Тесты
 Каждый набор — отдельный файл `test/*.mjs` (нужны playwright и chromium; сервер набор поднимает сам). Запускайте **по одному** и не параллельно: машина маленькая, наборы делят камеру-заглушку.

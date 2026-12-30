@@ -99,3 +99,4 @@
 #fmpBody{overflow-x:hidden}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .fm-st{display:none} }   /* (the faces of those who watch are beside the film: the line is left to its name) */
 @container fm (min-width:560px) and (min-height:480px){ .fm-ico:not(#x){height:clamp(0px,100cqh - 318px,320px)!important}.fm-msg h3:not(#x){font-size:var(--d-m)} }   /* (a room of a computer: the drawing and the words fill it) */
+.fm[data-st="ask"] #fmX{visibility:hidden}   /* (nothing out of sight takes the focus) */

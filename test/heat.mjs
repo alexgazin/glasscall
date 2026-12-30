@@ -28,7 +28,7 @@ const pairUp = async (room, a, d) => { const A = await mk(room, ...a), D = await
 T.hot = async () => { // hot at 1080p only
   const [A, D] = await pairUp('heat-one-11', ['Phone', PH, true], ['Linux', LIN, false]);
   check(/H26[45]/.test((await st(A)).codec), 'a phone packs with its chip even for a Linux computer: ' + (await st(A)).codec); check(await size(A) === 1, 'the full picture at first');
-  const n0 = await A.evaluate(() => window.__draws); await wait(1500); const n1 = await A.evaluate(() => window.__draws); check(n1 === n0 && await A.evaluate(() => document.querySelector('#ambient').hidden), `nothing is drawn behind the video (${n1 - n0})`);
+  const n0 = await A.evaluate(() => window.__draws); await wait(1500); const n1 = await A.evaluate(() => window.__draws); check(n1 === n0 && await A.evaluate(() => !document.querySelector('#ambient')), `nothing is drawn behind the video (${n1 - n0})`);
   await A.evaluate(() => { window.__F = { fps: 22, src: 30, why: 'none', by: [1000, 30] }; }); check(await until(async () => (await size(A)) === 1.2, 16000), '22 of 30 frames: one step smaller, 900 lines ' + JSON.stringify(await st(A))); await wait(6000); check(await size(A) === 1.2, 'smooth there: it stays');
   await A.evaluate(() => { window.__F = { fps: 30, src: 30, why: 'none' }; }); check(await until(async () => (await size(A)) === 1, 60000), 'cool again: back to the full picture ' + JSON.stringify(await st(A))); await A.context().close(); await D.context().close();
 };

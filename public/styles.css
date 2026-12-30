@@ -3197,7 +3197,7 @@ body[data-view="home"] .panel{z-index:var(--z-sheet)}
 .ws{display:none}@media (max-width:699.98px) and (max-height:780px) and (orientation:portrait){ .calling #waitCopy .wl{display:none}.calling #waitCopy .ws{display:inline}.calling:not(.can-share) .linkrow:not(#x) .btn:not(#y){flex:1 1 0} }
 /* ---- the chat: what is seen of the keys ends on the margins of the sheet; its small menus stand in the line of things, over nothing */
 .composer:not(#x){padding-right:var(--s-28)}@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .composer:not(#x){padding-right:var(--s-24)}.chat-search:not(#x){padding-right:var(--s-24)} }.chat-search{padding-right:var(--s-28)}
-.att-menu:not([hidden]):not(#x){position:static;order:-1;flex:1 1 100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-8);min-width:0;padding:0 0 var(--s-8);background:none}.att-menu button{background:var(--onyx-3)}
+.att-menu:not([hidden]):not(#x){position:static;order:-1;flex:1 1 100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-8);min-width:0;padding:0 0 var(--s-8) var(--s-12);background:none}.att-menu button{background:var(--onyx-3)}
 .msg .msg-menu:not(#x){position:static;margin-top:var(--s-8);box-shadow:none;max-width:100%}.msg.own .msg-menu:not(#x){justify-self:end;margin-left:auto}
 /* the tabs of the effects: a word never ends at the edge as if it were cut off, it goes out */
 .tabs.can-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}.tabs.can-left{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}.tabs.can-left.can-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px calc(100% - 56px),transparent)}
@@ -3225,4 +3225,4 @@ body[data-view="home"] .panel{z-index:var(--z-sheet)}
 /* a long name on a phone stands whole, in two lines, beside my own picture */
 @media (max-width:699.98px) and (orientation:portrait){ .plate-cap .who .nm{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} }
 @media (max-width:359.98px) and (orientation:portrait){ .plate-cap .who{font-size:var(--d-m)} }
-@container (max-height:180px){ body:has(.toast.knock) .alone .stage-art .scene:not(#x){display:none} }   /* (a chair the size of a crumb says nothing) */
+@container (min-height:1px) and (max-height:180px){ body:has(.toast.knock) .alone .stage-art .scene:not(#x){display:none} }   /* (a chair the size of a crumb says nothing) */
