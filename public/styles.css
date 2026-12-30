@@ -2452,8 +2452,8 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 .who-win .plate{--m:url("/art/v4/hero-mama-h-2.webp")}
 .js .who-win > :is(img,.plate){animation:who-in 720ms cubic-bezier(.2,.9,.2,1) both}.js .who-win.gran{--dx:-7%}.js .who-win.mama{--dx:7%}
 @keyframes who-in{from{transform:translateX(var(--dx))}to{transform:none}}
-/* the heads reach the upper edge, so the two words of the first line stand beside the seam, each as far from it as the other */
-@media (min-width:700px) and (orientation:landscape),(min-width:480px) and (max-height:480px) and (orientation:landscape){ #home:not(.is-shut) .masthead:not(#x){display:block;padding:0;height:0;--at:70vw}#home:not(.is-shut) .masthead > *{position:absolute;top:max(18px,var(--safe-t));white-space:nowrap}#home:not(.is-shut) .masthead > .wordmark{right:calc(100vw - var(--at) + 28px)}#home:not(.is-shut) .masthead > .mast-r{left:calc(var(--at) + 28px)} }
+/* the two words of the first line stand on the two margins of my own column; nothing lies on the picture */
+@media (min-width:700px) and (orientation:landscape),(min-width:480px) and (max-height:480px) and (orientation:landscape){ #home:not(.is-shut) .masthead:not(#x){right:60vw;padding:max(var(--s-24),var(--safe-t)) var(--s-24) 0 max(var(--gutter),var(--safe-l))} }
 .home-say{grid-area:2/1;position:relative;align-self:end;min-width:0;padding:var(--s-24) var(--s-40) 0 max(var(--gutter),var(--safe-l))}
 #home .display{font-size:var(--d-l);line-height:.96;white-space:nowrap;font-weight:850;letter-spacing:-.036em;word-spacing:.05em}
 #home .display .ln:first-child::after{content:" "}
@@ -2559,7 +2559,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
   #home .home-form > .field{padding:var(--s-8) var(--s-20) max(var(--s-12),var(--safe-b)) max(var(--s-24),var(--safe-l));gap:var(--s-4)}
   #home .input-display{height:var(--h-m);font-size:var(--t-17)} #newCall:not(#x),#joinByCode:not(#x){--in:var(--s-24);font-size:var(--d-s)} .has-rooms #home .home-links:not(#x),#home #a2hsOpen:not(#x){display:none}#home .home-links .textbtn{min-height:var(--h-m);padding:0}#home.is-shut .home-body:not(#x){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}#home.is-shut .sky-b{left:40%}#home.is-shut #homeShut{font-size:var(--t-20)}#home.is-shut .home-body .lede{font-size:var(--t-15);margin-top:var(--s-6)} #home #joinCode:not(#x){font-size:var(--t-15);padding:0 var(--s-12)} #home .face-code .field:not(#x){gap:var(--s-4);padding:var(--s-8) var(--s-20) var(--s-12)}
   #home :is(#haveCode,#codeBack){--in:var(--s-24);height:var(--h-l);font-size:var(--t-15);padding:0 var(--s-20) calc(var(--in) - var(--s-4))}
-  .room-go{--rm:var(--s-40);height:var(--h-l);font-size:var(--t-20)}#home:not(.is-shut) .home-say:not(#x){padding-top:var(--s-48)}.has-rooms #home:not(.is-shut) .home-say > .display{display:none}.has-rooms #home .mine{margin-top:0}.room-n:not(#x){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.room-plus .room-go{height:var(--h-m)}#home:not(.is-shut):not(#x) .masthead > .wordmark{left:max(24px,var(--safe-l));right:auto;top:4px}#home:not(.is-shut):not(#x) .masthead > .mast-r{left:auto;right:calc(60vw + var(--s-20));top:4px}
+  .room-go{--rm:var(--s-40);height:var(--h-l);font-size:var(--t-20)}#home:not(.is-shut) .home-say:not(#x){padding-top:var(--s-48)}.has-rooms #home:not(.is-shut) .home-say > .display{display:none}.has-rooms #home .mine{margin-top:0}.room-n:not(#x){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.room-plus .room-go{height:var(--h-m)}#home:not(.is-shut) .masthead:not(#x):not(#y){padding:var(--s-4) var(--s-20) 0 max(var(--s-24),var(--safe-l))}
 }
 
 /* ---- LOBBY: your own picture on one half, the way in on the other */
@@ -2609,14 +2609,14 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
   .lobby:has(.lobby-side:is([data-face="wait"],[data-face="pass"])) .ptile.preview:not([data-media="denied"]):not(#x){height:40dvh}.lobby-side:is([data-face="wait"],[data-face="pass"]) .lobby-face:not([hidden]){display:flex;flex-direction:column;align-items:stretch}.lobby-face .lobby-art .scene{width:min(100%,200px)}.lobby-side:is([data-face="wait"],[data-face="pass"]) .join-bar:not(#x){margin-top:auto}#waitCancel:not(#x){padding-left:var(--gutter)}.lf-pass .join-bar .textbtn:not(#x){padding-inline:0}
   .lobby:has(.preview[data-media="denied"]) .lf-form > :not(.join-bar):not(#x){margin-inline:0}.lobby:has(.preview[data-media="denied"]) .lf-form > .join-bar:not(#x){margin-inline:calc(var(--gutter) * -1)}
 }
-@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .lobby .masthead .wordmark{display:none}.lobby .masthead{justify-content:flex-start}.title-room{font-size:var(--t-24)}.lobby .ptile.preview:not([data-media="denied"]){height:27dvh}.lobby-grid{gap:var(--s-8)}.join-bar :is(#joinBtn,#passGo):not(#x){--mh:calc(var(--h-key-s) + var(--safe-b));font-size:var(--t-30)}.lobby-face .input-display{height:var(--h-l)}.meter-row{height:36px;line-height:1.1;gap:var(--s-10)} .panel .sheet-art{width:168px} .alone.can-share .stage-art{visibility:hidden} }
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .title-room{font-size:var(--t-24)}.lobby .ptile.preview:not([data-media="denied"]){height:27dvh}.lobby-grid{gap:var(--s-8)}.join-bar :is(#joinBtn,#passGo):not(#x){--mh:calc(var(--h-key-s) + var(--safe-b));font-size:var(--t-30)}.lobby-face .input-display{height:var(--h-l)}.meter-row{height:36px;line-height:1.1;gap:var(--s-10)} .panel .sheet-art{width:168px} .alone.can-share .stage-art{visibility:hidden} }
 @media (max-width:359.98px){ .linkrow:not(#x){gap:0}:is(.linkrow .wait-main,#waitAgain):not(#x):not(#y){font-size:var(--t-20);--in:var(--s-20)}.linkrow :is(#waitQr,#waitCopy,#waitShare):not(.wait-main):not(#x){padding:0 var(--s-12);font-size:var(--t-15)} .dock-group:has(> #bChat){--n:0;flex:0 0 auto!important} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .join-bar :is(#joinBtn,#passGo):not(#x){--mh:var(--h-key-s);--in:var(--s-24);font-size:var(--d-s);width:100%}.lobby:has(.preview[data-media="denied"]) #joinBtn:not(#x):not(#y){font-size:var(--t-24)} .dock-mini .key{width:56px;height:calc(var(--h-l) + var(--safe-b));padding-bottom:var(--safe-b)}#pvMic{width:calc(56px + var(--safe-l));padding-left:var(--safe-l)} .title-room{font-size:var(--t-24)}
   .lobby-grid{padding:0;gap:0;height:100dvh;grid-template-columns:minmax(0,1fr) max(300px,46vw)}.lobby-stage{padding:0;align-content:stretch}.lobby-stage .ptile.preview{height:100%;min-height:0;border-radius:0}.lobby-stage .meter-row{display:none}
   .lobby-side{padding:calc(max(var(--s-8),var(--safe-t)) + var(--s-40)) 0 0;gap:var(--s-8)}.lobby-side .lobby-head,.lobby-side .lobby-face > :not(.join-bar){margin-left:var(--s-24);margin-right:max(var(--s-20),var(--safe-r))}.lobby .join-bar{margin:auto 0 0 var(--s-24)!important;padding:var(--s-8) 0 0}
   .lobby .masthead{left:auto;right:0;width:max(300px,46vw);padding-left:var(--s-24);padding-right:max(var(--s-20),var(--safe-r))}.lobby-face .input-display{height:var(--h-m)} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .lobby-side{scroll-padding:68px 0 88px} }   /* (a field that takes the focus stops under the top line, not behind it) */
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .lobby .masthead .wordmark{display:none}.lobby .masthead{justify-content:space-between}.lobby .mast-r{flex:1;justify-content:space-between} }   /* (two words on the two margins; the name Glass has no room beside them) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .lobby .masthead{justify-content:space-between}.lobby .mast-r{gap:var(--s-16)}.lobby .masthead .wordmark:not(#x){font-size:var(--t-17)} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .lf-pass .join-bar:not(#x){display:flex;align-items:flex-end;gap:var(--s-20)}.lf-pass .join-bar .textbtn{order:-1;flex:none;padding:var(--s-24) 0}.lf-pass .join-bar #passGo:not(#x):not(#y){flex:1;width:auto;min-width:0;gap:var(--s-12);font-size:var(--t-20)}.lobby-side:not(#x){overflow-x:hidden} }
 
 .btn[disabled]:not(#x),.btn[aria-disabled="true"]:not(#x){background:var(--onyx-3);color:var(--stone)}   /* (the way is shut: no light in it) */
@@ -3090,7 +3090,6 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 .is-wide:not(#x)::after{width:52px;height:30px;border-radius:var(--cut-s);background:radial-gradient(circle at 100% 100%,var(--ivory) 6.6px,transparent 7.1px) 8px 8px/7px 7px no-repeat,linear-gradient(var(--ivory),var(--ivory)) 15px 8px/7px 14px no-repeat,linear-gradient(var(--ivory),var(--ivory)) 8px 15px/7px 7px no-repeat;box-shadow:inset 0 0 0 3px var(--line-field)}
 .is-wide[aria-pressed="true"]:not(#x)::after{background:radial-gradient(circle at 100% 100%,var(--lamp-ink) 9.6px,transparent 10.1px) 25px 5px/10px 10px no-repeat,linear-gradient(var(--lamp-ink),var(--lamp-ink)) 35px 5px/10px 20px no-repeat,linear-gradient(var(--lamp-ink),var(--lamp-ink)) 25px 15px/10px 10px no-repeat,var(--lamp);box-shadow:none}
 /* a wrong password on a phone: the words of what went wrong are more than the drawing */
-@media (max-width:699.98px),(max-width:1365.98px) and (orientation:portrait){ .lf-pass:has(.field.invalid) .key-art{display:none} }
 /* the steps "to the home screen": cut paper on the sky */
 .step-pic:not(#x){padding:0;border-radius:var(--cut-s);background:#7ac6f2;stroke:#1d2c7c;stroke-width:3.4;box-shadow:none}.step-pic .pb{fill:#1d2c7c;stroke:none}.step-pic .ps{fill:#fff3e0;stroke:none}.step-pic .l1{fill:#ffd79d;stroke:none}.step-pic .l2{fill:#ff7a1c;stroke:none}.step-pic .tf{fill:#a9b9d3;stroke:none}
 .step-pic .th:not(#x){fill:none;stroke:#a9b9d3;stroke-width:3.6;opacity:1}.step-pic .lit:not(#x){fill:#e2402a;stroke:none}.step-pic .ink:not(#x){fill:none;stroke:#fff3e0;stroke-width:3.2}.step-pic .dot:not(#x){stroke-width:4.4}
@@ -3126,3 +3125,47 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 @media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ body:has(.dk-poll) .bd-hint:not(#x)::before{display:none} }   /* (a phone: the open poll hangs where the drawing of the empty board stands) */
 @media (max-width:359.98px){ body:has(.dk-poll) .bd-hint:not(#x){visibility:hidden} }   /* (the smallest phone: the open poll needs the place of these words, the key under them stays) */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .grid[data-layout="solo"] > .tile.main > .tile-foot > .badges > .state:not(#x):not(#y){padding-left:max(var(--s-20),var(--safe-l))}body[data-scene="call"] .caps p:not(#x){padding-left:max(var(--s-16),var(--safe-l))} }   /* (the words begin where the name begins, never under the camera of the phone) */
+
+/* ---- the first page on a wide window: my column is one thing. The name and the language at its two margins, the words, the people and my name together at its foot; the key has my hour, a strip of my sky parts it from the picture */
+@media (min-width:700px) and (min-height:480.02px) and (orientation:landscape){
+  body:not(.has-rooms) #home:not(.is-shut) .home-say:not(#x){align-self:end;padding-bottom:var(--s-24)}
+  .has-rooms #home:not(.is-shut) .home-say:not(#x){padding-top:calc(max(var(--s-24),var(--safe-t)) + var(--h-m) + var(--s-12))}
+}
+@media (min-width:1366px) and (min-height:780.02px) and (orientation:landscape){ #home .masthead .wordmark:not(#x){font-size:var(--t-30)}#home :is(.masthead,.home-links) .textbtn:not(#x){font-size:var(--t-17)}#home .home-form label{font-size:var(--t-17)} }
+/* a tablet held upright, up to three rooms: there is a place for the picture, and it stands at the head of the page as on the first visit */
+@media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){
+  .few-rooms #home:not(.is-shut):not([hidden]):not(#x){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto auto;overflow:hidden}
+  .few-rooms #home:not(.is-shut) .home-body:not(#x){display:contents}
+  .few-rooms #home:not(.is-shut) .hero:not(#x){grid-area:1/1;margin-top:0}
+  .few-rooms #home:not(.is-shut) .masthead:not(#x){position:relative;grid-area:2/1;align-self:start;z-index:3;padding:var(--s-12) var(--gutter) 0;height:auto}
+  .few-rooms #home:not(.is-shut) .home-say:not(#x){grid-area:2/1;padding-top:var(--s-80)}
+}
+/* ---- the lobby: a word under every key; the room's name on one line; on a small phone and on a phone on its side the quiet rows are one row with a sheet behind it */
+.lobby .masthead .wordmark{min-height:var(--h-m);display:inline-flex;align-items:center}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .dock-mini .key:not(#x){width:68px}#pvMic:not(#x):not(#y){width:calc(68px + var(--safe-l))} }
+.dock-mini .kl{display:block}.dock-mini .key:not(#x){flex-direction:column;gap:var(--s-4)}
+.title-room:is([data-long="0"],[data-long="1"],[data-long="2"],[data-long="3"]) .nm-t{white-space:nowrap}
+.title-room[data-long="1"]:not(#x){font-size:var(--d-s)}.title-room[data-long="2"]:not(#x){font-size:var(--t-24)}.title-room[data-long="3"]:not(#x){font-size:var(--t-17)}
+@media (max-width:699.98px),(max-height:480px) and (orientation:landscape){ .title-room[data-long="1"]:not(#x){font-size:var(--t-24)}.title-room[data-long="2"]:not(#x){font-size:var(--t-20)}.title-room[data-long="3"]:not(#x){font-size:var(--t-15)} }
+#lobbySet,.set-head{display:none}.lobby:has(.lobby-side[data-face="wait"]) #lobbyLeave{display:none}   /* (waiting has one way out: the key "Не ждать") */
+@media (max-width:359.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){
+  body:not(.simple) #lobbySet:not(#x){display:flex;width:auto;min-width:0;min-height:var(--h-m)}#lobbySetV[data-k="warn"]{color:var(--champagne)}
+  .lobby:not(.set-open) #lobbyRows:not(#x):not(#y){display:none}
+  .lobby.set-open #lobbyRows:not(#x):not(#y){display:block;position:fixed;z-index:var(--z-sheet);left:auto;right:0;bottom:0;width:min(100vw,420px);max-height:calc(100dvh - var(--safe-t));margin:0;padding:var(--s-20) max(var(--s-20),var(--safe-r)) calc(var(--s-20) + var(--safe-b)) var(--s-20);overflow-y:auto;border-radius:var(--cut-p);background:var(--onyx-1);box-shadow:0 0 0 100vmax color-mix(in srgb,var(--shade) 58%,transparent)}
+  .set-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s-12)}.set-head .panel-title{margin:0}.set-head .ib{background:var(--onyx-3)}
+}
+@media (max-width:359.98px){   /* the smallest phone: the keys stand under the picture, not on the chin */
+  .lobby .ptile.preview:not([data-media="denied"]):not(#x){height:calc(30dvh + var(--h-l))}.lobby .ptile.preview:not([data-media="denied"]) :is(.tile-media,.tile-off){inset:0 0 var(--h-l)}.dock-mini .key:not(#x){height:var(--h-l)}.dock-mini .key .ic{width:var(--ic-m);height:var(--ic-m)}.lobby .masthead .wordmark:not(#x){font-size:var(--t-17)}.lobby .mast-r{gap:var(--s-12)}
+  .lobby:has(.lobby-side:not([data-face="form"])) .ptile.preview:not([data-media="denied"]):not(#x):not(#y){height:calc(18dvh + var(--h-l))}
+}
+@media (min-width:700px) and (max-width:1365.98px) and (orientation:portrait){ .lobby .ptile.preview:not(#x){--more:32px} }
+/* the door: it is what one waits for, so it takes the free field; my own picture beside it is small */
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .lobby-side[data-face="wait"] .lobby-art:not(#x){display:block;flex:1 1 0;min-height:0}.lobby-side[data-face="wait"] .lobby-art .scene:not(#x){width:auto;height:100%;max-width:100%} }
+/* the password: the drawn key keeps its place when the word was wrong; the sign stands before the words */
+#passErr{--sign-alert:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.900 3.700l7.600 13.700a2.400 2.400 0 0 1-2.100 3.600H4.200a2.400 2.400 0 0 1-2.100-3.600L9.700 3.700a2.400 2.400 0 0 1 4.200 0zM11.800 9v5M11.900 17.400v.1'/%3E%3C/svg%3E")}
+#passErr.err:not([hidden]){display:flex;gap:var(--s-8);align-items:flex-start;font-size:var(--t-15);line-height:1.35}#passErr.err::before{content:"";flex:none;width:var(--ic-m);height:var(--ic-m);background:currentColor;-webkit-mask:var(--sign-alert) center/contain no-repeat;mask:var(--sign-alert) center/contain no-repeat}
+#passInput{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:var(--t-24);letter-spacing:.06em}   /* (the dots of the system's own letters are as large as the words of a field) */
+@media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){ .few-rooms #home:not(.is-shut) .hero .who-win:not(#x){display:block} }
+@media (min-width:700px) and (min-height:480.02px) and (orientation:landscape){ #home:not(.is-shut) .masthead:not(#x):not(#y){padding-right:var(--s-40)}#home .room-more:not(#x){margin-right:var(--s-16)} }   /* (the three dots, the language and the field end on one line) */
+@media (orientation:portrait){ #home .room-more:not(#x){margin-right:calc(var(--gutter) - var(--s-24))} }
+@media (min-width:360px) and (max-width:699.98px) and (min-height:620.02px) and (orientation:portrait){ .lobby:has([data-face="pass"]) .ptile.preview:not(#x){height:clamp(120px,17dvh,200px)}.lf-pass .key-art:not(#x){min-height:var(--h-key-s)} }

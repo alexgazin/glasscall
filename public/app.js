@@ -61,7 +61,7 @@ const I18N = {
     errName: 'Назовите себя: так вас увидят в~звонке.', errCode: 'Введите код комнаты или вставьте ссылку целиком.',
     noteBadLink: 'Такой комнаты нет. Проверьте ссылку или создайте новый звонок.',
     noteFull: 'В~комнате нет свободных мест. Попросите хозяина освободить место или создайте свой звонок.',
-    noteDeclined: 'Хозяин комнаты вас не~впустил.', noteDeclinedP: 'Напишите ему или попробуйте войти чуть позже.', deniedNamesP: 'Попросите хозяина добавить вас или войдите под тем именем, которое он~знает.', noteLocked: 'Комната закрыта: хозяин пока никого не~впускает.',
+    waitStop: 'Не~ждать', knockAgain: 'Постучать ещё~раз', noteDeclined: 'Вас пока не~впустили.', noteDeclinedP: 'Напишите тому, кто вас позвал, или~постучите ещё~раз.', deniedNamesP: 'Попросите хозяина добавить вас или войдите под тем именем, которое он~знает.', noteLocked: 'Комната закрыта: хозяин пока никого не~впускает.',
     deniedNames: 'Вашего имени нет в~списке гостей этой комнаты.', deniedOther: 'Эта комната открыта в~другой вкладке этого браузера, и~она заняла ваше место. Закройте лишнюю вкладку или войдите заново.', passEmpty: 'Введите пароль комнаты.', protRestored: 'Защита комнаты сбросилась (например, после перезапуска сервера) и~включена снова.', protReset: 'Защита комнаты сбросилась. Включите её заново: «Ещё» › «Защита».', deniedMany: 'Слишком много попыток. Подождите минуту и~попробуйте снова.', deniedTaken: 'Не~удалось войти. Попробуйте ещё раз.',
     callKind: 'Видеозвонок', roomMine: 'Ваш звонок', roomAsked: 'Вас пригласили', titleHome: 'Glass — звонки для своих', titleEnded: 'Звонок окончен — Glass',
     leaveRoom: 'Выйти из~комнаты', and: 'и',
@@ -233,7 +233,7 @@ const I18N = {
     errName: 'Tell us your name: it is how the others will see you.', errCode: 'Enter the room code or paste the whole link.',
     noteBadLink: 'There is no such room. Check the link or start a new call.',
     noteFull: 'The room is full. Ask the host to free a place, or start a call of your own.',
-    noteDeclined: 'The host did not let you in.', noteDeclinedP: 'Write to them, or try again a little later.', deniedNamesP: 'Ask the host to add you, or join under the name they know.', noteLocked: 'The room is closed: the host is not letting anyone in for now.',
+    waitStop: 'Stop waiting', knockAgain: 'Knock again', noteDeclined: 'You haven’t been let in yet.', noteDeclinedP: 'Write to whoever invited you, or knock again.', deniedNamesP: 'Ask the host to add you, or join under the name they know.', noteLocked: 'The room is closed: the host is not letting anyone in for now.',
     deniedNames: 'Your name is not on the guest list of this room.', deniedOther: 'This room is open in another tab of this browser and that tab took your seat. Close the extra tab or join again.', passEmpty: 'Enter the room password.', protRestored: 'The room protection was reset (for example by a server restart) and is on again.', protReset: 'The room protection was reset. Turn it on again: More › Protection.', deniedMany: 'Too many attempts. Wait a minute and try again.', deniedTaken: 'Could not join. Please try again.',
     callKind: 'Video call', roomMine: 'Your call', roomAsked: 'You’re invited', titleHome: 'Glass — calls for your people', titleEnded: 'Call ended — Glass',
     leaveRoom: 'Leave the room', and: 'and',
@@ -440,7 +440,7 @@ function paintRoom(el, px, text = roomLabel(S.room)) { const h = roomFace(S.room
 const MADE = new RegExp(`^(?:${WORDS_A.join('|')})-(?:${WORDS_B.join('|')})-(?:\\d\\d-[a-z0-9]{4}|r[a-z2-7]{6,})$`), noName = (code) => MADE.test(code || '') && roomLabel(code) === code;
 function ownMade(code, put) { try { const a = (sessionStorage.getItem('gc-made') || '').split(' ').filter(Boolean); if (!put) return a.includes(code); sessionStorage.setItem('gc-made', [...a.slice(-9), code].join(' ')); } catch {} return put ? code : false; }
 const roomTitle = (code) => (noName(code) ? t('simpleTitle') : roomLabel(code));
-function paintLobbyRoom() { const own = noName(S.room), c = $('#lobbyCode'); paintRoom($('#lobbyRoom'), 52, S.simple && roomLabel(S.room) === S.room ? t('simpleTitle') : own ? t(ownMade(S.room) ? 'roomMine' : 'roomAsked') : roomLabel(S.room)); c.hidden = !own || S.simple; c.textContent = own ? S.room : ''; }
+function paintLobbyRoom() { const own = noName(S.room), c = $('#lobbyCode'), nm = roomLabel(S.room); $('#lobbyRoom').dataset.long = own || S.simple || /\s/.test(nm) ? '' : nm.length > 26 ? '3' : nm.length > 19 ? '2' : nm.length > 13 ? '1' : '0'; /* (a room's code is one word: its size steps down, it is never broken at a hyphen) */ paintRoom($('#lobbyRoom'), 52, S.simple && roomLabel(S.room) === S.room ? t('simpleTitle') : own ? t(ownMade(S.room) ? 'roomMine' : 'roomAsked') : roomLabel(S.room)); c.hidden = !own || S.simple; c.textContent = own ? S.room : ''; }
 // A code, a link or a whole pasted message. People type codes the way they hear them: "amber fox 42 x1y2", with a long dash, with a Russian "о" in "fox". The first /r/<code> wins, then a code of ours in any spelling, then a word with dashes, then the plain words; what holds no code is an empty string (and the page says so) instead of a room nobody else is in.
 const CODE_OWN = new RegExp(`(?:^|[^a-z0-9-])((?:${WORDS_A.join('|')})[\\s,.-]+(?:${WORDS_B.join('|')}))(?:[\\s,.-]+(\\d\\d)[\\s,.-]*([a-z0-9]{4})|[\\s,.-]+(r[a-z2-7]{6,}))?(?![\\s,.-]*\\d|-*[a-z0-9])`), LOOK = { а: 'a', в: 'b', с: 'c', е: 'e', к: 'k', м: 'm', н: 'h', о: 'o', р: 'p', т: 't', у: 'y', х: 'x' };
 const cleanRoom = (s) => {
@@ -859,7 +859,7 @@ function setAmbient(name) { const b = document.body; ambName = name || null; b.d
 let homeNoteKey = null, homeErrKey = null, entered = false;
 function homeNote(key) { // a refusal is said by the headline itself, beside the closed door, with one line of advice; anything smaller is a line of its own
   homeNoteKey = key || null; const n = $('#homeNote'), shut = SHUT.includes(key), l = $('#homeLede'), m = shut ? /^(.+?)[.:]\s+(.+)$/.exec(t(key)) : null, own = shut && (key + 'P' in I18N.ru); n.hidden = !key; n.classList.toggle('sr', shut); if (key) n.querySelector('span').textContent = t(key); $('#home').classList.toggle('is-shut', shut);
-  for (const x of $$('#homeTitle > .ln')) x.hidden = shut; const h = $('#homeShut'); h.hidden = !shut; h.textContent = shut ? (m && !own ? m[1] + '.' : t(key)) : ''; l.hidden = !!key && !shut; l.textContent = shut ? (own ? t(key + 'P') : m ? m[2][0].toUpperCase() + m[2].slice(1) : '') : t('homeLede');
+  for (const x of $$('#homeTitle > .ln')) x.hidden = shut; const h = $('#homeShut'); h.hidden = !shut; h.textContent = shut ? (m && !own ? m[1] + '.' : t(key)) : ''; l.hidden = !!key && !shut; l.textContent = shut ? (own ? t(key + 'P') : m ? m[2][0].toUpperCase() + m[2].slice(1) : '') : t('homeLede'); homeKeys();
 }
 function nameError(on, key = 'errName') {
   const code = key === 'errCode', inp = $(code ? '#joinCode' : '#homeName'), f = inp.closest('.field'), help = $(code ? '#codeHelp' : '#homeHelp'); if (code || !on) { const h = $('#codeHelp'); h.textContent = ''; h.classList.remove('err'); $('#joinCode').closest('.field').classList.remove('invalid'); $('#joinCode').removeAttribute('aria-invalid'); }
@@ -878,7 +878,7 @@ function hero() { const shut = SHUT.includes(homeNoteKey), wait = homeNoteKey ==
 // the other half of the first page is the sky of whoever is called: eight hours behind mine, because then one of the two always has day while the other has night. On a tall page only the picture is parted, the words and keys stand in my hour
 function homeSky() {
   if (!window.Hour) return; const o = Hour.of(Hour.mine() - 480), wide = getComputedStyle($('.sky-b')).display !== 'none', set = (el, on) => { if (el) on ? Hour.put(el, o) : Hour.off(el); };
-  set($('#hero .mama'), true); for (const el of ['.sky-b', '#homeFaces']) set($('#home ' + el), wide); set($('#home .mast-r'), wide && (!mShort.matches || $('#home').classList.contains('is-shut'))); // (a phone on its side: the name and the language stand over my own column, in my sky)
+  set($('#hero .mama'), true); set($('#home .sky-b'), wide); /* (the keys belong to me: they have the colour of my own hour on every page, the friend's sky is behind the picture only) */ set($('#home .mast-r'), wide && $('#home').classList.contains('is-shut')); // (a phone on its side: the name and the language stand over my own column, in my sky)
 }
 addEventListener('resize', () => { if (!$('#home').hidden) homeSky(); }); setInterval(() => { if (!document.hidden && !$('#home').hidden) homeSky(); }, 3e5);
 let homeM = null, homeP = null, bip = null; // public/home.js: the rooms of this device, the Home Screen help. A guest who opens a call link never loads it.
@@ -887,7 +887,7 @@ addEventListener('beforeinstallprompt', (e) => { if (!isTouch()) return; e.preve
 function a2hsOff() { try { localStorage.setItem('gc-a2hs', '0'); } catch {} homeRooms(myRooms().length); }
 function homeRooms(n) { // what the page shows is known before the module is here: nothing jumps when it arrives
   const f = CALLS ? myPeople() : 0, more = !!CALLS && !f; // one quiet line leads to both as long as there is nobody to call
-  document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any); if (!$('#home').hidden) hero();
+  document.body.classList.toggle('has-rooms', n > 0 || f > 0); document.body.classList.toggle('has-both', n > 0 && f > 0); document.body.classList.toggle('few-rooms', n + f > 0 && n + f <= 3); $('#myRooms').hidden = !n; $('#myPeople').hidden = !f; $('#roomNew').hidden = n > 0 || more; $('#peopleNew').hidden = !more; $('#peopleNew').textContent = t(n ? 'personAdd' : 'peopleHub'); $('#a2hsOpen').hidden = !a2hsWanted(); const any = !n || more || a2hsWanted(); $('#homeWords').hidden = !hasWords(); $('#homeLinks').hidden = !any; document.body.classList.toggle('has-links', any); if (!$('#home').hidden) hero();
   if (ambName === 'home') setAmbient('home', true); keepSync();
 }
 function homeLoad() {
@@ -936,8 +936,11 @@ function startHome(note) {
   entered = true;
 }
 function needName() { const n = $('#homeName').value.trim() || ($('#home').hidden ? ownName() || S.name : ''); /* ("Ответить" on the farewell page or in a lobby: the field of the home page was never filled in there) */ if (!n) { nameError(true); return null; } nameError(false); if (S.noName && $('#home').hidden) return n; S.name = n; S.noName = false; put('gc-name', n); return n; }
-$('#newCall').onclick = () => { if (needName()) goRoom(newRoomId()); };
-$('#haveCode').onclick = () => homeFace('code');
+$('#newCall').onclick = () => { if (needName()) goRoom(S.knock || newRoomId()); };
+$('#haveCode').onclick = () => { if (!S.knock) return homeFace('code'); homeNote(null); hero(); $('#home').focus({ preventScroll: true }); };
+function homeKeys() { // not let in: the light is on the way back to that door, beside it the way to the page itself
+  S.knock = homeNoteKey === 'noteDeclined' ? S.knockRoom || null : null; for (const [id, k] of [['#newCall', S.knock ? 'knockAgain' : 'newCall'], ['#haveCode', S.knock ? 'toHome' : 'haveCode']]) { const b = $(id); b.dataset.i18n = k; b.textContent = t(k); }
+}
 $('#codeBack').onclick = () => { nameError(false); homeFace('new'); $('#haveCode').focus(); };
 let codeBusy = false;
 $('#joinForm').onsubmit = async (e) => { e.preventDefault(); const raw = $('#joinCode').value; if (codeBusy) return; const isInv = async () => { const b = $('#joinForm .btn.primary'), tm = setTimeout(() => b?.classList.add('busy'), 300); codeBusy = true; try { return await (await callsLoad())?.typed(raw); } finally { codeBusy = false; clearTimeout(tm); b?.classList.remove('busy'); } }; if (CALLS && !inviteIn(raw) && codeLike(raw) && await isInv()) { $('#joinCode').value = ''; homeFace('new'); return; } /* (an invitation typed in small letters, on a Russian keyboard or pasted with its whole message looks like a room: asked first) */ if (inviteIn($('#joinCode').value)) { const s = $('#joinCode').value; $('#joinCode').value = ''; homeFace('new'); callsLoad().then((m) => m?.route('#' + s.replace(/^.*\/add#/, ''), true)); return; } const r = cleanRoom($('#joinCode').value); if (!r) { nameError(true, 'errCode'); $('#joinCode').focus(); return; } if (needName()) goRoom(r); };
@@ -967,6 +970,9 @@ function lobbyWords() { // what the lobby has said already, in the language of t
 function syncFlip() { // the slot stays when the camera is off: Leave never moves
   const camOn = S.live ? !!S.videoTrack : S.camOn;
   for (const f of [$('#bFlip'), $('#pvFlip')]) { f.hidden = !IS_MOBILE; f.disabled = !camOn; f.setAttribute('aria-label', t(!camOn ? 'flipNeedCam' : S.facing === 'user' ? 'flipFront' : 'flipBack')); }
+}
+for (const [id, on, off, k] of [['#bMic', 'klMic', 'klMicOff', 'mic'], ['#bCam', 'klCam', 'klCamOff', 'cam'], ['#pvMic', 'klMic', 'klMicOff', 'mic'], ['#pvCam', 'klCam', 'klCamOff', 'cam']]) { // a key is called by the word that is seen on it, then by what it is
+  const b = $(id), say = () => { const s = `${t(b.getAttribute('aria-pressed') === 'false' ? off : on)}, ${t(k).toLowerCase()}`; if (b.getAttribute('aria-label') !== s) b.setAttribute('aria-label', s); }; new MutationObserver(say).observe(b, { attributes: true, attributeFilter: ['aria-pressed', 'aria-label'] }); say();
 }
 function lobbySync() {
   const pv = $('#preview'), micOk = S.micOn && !!S.audioTrack, micSoon = S.micOn && opening.mic > 0;
@@ -1018,7 +1024,7 @@ async function ncStart() {
   if (nc !== me || S.live || $('#lobby').hidden) return; me.run = me.m.check(STUN_ONLY); const res = await me.run.done; if (nc !== me) return; me.res = res; ncDraw();
 }
 function ncDraw() {
-  const v = $('#ncV'), b = $('#ncBody'); if (!nc) return; if (!nc.res) { v.textContent = t(nc.no ? 'ncFail' : 'ncRun'); v.dataset.k = ''; b._h = ''; b.innerHTML = `<p class="help">${esc(t(nc.no ? 'gmNoLoad' : 'ncRun'))}</p>`; return; }
+  const v = $('#ncV'), b = $('#ncBody'), sv = $('#lobbySetV'); if (!nc) return; queueMicrotask(() => { sv.textContent = v.dataset.k === 'warn' ? v.textContent : ''; sv.dataset.k = v.dataset.k || ''; }); if (!nc.res) { v.textContent = t(nc.no ? 'ncFail' : 'ncRun'); v.dataset.k = ''; b._h = ''; b.innerHTML = `<p class="help">${esc(t(nc.no ? 'gmNoLoad' : 'ncRun'))}</p>`; return; }
   const k = nc.m.verdict(nc.res), txt = t(k); if (v.textContent !== txt) v.textContent = txt; v.dataset.k = k === 'ncOk' ? '' : 'warn'; if (b.hidden) return;
   const html = `<ul class="nc-list">${nc.m.lines(nc.res, { cam: !!S.videoTrack, camOn: S.camOn, mic: !!S.audioTrack, micOn: S.micOn, heard: S.heard }).map(([ok, key, vars]) => `<li class="${ok ? '' : 'warn'}">${svg(ok ? 'check' : 'alert', 'ic-m')}<span>${esc(t(key, vars))}</span></li>`).join('')}</ul><p class="help">${esc(t('ncNote'))}</p><button class="btn ghost sm" type="button" id="ncAgain">${esc(t('ncAgain'))}</button>`;
   if (b._h !== html) { b._h = html; b.innerHTML = html; $('#ncAgain').onclick = () => { b._h = ''; const again = IS_IOS && !S.heard && S.micOn && S.audioTrack; S.heard = false; dead.n = dead.at = 0; if (again) openDev('mic'); lobbySync(); ncStart(); }; }
@@ -1079,7 +1085,7 @@ async function startLobby(room) {
   { const as = S.move || S.quick ? null : asName(room), own = ownName(); if (own && !S.move) { S.name = as || own; S.noName = as === ''; } }
   const nameIn = $('#lobbyName'); nameIn.value = S.move ? S.moveName : S.noName ? '' : S.name; nameIn.readOnly = !!S.move; $('#previewAvatar').textContent = initial(nameIn.value || S.name);
   $('#preview').dataset.hue = hueOf(S.id); $('#previewOff').dataset.hue = hueOf(S.id);
-  $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
+  $('#lobby').classList.remove('set-open'); $('#lobbySet').setAttribute('aria-expanded', 'false'); $('#passInput').value = ''; $('#passField').classList.remove('invalid'); $('#passErr').textContent = ''; $('#passErr').classList.remove('err'); $('#passErr').hidden = true;
   syncJoinLabel(); lobbySync(); meterLvl = 0; meterShow(0);
   requestAnimationFrame(() => { if (!$('#lobby').hidden) setAmbient('lobby'); }); setTimeout(earlyWS, S.quick ? 0 : 300);
   await acquire(); if (S.room === room && !S.live && !$('#lobby').hidden) ncStart();
@@ -2391,7 +2397,7 @@ function onWS(m) {
   else if (m.type === 'full') leave(true, 'noteFull');
   else if (m.type === 'denied' && m.reason === 'move') { const room = S.room; S.move = null; S.id = uid(); try { sessionStorage.setItem('gc-id', S.id); } catch {} leave(true); toast({ icon: 'alert', text: t('mvOld'), dwell: 9000 }); if (room) goRoom(room); } // (the code was used or has run out: the ordinary lobby)
   else if (m.type === 'denied' && m.reason === 'taken' && !S.newId) { S.newId = true; S.token = tokGet(S.room) || ''; S.seat = false; S.id = uid(); try { sessionStorage.removeItem('gc-token'); sessionStorage.setItem('gc-id', S.id); } catch {} sendJoin(); } // (this page still carries the number of a seat that is not its own, or the answer that gave it a new token was lost on the way: a new number, once)
-  else if (m.type === 'denied') { if (m.reason === 'other-tab' || m.reason === 'taken') { S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} } leave(true, { locked: 'noteLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', removed: 'deniedRemoved', 'weak-pass': 'deniedWeak', taken: 'deniedTaken', 'other-tab': 'deniedOther', rejected: 'noteDeclined' }[m.reason] || 'noteLocked'); }
+  else if (m.type === 'denied') { if (m.reason === 'other-tab' || m.reason === 'taken') { S.token = ''; try { sessionStorage.removeItem('gc-token'); } catch {} } leave(true, { locked: 'noteLocked', 'not-allowed': 'deniedNames', 'too-many': 'deniedMany', removed: 'deniedRemoved', 'weak-pass': 'deniedWeak', taken: 'deniedTaken', 'other-tab': 'deniedOther', rejected: ((S.knockRoom = S.room), 'noteDeclined') }[m.reason] || 'noteLocked'); }
 }
 // ---------------- SFU mode (big rooms, Cloudflare Realtime SFU) ----------------
 function createSfuPeer(id, name, info = null, from = null) {
@@ -2696,6 +2702,12 @@ function askPass(bad) { // the room asks for its password: the lobby's second fa
 $('#passWrap').onsubmit = (e) => { e.preventDefault(); S.pass = $('#passInput').value.trim(); /* (a phone's keyboard adds a space after a word) */ if (!S.pass) { const f = $('#passField'), er = $('#passErr'); f.classList.add('invalid'); er.classList.add('err'); er.dataset.k = 'passEmpty'; er.textContent = t('passEmpty'); er.hidden = false; $('#passInput').setAttribute('aria-invalid', 'true'); $('#passInput').focus(); return; } sendJoin(); };
 $('#passCancel').onclick = () => leave(true);
 $('#waitCancel').onclick = () => leave(true);
+function lobbySet(on) { // the four quiet rows of the lobby, on a small phone and on a phone on its side: one row, and a sheet with all of them
+  const l = $('#lobby'), was = l.classList.contains('set-open'); if (was === on) return; l.classList.toggle('set-open', on); $('#lobbySet').setAttribute('aria-expanded', String(on)); if (on) $('#lobbySetX').focus({ preventScroll: true }); else $('#lobbySet').focus({ preventScroll: true });
+}
+$('#lobbySet').onclick = () => lobbySet(true); $('#lobbySetX').onclick = () => lobbySet(false);
+addEventListener('pointerdown', (e) => { if ($('#lobby').classList.contains('set-open') && !open && !e.target.closest('#lobbyRows,.pop,.panel,.toasts')) { e.preventDefault(); e.stopPropagation(); lobbySet(false); } }, true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !open && $('#lobby').classList.contains('set-open')) { e.stopPropagation(); lobbySet(false); } }, true);
 const camInfo = () => { const c = S.rawVideo ? S.rawVideo.getSettings() : null; const k = S.sfuMode ? camScaleNow() * bigScale() : phoneK(); return c?.height ? [Math.round(c.width / k), Math.round(c.height / k), Math.round(c.frameRate || 0)] : null; }; // (what the others can get)
 const legacyShare = () => S.sharing && (S.sfuMode ? !S.sfuDual : [...peers.values()].some((p) => !p.dual)); // someone still gets the screen on the camera line
 // cm = the camera is really on (what a page of protocol 5 reads); cam = what an older page reads: while the screen rides the camera line to it, "a picture is coming"

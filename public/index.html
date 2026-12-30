@@ -269,9 +269,9 @@
           </div>
           <figcaption class="chip chip-sm name"><span class="slot"><svg class="ic ic-s"><use href="#i-mic-off"/></svg></span><span class="nm" data-i18n="you">Вы</span></figcaption>
           <div class="dock dock-mini" role="group" data-i18n-attr="aria-label:micAndCam">
-            <button class="key" id="pvMic" type="button" aria-pressed="true" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span></button>
-            <button class="key" id="pvCam" type="button" aria-pressed="true" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span></button>
-            <button class="key" id="pvFlip" type="button" hidden data-i18n-attr="aria-label:flip"><svg class="ic flip-ico"><use href="#i-flip"/></svg></button>
+            <button class="key" id="pvMic" type="button" aria-pressed="true" data-i18n-attr="aria-label:mic" data-tip-on="tipMicOff" data-tip-off="tipMicOn" data-key="M"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-mic"/></svg><svg class="ic"><use href="#i-mic-off"/></svg></span><span class="kl" aria-hidden="true"><b data-i18n="klMic"></b><b data-i18n="klMicOff"></b></span></button>
+            <button class="key" id="pvCam" type="button" aria-pressed="true" data-i18n-attr="aria-label:cam" data-tip-on="tipCamOff" data-tip-off="tipCamOn" data-key="V"><i class="fill" aria-hidden="true"></i><span class="swap-ico"><svg class="ic"><use href="#i-cam"/></svg><svg class="ic"><use href="#i-cam-off"/></svg></span><span class="kl" aria-hidden="true"><b data-i18n="klCam"></b><b data-i18n="klCamOff"></b></span></button>
+            <button class="key" id="pvFlip" type="button" hidden data-i18n-attr="aria-label:flip"><svg class="ic flip-ico"><use href="#i-flip"/></svg><span class="kl" aria-hidden="true"><b data-i18n="klFlip"></b></span></button>
           </div>
         </figure>
         <div class="meter-row">
@@ -295,7 +295,9 @@
             <label for="lobbyName" data-i18n="yourName">Ваше имя</label>
             <input id="lobbyName" class="input-line input-display sm" data-i18n-attr="placeholder:namePh" type="text" maxlength="40" autocomplete="nickname" autocapitalize="words" enterkeyhint="go">
           </div>
+          <button class="row row-nav" type="button" id="lobbySet" aria-expanded="false" aria-controls="lobbyRows"><span class="row-k" data-i18n="settings">Настройки</span><span class="row-v" id="lobbySetV" aria-hidden="true"></span><svg class="ic ic-m"><use href="#i-chev-right"/></svg></button>
           <div class="rows" id="lobbyRows">
+            <div class="set-head"><p class="panel-title" data-i18n="settings">Настройки</p><button class="ib ib-quiet" type="button" id="lobbySetX" data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button></div>
             <button class="row row-nav" type="button" id="ncRow" aria-expanded="false" aria-controls="ncBody"><span class="row-k" data-i18n="ncT">Связь</span><span class="row-v" id="ncV" role="status"></span><svg class="ic ic-m"><use href="#i-chev-down"/></svg></button>
             <div class="nc-body" id="ncBody" hidden></div>
             <button class="row row-nav" type="button" id="openDevices" aria-expanded="false" aria-controls="lobbyDevices"><span class="row-k" data-i18n="devices">Звук и камера</span><span class="row-v" data-i18n="devDefault">По умолчанию</span><svg class="ic ic-m"><use href="#i-chev-down"/></svg></button>
@@ -336,7 +338,7 @@
           <p class="wait-line" id="waitBtn" role="status"><svg class="ic turns" aria-hidden="true"><use href="#i-spin"/></svg><span data-i18n="waitingHost">Ждём, когда вас впустят…</span></p>
           <p class="face-lede" data-i18n="waitNote"></p>
           <div class="join-bar">
-            <button class="btn ghost lg wide" type="button" id="waitCancel" data-i18n="cancel">Отменить</button>
+            <button class="btn ghost lg wide" type="button" id="waitCancel" data-i18n="waitStop">Не ждать</button>
           </div>
         </div>
       </div>
