@@ -1145,7 +1145,7 @@ video.media{display:block;background:transparent}
 .desk-plate > .an-fab,.tile.lead > .an-fab{position:absolute;right:10px;bottom:10px;z-index:8}
 .an-bar.an-compact ~ .an-fab{display:none}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
-  #call{--bs:clamp(var(--ic-xl),calc(12.5cqh - var(--s-4)),var(--h-m))}
+  #call{--bs:clamp(var(--ic-xl),calc((100cqh - var(--s-20)) / 8),var(--h-m))}
   .tile:has(> .an-bar.an-compact) .media{position:absolute;inset:0 0 0 calc(var(--bs) + 22px);width:calc(100% - var(--bs) - 22px)} /* the picture starts where the palette ends: the palette no longer covers its left edge */
   .an-bar.an-compact,.tile.share .an-bar.an-compact{left:6px;top:50%;bottom:auto;translate:0 -50%;flex-direction:row;align-items:center;max-width:none;max-height:calc(100% - 12px)}
   .an-compact .an-row{flex-direction:column}
