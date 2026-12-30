@@ -27,7 +27,9 @@
 
 Двери и листы вокруг звонка (`scripts/scenes-door.mjs`): `people` лист «Люди и комнаты» · `invited` добавить человека · `invcode` приглашение готово · `callout` вы звоните другу · `noanswer` не ответил · `knock` к вам стучатся · `door` вы ждёте за дверью · `refused` вас не впустили · `pass` комната с паролем · `passbad` пароль не подошёл · `nocam` камера закрыта · `stats` связь и качество · `protect` защита комнаты.
 
-Не снимаются, смотреть руками: общее фото, маленькое окно, страница «нет сети», подсказки и всплывающие слова, зум, меню одной картинки, «Мои слова», пароль и ожидание у двери, запрет камеры, сама игра и сам фильм.
+Из `scripts/scenes-play.mjs`, там несколько людей сразу: `chatfull chatmenu chatadd chatemoji chatfind chatpic` чат с ответом, картинкой и файлом · `react hand caps toast quit` реакции, рука, субтитры, всплывающие слова, вопрос перед доской · `gamepick ttt tttwin word wordwin crocready croc crocwin crocguess` игры до конца · `photoask photo` общее фото · `filmask filmplay filmbad` фильм (YouTube заменён своим) · `three four six sixone` группа · `boardnew boarddraw deskmenu helpers words cards cardsrun pagepick book pages` учитель · `pupil pupildraw pupilcards pupilwrong pupildone` ученик · `sharedraw sharemenu` показ экрана. Продолжения снимать вместе с началом, в одном списке: `ttt,tttwin`, `word,wordwin`, `crocready,croc,crocwin,crocguess`, `photoask,photo`, `filmask,filmplay,filmbad`, `words,cards,cardsrun`, `pupil,pupilcards,pupilwrong,pupildone`. Где панель при другой ширине становится листом (`words`, `pupilcards`), каждую ширину снимать отдельно: при повороте такая панель закрывается.
+
+Не снимаются, смотреть руками: маленькое окно (у него свой документ), страница «нет сети», подсказки, зум, меню одной картинки, «Мои слова».
 
 ## Запуск
 

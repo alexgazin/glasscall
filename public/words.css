@@ -24,7 +24,7 @@
 .wd-r:last-child{border-bottom:0}
 .wd-r.is-new{animation:wd-new 1.4s var(--ease-out)}
 @keyframes wd-new{0%{background:var(--champagne-tint)}}
-.wd-p{flex:1;min-width:0;display:grid;gap:var(--s-2);padding:var(--s-8) var(--s-8);text-align:left;border-radius:var(--cut-s)}
+.wd-p{flex:1;min-width:0;display:grid;gap:var(--s-2);padding:var(--s-8) var(--s-8) var(--s-8) 0;text-align:left;border-radius:var(--cut-s)}
 .wd-p b{font:500 var(--t-15)/1.3 var(--sans);color:var(--ivory);overflow-wrap:anywhere}
 .wd-p span{font:400 var(--t-15)/1.35 var(--sans);color:var(--ivory-2);overflow-wrap:anywhere}
 .wd-say{margin-left:calc(var(--s-10) * -1);color:var(--champagne)}
@@ -77,12 +77,13 @@
   .wd-say{margin-left:calc(var(--s-12) * -1)}
   
 }
-@media (max-width:699.98px) and (max-height:620px){.wd .panel-body{padding-bottom:var(--s-12);gap:var(--s-12)}.cd-q{min-height:52px}}
+@media (max-width:699.98px) and (max-height:620px){.wd .panel-body{padding-bottom:var(--s-12);gap:var(--s-10)}.cd-q{min-height:44px}.cd-foot p{font-size:var(--t-14)}}
+@media (max-width:699.98px) and (min-height:620.02px) and (max-height:780px){.cd-q{min-height:60px}}   /* (the four answers and the way on without scrolling) */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   #words{width:min(420px,60vw)}
-  #words .panel-body{gap:var(--s-10);padding:0 var(--s-20) var(--s-12)}
-  #words .panel-head{padding-bottom:var(--s-2)}
-  .cd-q{min-height:44px}.cd-opts{grid-template-columns:1fr 1fr}.cd-card{min-height:var(--h-key)}.cd-end{padding-top:0;gap:var(--s-8)}.cd-acts{margin-top:0}.cd-acts .btn.lg,.cd-two .btn.lg{height:var(--h-m);font-size:var(--t-15);padding:0 var(--s-10)}
+  #words .panel-body{gap:var(--s-10);padding-top:0;padding-bottom:var(--s-12)}
+  #words .panel-head{padding-bottom:var(--s-8)}
+  .cd-q{min-height:44px}.cd-opts{grid-template-columns:1fr 1fr}#words .cd-o:not(#x){font-size:var(--t-15);padding:var(--s-8) var(--s-10);gap:var(--s-8)}#words.has-back{width:calc(min(420px,60vw) + var(--safe-r,0px))}.cd-card{min-height:var(--h-key)}.cd-end{padding-top:0;gap:var(--s-8)}.cd-acts{margin-top:0}.cd-acts .btn.lg,.cd-two .btn.lg{height:var(--h-m);font-size:var(--t-15);padding:0 var(--s-10)}
 }
 /* a tablet held upright: a panel at the side would leave the page a strip, so the words lie over the lower part of the page; the student's face, the lesson keys and the dock stay free (over the keyboard when it is up) */
 @media (min-width:700px) and (max-width:1365.98px) and (orientation:portrait){
@@ -120,6 +121,7 @@
 .cd-end{text-align:left}.cd-end h3{font:850 var(--d-s)/1.02 var(--serif);font-stretch:112%;letter-spacing:-.035em}
 .cd-two:not(#x){margin-right:calc(var(--s-28) * -1);align-items:end}.cd-two .btn:not(#x){width:auto;margin:0}.panel .cd-two .btn.primary:is(.lg,.wide):not(#x){width:auto;margin:0}.panel .cd-two .btn.ghost:is(.lg,.wide):not(#x){justify-self:stretch;min-height:var(--h-xl)}
 @media (max-width:699.98px),(max-height:480px){ .cd-two:not(#x){margin-right:calc(var(--s-24) * -1)} }
+.cd-two:not(:has(> .primary)):not(#x){grid-auto-columns:auto;justify-content:start;margin-right:0}   /* (two quiet keys stand side by side, not each in its half) */
 @media (max-width:699.98px){ .cd-q b,.cd-card b,.cd-end h3{font-size:var(--t-30)} }
 @media (max-width:699.98px) and (max-height:620px),(max-height:480px){ .cd-q b,.cd-card b{font-size:var(--t-24)}.cd-o:not(#x){min-height:var(--h-m)} }
 /* the end of a round: the way on across the sheet, the two quiet keys in one row under it; nothing needs scrolling */
@@ -129,3 +131,7 @@
   .cd-end .sheet-art{display:none}#words .cd-card{min-height:var(--h-key);padding:var(--s-12) var(--s-20)}
 }
 @media (min-width:700px) and (max-width:1365.98px) and (orientation:portrait){ body[data-view="call"] #words .btn.primary:is(.lg,.wide):not(#x):not(#x){min-height:var(--h-key-s)} }
+:has(> #wdForm):has(.wd-go .btn.primary) .wd-add:not(#x){background:var(--key-2);color:var(--key-2-ink)}   /* (one key in the colour of the lamp: the cards for everybody) */
+.cd-two:not(:has(> .primary)):not(#x):not(#y){display:flex;justify-content:flex-start;gap:var(--s-8)}.cd-two:not(:has(> .primary)) > .btn:not(#x):not(#y){flex:0 0 auto;width:auto}
+@media (max-width:359.98px) and (max-height:620px){ .cd-end .sheet-art{display:none} }   /* (a drawing pressed into a strip says nothing) */
+.cd-acts:not(#x):not(#y){display:flex;flex-wrap:wrap}.cd-acts > .btn.primary:not(#x):not(#y){flex:1 1 100%}.cd-acts > .btn:not(.primary):not(#x):not(#y){flex:0 0 auto}   /* (the two quiet keys side by side, 8 px apart) */

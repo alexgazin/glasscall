@@ -39,7 +39,7 @@ html.mw,.mw body{height:100%;margin:0;min-width:0;min-height:0;overflow:hidden;b
 .mw-n:not(#x){left:0;bottom:0;max-width:100%;padding:var(--s-4) var(--s-12) var(--s-4) var(--s-8);border-radius:var(--cut-es-r);background:var(--onyx-0);font:800 var(--t-15)/1.2 var(--serif);letter-spacing:-.015em}.mw-n b{font-weight:800}
 .mw-off .monogram:not(#x){font-size:58cqmin;margin:0}
 .mw-self:not(#x){right:0;bottom:0}.mw-self .mw-p:not(#x){border-radius:var(--cut-es);box-shadow:0 0 0 4px var(--onyx-0)}
-.mw-alone:not(#x){place-items:end start;text-align:left;padding:var(--s-16);font:800 var(--t-24)/1.02 var(--serif);letter-spacing:-.03em}
+.mw-alone:not(#x){place-items:end start;text-align:left;right:clamp(56px,22vw,104px);padding:var(--s-16);text-wrap:balance;font:800 var(--t-24)/1.02 var(--serif);letter-spacing:-.03em}
 .mw-bar:not(#x){gap:0;height:56px;background:var(--onyx-0)}
 .mw-bar .key:not(#x){flex:1 1 0;width:auto;height:100%;margin:0;border-radius:0;box-shadow:none;background:var(--onyx-0);color:var(--ivory)}
 .mw-bar .key:is([data-m="mic"],[data-m="cam"]):not(.off):not(#x){background:var(--lit);color:var(--lit-ink)}
@@ -48,3 +48,4 @@ html.mw,.mw body{height:100%;margin:0;min-width:0;min-height:0;overflow:hidden;b
 .mw-bar .key .ic{width:var(--ic-l);height:var(--ic-l)}.mw-bar .mw-leave .ic{width:var(--ic-xl);height:var(--ic-xl)}
 .mw-bar button:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
 @media (max-height:170px) /* own: окошко поверх чужих окон, у него свои размеры */{ .mw-bar:not(#x){height:44px} }
+@container (max-height:110px){ .mw-off{padding-bottom:var(--s-20)} }   /* (in a low place the letter stands over the name, not under it) */

@@ -31,7 +31,7 @@
 
 /* the picture first, the words at its lower left, the keys are the two lower corners of the page */
 .gp:not(#x){padding:0}.gp[open]:not(#x){gap:0}
-.gp-stage{margin:max(var(--s-16),var(--safe-t)) var(--s-16) 0}
+.gp-stage{margin:max(var(--s-16),var(--safe-t)) var(--gutter) 0}
 .gp-bar:not(#x){max-width:none;margin:0;gap:0;align-content:end}
 .gp-w{padding:var(--s-20) var(--gutter) 0;gap:var(--s-6);min-height:0}.gp-n{padding:var(--s-20) var(--gutter) 0;min-height:104px}
 .gp-w h2{font:850 var(--d-m)/1 var(--serif);font-stretch:112%;letter-spacing:-.035em}.gp-w p{font-size:var(--t-17)}.gp-w .gp-s{font-weight:650;min-height:1.3em}
@@ -40,15 +40,15 @@
 .gp-b .btn.primary:not(#x){flex:1 1 0;max-width:none;order:2;min-height:calc(var(--h-key) + var(--safe-b));align-items:flex-end;justify-content:flex-start;padding:0 var(--s-20) calc(var(--s-20) + var(--safe-b)) var(--s-24);border-radius:var(--cut-l);font:800 var(--t-24)/1 var(--serif);font-stretch:112%;letter-spacing:-.03em;white-space:normal}
 .gp-wait:not(#x){flex:1 1 0;max-width:none;min-height:calc(62px + var(--safe-b));height:auto;padding:0 var(--s-20) var(--safe-b);justify-content:flex-start;font:700 var(--t-17)/1.2 var(--sans);color:var(--ivory)}
 .gp-b .textbtn:not(#x){flex:1 1 100%;order:-1;text-align:left;padding:var(--s-6) var(--gutter) var(--s-16)}
-.gp-cam .cover{width:148px;margin:var(--s-20) 0 0 var(--gutter);background:none!important}
+.gp-cam .cover{width:148px;margin:var(--s-20) 0 0 calc(var(--gutter) - var(--s-16));background:none!important}   /* (the drawing has air of its own at the left: its hand stands where the words begin) */
 @media (min-width:700px) and (min-height:480.02px) and (orientation:landscape){
   .gp[open]:not(#x){flex-direction:row}.gp-stage{margin:0;align-self:stretch;background:var(--onyx-1)}
-  .gp-bar:not(#x){width:max(380px,34vw);height:100%;align-content:end}.gp-w,.gp-n{padding-left:var(--s-40)}.gp-w h2{font-size:var(--d-m)}.gp-cam .cover{width:220px;margin-left:var(--s-32)}
+  .gp-bar:not(#x){width:max(380px,34vw);height:100%;align-content:end}.gp-w,.gp-n{padding-left:var(--s-40)}.gp-w h2{font-size:var(--d-m)}.gp-cam .cover{width:220px;margin-left:var(--s-16)}
   .gp-b .textbtn:not(#x){padding-left:var(--s-40)}.gp-b .btn.primary:not(#x){min-height:var(--h-key-l);font-size:var(--t-30);padding-bottom:var(--s-28);padding-left:var(--s-28)}.gp-b:not(#x){margin-top:var(--s-32)}
 }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
-  .gp[open]:not(#x){align-items:stretch}.gp-stage{margin:0}.gp-bar:not(#x){width:clamp(210px,34vw,300px);align-content:end}.gp-cam:not(#x){display:none!important}.gp-w,.gp-n{padding:var(--s-10) var(--s-16) 0}.gp-w h2{font-size:var(--t-24)}.gp-w p{font-size:var(--t-14)}.gp-n{min-height:72px;font-size:4rem /* own: знак во весь свой кусок экрана, меряется им */}
-  .gp-b:not(#x){flex-direction:row;flex-wrap:wrap;margin-top:var(--s-10)}.gp-b .btn:not(#x),.gp-b .btn.primary:not(#x){width:auto;min-height:calc(var(--h-l) + var(--safe-b));font-size:var(--t-15);padding:0 var(--s-12) var(--safe-b)}.gp-b .btn.primary:not(#x){min-height:calc(var(--h-xl) + var(--safe-b));font-size:var(--t-17);padding-bottom:calc(var(--s-12) + var(--safe-b))}.gp-b .textbtn:not(#x){padding:var(--s-4) var(--s-16) var(--s-8)}
+  .gp[open]:not(#x){align-items:stretch}.gp-stage{margin:0}.gp-bar:not(#x){width:calc(clamp(210px,30vw,280px) + var(--safe-r));align-content:end}.gp-cam:not(#x){display:none!important}.gp-w,.gp-n{padding:var(--s-10) calc(var(--s-16) + var(--safe-r)) 0 var(--s-16)}.gp-w h2{font-size:var(--t-24)}.gp-w p{font-size:var(--t-14)}.gp-n{min-height:72px;font-size:4rem /* own: знак во весь свой кусок экрана, меряется им */}
+  .gp-b:not(#x){flex-direction:row;flex-wrap:wrap;margin-top:var(--s-10)}.gp-b .btn:not(#x),.gp-b .btn.primary:not(#x){width:auto;min-height:calc(var(--h-l) + var(--safe-b));font-size:var(--t-15);padding:0 var(--s-16) var(--safe-b)}.gp-b .btn.primary:not(#x){min-height:calc(var(--h-xl) + var(--safe-b));font-size:var(--t-17);padding-bottom:calc(var(--s-12) + var(--safe-b))}.gp-b .textbtn:not(#x){padding:var(--s-4) var(--s-16) var(--s-8)}
 }
 .gp-cam .cover:not(#x){justify-self:start}
 .gp-b [data-g="no"]:not(#x){min-width:132px}
