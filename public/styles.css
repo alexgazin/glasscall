@@ -3209,6 +3209,7 @@ body[data-view="home"] .panel{z-index:var(--z-sheet)}
 #lobbyRows .row:focus-visible{outline-offset:-3px}
 /* somebody knocks while I wait: the drawing steps down from under the card */
 @media (orientation:portrait){ body:has(.toast.knock) .alone .stage-art .scene:not(#x){top:var(--s-96)} }
+@media (min-width:700px) and (orientation:portrait){ body:has(.toast.knock) .alone .stage-art .scene:not(#x){top:calc(var(--s-96) + var(--s-80))} }
 @media (max-width:699.98px) and (orientation:portrait){ body[data-scene="alone"]:has(.toast.knock) .tile.pip{visibility:hidden} }   /* (the card lies over my own small picture there: no sliver of it looks out) */
 /* the first page in a low and narrow window: the hint of a field is whole, "Войти" never leaves the glass */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
