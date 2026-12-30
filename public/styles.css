@@ -3231,3 +3231,4 @@ body[data-view="home"] .panel{z-index:var(--z-sheet)}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .desk-plate > .an-bar.an-compact:not(#x){left:0;border-radius:0} }   /* (the palette lies on the edge of the sheet: no strip of paper looks out behind it) */
 @media (min-width:700px) and (min-height:480.02px){ .big-text .dock-mini .key:not(#x){width:88px} }   /* (enlarged words: "Не слышно" is whole) */
 @media (max-width:699.98px) and (orientation:portrait){ .tile.main.contain:not(.selfview):not(.whole) .plate-cap:has(.hr:not([hidden])):not(#x){padding-top:var(--s-12)}.plate-cap .who .hr:not(#x){margin-top:0} }   /* (a name of two lines and the hour under it: air stays above the slab) */
+.emo-grid:not([hidden]):not(#x){position:static;order:-1;flex:1 1 100%;padding:0 0 var(--s-8);background:none}   /* (the signs stand over the field in the line of things, as the other small menus of the chat: no message is covered) */
