@@ -78,7 +78,7 @@
 .fmp-now div{display:flex;flex-wrap:wrap;gap:var(--s-8)}
 @media (max-width:699.98px){#film{height:auto;max-height:calc(min(88dvh,680px) - var(--kb))}
   .fmp:has(.fmp-f:last-child > .btn.primary:last-child):not(#x),.fmp .panel-body:has(> .fmp-f:last-child > .btn.primary:last-child){padding-bottom:0}.fmp-f:last-child > .btn.primary:last-child:not(#x):not(#x){min-height:calc(var(--h-key-s) + var(--safe-b));padding-bottom:calc(var(--s-20) + var(--safe-b))}}
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.fmp .panel-body{padding:0 var(--s-20) var(--s-12);gap:var(--s-12)}}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){.fmp .panel-body{padding:0 var(--s-24) var(--s-12);gap:var(--s-12)}#fmpBody .sheet-art{display:none}}   /* (a phone on its side: the field and the key come before the drawing) */
 /* the finish of the drawings */
 .fm:not(#x){border-radius:var(--cut-p);box-shadow:none}.grid[data-layout="play"] > .tile:not(#x){border-radius:var(--cut-s)}
 .fm-bar{background:var(--rule) 0 0/100% 1px no-repeat}

@@ -309,7 +309,7 @@ const I18N = {
     words: 'Words', myWords: 'My words', saveFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
-    boardTitle: 'Whiteboard', boardOpen: 'Whiteboard', boardCloseRow: 'Close the whiteboard', boardClose: 'Close the whiteboard', boardBy: 'Opened by {name}', boardOpened: 'Whiteboard opened by {name}', boardEnded: 'Whiteboard closed', boardSub1: 'Everyone draws', boardSub0: 'Only the host draws',
+    boardTitle: 'Whiteboard', boardOpen: 'Whiteboard', boardCloseRow: 'Close the whiteboard', boardClose: 'Close the board', boardBy: 'Opened by {name}', boardOpened: 'Whiteboard opened by {name}', boardEnded: 'Whiteboard closed', boardSub1: 'Everyone draws', boardSub0: 'Only the host draws',
     pvTag: 'Your screen as others see it', pvShow: 'Show preview', pvHide: 'Hide preview', pvHintBig: 'This is your share, live. Whatever others draw shows here, and you can draw too.', pvHintSmall: 'You share a whole screen or a window with this page in it: the preview is kept small so the picture does not repeat itself.', pvHintOff: 'The preview is hidden: you will not see what others draw.', pvNag: '{name} is drawing on your share.',
     statsAlone: 'You are the only one here. Connection quality appears when somebody joins.',
     stats: 'Connection and quality', statsGood: 'Good', statsWeak: 'Weak',

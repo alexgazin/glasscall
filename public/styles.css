@@ -3075,9 +3075,9 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 /* the words being written on a page lie on the paper itself, at any hour (the ink of the hour is dark by day) */
 .an-ta:not(.docked):not(#x){background:rgba(255,243,224,.94);border-color:#1d2c7c}.an-ta:not(.docked):focus{box-shadow:0 0 0 1px #1d2c7c}
 @media (max-width:699.98px){ .dk-tmr:not(:has(.dk-lcx)):not(#x):not(#x){min-height:40px;padding-top:var(--s-4);padding-bottom:var(--s-4)} }
-@media (max-width:359.98px){ .fx-chip.is-wide:not(#x):not(#y){grid-template-columns:72px minmax(0,1fr) 52px} }   /* (the words are not broken in the middle) */
+@media (max-width:359.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .fx-chip.is-wide:not(#x):not(#y){grid-template-columns:72px minmax(0,1fr) 52px} }   /* (the words are not broken in the middle) */
 @media (hover:none) and (pointer:coarse){ .an-kk{display:none} }   /* (no letters of a keyboard where there is none) */
 :is(.desk-plate,.tile):has(#lessonChips) .dk-ink{left:auto;right:12px;translate:none}@media (min-width:700px){ :is(.desk-plate,.tile):has(#lessonChips) .dk-ink{top:auto;bottom:10px;right:auto;left:50%;translate:-50% 0} }   /* (who draws: beside the timer and the poll, never under them) */
 @media (max-width:359.98px){ .an-osel{max-width:calc(100% - 12px)}.dk-poll:not(#x) .dk-ph:has(.dk-pn){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--s-8)}.dk-ph .dk-pn{grid-row:2}.dk-ph:has(.dk-pn) .dk-lcx{grid-area:1/2/3/3}.bk-start:not(#x) .ic{display:none} }   /* (the smallest phone: six keys in one row, the count under its name, the key of the empty board inside the board) */
 @media (max-width:359.98px){ .dk-pa:not(#x){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%} }   /* (four answers in one row on the smallest phone too) */
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ body:has(.dk-poll) .bd-hint:not(#x)::before{display:none} }   /* (a phone on its side: the open poll hangs where the drawing of the empty board stands) */
+@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ body:has(.dk-poll) .bd-hint:not(#x)::before{display:none} }   /* (a phone: the open poll hangs where the drawing of the empty board stands) */
