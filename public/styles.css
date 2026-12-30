@@ -2135,8 +2135,6 @@ body:not(.simple) .ask .btn.lg{height:var(--h-l);font-size:var(--t-15)}
 #sheet .rows .row{border:0}#sheet .rows{margin-top:calc(var(--s-6) * -1)}
 .sas{display:grid;grid-template-columns:repeat(2,max-content);justify-content:end;gap:0 var(--s-16)}.sas i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .sas-2{display:block;max-width:22ch;margin-left:auto}
-.prot-art{display:none}.prot-art .scene{width:150px;height:150px;margin:calc(var(--s-10) * -1) auto calc(var(--s-12) * -1)}
-@media (min-width:700px) and (min-height:620.02px){ .prot-art{display:block} }
 
 /* ---- small things */
 .stk.in-txt{display:inline-block;width:1.35em;height:1.35em;margin:calc(var(--s-4) * -1) var(--s-2);vertical-align:-.16em}
@@ -2891,7 +2889,7 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 @media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel .btn.primary:is(.lg,.wide):not(#x){--pad:var(--s-24);min-height:var(--h-key-s)} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel-body{margin-right:calc(var(--safe-r) * -1);padding-right:calc(var(--s-24) + var(--safe-r))}.panel .btn.primary:is(.lg,.wide):not(#x){--pad:calc(var(--s-24) + var(--safe-r));padding:var(--s-20) max(var(--s-24),var(--safe-r)) var(--s-20) var(--s-24);min-height:var(--h-l);font-size:var(--t-20)}#peopleBody .sec-h:not(#x){font-size:var(--t-15);margin-bottom:0} }   /* (the colour of the key reaches the edge of the glass, its words do not) */
 @media (max-width:359.98px){ .panel .btn.primary:is(.lg,.wide):not(#x){font-size:var(--t-20)} }
-.sheet-art{margin-left:0;margin-right:auto}.prot-art .scene{margin-left:0;translate:-14% 0}
+.sheet-art{margin-left:0;margin-right:auto}
 @media (min-width:700px) and (max-width:1365.98px) and (orientation:portrait){ body[data-view="home"] .panel:not(#x){background:var(--onyx-2);height:100dvh;max-height:none} }   /* (the page under it has the very colour of a sheet there: the sheet is one step lighter, so its edge is seen) */
 .room-note,.p-warn,.room-url{text-align:left}
 

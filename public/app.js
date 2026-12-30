@@ -2943,7 +2943,7 @@ async function onSignal(from, data) {
   }
   const { description, candidate } = data, pc = peer.pc;
   if (data.restart) { // the polite side asks us to restart ICE. If we just did, for the same incident, the offer may have gone into the socket they have lost since: say it again (a repeat of an offer they have is harmless)
-    if (!peer.polite) { if (pc.signalingState === 'have-local-offer') { peer.offerAt = performance.now(); sendSignal(from, { description: pc.localDescription }); } if (performance.now() - (peer.rsAt || -1e9) > 3000) iceRestart(peer); }
+    if (!peer.polite) { if (pc.signalingState === 'have-local-offer') { peer.offerAt = performance.now(); sendSignal(from, { description: pc.localDescription }); } if (data.restart === 2) newNet(peer); /* (their network has changed) */ if (performance.now() - (peer.rsAt || -1e9) > (data.restart === 2 ? 1500 : 3000)) iceRestart(peer); }
     return;
   }
   if (data.renego) { if (!peer.polite) renegotiate(peer); return; } // ... or for a plain offer
@@ -3010,13 +3010,14 @@ function closePeer(id, keepTile) { // keepTile 'live': it goes on being heard an
 }
 
 // ---------------- Keeping connections alive ----------------
-function iceRestart(p) { // the one door for ICE restarts: never into a dead socket (the offer would be lost), not too often (5, 10, then 20 s apart), and with today's TURN credentials
+const newNet = (p) => { p.rsN = 0; p.rsNext = Math.min(p.rsNext || 0, (p.rsAt || 0) + 1500); }; // the network itself has changed: what was tried on the old one says nothing about this one, so the pause that grew there (up to 20 s) does not hold
+function iceRestart(p, net) { // the one door for ICE restarts: never into a dead socket (the offer would be lost), not too often (5, 10, then 20 s apart), and with today's TURN credentials
   const pc = p.pc, now = performance.now(); if (!pc || pc.signalingState === 'closed' || !pc.localDescription) return;
   if (S.ws?.readyState !== 1 || S.probed || now < (p.rsNext || 0)) { p.needRestart = true; p.needAt = now; return; } // heal() does it as soon as it can (S.probed: the socket has been asked whether it still lives and has not answered yet)
   p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN; logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the way is looked for again`);
   // Only the impolite side makes offers; the polite side asks it to. If both offered at once the polite one would have to roll its own offer back,
   // and a rollback leaves its incoming video frozen for good in Chrome (reproduced in 158 with two bare RTCPeerConnections). A tab on the old protocol cannot be asked.
-  if (p.polite && p.v >= 2) return sendSignal(p.id, { restart: 1 });
+  if (p.polite && p.v >= 2) return sendSignal(p.id, { restart: net ? 2 : 1 });
   freshIce().then(() => { if (peers.get(p.id) !== p) return; p.iceAt = S.iceAt; applyIce(pc); try { pc.restartIce(); } catch (e) { console.warn('restartIce', e); } });
 }
 // Last resort (DTLS broke, or ICE restarts got nowhere): a brand-new connection. Only the impolite side creates the m-lines, so one side alone must never rebuild:
@@ -3042,7 +3043,7 @@ function heal(force, only) {
     if (p.needRenego) renegotiate(p); offerAgain(p);
     if (p.away) continue; // their socket is gone: restarts and resets must wait for 'peer-back' (which brings us here again)
     if (p.needRestart && up && !net && !force && p.rxAt > (p.needAt || 0) + 1000) p.needRestart = false; // (it has mended itself meanwhile)
-    if (net || p.needRestart || (!up && !pending && (force || (pcLost(pc) && now - p.downAt > 7000)))) iceRestart(p); // (a first connection that is still being tried is left alone: restarting would throw its progress away)
+    if (net) newNet(p); if (net || p.needRestart || (!up && !pending && (force || (pcLost(pc) && now - p.downAt > 7000)))) iceRestart(p, net); // (a first connection that is still being tried is left alone: restarting would throw its progress away)
     if (!up && now - p.downAt > 15000) resetPeer(p);
     else if (!up && p.polite && p.gen && !pc.remoteDescription && now - p.downAt > 3500) sendSignal(p.id, { reset: 1 }); // we cannot offer ourselves: ask again in case the request to start over was lost
   }
@@ -5534,7 +5535,6 @@ function protCheck(again) {
 }
 let protLocked = false, protApprove = false, protBoard = false;
 function openProtect() {
-  if (!sheetMode()) paintArt($('#protArt'), 'key', scene2('key'));
   delete $('#protNames').dataset.dirty; protLocked = !!S.roomInfo.locked; protApprove = !!S.roomInfo.approve; protBoard = !!S.roomInfo.boardOpen; $('#protBoard').setAttribute('aria-checked', String(protBoard)); $('#protApprove').setAttribute('aria-checked', String(protApprove)); $('#protLock').setAttribute('aria-checked', String(protLocked));
   const pp = $('#protPass'); delete pp.dataset.dirty; pp.value = S.roomInfo.hasPass ? S.pass || '' : ''; pp.placeholder = S.roomInfo.hasPass && !S.pass ? '••••••' : t('protPassPh'); // empty = no password; a password we do not know is kept unless the field is edited
   S.protGot = false; wsSend({ type: 'protect' });
