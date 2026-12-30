@@ -15,14 +15,16 @@ export const SCALE = {
   space: { '--s-0': 0, '--s-2': 2, '--s-4': 4, '--s-6': 6, '--s-8': 8, '--s-10': 10, '--s-12': 12, '--s-16': 16, '--s-20': 20, '--s-24': 24, '--s-28': 28, '--s-32': 32, '--s-36': 36, '--s-40': 40, '--s-48': 48, '--s-56': 56, '--s-64': 64, '--s-80': 80, '--s-96': 96 },
   font: { '--t-12': 12, '--t-13': 13, '--t-14': 14, '--t-15': 15, '--t-17': 17, '--t-20': 20, '--t-24': 24, '--t-30': 30 },
   height: { '--h-s': 36, '--h-m': 44, '--h-l': 52, '--h-xl': 60 },
-  icon: { '--ic-s': 16, '--ic-m': 20, '--ic-l': 24 },
+  key: { '--h-key-s': 72, '--h-key': 96, '--h-key-l': 128 }, // the main key of a page
+  icon: { '--ic-s': 16, '--ic-m': 20, '--ic-l': 24, '--ic-xl': 28 },
   radius: { '--cut-xs': 7, '--cut-s': 13, '--cut': 20, '--cut-m': 32, '--cut-p': 40 },
+  edge: { '--cut-es': 18, '--cut-e': 28 }, // one round corner, the other three straight: a mass at the edge
 };
-const FAMILY = /^--(?:s-\d+|t-\d+|r-(?:\d+|pill)|d-(?:s|m|l|xl)|h-(?:s|m|l|xl)|ic-(?:s|m|l)|cut(?:-[a-z0-9]+)*|round|gutter|safe-[trbl]|dock-(?:h|t|pad))$/; // (names that belong to the block; --d-press and the other times are not measures)
+const FAMILY = /^--(?:s-\d+|t-\d+|r-(?:\d+|pill)|d-(?:s|m|l|xl)|h-(?:s|m|l|xl|key(?:-[sl])?)|ic-(?:s|m|l|xl)|cut(?:-[a-z0-9]+)*|round|gutter|safe-[trbl]|dock-(?:h|t|pad))$/; // (names that belong to the block; --d-press and the other times are not measures)
 export const isToken = (n) => FAMILY.test(n);
-const BESIDE = new Set(['--dock-t', '--dock-pad']); // parts of --dock-h that DESIGN.md does not name one by one
-// a width or height a page may turn at (section 4); 480 as a width only beside the low window: a phone on its side
-const BREAK = { 'max-width': [359.98, 699.98, 1023.98, 1365.98], 'min-width': [360, 700, 1024, 1366], 'max-height': [480, 699.98, 700], 'min-height': [480.02, 481, 700, 700.02] };
+// a width or height a page may turn at (section 4). 480 as a width only beside the low window: a phone on its side is the pair (max-height:480px) and (min-width:480px), everything else is (min-height:480.02px),(max-width:479.98px)
+export const BREAK = { 'max-width': [359.98, 699.98, 1023.98, 1365.98], 'min-width': [360, 700, 1024, 1366], 'max-height': [480, 620, 780], 'min-height': [480.02, 620.02, 780.02] };
+export const beside480 = (f, v, one, whole) => (f === 'min-width' && v === 480 && /max-height:\s*480px/.test(one)) || (f === 'max-width' && v === 479.98 && (/max-height:\s*480px/.test(one) || /min-height:\s*480\.02px/.test(whole)));
 const FOREIGN_CLASS = /(?:^|[^\w-])((?:mdc|mat|ant|ds|fui)-[a-zA-Z][\w-]*|cds--[\w-]+)/g, FOREIGN_VAR = /--(?:md-(?:sys|ref|comp)-|mdc-|mat-|cds-|ds-|ant-|fui-|color(?:Neutral|Brand|Palette|Status)[A-Z]|spacing(?:Horizontal|Vertical)[A-Z]|borderRadius[A-Z]|fontSize(?:Base|Hero))[\w-]*/g;
 
 // ───────── CSS: a small parser that knows comments, strings, url(), nested rules and at-rules
@@ -85,9 +87,10 @@ export function localVars(sheets, isControl) {
 const FREE = new Set(['--vgap', '--vpaint', '--kb', '--w', '--n', '--tw', '--tsi', '--k', '--x', '--y', '--serif', '--serif-s', '--sans', '--figs']); // (the missing strip of an iPhone, the keyboard on the glass, counts and scales written by the scripts)
 
 const fmt = (x) => String(Math.round(x * 100) / 100), BLOCK = /\/\*==TOKENS==\*\/[\s\S]*?\/\*==\/TOKENS==\*\//;
+const LETTER = 0.2; // section 3, point 7: a correction that belongs to a letter is written in em, up to this much, with a mark
 const PX = { px: 1, rem: 16, em: 16, pt: 4 / 3, vw: 12.8, vh: 8, dvh: 8, svh: 8, lvh: 8, dvw: 12.8, vmin: 8, ch: 8 };
 export const nearest = (kind, px) => { const t = Object.entries(SCALE[kind]); let best = t[0]; for (const e of t) if (Math.abs(e[1] - Math.abs(px)) < Math.abs(best[1] - Math.abs(px))) best = e; return best; };
-const advice = (rule, x) => { if (!x) return ''; const px = x.n * (PX[x.unit] || 1); if (rule === 'font' && Math.abs(px) > 33) return 'слова экрана: --d-s, --d-m, --d-l или --d-xl'; if (rule === 'height' && px > 68) return '--h-xl (60px)'; const [n, v] = nearest(rule, px), rel = !/^(?:px|rem)$/.test(x.unit); return `${rel ? 'примерно ' : ''}${px < 0 ? `calc(var(${n}) * -1)` : `var(${n})`}, это ${v}px`; };
+const advice = (rule, x) => { if (!x) return ''; const px = x.n * (PX[x.unit] || 1); if (rule === 'font' && Math.abs(px) > 33) return 'слова экрана: --d-s, --d-m, --d-l или --d-xl'; const [n, v] = nearest(rule === 'height' && px > 66 ? 'key' : rule === 'radius' && x.edge ? 'edge' : rule, px), rel = !/^(?:px|rem)$/.test(x.unit); return `${rel ? 'примерно ' : ''}${px < 0 ? `calc(var(${n}) * -1)` : `var(${n})`}, это ${v}px`; };
 const SAY = { space: 'отступ числом', radius: 'угол числом', font: 'размер шрифта числом', height: 'высота кнопки, поля или строки числом', media: 'порог не из раздела 4 DESIGN.md', style: 'стиль прямо в разметке', js: 'вёрстка из скрипта', token: 'токен вне блока TOKENS', foreign: 'имя чужой системы', own: 'пометка own без причины' };
 
 /** every fault of one stylesheet. ctx: { isControl, vars, design: names in DESIGN.md or null, springs } */
@@ -103,23 +106,24 @@ export function lintCss(src, file, ctx = {}, sheet = parseCss(src)) {
     if (d.prop.startsWith('--')) {
       if (inBlock(d.start)) { let c = '', q = d.parent; while (q && q.type !== 'root') { c = q.pre + '|' + c; q = q.parent; } const k = c + d.prop; if (seen.has(k)) push('token', d, `дважды ${d.prop}`, `${d.prop} объявлен второй раз (первый в строке ${line(seen.get(k))})`, 'оставить одно объявление'); else seen.set(k, d.start);
         const fixed = Object.values(SCALE).find((t) => d.prop in t && t !== SCALE.radius)?.[d.prop], x = lengths(d.value)[0]; if (fixed !== undefined && d.parent.pre === ':root' && d.parent.parent.type === 'root' && (x ? x.n * (PX[x.unit] || 1) : 0) !== fixed) push('token', d, `значение ${d.prop}`, `${d.prop}:${d.value.trim()}`, `по DESIGN.md это ${fixed}px`);
-        const base = d.prop.replace(/-(?:r|bl|br)$/, ''); if (ctx.design && !ctx.design.has(d.prop) && !ctx.design.has(base) && !BESIDE.has(d.prop) && isToken(d.prop)) push('token', d, `новый ${d.prop}`, `${d.prop} нет в DESIGN.md`, 'взять ступень, которая есть; новую вводит владелец'); else if (ctx.design && !isToken(d.prop)) push('token', d, `новый ${d.prop}`, `${d.prop} не из шкалы DESIGN.md`, 'имя детали держать у самой детали и брать его значение из токена');
+        const base = d.prop.replace(/-(?:r|bl|br)$/, ''); if (ctx.design && !ctx.design.has(d.prop) && !ctx.design.has(base) && isToken(d.prop)) push('token', d, `новый ${d.prop}`, `${d.prop} нет в DESIGN.md`, 'взять ступень, которая есть; новую вводит владелец'); else if (ctx.design && !isToken(d.prop)) push('token', d, `новый ${d.prop}`, `${d.prop} не из шкалы DESIGN.md`, 'имя детали держать у самой детали и брать его значение из токена');
         continue; }
       if (isToken(d.prop)) { push('token', d, d.prop, `${d.prop}:${d.value.trim().slice(0, 60)}`, `объявлять только в блоке TOKENS в начале public/styles.css`); continue; }
       if (/^--(?:md-|mdc-|mat-|cds-|ant-|fui-)/.test(d.prop) || (d.prop.startsWith('--ds-') && !/^--ds-(?:snap|sheet|pop|soft|[a-z]+)$/.test(d.prop)) || /^--(?:color(?:Neutral|Brand|Palette|Status)|spacing(?:Horizontal|Vertical)|borderRadius|fontSize)[A-Z]/.test(d.prop)) push('foreign', d, d.prop, d.prop, 'наши имена: --s-, --t-, --cut-, --h-');
       const kinds = vars.get(d.prop); if (kinds && !marked(d)) for (const k of kinds) { if (k === 'height' && kinds.size > 1) continue; for (const x of k === 'radius' ? lengths(d.value).slice(0, 1) : lengths(d.value)) push(k, d, x.text, `${short(d)} (эта величина уходит в ${{ space: 'отступ', radius: 'угол', font: 'шрифт', height: 'высоту' }[k]})`, advice(k, x)); }
       continue;
     }
-    if (inBlock(d.start) || marked(d)) continue;
+    if (inBlock(d.start)) continue;
+    if (marked(d)) { if (SPACE.test(d.prop)) for (const x of lengths(d.value)) if (x.unit === 'em' && Math.abs(x.n) > LETTER) push('space', d, x.text, short(d), `поправка от буквы бывает до ${LETTER}em (раздел 3, п. 7), больше это уже отступ: ${advice('space', x)}`); continue; }
     if (SPACE.test(d.prop)) for (const x of lengths(d.value)) push('space', d, x.text, short(d), advice('space', x));
-    else if (RADIUS.test(d.prop)) { const l = lengths(d.value); if (l.length) push('radius', d, d.value.trim().replace(/\s+/g, ' '), short(d), advice('radius', l.reduce((a, b) => (b.n > a.n ? b : a))) + (/^\s*0\s/.test(d.value) ? ', зеркальный с -r' : '')); }
+    else if (RADIUS.test(d.prop)) { const l = lengths(d.value); if (l.length) push('radius', d, d.value.trim().replace(/\s+/g, ' '), short(d), advice('radius', { ...l.reduce((a, b) => (b.n > a.n ? b : a)), edge: l.length === 1 && splitTop(d.value).length === 4 }) + (/^\s*0\s/.test(d.value) ? ', с другой стороны: -r, -br или -bl' : '')); }
     else if (d.prop === 'font-size') for (const x of lengths(d.value)) push('font', d, x.text, short(d), advice('font', x));
     else if (d.prop === 'font') { const f = fontSize(d.value); if (f) { for (const x of lengths(f.text)) push('font', d, x.text, short(d), advice('font', x)); if (f.line) for (const x of lengths(f.line.text)) push('font', d, '/' + x.text, short(d), 'высоту строки писать без единиц: /1.4'); } }
     else if (HEIGHT.test(d.prop) && d.parent.type === 'rule' && isControl(d.parent.pre)) for (const x of lengths(d.value)) if (Math.abs(x.n * (PX[x.unit] || 1)) > 3) push('height', d, x.text, short(d), advice('height', x));
     if (d.value.includes('--')) for (const m of d.value.matchAll(FOREIGN_VAR)) if (!/^--ds-(?:snap|sheet|pop|soft|[a-z]{3,6})$/.test(m[0]) || /^--ds-(?:space|text|icon|link|font)$/.test(m[0])) push('foreign', d, m[0], short(d), 'наши имена: --s-, --t-, --cut-, --h-');
   }
   for (const a of sheet.ats) if (/^@media/i.test(a.pre) && !marked(a, a)) for (const q of splitTop(a.pre.slice(6), /,/)) {
-    const low = /max-height:\s*(?:480|4[0-7]\d|[1-3]\d\d)(?:\.\d+)?px/.test(q.text) || /orientation:\s*landscape/.test(q.text) && /height/.test(q.text), bad = (f, v, text) => !BREAK[f].includes(v) && !(f === 'min-width' && v === 480 && low) && push('media', a, `${f}:${fmt(v)}`, `@media … ${text}`, `ближе всего ${f}:${BREAK[f].reduce((x, y) => (Math.abs(y - v) < Math.abs(x - v) ? y : x))}px`);
+    const bad = (f, v, text) => !BREAK[f].includes(v) && !beside480(f, v, q.text, a.pre) && push('media', a, `${f}:${fmt(v)}`, `@media … ${text}`, `ближе всего ${f}:${BREAK[f].reduce((x, y) => (Math.abs(y - v) < Math.abs(x - v) ? y : x))}px`);
     for (const m of q.text.matchAll(/\(\s*(min|max)-(?:device-)?(width|height)\s*:\s*([\d.]+)(px|r?em)\s*\)/g)) bad(`${m[1]}-${m[2]}`, m[3] * PX[m[4]], m[0]);
     for (const m of q.text.matchAll(/(width|height)\s*(<=?|>=?)\s*([\d.]+)(px|r?em)|([\d.]+)(px|r?em)\s*(<=?|>=?)\s*(width|height)/g)) { const less = m[1] ? m[2][0] === '<' : m[7][0] === '>', open = !(m[2] || m[7]).endsWith('='), v = (m[3] || m[5]) * PX[m[4] || m[6]]; let s = v; if (less && open) s = v === 700 || v === 360 || v === 1024 || v === 1366 ? v - 0.02 : v; if (!less && open) s = v === 480 ? 480.02 : v + 0.02; bad(`${less ? 'max' : 'min'}-${m[1] || m[8]}`, Math.round(s * 100) / 100, m[0]); }
   }

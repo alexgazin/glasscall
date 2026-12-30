@@ -1,16 +1,16 @@
 /* "Позвонить другу": the sheet of people and the incoming call (public/calls.js brings this file) */
 /* the code of an invitation: large, on a scrap of cream paper with the corner of the house, in the ink of the drawings */
-.p-code{display:block;margin:0;padding:28px 18px 26px;text-align:center;white-space:nowrap;font:850 clamp(1.625rem,8vw,2.125rem)/1 var(--serif);font-stretch:112%;letter-spacing:.01em;font-variant-numeric:lining-nums;color:#1d2c7c;background:#fff3e0;border-radius:var(--cut-p);-webkit-user-select:text;user-select:text}
+.p-code{display:block;margin:0;padding:var(--s-28) var(--s-20) var(--s-28);text-align:center;white-space:nowrap;font:850 var(--t-30)/1 var(--serif);font-stretch:112%;letter-spacing:.01em;font-variant-numeric:lining-nums;color:#1d2c7c;background:#fff3e0;border-radius:var(--cut-p);-webkit-user-select:text;user-select:text}
 .p-code i{font-style:normal}
-.p-warn{display:flex;gap:12px;align-items:flex-start;margin:0;padding:14px 16px;border-radius:var(--cut);background:var(--onyx-3);font-size:var(--t-15);line-height:1.45;color:var(--ivory)}
-.p-warn .ic{flex:none;width:26px;height:26px;margin:-2px 0 0;color:var(--champagne)}
+.p-warn{display:flex;gap:var(--s-12);align-items:flex-start;margin:0;padding:var(--s-12) var(--s-16);border-radius:var(--cut);background:var(--onyx-3);font-size:var(--t-15);line-height:1.45;color:var(--ivory)}
+.p-warn .ic{flex:none;width:var(--ic-l);height:var(--ic-l);margin:calc(var(--s-2) * -1) 0 0;color:var(--champagne)}
 .p-out:empty{display:none}
 .p-self{display:grid;gap:var(--s-12);margin-top:var(--s-8);padding-top:var(--s-16)}
-.p-line{display:flex;gap:8px}.p-line .input{flex:1;min-width:0;letter-spacing:.06em}.p-line .btn{flex:none;height:auto;min-height:44px}
+.p-line{display:flex;gap:var(--s-8)}.p-line .input{flex:1;min-width:0;letter-spacing:.06em}.p-line .btn{flex:none;height:auto;min-height:var(--h-m)}
 .p-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:var(--s-12)}
-.p-steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;font-size:var(--t-15);line-height:1.45}
+.p-steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:var(--s-12);font-size:var(--t-15);line-height:1.45}
 .p-steps li::before{content:counter(s);width:28px;height:28px;border-radius:var(--cut-s);display:grid;place-items:center;background:var(--key-2);color:var(--key-2-ink);font:700 var(--t-14)/1 var(--sans)}
-.p-steps .p-in{display:inline-block;padding:8px 0;margin:-8px 0;text-decoration:underline;text-underline-offset:3px;color:var(--ivory)}
+.p-steps .p-in{display:inline-block;padding:var(--s-8) 0;margin:calc(var(--s-8) * -1) 0;text-decoration:underline;text-underline-offset:3px;color:var(--ivory)}
 #peopleBody .sec-h{margin:var(--s-8) 0 0}
 #peopleBody .help{margin:0;line-height:1.5}
 #pHelp:empty{display:none}
@@ -19,48 +19,49 @@
 #peopleBody .row-switch[disabled]{opacity:.5}
 
 .p-face{display:grid;justify-items:start}
-#peopleBody .sheet-art{width:min(100%,280px);margin:-8px auto 0 0;aspect-ratio:4/3}
-#peopleBody .sheet-art:not(.cover){width:min(100%,232px);aspect-ratio:1;margin:-24px auto -12px -14px}
-@media (max-height:800px) and (min-width:700px){ #peopleBody .sheet-art{width:210px} }
-@media (max-height:480px){ #peopleBody .sheet-art,#peopleBody .sheet-art:not(.cover){width:150px;margin:-12px auto -8px} }
+#peopleBody .sheet-art{width:min(100%,280px);margin:calc(var(--s-8) * -1) auto 0 0;aspect-ratio:4/3}
+#peopleBody .sheet-art:not(.cover){width:min(100%,232px);aspect-ratio:1;margin:calc(var(--s-24) * -1) auto calc(var(--s-12) * -1) calc(var(--s-12) * -1)}
+@media (max-height:780px) and (min-width:700px){ #peopleBody .sheet-art{width:210px} }
+@media (max-height:480px){ #peopleBody .sheet-art,#peopleBody .sheet-art:not(.cover){width:150px;margin:calc(var(--s-12) * -1) auto calc(var(--s-8) * -1)} }
 
 /* somebody is calling: the whole screen, and it is theirs: the sky of their hour (calls.js: theirs), their face as large as the screen allows, flush with its edges, their name the largest thing after it. Two keys at the foot, far from each other in place and in form: the way to them is the corner of light, "not now" is a small red block on the other side. Everything that moves is opacity and transform. */
 .ringing{position:fixed;inset:0;width:100%;max-width:none;height:calc(100dvh + var(--vgap,0px));max-height:none;margin:0;padding:0;border:0;color:var(--ivory);background:var(--onyx-0);overflow:hidden}
 .ringing::backdrop{background:var(--onyx-0)}
-.ring-in{--w:min(max(100vw,40dvh),52dvh);--mh:calc(clamp(96px,15dvh,120px) + var(--safe-b));position:relative;height:100dvh;display:grid;grid-template:"face" auto "who" minmax(0,1fr) "keys" auto / minmax(0,1fr)}
+.ring-in{--w:min(max(100vw,40dvh),52dvh);--mh:calc(var(--h-key-l) + var(--safe-b));position:relative;height:100dvh;display:grid;grid-template:"face" auto "who" minmax(0,1fr) "keys" auto / minmax(0,1fr)}
 .ring-face{grid-area:face;position:relative;width:100%;height:var(--w);overflow:hidden}
 .ring-face > .wreath,.ring-face > .scene{width:100%;height:100%}.ring-face .scene :is(img){width:100%;height:100%;object-fit:contain}
 .ring-face .wreath-face.med:not(#x){border-radius:0;background:none}.ring-face:has(.wreath){background:var(--face)}
-.ring-face > .med{position:absolute;left:max(var(--gutter),var(--safe-l));bottom:0;--m:4.75rem!important}
-.ring-who{grid-area:who;align-self:center;display:grid;gap:6px;min-width:0;padding:12px max(var(--gutter),var(--safe-r)) 12px max(var(--gutter),var(--safe-l))}
-.ring-top{margin:0;font:650 1.0625rem/1.3 var(--sans);color:var(--ivory-2)}
-.ring-who .statement{font:850 clamp(2.75rem,min(calc(118vw / var(--n,8)),13dvh),7rem)/.94 var(--serif);font-stretch:114%;letter-spacing:-.045em;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding:.04em 0 .1em}
-.ring-who .lede{margin:0;font-size:1.3125rem;font-weight:600;color:var(--ivory)}
+.ring-face > .med{position:absolute;left:max(var(--gutter),var(--safe-l));bottom:0;--m:var(--h-key-s)!important}
+.ring-who{grid-area:who;align-self:center;display:grid;gap:var(--s-6);min-width:0;padding:var(--s-12) max(var(--gutter),var(--safe-r)) var(--s-12) max(var(--gutter),var(--safe-l))}
+.ring-top{margin:0;font:650 var(--t-17)/1.3 var(--sans);color:var(--ivory-2)}
+.ring-who .statement{font:850 clamp(2.75rem,min(calc(118vw / var(--n,8)),13dvh),7rem)/.94 var(--serif);font-stretch:114%;letter-spacing:-.045em;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding:.04em 0 .1em /* own: слово меряется шириной своего места: делится на число букв */}
+.ring-who .lede{margin:0;font-size:var(--t-20);font-weight:600;color:var(--ivory)}
 .ring-who:focus{outline:none}
-.ring-keys{grid-area:keys;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;min-width:0}
-.ring-key:not(#x){--in:clamp(18px,2vw,28px);height:auto;min-width:0;border-radius:var(--cut-l);display:flex;align-items:flex-end;justify-content:flex-start;gap:12px;padding:0 var(--in) calc(var(--in) + var(--safe-b));font:800 min(6.4vw,1.75rem)/1 var(--serif);font-stretch:110%;letter-spacing:-.03em;white-space:nowrap}
+.ring-keys{grid-area:keys;display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-20);min-width:0}
+.ring-key:not(#x){--in:var(--s-24);height:auto;min-width:0;border-radius:var(--cut-l);display:flex;align-items:flex-end;justify-content:flex-start;gap:var(--s-12);padding:0 var(--in) calc(var(--in) + var(--safe-b));font:800 var(--t-24)/1 var(--serif);font-stretch:110%;letter-spacing:-.03em;white-space:nowrap}
 .ring-yes:not(#x){order:2;flex:1 1 auto;height:var(--mh);background:var(--lit);color:var(--lit-ink)}   /* (by day the yellow bulb: the ember stands too near the red of the other key) */
-.ring-no:not(#x){flex:none;height:calc(72px + var(--safe-b));padding:0 18px var(--safe-b);align-items:center;border-radius:0 28px 0 0;background:var(--rouge);color:#fff;font:700 1.0625rem/1.1 var(--sans);letter-spacing:-.01em;gap:10px}
-.ring-o{display:grid;place-items:center;flex:none;height:1em}.ring-yes .ring-o .ic{width:38px;height:38px}.ring-no .ring-o{height:auto}.ring-no .ring-o .ic{width:28px;height:28px}
+.ring-no:not(#x){flex:none;height:calc(72px + var(--safe-b));padding:0 var(--s-20) var(--safe-b);align-items:center;border-radius:var(--cut-e-r);background:var(--rouge);color:#fff;font:700 var(--t-17)/1.1 var(--sans);letter-spacing:-.01em;gap:var(--s-10)}
+.ring-o{display:grid;place-items:center;flex:none;height:1em}.ring-yes .ring-o .ic{width:36px;height:36px}.ring-no .ring-o{height:auto}.ring-no .ring-o .ic{width:var(--ic-xl);height:var(--ic-xl)}
 .ring-key:focus-visible{outline:3px solid currentColor;outline-offset:-9px}
 .is-live .ring-yes .ring-o{animation:ring-nod 2.4s var(--ease-in-out,ease-in-out) infinite}
 .is-live .ring-face .med img{animation:ring-breath 2.4s var(--ease-in-out,ease-in-out) infinite alternate}
 @keyframes ring-breath{from{transform:none}to{transform:scale(1.045)}}
 @keyframes ring-nod{0%,56%,100%{transform:none}66%{transform:rotate(-13deg) scale(1.08)}76%{transform:rotate(11deg) scale(1.08)}86%{transform:rotate(-5deg)}}
 .ring-key.busy .ring-o{opacity:.55;animation:none}
-.ring-keys .textbtn{padding:20px 0 calc(20px + var(--safe-b)) max(var(--gutter),var(--safe-l));color:var(--ivory);font-size:1.0625rem}
+.ring-keys .textbtn{padding:var(--s-20) 0 calc(var(--s-20) + var(--safe-b)) max(var(--gutter),var(--safe-l));color:var(--ivory);font-size:var(--t-17)}
 @media (hover:hover) and (pointer:fine){ .ring-yes:hover:not(#x){background:var(--lit-2)}.ring-no:hover:not(#x){background:var(--rouge-up)} }
 /* a wide screen: the face on the left, as high as the window; the name and the keys beside it */
 @media (min-width:700px) and (orientation:landscape),(max-height:480px) and (min-width:480px) and (orientation:landscape){
   .ring-in{--w:min(50vw,100dvh);grid-template:"face who" minmax(0,1fr) "face keys" auto / var(--w) minmax(0,1fr)}
   .ring-face{align-self:end}.ring-face:has(.wreath){align-self:stretch;height:auto;display:grid;align-items:end}.ring-face:has(.wreath) > .wreath{height:var(--w)}
-  .ring-who{padding:32px max(var(--gutter),var(--safe-r)) 24px clamp(24px,3.4vw,56px)}
-  .ring-who .statement{font-size:clamp(2rem,min(calc((100vw - var(--w) - clamp(24px,3.4vw,56px) - var(--gutter)) / (.76 * var(--n,8))),28dvh),9rem)}
-  .ring-key:not(#x){font-size:clamp(1.5rem,2.5vw,2.375rem)}.ring-no:not(#x){font-size:1.0625rem;border-radius:0 28px 0 0}
-  .ring-keys .textbtn{padding-left:clamp(24px,3.4vw,56px)}
+  .ring-who{padding:var(--s-32) max(var(--gutter),var(--safe-r)) var(--s-24) var(--gutter)}
+  .ring-who .statement{font-size:clamp(2rem,min(calc((100vw - var(--w) - clamp(24px,3.4vw,56px) - var(--gutter)) / (.76 * var(--n,8))),28dvh),9rem) /* own: слово меряется шириной своего места: делится на число букв */}
+  .ring-key:not(#x){font-size:var(--d-s)}.ring-no:not(#x){font-size:var(--t-17);border-radius:var(--cut-e-r)}
+  .ring-keys .textbtn{padding-left:var(--gutter)}
 }
-@media (max-height:480px) and (orientation:landscape){ .ring-in{--mh:76px}.ring-who{padding-top:12px;padding-bottom:8px}.ring-no:not(#x){height:60px} }
-@media (max-width:359.98px){ .ring-key:not(#x){gap:10px;padding-left:14px;padding-right:12px;font-size:1.25rem}.ring-no:not(#x){font-size:.9375rem;padding-left:14px}.ring-keys{gap:12px} }
+@media (max-height:480px) and (orientation:landscape){ .ring-in{--mh:var(--h-key-s)}.ring-who{padding-top:var(--s-12);padding-bottom:var(--s-8)}.ring-no:not(#x){height:60px} }
+@media (max-width:699.98px){ .big-text .ring-key:not(#x){font-size:calc(var(--t-24)*var(--tsi,1))}.big-text .ring-no:not(#x){font-size:calc(var(--t-15)*var(--tsi,1))} }
+@media (max-width:359.98px){ .ring-key:not(#x){gap:var(--s-10);padding-left:var(--s-12);padding-right:var(--s-12);font-size:var(--t-20)}.ring-no:not(#x){font-size:var(--t-14);padding-left:var(--s-12)}.ring-keys{gap:var(--s-12)} }
 @media (prefers-reduced-motion:reduce){ .is-live .ring-face .med img,.is-live .ring-yes .ring-o{animation:none!important} }
 
 /* we are calling: the friend's face in the place of the picture, a sheet as large as that place (the words are written by paint() in calls.js) */
@@ -69,18 +70,18 @@
 @container (min-height:1px) and (max-height:112px){ .wait-ring{display:none} }   /* (min-height: see .scene in styles.css) */
 @media (prefers-reduced-motion:reduce){ .is-live .wait-ring .med img{animation:none} }
 /* nobody answers: calling again comes first, the link after it */
-.calling .linkrow{margin-top:4px}
+.calling .linkrow{margin-top:var(--s-4)}
 #waitAgain{margin-top:var(--s-8)}
-@media (max-width:699.98px){ .calling #waitAgain:not(#x){width:100%;order:9;margin-top:0;font-size:min(6.6vw,1.75rem)}.calling .linkrow:not(#x){flex-wrap:nowrap;gap:8px;padding:0 var(--gutter);width:100%;box-sizing:border-box}.calling .linkrow .btn:not(#x),.calling .linkrow #waitCopy:not(#x):not(#x){order:0;flex:1 1 auto;width:auto;margin:0;min-width:0;padding:0 8px;letter-spacing:-.02em;border-radius:16px 4px 4px 4px;font:700 var(--t-14)/1 var(--sans);height:48px;justify-content:center}.calling .linkrow #waitCopy:not(#x):not(#x){margin:0}.calling .linkrow #waitCopy:not(#x)::after{display:none} }
+@media (max-width:699.98px){ .calling #waitAgain:not(#x){width:100%;order:9;margin-top:0;font-size:var(--d-s)}.calling .linkrow:not(#x){flex-wrap:nowrap;gap:var(--s-8);padding:0 var(--gutter);width:100%;box-sizing:border-box}.calling .linkrow .btn:not(#x),.calling .linkrow #waitCopy:not(#x):not(#x){order:0;flex:1 1 auto;width:auto;margin:0;min-width:0;padding:0 var(--s-8);letter-spacing:-.02em;border-radius:var(--cut-s);font:700 var(--t-14)/1 var(--sans);height:var(--h-m);justify-content:center}.calling .linkrow #waitCopy:not(#x):not(#x){margin:0}.calling .linkrow #waitCopy:not(#x)::after{display:none} }
 #peopleBody{grid-auto-rows:max-content}   /* (a long text never gives up its lines to the row below it) */
-@media (max-width:699.98px) and (max-height:760px) and (orientation:portrait){ .calling #waitCopy{display:none} .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:1.75rem} }   /* a small phone: the system's own "share" has copying in it */
+@media (max-width:699.98px) and (max-height:780px) and (orientation:portrait){ .calling #waitCopy{display:none} .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:var(--t-30)} }   /* a small phone: the system's own "share" has copying in it */
 
 /* the crop window of "Своё фото" (public/photopick.js) */
 
 /* who you are, in the first invitation */
 .p-me{display:grid;gap:var(--s-12)}
 .p-me .row{padding-block:var(--s-8)}
-.p-me .row b{font:700 1.375rem/1.2 var(--serif-s,var(--serif));color:var(--ivory)}
+.p-me .row b{font:700 var(--t-20)/1.2 var(--serif-s,var(--serif));color:var(--ivory)}
 
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling #waitAgain:not(#x){--mh:64px;margin-top:4px}.calling:has(#waitAgain:not([hidden])) .lede{display:none}.calling .linkrow{margin-top:8px} }   /* (a phone on its side: the words stay clear of one's own picture) */
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling:not(:has(#waitAgain:not([hidden]))) .alone-say:not(#x){padding-bottom:max(18px,var(--safe-b))} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling #waitAgain:not(#x){--mh:var(--h-xl);margin-top:var(--s-4)}.calling:has(#waitAgain:not([hidden])) .lede{display:none}.calling .linkrow{margin-top:var(--s-8)} }   /* (a phone on its side: the words stay clear of one's own picture) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .calling:not(:has(#waitAgain:not([hidden]))) .alone-say:not(#x){padding-bottom:max(var(--s-20),var(--safe-b))} }
