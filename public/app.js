@@ -3523,9 +3523,9 @@ function decStuck(p, h, mid) {
   if (first) { logRow(`#${[...peers.keys()].indexOf(p.id) + 1} their picture does not open here: without H.265`); S.noHevc.add(p.id); if (!mid && h.prev?.got > 5 && h.loss < 0.03) S.hevcTry = p.id; /* (whole pictures came and were not opened: the decoder, not the line) */ const trs = p.pc.getTransceivers().filter((x) => x.receiver === p.vRecv || x === p.shTr || x.receiver === p.shRecv); if (trs.length) { trs.forEach((tr) => setCodecPrefs(tr, true)); renegotiate(p); } h.noDec = 0; h.decStuck = false; h.tries = (h.tries || 0) + 1; return; }
   renderPeerState(p); if (!p.decToast) { p.decToast = 1; toast({ icon: 'alert', text: t('vNoDecode', { name: p.name }), dwell: 8000, actions: [{ label: t('connRetry'), primary: true, run: () => retryPeer(p) }] }); }
 }
-function wantShort(p) { // short side (px) of the picture this screen can really show for that person: tile size x pixel density, cropped or letterboxed as the tile does it
-  const tl = tiles.get(p.id), v = tl?.video, w = tl?.el.clientWidth, h = tl?.el.clientHeight; if (!v?.videoWidth || !v.videoHeight || !w || !h) return 0;
-  const dpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 3 : 2), k = (tl.el.classList.contains('contain') ? Math.min : Math.max)(w / v.videoWidth, h / v.videoHeight);
+function wantShort(p) { // short side (px) of the picture this screen can really show for that person: the box it is drawn in x pixel density, cropped or whole as it is really drawn (read from the page and not from the tile's class: an upright phone fills three quarters of its height with a picture that is called 'whole', and asked for a third of the size it needed)
+  const tl = tiles.get(p.id), v = tl?.video, w = v?.clientWidth || tl?.el.clientWidth, h = v?.clientHeight || tl?.el.clientHeight; if (!v?.videoWidth || !v.videoHeight || !w || !h) return 0;
+  const dpr = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 3 : 2), k = (getComputedStyle(v).objectFit === 'contain' ? Math.min : Math.max)(w / v.videoWidth, h / v.videoHeight);
   return Math.round(Math.min(v.videoWidth, v.videoHeight) * k * dpr * (dpr >= 1.5 ? 0.85 : 1)); // a dense screen hides a slight upscale
 }
 // A picture in a group has two ways to go, theirs to the server and ours from it, and a packet that is lost on either is sent again there. The rule is that of a direct call (repairWait), with the round trip of the way that loses: ours we measure, about theirs they tell us (ul, ur).

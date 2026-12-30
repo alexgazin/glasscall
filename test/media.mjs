@@ -151,11 +151,20 @@ async function ceilingPart() {
   await close(A, M, C);
 }
 
+// ---------- an upright phone in a call of two ----------
+async function phonePart() {
+  console.log('--- an upright phone: the picture fills three quarters of its height, so it needs all the lines there are');
+  const A = await mk('Anna', 'upright', { id: 'aaaa-1', viewport: { width: 1280, height: 800 } }), B = await mk('Boris', 'upright', { id: 'bbbb-2', viewport: { width: 390, height: 844 }, dpr: 3 });
+  await until(async () => (await look(A)).hint?.h > 0, 15000, 500); await A.waitForTimeout(6000); /* (it begins with the whole picture: what counts is what is left once the phone has said what it wants) */ const d = await until(async () => (await look(A)).outH === 1080, 8000, 500), box = await B.evaluate(() => { const v = document.querySelector('.tile:not(.self) video'); return [v.clientWidth, v.clientHeight, getComputedStyle(v).objectFit]; }), a = await look(A);
+  check(d >= 0 && a.hint?.h >= 900, `the phone draws it ${box[0]}x${box[1]} (${box[2]}), asks for ${a.hint?.h} lines and gets ${a.outH}`);
+  await close(A, B);
+}
+
 // ---------- hints from the receiving side ----------
 async function hintPart() {
   console.log('--- the receiver tells the sender how big the picture is on its screen, and whether it stutters');
   const A = await mk('Anna', 'hint1', { id: 'aaaa-1', viewport: { width: 1920, height: 1080 } }), B = await mk('Boris', 'hint1', { id: 'bbbb-2', viewport: { width: 500, height: 400 } }); await A.waitForTimeout(14000);
-  const shown = (p) => p.evaluate(() => { const t = document.querySelector('.tile:not(.self)'), v = t.querySelector('video'); return Math.round(Math.min(v.videoWidth, v.videoHeight) * (t.classList.contains('contain') ? Math.min : Math.max)(t.clientWidth / v.videoWidth, t.clientHeight / v.videoHeight)); }); // short side of the picture as the tile shows it, px (filled, or whole when the tile shows the whole frame)
+  const shown = (p) => p.evaluate(() => { const v = document.querySelector('.tile:not(.self) video'); return Math.round(Math.min(v.videoWidth, v.videoHeight) * (getComputedStyle(v).objectFit === 'contain' ? Math.min : Math.max)(v.clientWidth / v.videoWidth, v.clientHeight / v.videoHeight)); }); // short side of the picture as it is drawn, px
   let a = await look(A), b = await look(B); const px = await shown(B);
   check(a.hint && Math.abs(a.hint.h - px) <= 4 && px < 360 && a.hint.cap === 360 && Math.round(a.net.top) === 360 && a.outH === 360 && !a.net.low, `a small window on the other side (it shows ${px} px): we send ${a.outW}x${a.outH}, not 1080p, and that is not a "weak link"`);
   check(a.enc.maxBitrate === 750000 && b.outH === 1080, `the ceiling follows the smaller picture (${a.enc.maxBitrate / 1e3} kbit/s); the big window still gets ${b.outH}p`);
@@ -289,7 +298,7 @@ async function lossPart() {
 
 try {
   browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-features=LocalNetworkAccessChecks'] /* the stale tab's page is served by the test (route.fulfill) */ });
-  for (const [n, fn] of [['sdp', sdpPart], ['codec', codecPart], ['ceiling', ceilingPart], ['hint', hintPart], ['old', oldPart], ['pause', pausePart], ['loss', lossPart]]) if (want(n)) await fn();
+  for (const [n, fn] of [['sdp', sdpPart], ['codec', codecPart], ['ceiling', ceilingPart], ['phone', phonePart], ['hint', hintPart], ['old', oldPart], ['pause', pausePart], ['loss', lossPart]]) if (want(n)) await fn();
   check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + [...new Set(errs)].slice(0, 4).join(' | ') : ''));
 } catch (e) { console.error(e); ok = false; }
 await browser?.close(); srv.kill(); console.log(ok ? 'MEDIA OK' : 'MEDIA FAILED'); process.exit(ok ? 0 : 1);

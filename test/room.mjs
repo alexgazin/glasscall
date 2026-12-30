@@ -1,7 +1,7 @@
 // A whole room in a model: the page's own code (groupTick, groupSend, groupCare, hints, layers, the judge in sfu.js, the engine) for every one of its people; only the lines, the encoder and the group server are made up. No browser, about twenty seconds.
 // Below it the same for a shared screen (adaptTick, shareTick) in a call of two or three.
 import fs from 'node:fs';
-const SNAP=new URL('../public/',import.meta.url).pathname; globalThis.window ||= {}; window.devicePixelRatio = 2; globalThis.devicePixelRatio = 2;
+const SNAP=new URL('../public/',import.meta.url).pathname; globalThis.window ||= {}; window.devicePixelRatio = 2; globalThis.devicePixelRatio = 2; globalThis.getComputedStyle = () => ({ objectFit: 'cover' }); /* (every tile of a group is filled) */
 const { createEngine, gain, ...EX } = await import(SNAP+'engine.js'); const SF = await import(SNAP+'sfu.js'), { Sfu } = SF;
 let T=0; Date.now=()=>T*1000; Object.defineProperty(globalThis,'performance',{value:{now:()=>T*1000},configurable:true});
 const L=fs.readFileSync(SNAP+'app.js','utf8').split('\n');
