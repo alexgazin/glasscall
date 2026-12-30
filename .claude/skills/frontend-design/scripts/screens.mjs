@@ -29,13 +29,14 @@ export const measure = {
   skip: '.sr,#live,.react-layer,.caps', seam: 4, // px between slabs of one mass
   surface: '.tile,[data-tile-body],.scrim,.pbox', // a surface: a picture one can press; the keys lie on it on purpose
   own: '.monogram,.emoji-row,.bd,.gm-board,.an-layer,canvas', // measured by their own thing (section 7)
-  noSize: '.monogram,.badge,.kbd,.tile,.emoji-row,.wordmark,.display,.statement,.title-room,.figure,.btn.primary', // (DESIGN.md, section 2: the name Glass, the words of the screen and the main key do not count)
+  noSize: '.monogram,.badge,.kbd,.tile,.emoji-row,.wordmark,.display,.display *,.statement,.title-room,.figure,.btn.primary', // (DESIGN.md, section 2: the name Glass, the words of the screen and the main key do not count)
 };
 // Rule → where it is written
 export const law = { sideways: 'раздел 8', cut: 'раздел 8', overlap: 'раздел 3', outside: 'раздел 8', safe: 'раздел 8', target: 'раздел 8', gap: 'раздел 8', edge: 'раздел 3, п. 3 и 4', 'edge-right': 'раздел 3, п. 3', step: 'раздел 3, п. 6', scale: 'разделы 2 и 7', lamp: 'раздел 5, п. 1', sizes: 'раздел 2, шрифт', small: 'раздел 2, шрифт', line: 'раздел 6, п. 5', contrast: 'раздел 8', open: 'снимок не получился', script: 'ошибка на странице' };
 
 // ---------- a place that is excused, with the reason. rule as in `law`, sel: the thing itself or anything around it; screens: only there. An excuse that no longer meets anything is named in the report.
 export const excuse = [
+  { rule: 'scale', sel: '#homeTitle,#ringN,.figure,.gp-n', why: 'слово экрана меряется шириной своего места (cqw), DESIGN.md, раздел 2' },
   { rule: 'step', sel: '#chatLog', why: 'слова одного человека подряд стоят тесно, между людьми шире: это и есть группы' },
   { rule: 'edge', sel: '.turns', why: 'колесо крутится: рамка повёрнутого знака шире самого знака' },
   { rule: 'safe', sel: '.iv-url', why: 'адрес кончается тремя точками до края: дальше лежит только невидимый остаток строки' },
@@ -43,7 +44,7 @@ export const excuse = [
 
 // ---------- devices: a bare width means this window
 export const devices = { 320: [320, 568], 390: [390, 844], 820: [820, 1180], 1280: [1280, 800], 1920: [1920, 1080] };
-export const defaults = ['320', '390', '844x390', '820', '1280', '1920'];
+export const defaults = ['320', '390', '844x390', '667x375', '640x360', '820', '640x400m', '1280', '1920']; // (640x400m: a laptop with its page enlarged to 200 %, with the mouse)
 // what an iPhone without a frame takes from the page (the app from the Home Screen); 320 is the small one with a Home button
 export const safe = { '390x844': { t: 59, b: 34 }, '844x390': { l: 59, r: 59, b: 21 } };
 
@@ -52,7 +53,7 @@ export const safe = { '390x844': { t: 59, b: 34 }, '844x390': { l: 59, r: 59, b:
 export const enlarge = (p, k) => p.evaluate((k) => { if (window.__glass || document.documentElement.style.getPropertyValue('--tsi')) { window.__textScale = k === 100 ? undefined : k / 100; dispatchEvent(new Event('resize')); } else document.documentElement.style.fontSize = k === 100 ? '' : k + '%'; }, k);
 const init = ({ hour, name, key }) => { window.__noIdle = window.__robot = true; window.__hour = hour; try { if (name && !localStorage.getItem('gc-name')) localStorage.setItem('gc-name', name); if (key) localStorage.setItem('gc-callkey', key); } catch { /* a page without storage */ } };
 const SHARE = async (dir) => (await import(path.join(dir, 'test/annot-lib.mjs'))).FAKE_SHARE;
-const person = async (t, name, o = {}) => { const p = await t.page({ viewport: o.vp || { width: 900, height: 600 }, plain: !o.main, init: [init, { hour: t.hour, name: o.stored ? name : '', key: o.key }], script: await SHARE(t.dir) }); p.nick = name; return p; };
+const person = async (t, name, o = {}) => { const p = await t.page({ viewport: o.vp || { width: 900, height: 600 }, tz: o.tz, plain: !o.main, init: [init, { hour: t.hour, name: o.stored ? name : '', key: o.key }], script: await SHARE(t.dir) }); p.nick = name; return p; };
 const join = async (t, p, room, q = '') => { await p.goto(`${t.url}/r/${room}${q}`); await p.waitForSelector('#lobbyName'); await p.fill('#lobbyName', p.nick); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])', { timeout: 15000 }); };
 const both = (p, n = 1) => p.waitForFunction((n) => window.__glass?.peers.size === n && [...document.querySelectorAll('.tile:not(.self) video')].filter((v) => v.videoWidth > 0).length >= n, n, { timeout: 20000 });
 const hush = (p) => p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
@@ -94,7 +95,7 @@ export const scenes = {
 // ---------- `changed`: which screens a changed file shows on. in: the same, but by the changed lines (the big stylesheet serves everybody); a line that no pattern knows means `common`
 export const common = ['home', 'lobby', 'call', 'more', 'settings', 'end'];
 export const files = [
-  { file: /^public\/(home|art|hour|ambient)\.js$|^public\/art\//, screens: ['home', 'home2', 'code', 'alone', 'end', 'ring', 'lost'] },
+  { file: /^public\/(home|art|hour)\.js$|^public\/art\//, screens: ['home', 'home2', 'code', 'alone', 'end', 'ring', 'lost'] },
   { file: /^public\/(calls\.(css|js)|names\.js)$/, screens: ['home2', 'ring', 'callout', 'noanswer', 'people', 'invited', 'invcode'] }, { file: /^public\/(film(-link)?\.(css|js)|film\.html)$/, screens: ['film'] }, { file: /^public\/games\.(css|js)$/, screens: ['games', 'gamepick', 'croc', 'crocguess', 'crocwin', 'ttt', 'tttwin', 'word', 'wordwin'] },
   { file: /^public\/(invite\.(css|js)|qr\.js)$/, screens: ['invite', 'alone'] }, { file: /^public\/(annot.*|words)\.(css|js)$/, screens: ['lesson', 'board'] }, { file: /^public\/(fx\.js|fxlib\/)/, screens: ['effects'] }, { file: /^public\/motion\.js$/, screens: ['more', 'settings', 'call'] },
   { file: /^server\.js$/, screens: ['lost'] },

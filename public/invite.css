@@ -11,7 +11,7 @@
 .iv-p{margin:0;font-size:var(--t-15);line-height:1.45;color:var(--ivory-2);text-wrap:pretty}
 .iv-n{color:var(--champagne)}
 .iv-url{margin:0;justify-self:start;max-width:100%;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-user-select:text;user-select:text}
-.iv-qr.off > .ic{width:44px;height:44px;opacity:.55}
+.iv-qr.off > .ic{width:var(--ic-xl);height:var(--ic-xl);opacity:.55}
 .iv-t{margin:0;font-size:var(--t-13);color:var(--stone);min-height:1.4em}
 .pop-invite .iv-move{border-top:0}
 .iv-move .row-l{display:grid;gap:var(--s-2);flex:1;text-align:left;white-space:normal}

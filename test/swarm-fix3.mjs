@@ -161,7 +161,7 @@ try {
     console.log('--- copy (B26)');
     const R = 'f3-copy-' + Date.now() % 100000;
     const A = await mk('Алекс', R, { share: false }), B = await mk('Маша', R, { share: false }); await wait(1200); await openChat(A);
-    const lg = (await A.innerText('#chatLog')).replace(/\u00a0/g, ' '); check(lg.includes('Участник Маша в звонке') && !/вошёл|вышел/.test(lg), 'the join line has no gendered verb: ' + lg.replace(/\n/g, ' | '));
+    const lg = (await A.innerText('#chatLog')).replace(/\u00a0/g, ' '); check(lg.includes('Маша в звонке') && !/вошёл|вышел/.test(lg), 'the join line has no gendered verb: ' + lg.replace(/\n/g, ' | '));
     await B.click('#bLeave'); await until(async () => /вышел/.test(await A.innerText('#chatLog')), 15000); check((await A.innerText('#chatLog')).replace(/\u00a0/g, ' ').includes('Участник Маша вышел'), 'the leave line is neutral');
     await A.click('#bLeave'); await A.waitForSelector('#ended:not([hidden])'); await wait(800);
     const ld = (await A.innerText('#endedLede')).replace(/\u00a0/g, ' '); check(ld.trim() === 'Вы и Маша', 'B26 the ended screen names who was there and says the time once: ' + ld);

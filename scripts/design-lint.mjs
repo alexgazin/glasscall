@@ -8,11 +8,11 @@
 //   ... | node scripts/design-lint.mjs --hook      for Claude Code (PostToolUse): reads the event from stdin, looks at the edited file, 2 = there are new faults, 0 = everything else
 // Exit code: 0 clean, 1 a new fault or a list that is larger than what is there.
 // A thing measured by its own subject and not by the scale carries a mark in the same line, with the reason: /* own: буква меряется плиткой */. It covers the declarations of the rule beside it in that line. Marks are counted, their number may only fall.
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { spawnSync } from 'node:child_process';
 
 // ───────── the scale of DESIGN.md, section 2 (the codemod scripts/design-tokens.mjs writes the block from the same table)
 export const SCALE = {
-  space: { '--s-0': 0, '--s-2': 2, '--s-4': 4, '--s-6': 6, '--s-8': 8, '--s-10': 10, '--s-12': 12, '--s-16': 16, '--s-20': 20, '--s-24': 24, '--s-28': 28, '--s-32': 32, '--s-36': 36, '--s-40': 40, '--s-48': 48, '--s-56': 56, '--s-64': 64, '--s-80': 80, '--s-96': 96 },
+  space: { '--s-2': 2, '--s-4': 4, '--s-6': 6, '--s-8': 8, '--s-10': 10, '--s-12': 12, '--s-16': 16, '--s-20': 20, '--s-24': 24, '--s-28': 28, '--s-32': 32, '--s-36': 36, '--s-40': 40, '--s-48': 48, '--s-56': 56, '--s-64': 64, '--s-80': 80, '--s-96': 96 },
   font: { '--t-12': 12, '--t-13': 13, '--t-14': 14, '--t-15': 15, '--t-17': 17, '--t-20': 20, '--t-24': 24, '--t-30': 30 },
   height: { '--h-s': 36, '--h-m': 44, '--h-l': 52, '--h-xl': 60 },
   key: { '--h-key-s': 72, '--h-key': 96, '--h-key-l': 128 }, // the main key of a page
@@ -90,7 +90,7 @@ const FREE = new Set(['--vgap', '--vpaint', '--kb', '--tw', '--tsi', '--y', '--s
 
 /** is the last part of a selector one of our signs (the class .ic)? Their sizes are --ic-s to --ic-xl */
 export const isSign = (selector) => splitTop(selector, /,/).some((s) => /\.ic(?![\w-])[^\s>+~]*$/.test(s.text.replace(/:(?:not|has|where)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '')) && !/::/.test(s.text));
-const STEP = /^--(?:s|t|ic|h|cut|d)-/, KNOWN = new Set([...Object.values(SCALE).flatMap((t) => Object.keys(t)), '--d-s', '--d-m', '--d-l', '--d-xl', '--h-key', '--h-key-s', '--h-key-l', '--cut-0', '--cut-l']);
+const STEP = /^--(?:s|t|ic|h|cut|d)-/, KNOWN = new Set([...Object.values(SCALE).flatMap((t) => Object.keys(t)), '--d-s', '--d-m', '--d-l', '--d-xl', '--h-key', '--h-key-s', '--h-key-l', '--cut-l']);
 const TIMES = /var\(\s*(--(?:s|t|h|ic|cut)-[\w-]+)\s*\)\s*([*/])\s*(-?[\d.]+)(?![\w.])|(?<![\w.#-])(-?[\d.]+)\s*\*\s*var\(\s*(--(?:s|t|h|ic|cut)-[\w-]+)\s*\)/g; // a step times a number is a step nobody has written down; -1 turns it over
 
 const fmt = (x) => String(Math.round(x * 100) / 100), BLOCK = /\/\*==TOKENS==\*\/[\s\S]*?\/\*==\/TOKENS==\*\//;
@@ -130,7 +130,7 @@ export function lintCss(src, file, ctx = {}, sheet = parseCss(src)) {
     if (measured === 'font') for (const m of (f0 ? f0.text : quiet(d.value)).matchAll(/(?<![\w.#-])([\d.]+)%|(?<![\w-])((?:x{1,3}-)?(?:small|large)|smaller|larger|medium)(?![\w-])/g)) if (m[1] !== '100') push('font', d, m[0], short(d), 'ступень --t-');
     if (measured === 'space') for (const p of splitTop(quiet(d.value))) if (/^-?[\d.]*cq(?:w|h|i|b|min|max)$/i.test(p.text)) push('space', d, p.text, short(d), 'доля детали стоит между двумя ступенями: clamp(var(--s-8),4cqw,var(--s-24))');
     if (d.prop === 'line-height') for (const x of lengths(d.value)) push('font', d, '/' + x.text, short(d), 'высоту строки писать без единиц: 1.4');
-    if (d.prop === 'zoom' && !/^\s*(?:1|normal|100%)\s*$/.test(d.value)) push('space', d, 'zoom', short(d), 'zoom меняет все размеры сразу: взять ступени');
+    if (d.prop === 'zoom' && !/^\s*(?:1|normal|100%|var\(--tsi,\s*1\))\s*$/.test(d.value)) /* (--tsi takes back the larger letters of the system from words that are large already) */ push('space', d, 'zoom', short(d), 'zoom меняет все размеры сразу: взять ступени');
     if (/^(?:width|height)$/.test(d.prop) && d.parent.type === 'rule' && isSign(d.parent.pre)) for (const x of lengths(d.value)) push('icon', d, x.text, short(d), advice('icon', x));
     if (/^max-(?:height|block-size)$/.test(d.prop) && d.parent.type === 'rule' && isControl(d.parent.pre)) for (const x of lengths(d.value)) if (x.unit === 'px' && x.n > 3 && x.n <= 128) push('height', d, x.text, short(d), advice('height', x)); // (a limit this low is the height itself)
     if (SPACE.test(d.prop)) for (const x of lengths(d.value)) push('space', d, x.text, short(d), advice('space', x));
@@ -185,15 +185,17 @@ export function lintText(src, file) {
 }
 
 // ───────── the project
+const SERVER = 'server.js', nameOf = (f) => path.posix.join('public', f); // (the server writes one page of its own, "not found")
+const walk = (dir, at = '') => fs.readdirSync(path.join(dir, at), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (at === '' && e.name === 'vendor' ? [] : walk(dir, path.posix.join(at, e.name))) : /\.(?:css|html|js)$/.test(e.name) ? [path.posix.join(at, e.name)] : []).sort();
 export function load(root) {
-  const dir = path.join(root, 'public'), names = fs.readdirSync(dir).filter((f) => /\.(?:css|html|js)$/.test(f)).sort(), text = Object.fromEntries(names.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])), sheets = Object.fromEntries(names.filter((f) => f.endsWith('.css')).map((f) => [f, parseCss(text[f])]));
+  const dir = path.join(root, 'public'), names = [...walk(dir), ...(fs.existsSync(path.join(root, SERVER)) ? ['../' + SERVER] : [])], text = Object.fromEntries(names.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])), sheets = Object.fromEntries(names.filter((f) => f.endsWith('.css')).map((f) => [f, parseCss(text[f])]));
   const known = new Set(['--safe-t', '--safe-r', '--safe-b', '--safe-l']); for (const s of Object.values(sheets)) { for (const d of s.decls) if (d.prop.startsWith('--')) known.add(d.prop); for (const a of s.ats) { const m = /^@property\s+(--[\w-]+)/i.exec(a.pre); if (m) known.add(m[1]); } } for (const f of names) if (!f.endsWith('.css')) for (const m of text[f].matchAll(/['"`;{\s](--[a-z][\w-]*)['"`]?\s*[:,\]=]/g)) known.add(m[1]);
-  const isControl = controlsOf(names.filter((f) => !f.endsWith('.css') && f !== 'sw.js').map((f) => text[f])), design = fs.existsSync(path.join(root, 'DESIGN.md')) ? new Set(fs.readFileSync(path.join(root, 'DESIGN.md'), 'utf8').match(/--[a-z][a-z0-9-]*/g)) : null;
+  const isControl = controlsOf(names.filter((f) => !f.endsWith('.css') && f !== 'sw.js' && f !== '../' + SERVER).map((f) => text[f])), design = fs.existsSync(path.join(root, 'DESIGN.md')) ? new Set(fs.readFileSync(path.join(root, 'DESIGN.md'), 'utf8').match(/--[a-z][a-z0-9-]*/g)) : null;
   if (design) for (const s of 'trbl') design.add('--safe-' + s);
   return { root, names, text, sheets, ctx: { isControl, vars: localVars(Object.values(sheets), isControl), design, known } };
 }
 export function lintProject(p, only = null) {
-  const faults = [], own = {}; for (const f of p.names) { if (only && !only.includes('public/' + f)) continue; const name = 'public/' + f, r = f.endsWith('.css') ? lintCss(p.text[f], name, p.ctx, p.sheets[f]) : lintText(p.text[f], name); faults.push(...r.faults); if (r.own) own[name] = r.own; if (f === 'styles.css' && !BLOCK.test(p.text[f])) faults.push({ file: name, rule: 'token', key: 'token нет блока', line: 1, what: 'нет блока /*==TOKENS==*/', near: 'node scripts/design-tokens.mjs --write' }); }
+  const faults = [], own = {}; for (const f of p.names) { const name = nameOf(f); if (only && !only.includes(name)) continue; const r = f.endsWith('.css') ? lintCss(p.text[f], name, p.ctx, p.sheets[f]) : lintText(p.text[f], name); faults.push(...r.faults); if (r.own) own[name] = r.own; if (f === 'styles.css' && !BLOCK.test(p.text[f])) faults.push({ file: name, rule: 'token', key: 'token нет блока', line: 1, what: 'нет блока /*==TOKENS==*/', near: 'node scripts/design-tokens.mjs --write' }); }
   return { faults, own };
 }
 const tally = (faults) => { const t = {}; for (const f of faults) (t[f.file] ??= {})[f.key] = (t[f.file][f.key] || 0) + 1; return t; };
@@ -209,19 +211,24 @@ const ABOUT = 'Старые ошибки вёрстки, которые ещё �
 export const readList = (root) => { try { return JSON.parse(fs.readFileSync(path.join(root, LIST), 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw new Error(`${LIST} не читается: ${e.message}`); } };
 export const writeList = (root, res, own = res.own) => { const sort = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))), known = Object.fromEntries(Object.entries(sort(tally(res.faults))).map(([f, l]) => [f, sort(l)])); fs.writeFileSync(path.join(root, LIST), JSON.stringify({ about: ABOUT, own: sort(own), known }, null, 1) + '\n'); };
 const row = (f) => `${f.file}:${f.line}  ${SAY[f.rule]}: ${f.what}\n    вместо этого: ${f.near}${f.had ? `\n    (такое уже есть ${f.had} раз, стало ${f.now}: новое одно из этих мест)` : ''}`;
-const rootOf = (file) => { for (let d = path.dirname(file); d !== path.dirname(d); d = path.dirname(d)) if (path.basename(d) === 'public' && fs.existsSync(path.join(d, 'styles.css')) && fs.existsSync(path.join(d, '..', 'DESIGN.md'))) return path.dirname(d); return null; };
+const rootOf = (file) => { for (let d = path.dirname(file); ; d = path.dirname(d)) { if (fs.existsSync(path.join(d, 'public', 'styles.css')) && fs.existsSync(path.join(d, 'DESIGN.md'))) return d; if (d === path.dirname(d)) return null; } };
+const atHead = (root, name) => { const r = spawnSync('git', ['-C', root, 'show', 'HEAD:' + name], { encoding: 'utf8', maxBuffer: 1 << 26 }); return r.status === 0 ? r.stdout : null; };
 
 function hook() { // never in the way of anything but a new fault of a page file
-  let file, root; try { const e = JSON.parse(fs.readFileSync(0, 'utf8')); file = path.resolve(e.cwd || '.', e.tool_input?.file_path || e.tool_response?.filePath || ''); root = rootOf(file); if (!root || path.dirname(file) !== path.join(root, 'public') || !/\.(?:css|html|js)$/.test(file) || !fs.existsSync(file)) return 0;
-    const base = readList(root); if (!base) return 0; const name = 'public/' + path.basename(file), { fresh, own } = compare(lintProject(load(root), [name]), base, [name]); if (!fresh.length && !own.length) return 0;
-    process.stderr.write(`DESIGN.md, раздел 7: в ${name} новых ошибок вёрстки ${fresh.length + own.length}. Исправь их сейчас, потом сними страницу (раздел 9).\n\n` + [...fresh.slice(0, 20).map(row), ...own].join('\n') + (fresh.length > 20 ? `\n… и ещё ${fresh.length - 20}: node scripts/design-lint.mjs ${name}` : '') + '\n'); return 2;
+  let root, name; try { const e = JSON.parse(fs.readFileSync(0, 'utf8')); let file = path.resolve(e.cwd || '.', e.tool_input?.file_path || e.tool_response?.filePath || ''); if (!fs.existsSync(file)) return 0; file = fs.realpathSync(file); root = rootOf(file); if (!root) return 0;
+    name = path.relative(root, file).split(path.sep).join('/'); if (!(name === SERVER || /^public\/(?!vendor\/).*\.(?:css|html|js)$/.test(name))) return 0;
   } catch { return 0; }
+  let base; try { base = readList(root); if (!base) throw new Error(`нет ${LIST}`); } catch (e) { process.stderr.write(`design-lint не с чем сравнить: ${e.message}. Верни список: git checkout HEAD -- ${LIST}\n`); return 2; }
+  const p = load(root), res = lintProject(p, [name]), { fresh } = compare(res, base, [name]), own = [], now = res.own[name] || 0;
+  if (now > (base.own?.[name] || 0)) { const was = atHead(root, name), had = was === null ? 0 : (name.endsWith('.css') ? lintCss(was, name, p.ctx) : lintText(was, name)).own; if (now > had) own.push(`${name}: пометок own ${now}, до правки ${had}. Поднять число может только владелец`); } // (marks that stood there before this edit are not the fault of who edits now)
+  if (!fresh.length && !own.length) return 0;
+  process.stderr.write(`DESIGN.md, раздел 7: в ${name} новых ошибок вёрстки ${fresh.length + own.length}. Исправь их сейчас, потом сними страницу (раздел 9).\n\n` + [...fresh.slice(0, 20).map(row), ...own].join('\n') + (fresh.length > 20 ? `\n… и ещё ${fresh.length - 20}: node scripts/design-lint.mjs ${name}` : '') + '\n'); return 2;
 }
 function main(args) {
   if (args.includes('--hook')) return hook();
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), opt = new Set(args.filter((a) => a.startsWith('--'))), t0 = performance.now(), odd = [...opt].filter((o) => !['--json', '--update', '--all'].includes(o)); if (odd.length) { console.error(`Не знаю ${odd.join(' ')}. Есть: имена файлов, --all, --json, --update, --hook`); return 1; }
-  const p = load(root), some = args.filter((a) => !a.startsWith('--')).map((a) => path.relative(root, fs.existsSync(path.resolve(root, a)) ? path.resolve(root, a) : path.resolve(a)).split(path.sep).join('/')), files = some.length ? some.filter((f) => p.names.includes(f.replace(/^public\//, ''))) : null, no = some.filter((f) => !p.names.includes(f.replace(/^public\//, '')));
-  if (no.length) { console.error('Не файл страницы (public/*.css, *.html, *.js): ' + no.join(', ')); return 1; }
+  const p = load(root), some = args.filter((a) => !a.startsWith('--')).map((a) => path.relative(root, fs.existsSync(path.resolve(root, a)) ? path.resolve(root, a) : path.resolve(a)).split(path.sep).join('/')), there = p.names.map(nameOf), files = some.length ? some.filter((f) => there.includes(f)) : null, no = some.filter((f) => !there.includes(f));
+  if (no.length) { console.error('Не файл страницы (public/**/*.css, *.html, *.js без vendor и server.js): ' + no.join(', ')); return 1; }
   const res = lintProject(p, files), list = readList(root), base = list || { own: {}, known: {} }, { fresh, stale, own } = compare(res, base, files);
   if (opt.has('--update')) {
     if (files) { console.error('--update считает весь проект, без имён файлов'); return 1; }

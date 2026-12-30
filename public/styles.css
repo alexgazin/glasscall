@@ -2,10 +2,10 @@
 /* The one place where a measure of the layout is a number. What each step is for: DESIGN.md, section 2. The steps are written by scripts/design-tokens.mjs, the watch over them is scripts/design-lint.mjs. */
 :root{
   /* space: small inside, large outside */
-  --s-0:0px; --s-2:2px; --s-4:4px; --s-6:6px; --s-8:8px; --s-10:10px; --s-12:12px; --s-16:16px; --s-20:20px; --s-24:24px; --s-28:28px; --s-32:32px; --s-36:36px; --s-40:40px; --s-48:48px; --s-56:56px; --s-64:64px; --s-80:80px; --s-96:96px;
+  --s-2:2px; --s-4:4px; --s-6:6px; --s-8:8px; --s-10:10px; --s-12:12px; --s-16:16px; --s-20:20px; --s-24:24px; --s-28:28px; --s-32:32px; --s-36:36px; --s-40:40px; --s-48:48px; --s-56:56px; --s-64:64px; --s-80:80px; --s-96:96px;
   --gutter:clamp(24px,4vw,72px);
   /* corners: one large corner of a sheet, the others almost square; -r is the same from the other side */
-  --cut-0:0; --cut-xs:7px 2px 2px 2px; --cut-xs-r:2px 7px 2px 2px; --cut-s:13px 4px 4px 4px; --cut-s-r:4px 13px 4px 4px; --cut:20px 5px 5px 5px; --cut-r:5px 20px 5px 5px; --cut-m:32px 6px 6px 6px; --cut-m-r:6px 32px 6px 6px; --cut-p:40px 0 0 0; --cut-p-r:0 40px 0 0; --cut-l:clamp(34px,4.4vw,60px) 0 0 0; --cut-l-r:0 clamp(34px,4.4vw,60px) 0 0; --cut-es:18px 0 0 0; --cut-es-r:0 18px 0 0; --cut-es-bl:0 0 0 18px; --cut-es-br:0 0 18px 0; --cut-e:28px 0 0 0; --cut-e-r:0 28px 0 0; --cut-e-bl:0 0 0 28px; --cut-e-br:0 0 28px 0; --round:999px;
+  --cut-xs:7px 2px 2px 2px; --cut-s:13px 4px 4px 4px; --cut:20px 5px 5px 5px; --cut-r:5px 20px 5px 5px; --cut-m:32px 6px 6px 6px; --cut-p:40px 0 0 0; --cut-p-r:0 40px 0 0; --cut-l:clamp(34px,4.4vw,60px) 0 0 0; --cut-l-r:0 clamp(34px,4.4vw,60px) 0 0; --cut-es:18px 0 0 0; --cut-es-r:0 18px 0 0; --cut-es-bl:0 0 0 18px; --cut-es-br:0 0 18px 0; --cut-e:28px 0 0 0; --cut-e-r:0 28px 0 0; --cut-e-bl:0 0 0 28px; --cut-e-br:0 0 28px 0; --round:999px;
   /* letters */
   --t-12:.75rem; --t-13:.8125rem; --t-14:.875rem; --t-15:.9375rem; --t-17:1.0625rem; --t-20:1.25rem; --t-24:1.5rem; --t-30:1.875rem;
   --d-s:clamp(1.75rem,2.7vw,2.625rem); --d-m:clamp(2.25rem,4vw,3.75rem); --d-l:clamp(2.5rem,5.2vw,4.5rem); --d-xl:clamp(3.25rem,6.7vw,6rem);   /* words of the screen: they grow with the window */
@@ -24,6 +24,7 @@ html.installed{--safe-b:max(0px,env(safe-area-inset-bottom,0px) - var(--vgap))}
 @media (hover:none) and (pointer:coarse){ :root{--dock-h:74px} }
 @media (max-width:699.98px) and (orientation:portrait){ html.installed :is(.view,.ringing){--safe-b:max(var(--vgap),env(safe-area-inset-bottom,0px));--dock-t:max(0px,var(--vgap),calc(env(safe-area-inset-bottom,0px) - 8px))} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ body.simple{--dock-h:112px} }
+@media (min-width:1366px) and (min-height:780.02px){ :root{--t-12:.8125rem;--t-13:.875rem;--t-14:.9375rem;--t-15:1.0625rem} }   /* (a large screen stands further from the eyes: labels, second words and rows go up one step) */
 /*==/TOKENS==*/
 /* Glass — design tokens (the top of the stylesheet).
    THE LAW. The ground is the sky outside a person's own window at this hour (public/hour.js writes the colours below before the first paint): everything of mine stands in my hour, everything of a friend in theirs.
@@ -112,7 +113,8 @@ html.installed{--safe-b:max(0px,env(safe-area-inset-bottom,0px) - var(--vgap))}
 
 /* ───────── Base ───────── */
 *,*::before,*::after{box-sizing:border-box}
-html{height:100%;overflow:clip;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.text-probe{font:-apple-system-body}   /* (an iPhone: the size of letters its owner has chosen, app.js reads it here) */
+html{height:100%;font-size:var(--root,100%);overflow:clip;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;height:100%;overflow:clip;color:var(--ivory);font:400 var(--t-15)/1.5 var(--sans);font-synthesis:none;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent;font-variant-numeric:lining-nums proportional-nums;text-rendering:optimizeLegibility;caret-color:var(--champagne);scrollbar-color:color-mix(in srgb,var(--ivory) 30%,transparent) transparent}
 ::selection{background:color-mix(in srgb,var(--ivory) 15%,transparent);color:var(--ivory)}
 h1,h2,h3,p,figure,dl,dd{margin:0}
@@ -373,7 +375,7 @@ body[data-scene="alone"] .call{background:transparent}
 /* reconnecting / video paused: words and a sign over the last frame, which stays in sight; the dark is where the words are. Never a toast. */
 .tile-veil{position:absolute;inset:0;z-index:2;display:none;place-content:center;justify-items:center;gap:var(--s-8);padding:var(--s-12) var(--s-12) var(--s-40);text-align:center;background:radial-gradient(min(56cqmin,260px) circle at 50% 46%,color-mix(in srgb,var(--onyx-0) 62%,transparent),color-mix(in srgb,var(--onyx-0) 50%,transparent) 45%,transparent),color-mix(in srgb,var(--onyx-0) 34%,transparent);font:500 var(--t-15)/1.35 var(--sans);color:var(--ivory)}
 .tile-veil small{font:400 var(--t-13)/1.35 var(--sans)}
-.tile-veil > .ic{width:36px;height:36px;color:var(--champagne)}
+.tile-veil > .ic{width:var(--ic-xl);height:var(--ic-xl);color:var(--champagne)}
 .tile[data-link="reconnecting"] .tile-veil.v-re,.tile[data-link="paused"] .tile-veil.v-pause{display:grid}
 .vr-t,.v-conn .vc-t{font:700 clamp(var(--t-17),5cqmin,var(--t-24))/1.25 var(--serif-s);max-width:22ch;text-wrap:balance}
 /* a first connection that has not formed: the letter in its medallion with the rays turning, "Подключаем…" after ~8 s; the torn wire, the likely cause and a Retry after ~20 s */
@@ -391,13 +393,13 @@ body[data-scene="alone"] .call{background:transparent}
 .vc-art::before{content:"";position:absolute;inset:-22%;background:radial-gradient(circle closest-side,var(--onyx-0) 70%,transparent)}.vc-art .scene{position:relative}
 /* what a failed connection says follows the size of its tile: the scene, the headline, the cause and the key; without room for the scene the letter shrinks to what is left; then a short headline and the key; then the letter and a round key alone (the words stay for a screen reader and in the tooltip) */
 .vc-h .s{display:none}
-@container tile (max-height:420px){ .tile[data-link="noconn"] .v-conn:not(.has-art){align-content:start;padding:var(--s-10) var(--s-12) 0;gap:var(--s-6)} .tile[data-link="noconn"] .v-conn .monogram{font-size:clamp(.9rem,calc((100cqh - 236px)/3.6),3rem) /* own: буква меряется плиткой */;margin:var(--s-8) 0} .vc-h{font-size:var(--t-20)} .v-conn .vc-retry{height:var(--h-m);margin-top:var(--s-2)} }
-@container tile (min-width:480px) and (max-height:329.98px){ .tile[data-link="noconn"] .vc-t{max-width:none} .tile[data-link="noconn"] .v-conn:not(.has-art) .monogram{font-size:clamp(.9rem,calc((100cqh - 198px)/3.2),3rem) /* own: буква меряется плиткой */} }
-@container tile (max-width:299.98px) or (max-height:270px){ .tile[data-link="noconn"] .v-conn:not(.has-art){align-content:center;gap:var(--s-6);padding:var(--s-8) var(--s-8) var(--s-40)} .tile[data-link="noconn"] .vc-t,.vc-h .l{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} .vc-h .s{display:inline} .vc-h{font:500 var(--t-15)/1.2 var(--sans)} .tile[data-link="noconn"] .v-conn .monogram{font-size:clamp(.8rem,min(calc((100cqh - 156px)/3.6),18cqw),4rem) /* own: буква меряется плиткой */;margin:var(--s-6) 0} .v-conn .vc-retry{height:var(--h-s);font-size:var(--t-13);padding:0 var(--s-12) 0 var(--s-10);margin-top:0} }
+@container tile (max-height:420px){ .tile[data-link="noconn"] .v-conn:not(.has-art){align-content:start;padding:var(--s-10) var(--s-12) 0;gap:var(--s-6)} .tile[data-link="noconn"] .v-conn .monogram{font-size:clamp(var(--t-14),calc(27.8cqh - var(--s-64)),11.4cqh);margin:var(--s-8) 0} .vc-h{font-size:var(--t-20)} .v-conn .vc-retry{height:var(--h-m);margin-top:var(--s-2)} }
+@container tile (min-width:480px) and (max-height:329.98px){ .tile[data-link="noconn"] .vc-t{max-width:none} .tile[data-link="noconn"] .v-conn:not(.has-art) .monogram{font-size:max(var(--t-14),calc(31.25cqh - var(--s-64)))} }
+@container tile (max-width:299.98px) or (max-height:270px){ .tile[data-link="noconn"] .v-conn:not(.has-art){align-content:center;gap:var(--s-6);padding:var(--s-8) var(--s-8) var(--s-40)} .tile[data-link="noconn"] .vc-t,.vc-h .l{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} .vc-h .s{display:inline} .vc-h{font:500 var(--t-15)/1.2 var(--sans)} .tile[data-link="noconn"] .v-conn .monogram{font-size:max(var(--t-13),min(calc(27.8cqh - var(--s-40)),18cqw));margin:var(--s-6) 0} .v-conn .vc-retry{height:var(--h-s);font-size:var(--t-13);padding:0 var(--s-12) 0 var(--s-10);margin-top:0} }
 @container tile (max-width:170px) or (max-height:170px){ .tile-veil.v-conn{padding:var(--s-4) var(--s-4) var(--s-28)} .v-conn .vc-t{font-size:var(--t-13)}
-  .tile[data-link="noconn"] .v-conn:not(.has-art){grid-auto-flow:column;align-items:center;gap:var(--s-10);padding:var(--s-4) var(--s-6) var(--s-32)} .vc-h{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .tile[data-link="noconn"] .v-conn .monogram{font-size:clamp(.5rem,min(calc((100cqh - 60px)/3.6),10cqw),1.25rem) /* own: буква меряется плиткой */;margin:0}
+  .tile[data-link="noconn"] .v-conn:not(.has-art){grid-auto-flow:column;align-items:center;gap:var(--s-10);padding:var(--s-4) var(--s-6) var(--s-32)} .vc-h{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .tile[data-link="noconn"] .v-conn .monogram{font-size:clamp(var(--t-12),min(calc(27.8cqh - var(--s-16)),10cqw),var(--t-20));margin:0}
   .v-conn .vc-retry{width:var(--h-s);height:var(--h-s);padding:0;display:grid;place-items:center;border-radius:50%} .v-conn .vc-retry span{display:none} }
-@container tile (max-width:100px) or (max-height:90px){ .tile[data-link="noconn"] .v-conn:not(.has-art){place-content:start end;padding:var(--s-2)} .tile[data-link="noconn"] .v-conn .monogram{display:none} .v-conn .vc-retry{width:26px;height:26px /* own: плитка меньше ста точек, кнопка делит её с именем */}.v-conn .vc-retry::after{inset:2px} .tile[data-link="noconn"] .tile-foot{left:4px;right:4px;bottom:4px} .tile[data-link="noconn"] .tile-foot > .name{max-width:calc(100% - 26px)} .tile[data-link="noconn"] .badges > *{display:none} }
+@container tile (max-width:100px) or (max-height:90px){ .tile[data-link="noconn"] .v-conn:not(.has-art){place-content:start end;padding:var(--s-2)} .tile[data-link="noconn"] .v-conn .monogram{display:none} .v-conn .vc-retry{width:var(--ic-xl);height:var(--ic-xl)}.v-conn .vc-retry::after{inset:2px} .tile[data-link="noconn"] .tile-foot{left:4px;right:4px;bottom:4px} .tile[data-link="noconn"] .tile-foot > .name{max-width:calc(100% - var(--ic-xl))} .tile[data-link="noconn"] .badges > *{display:none} }
 @container tile (max-width:200px){ .tile-veil{font-size:var(--t-13);padding:var(--s-8) var(--s-8) var(--s-36)} .tile-veil small{display:none} .vr-t{font:500 var(--t-13)/1.3 var(--sans)} .tile-veil > .ic{width:var(--ic-l);height:var(--ic-l)} }
 @container tile (max-width:128px){ .tile-veil > span:not(.monogram){display:none} }      /* a very small tile keeps the glyph; the words stay in its accessible name */
 /* everything a tile says lives along its lower edge: who (left), state (beside the name), its one key (right) */
@@ -454,12 +456,7 @@ body[data-scene="alone"] .call{background:transparent}
 .glow{position:absolute;inset:0;z-index:0;overflow:hidden;display:none}
 .tile.main.contain > .glow{display:block}
 body.no-glow .glow{display:none!important}
-.glow canvas{position:absolute;inset:-6%;width:112%;height:112%;opacity:0;transition:opacity 1200ms linear}
-.glow canvas.on{opacity:.8}
-.glow::after{content:"";position:absolute;inset:0}
 /* the light is strongest where it leaves the picture (--p0, --p1 are the picture's edges) and is gone before it reaches the chrome */
-.glow[data-bands="v"]::after{background:linear-gradient(to bottom,var(--onyx-0) 0%,color-mix(in srgb,var(--onyx-0) 72%,transparent) calc(var(--p0) * .45),transparent var(--p0),transparent var(--p1),color-mix(in srgb,var(--onyx-0) 72%,transparent) calc(var(--p1) + (100% - var(--p1)) * .5),var(--onyx-0) calc(var(--p1) + (100% - var(--p1)) * .92))}
-.glow[data-bands="h"]::after{background:linear-gradient(to right,var(--onyx-0) 0%,color-mix(in srgb,var(--onyx-0) 66%,transparent) calc(var(--p0) * .5),transparent var(--p0),transparent var(--p1),color-mix(in srgb,var(--onyx-0) 66%,transparent) calc(var(--p1) + (100% - var(--p1)) * .5),var(--onyx-0) 100%)}
 .plate-cap{display:none}
 .tile.pip{position:absolute;left:0;top:0;z-index:var(--z-self);width:208px;height:130px;touch-action:none;cursor:grab;will-change:transform}
 .tile.pip.dragging{cursor:grabbing;box-shadow:var(--float-lg)}
@@ -585,7 +582,7 @@ body.no-glow .glow{display:none!important}
 .topbar{position:absolute;z-index:var(--z-chrome);display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s-8);pointer-events:none}
 .topbar > *{pointer-events:auto}
 .chip-room{gap:0;padding:0 var(--s-4);min-width:0;flex:0 1 auto}
-.chip-room > *{height:16px;display:inline-flex;align-items:center;gap:var(--s-6);line-height:16px}
+.chip-room > *{height:16px;display:inline-flex;align-items:center;gap:var(--s-6);line-height:1}
 .chip-room > .lock{padding:0;margin:0 0 0 var(--s-8);border:0}
 .chip-room > .lock + *:not([hidden]){border-left:0;padding-left:var(--s-6)}.topbar .chip-room > .lock[hidden] + *:not([hidden]){padding-left:0}.topbar .chip-room .room > .med{margin-left:0}
 .chip-room .room{overflow:hidden;text-overflow:ellipsis;display:block;min-width:0}
@@ -680,7 +677,7 @@ body.no-glow .glow{display:none!important}
 .sys{align-self:center;max-width:100%;font-size:var(--t-13);line-height:1.35;color:var(--stone)}
 .sys.unread,.sys.dayline{align-self:stretch;display:flex;align-items:center;gap:var(--s-12)}
 .sys.unread::before,.sys.unread::after,.sys.dayline::before,.sys.dayline::after{content:"";flex:1;height:1px;background:var(--line-2)}
-.typing{flex:none;height:20px;padding:0 var(--s-28);font-size:var(--t-13);line-height:20px;color:var(--stone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.typing{flex:none;height:20px;padding:0 var(--s-28);font-size:var(--t-13);line-height:1.5;color:var(--stone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rxs{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:var(--s-8);max-width:100%;margin:0;padding:0}.rxs:empty{display:none}
 .msg.own .rxs{justify-content:flex-end}
 .rx{position:relative;flex:none;display:inline-flex;align-items:center;gap:var(--s-4);height:var(--h-s);min-height:0;padding:0 var(--s-10);line-height:1;font-size:var(--t-13);color:var(--ivory-2)}
@@ -721,7 +718,7 @@ body.no-glow .glow{display:none!important}
 .new-pill{position:absolute;left:50%;bottom:84px;translate:-50% 0;background:var(--onyx-3);z-index:2}
 .composer{position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;padding:var(--s-12) var(--s-16) var(--s-16);flex:none}
 .composer .input{flex:1;width:auto;min-width:0;height:var(--h-m);font-size:var(--t-15)}
-.composer textarea.input{min-height:var(--h-m);max-height:124px;padding:var(--s-10) var(--s-12);line-height:24px;resize:none;font-family:inherit;overflow-y:hidden}
+.composer textarea.input{min-height:var(--h-m);max-height:var(--h-key-l);padding:var(--s-10) var(--s-12);line-height:1.5;resize:none;font-family:inherit;overflow-y:hidden}
 .ctx{flex:0 0 100%;display:flex;align-items:center;gap:var(--s-8);padding:var(--s-2) var(--s-2) var(--s-2) var(--s-12);border-radius:var(--cut-s);background:var(--onyx-2);box-shadow:inset 2px 0 0 var(--champagne)}
 .ctx-txt{flex:1;min-width:0;display:grid;font-size:var(--t-13);line-height:1.35}
 .ctx-txt b{font-weight:500;color:var(--champagne)}
@@ -815,12 +812,12 @@ body.no-glow .glow{display:none!important}
 .fx-chip .th{position:relative;aspect-ratio:4/3;overflow:hidden;transition:scale var(--d-press) var(--ease-out)}
 .fx-chip:active .th{scale:.97}
 .fx-chip .th img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 160ms}.fx-chip .th img.in{opacity:1}
-.fx-chip .th > .ic{position:absolute;inset:0;margin:auto;width:34px;height:34px;color:var(--ivory-2)}
+.fx-chip .th > .ic{position:absolute;inset:0;margin:auto;width:var(--ic-xl);height:var(--ic-xl);color:var(--ivory-2)}
 .fx-chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:359.98px){ .fx-chip .nm{white-space:normal;overflow-wrap:anywhere} }
 .fx-chip[aria-pressed="true"]{color:var(--ivory)}
 .fx-chip .tick{position:absolute;right:6px;top:6px;display:grid;place-items:center;opacity:0;scale:.6;transition:opacity 160ms,scale 200ms var(--ease-out)}
-.fx-chip .tick .ic{width:12px;height:12px;stroke-width:2.4}
+.fx-chip .tick .ic{width:var(--ic-s);height:var(--ic-s);stroke-width:2.4}
 .fx-chip[aria-pressed="true"] .tick{opacity:1;scale:1}
 
 /* ───────── Popovers grow from the key that opened them ───────── */
@@ -848,8 +845,8 @@ body.no-glow .glow{display:none!important}
 .is-up .row-hand,.row.is-up{color:var(--champagne)}
 .sheet-quick{display:grid;gap:var(--s-8);padding:var(--s-8) var(--s-4) var(--s-4);border-top:1px solid var(--line);margin-top:var(--s-4)}
 .sheet-quick .emoji-row{justify-content:space-between}
-.pair{display:flex;gap:var(--s-8)}
-.pair .btn{flex:1 1 0;min-width:0;padding-inline:var(--s-12);gap:var(--s-8);white-space:nowrap}
+.pair{display:flex;flex-wrap:wrap;gap:var(--s-8)}   /* (two keys side by side; where a word would be cut, one over the other) */
+.pair .btn{flex:1 1 120px;min-width:0;padding-inline:var(--s-12);gap:var(--s-8);white-space:nowrap}
 .pair .btn > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:699.98px){.sheet-quick .pair .btn{padding-inline:var(--s-8);font-size:var(--t-14)}}
 @media (max-width:359.98px){.pair .btn,.sheet-quick .pair .btn{padding-inline:var(--s-6);gap:var(--s-6);font-size:var(--t-13)}}
@@ -1060,10 +1057,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 }
 /* a narrow desktop window (400% zoom is 320 px wide): the keys of the dock shrink so every one stays on the screen */
 /* a phone with the page enlarged to 150% (240 to 290 px are left): smaller keys, rows that wrap, pages that scroll */
-@media (max-width:299.98px) /* own: телефон, на котором страницу увеличили в полтора раза */{
-  .pair{flex-wrap:wrap}.pair .btn{flex:1 1 100%} .home-form,.home-form .input-line,.field{min-width:0;max-width:100%}
-  #home,#ended{overflow-y:auto} .ended-body{margin:0 var(--s-12);min-height:100%}
-}
+@media (max-width:359.98px){ .home-form,.home-form .input-line,.field{min-width:0;max-width:100%} #home,#ended{overflow-y:auto} }
 /* a phone on its side: the dock stands on the right edge, under the thumb; the tiles keep a band for it */
 @media (hover:none) and (pointer:coarse) and (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .dock:not(.dock-mini) .dock-group{flex-direction:column}
@@ -1098,7 +1092,6 @@ body[data-view="call"] .swap-ico > .ic{transition-property:opacity,scale}
   .btn:active,.ib:active,.key:active,.chip-btn:active{scale:1}
   .panel,.pop{transform:none!important}
   .panel:not([data-open="true"]),.pop:not([data-open="true"]){opacity:0!important}
-  .glow canvas{transition:none}
 }
 @media (prefers-reduced-transparency:reduce){ .glow{display:none!important} }
 @media (forced-colors:active){ .dock,.toast,.dk-lc,.dk-chip,.pop,.panel{border:1px solid CanvasText} .key[aria-pressed="false"]{outline:2px solid CanvasText} .ring{outline:3px solid Highlight;outline-offset:-3px} .switch{outline:1px solid CanvasText} }
@@ -1152,7 +1145,7 @@ video.media{display:block;background:transparent}
 .desk-plate > .an-fab,.tile.lead > .an-fab{position:absolute;right:10px;bottom:10px;z-index:8}
 .an-bar.an-compact ~ .an-fab{display:none}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
-  #call{--bs:clamp(28px,calc((100dvh - 34px) / 8),44px) /* own: восемь перьев делят высоту окна */}
+  #call{--bs:clamp(var(--ic-xl),calc(12.5cqh - var(--s-4)),var(--h-m))}
   .tile:has(> .an-bar.an-compact) .media{position:absolute;inset:0 0 0 calc(var(--bs) + 22px);width:calc(100% - var(--bs) - 22px)} /* the picture starts where the palette ends: the palette no longer covers its left edge */
   .an-bar.an-compact,.tile.share .an-bar.an-compact{left:6px;top:50%;bottom:auto;translate:0 -50%;flex-direction:row;align-items:center;max-width:none;max-height:calc(100% - 12px)}
   .an-compact .an-row{flex-direction:column}
@@ -1210,10 +1203,10 @@ video.media{display:block;background:transparent}
 }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ /* a phone on its side: the keys stand in a rail of four columns beside the picture, which keeps its width */
   .an-note{display:none}
-  .an-bar{--side:1;display:grid;grid-template-columns:repeat(4,38px);gap:var(--s-2);padding:var(--s-6);justify-content:start;align-content:start;border-radius:var(--cut)}
+  .an-bar{--side:1;display:grid;grid-template-columns:repeat(4,var(--h-m));gap:var(--s-2);padding:var(--s-6);justify-content:start;align-content:start;border-radius:var(--cut)}
   .an-g{display:contents}.an-g > :first-child{grid-column-start:1}
   .an-g + .an-g{padding:0;border:0}
-  .an-k,.an-sw,.an-wd{width:38px;height:38px /* own: перья в четыре столбца рядом с листом */}.an-g .an-k + .an-k{margin:0}.an-sw::before{width:20px;height:20px}
+  .an-k,.an-sw,.an-wd{width:var(--h-m);height:var(--h-m)}.an-g .an-k + .an-k{margin:0}.an-sw::before{width:20px;height:20px}
   .tile.share .an-bar{left:auto;right:6px;top:6px;bottom:auto;width:auto;max-width:none;margin:0}
   .tile.share.an-open .tile-media{inset:0 calc(var(--an-r,0px) + 8px) 40px 0}
   .present.boardcard.an-open{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
@@ -1553,13 +1546,13 @@ video.media{display:block;background:transparent}
 @media (hover:none) and (pointer:coarse){.an-osel .an-k{width:var(--h-m);height:var(--h-m)}}
 @media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){.an-osel{left:6px;translate:none;max-width:calc(100% - 68px)}}
 @media (max-width:699.98px){.an-osel .an-k{width:min(44px,calc((100vw - 90px)/6))}}
-.an-ta{position:absolute;left:0;top:0;z-index:8;margin:0;box-sizing:border-box;transform-origin:50% 50%;border:1px solid var(--line-field);border-radius:var(--cut-xs);background:color-mix(in srgb,var(--ivory) 94%,transparent);font-family:var(--sans);font-weight:600;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;
+.an-ta{position:absolute;left:0;top:0;z-index:8;margin:0;box-sizing:border-box;transform-origin:50% 50%;border:1px solid var(--line-field);border-radius:var(--cut-xs);background:color-mix(in srgb,var(--ivory) 94%,transparent);font-family:var(--sans);font-weight:600;font-size:var(--fs);line-height:var(--lh);padding:var(--pd);resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;
   -webkit-appearance:none;appearance:none;touch-action:manipulation}
 .an-ta:focus{outline:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--ivory) 90%,transparent),0 6px 18px -8px color-mix(in srgb,var(--shade) 22.5%,transparent)}
 .an-ted{position:fixed;left:0;top:0;z-index:60;box-sizing:border-box;display:flex;align-items:flex-end;will-change:transform}
 .an-ted .an-k{width:var(--h-m);height:var(--h-m);flex:none}
 .an-ta:not(.docked)::placeholder{color:transparent}
-.an-ta.docked{position:static;flex:1 1 auto;min-width:0;width:auto;transform:none;max-height:112px;min-height:var(--h-m);padding:var(--s-10) var(--s-12);border:0;color:var(--ivory)!important;caret-color:var(--champagne)!important;font:500 var(--t-15)/1.35 var(--sans);text-shadow:none;overflow-y:auto}
+.an-ta.docked{position:static;flex:1 1 auto;min-width:0;width:auto;transform:none;max-height:var(--h-key-l);min-height:var(--h-m);padding:var(--s-10) var(--s-12);border:0;color:var(--ivory)!important;caret-color:var(--champagne)!important;font:500 var(--t-15)/1.35 var(--sans);text-shadow:none;overflow-y:auto}
 .an-ta.docked::placeholder{color:var(--stone)}
 @media (hover:none) and (pointer:coarse){.an-compact .an-t.an-stk svg{opacity:1}}
 @media (max-width:699.98px){.an-compact .an-k,.an-compact .an-cdot{width:min(44px,calc((100vw - 24px)/8))}.an-compact .an-fly .an-sw,.an-compact .an-fly .an-wd{width:min(44px,calc((100vw - 40px)/8))}}
@@ -1637,8 +1630,11 @@ video.media{display:block;background:transparent}
 
 /* ---------- final pass: tablet and landscape polish ---------- */
 /* the chat key is in the dock on a phone or an iPad too (when the dock has room: it never wraps); the unread count then sits on it, not on More */
-@media (hover:none) and (pointer:coarse) and (min-width:360px) and (min-height:360px) /* own: на боку в 360 точек высоты восемь кнопок по 44 не встают */{ #moreBadge{display:none} }
-@media (hover:none) and (pointer:coarse) and (max-width:359.98px),(hover:none) and (pointer:coarse) and (max-height:359.98px) /* own: на боку в 360 точек высоты восемь кнопок по 44 не встают */{ #bChat{display:none} }
+@media (hover:none) and (pointer:coarse) and (min-width:360px) and (min-height:480.02px){ #moreBadge{display:none} }
+@media (hover:none) and (pointer:coarse) and (max-width:359.98px){ #bChat{display:none} }
+@media (hover:none) and (pointer:coarse) and (max-height:480px) and (min-width:480px) and (orientation:landscape){ .dock:not(.dock-mini){container:dock/size} }   /* (on its side the slab itself says how many keys of 44 it holds: eight need 360) */
+@container dock (min-height:360px){ #moreBadge{display:none} }
+@container dock (max-height:359.98px){ #bChat{display:none} }
 .present.boardcard{position:relative}
 .bd-hint{position:absolute;left:50%;top:var(--bmid,46%);translate:-50% -50%;z-index:12;margin:0;max-width:min(30ch,80%);text-align:center;font:500 var(--t-15)/1.4 var(--sans);pointer-events:none;text-wrap:balance}
 /* the keys with a keyboard hint on them: a touch screen has no keyboard to hint at */
@@ -1738,7 +1734,7 @@ body:not(.simple) .simple-only{display:none!important}
 .simple #dock .key{width:clamp(88px,27.5vw,116px);display:grid;grid-template-rows:32px auto;align-content:center;justify-items:center;gap:var(--s-4);margin:0;padding:0 var(--s-4)}
 .simple #dock .key::before{inset:0}
 .simple #dock .key .fill{border-radius:inherit}
-.simple #dock .key .ic{width:36px;height:36px}
+.simple #dock .key .ic{width:var(--s-36);height:var(--s-36)}
 .simple #dock .kw{display:block;position:relative;z-index:1;font:500 var(--t-14)/1.15 var(--sans);text-align:center;text-wrap:balance}
 .simple-off{position:absolute;z-index:var(--z-chrome);font-size:var(--t-15)}
 .simple .grid[data-layout="solo"] > .tile.main > .tile-foot{left:max(12px,var(--safe-l));bottom:calc(max(12px,var(--safe-b) + 4px) + 108px)}
@@ -2106,7 +2102,7 @@ body:not(.simple) .ask .btn.lg{height:var(--h-l);font-size:var(--t-15)}
 
 .lobby .row-k{color:var(--ivory-2)}.lobby .row-v:not([data-k="warn"]),.lobby .select select{color:var(--ivory)}
 .lobby .field-line > label{color:var(--ivory-2)}
-.wait-line{display:flex;align-items:center;gap:var(--s-12);font:700 var(--t-20)/1.25 var(--serif-s);color:var(--ivory)}.wait-line .ic{width:32px;height:32px;color:var(--champagne)}
+.wait-line{display:flex;align-items:center;gap:var(--s-12);font:700 var(--t-20)/1.25 var(--serif-s);color:var(--ivory)}.wait-line .ic{width:var(--ic-xl);height:var(--ic-xl);color:var(--champagne)}
 .key-art .scene{width:min(100%,190px,24dvh)}
 #passInput{scroll-margin-bottom:64px}#passErr{scroll-margin-bottom:24px}   /* (the words of a wrong password come into sight together with the field, clear of the key at the foot) */
 @media (min-width:700px) and (min-height:480.02px){ .ptile.preview[data-media="denied"]{aspect-ratio:auto;height:auto;max-height:none}.ptile.preview[data-media="denied"] .tile-note{position:relative;inset:auto} }   /* (the help is for people who are stuck: none of it is cut off) */
@@ -2246,7 +2242,7 @@ body :is(.fm-time,.gm-time,.gm-sc b,.dk-tmr b,.dk-t,.pill small,.who time,.wd-ru
 @keyframes edge-a{from{--fa:0px}to{--fa:26px}}
 @keyframes edge-b{from{--fb:36px}to{--fb:0px}}
 @supports (interpolate-size:allow-keywords){ @media (prefers-reduced-motion:no-preference){ .lobby details.adv{interpolate-size:allow-keywords} .lobby details.adv::details-content{block-size:0;overflow:clip;transition:block-size var(--ds-snap) var(--sp-snap),content-visibility var(--ds-snap) allow-discrete} .lobby details.adv[open]::details-content{block-size:auto} } }
-@media (prefers-reduced-motion:reduce){ .ribbon{display:none} .twin-lamp{animation:none!important} :is(.msg,.swipe-ic){transition:none} #call.calm :is(.topbar,.dock){transition:none} }
+@media (prefers-reduced-motion:reduce){ .twin-lamp{animation:none!important} :is(.msg,.swipe-ic){transition:none} #call.calm :is(.topbar,.dock){transition:none} }
 
 /* The missing strip of the Home Screen app on an iPhone (see --vgap at the top; the classes are set in app.js). These rules stand last: earlier ones of the same weight used to switch them off. */
 html.installed{height:100vh;height:100lvh;--vpaint:90px;}
@@ -2294,7 +2290,7 @@ html.short .ringing{background:var(--onyx-0)}
 /* ---------- the script of the page never came (a new version is going live, a dead network): said after a while, taken away as soon as the page runs (the end of app.js) ---------- */
 #noapp{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s-12);padding:var(--s-24);text-align:center;visibility:hidden;animation:noapp 1ms linear 9s forwards}
 #noapp p{margin:0;max-width:34ch}
-#noapp p[lang]{color:var(--text-2);font-size:var(--t-14)}
+#noapp p[lang]{color:var(--ivory-2);font-size:var(--t-14)}
 #noapp .btn{margin-top:var(--s-12);text-decoration:none}
 @keyframes noapp{to{visibility:visible}}
 
@@ -2393,7 +2389,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 .ib .ic,.panel-head .ib .ic{stroke-width:2.2}
 .chip,.chip-sm{border-radius:var(--cut-s);background:var(--onyx-0);box-shadow:none;font-weight:650;font-size:var(--t-14)}
 .kbd{background:var(--onyx-3);box-shadow:none;font-weight:600}
-.badge{background:var(--lamp);color:var(--lamp-ink);box-shadow:none;border-radius:var(--cut-xs);font-weight:800;min-width:20px;height:20px;line-height:20px;padding:0 var(--s-4)}
+.badge{background:var(--lamp);color:var(--lamp-ink);box-shadow:none;border-radius:var(--cut-xs);font-weight:800;min-width:20px;height:20px;line-height:1.65;padding:0 var(--s-4)}
 .rooms-h::before,.panel .sec-h::before{display:none}
 
 /* ---- pictures (art.js). No drawing has a wall behind it: it stands in any sky. What must answer to the sky is a mask filled with a colour of the hour: hair, things that would drown in the dark, the shade of a lamp that is out */
@@ -2416,16 +2412,16 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 .view.leaving{display:block!important;background:var(--onyx-0);z-index:6;pointer-events:none}
 .light-sheet > i{position:absolute;inset:0;border-radius:inherit}
 /* (motion.js: arrive) */
-.arrive-sky{position:fixed;inset:0;z-index:650;overflow:hidden;pointer-events:none;color:var(--ivory);contain:strict}
+.arrive-sky{position:fixed;inset:0;z-index:650;overflow:hidden;pointer-events:none;color:var(--ivory);contain:strict;container-type:size}
 .arrive-sky > i{position:absolute;inset:0;background:var(--onyx-0);will-change:transform}
-.arrive-sky > p{position:absolute;left:50%;top:calc(50% - .5em);padding-left:var(--s-24);display:grid;transform-origin:0 50%;font:900 clamp(4rem,11vw,11rem)/1 var(--serif) /* own: слово во всё окно, пока открывается звонок */;font-stretch:112%;letter-spacing:-.045em;white-space:nowrap}.arrive-sky > p > b{grid-area:1/1;justify-self:start;transform-origin:0 50%;will-change:opacity,transform}
-.arrive-sky.is-low > p{left:0;top:72%;font-size:min(24vw,9rem) /* own: слово во всё окно, пока открывается звонок */}
+.arrive-sky > p{position:absolute;left:50%;top:calc(50% - .5em);padding-left:var(--s-24);display:grid;transform-origin:0 50%;font:900 max(var(--d-xl),min(11cqw,17cqh))/1 var(--serif);font-stretch:112%;letter-spacing:-.045em;white-space:nowrap}.arrive-sky > p > b{grid-area:1/1;justify-self:start;transform-origin:0 50%;will-change:opacity,transform}
+.arrive-sky.is-low > p{left:0;top:72%;font-size:min(24cqw,17cqh)}
 #ended #rejoin:not(#x){animation:none}   /* (the end comes whole: nothing beside the lamp moves) */
 @keyframes mass-in{from{transform:translate(8%,70%)}to{transform:none}}
 
 /* the main key of a page: the words stand on its lower left corner, as far from the edge below as from the edge beside, and a fat arrow at the other end says that it goes somewhere */
 :is(#newCall,#joinByCode,#joinBtn,#passGo,#rejoin,.wait-main,#waitAgain):not(#x){--in:var(--s-28);--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h17M12.500 4.200 20.500 12l-8 7.800'/%3E%3C/svg%3E");
-  position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-12);height:var(--mh,var(--h-key-l));padding:0 max(var(--in),var(--sr,var(--safe-r))) calc(var(--in) - .16em + var(--sb,0px)) var(--in) /* own: поправка меряется буквой */;border-radius:var(--cut-l);
+  position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-12);height:var(--mh,var(--h-key-l));padding:0 max(var(--in),var(--sr,var(--safe-r))) calc(var(--in) - var(--s-4) + var(--sb,0px)) var(--in);border-radius:var(--cut-l);
   font:800 var(--d-s)/1 var(--serif);font-stretch:112%;letter-spacing:-.03em;text-align:left;white-space:nowrap;scale:none;transition:background-color var(--d-hover-out),translate 200ms var(--ease-out)}
 :is(#newCall,#joinByCode,#joinBtn,#passGo,#rejoin,.wait-main,#waitAgain):not(#x)::after{content:"";position:static;flex:none;width:.92em;height:.92em;margin:0;border:0;border-radius:0;box-shadow:none;opacity:1;background:currentColor;-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat;transition:translate 200ms var(--ease-out)}
 #waitCopy.wait-main:not(#x){--arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.400' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8.600' y='8.200' width='13' height='13.600' rx='2.600' fill='%23000'/%3E%3Cpath d='M3.600 14.600V5.400a3 3 0 0 1 3-3h8'/%3E%3C/svg%3E")}   /* (this one does not lead away: two sheets, a copy) */
@@ -2434,7 +2430,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 @media (hover:hover) and (pointer:fine){ :is(#newCall,#joinByCode,#joinBtn,#passGo,#rejoin):hover:not(#x)::after{translate:5px 0} }
 :is(#newCall,#joinByCode,#joinBtn,#passGo,#rejoin,.wait-main,#waitAgain):active:not(#x){translate:-6px -6px;box-shadow:12px 12px 0 var(--lamp)!important}   /* (pressed, a little more of the sheet comes in) */
 :is(#newCall,#joinByCode,#joinBtn,#passGo,#rejoin,.wait-main,#waitAgain):focus-visible{outline:3px solid var(--lamp-ink);outline-offset:-9px}
-.btn-spin{left:auto;right:var(--in,28px);top:auto;bottom:calc(var(--in,28px) + var(--sb,0px));margin:0}.btn-spin .ic{width:32px;height:32px}
+.btn-spin{left:auto;right:var(--in,28px);top:auto;bottom:calc(var(--in,28px) + var(--sb,0px));margin:0}.btn-spin .ic{width:var(--ic-xl);height:var(--ic-xl)}
 
 /* ---- HOME. Two people hold their palms to the same pane of glass, each in the sky of an own hour, and the edge between the two skies runs down between the palms. Left of it is my half: my words, my name. Right of it is theirs, and the key that leads there.
    On a wide page my column stands at the left: the headline, then either one line of text or my people, my name at the foot. The pair fills the rest, and the key that leads to them lies in the lower right corner. The first visit and every later one share this skeleton: only what stands under the headline changes.
@@ -2454,7 +2450,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 @keyframes who-in{from{transform:translateX(var(--dx))}to{transform:none}}
 /* the two words of the first line stand on the two margins of my own column; nothing lies on the picture */
 @media (min-width:700px) and (orientation:landscape),(min-width:480px) and (max-height:480px) and (orientation:landscape){ #home:not(.is-shut) .masthead:not(#x){right:60vw;padding:max(var(--s-24),var(--safe-t)) var(--s-24) 0 max(var(--gutter),var(--safe-l))} }
-.home-say{grid-area:2/1;position:relative;align-self:end;min-width:0;padding:var(--s-24) var(--s-40) 0 max(var(--gutter),var(--safe-l))}
+.home-say{container-type:inline-size;grid-area:2/1;position:relative;align-self:end;min-width:0;padding:var(--s-24) var(--s-40) 0 max(var(--gutter),var(--safe-l))}
 #home .display{font-size:var(--d-l);line-height:.96;white-space:nowrap;font-weight:850;letter-spacing:-.036em;word-spacing:.05em}
 #home .display .ln:first-child::after{content:" "}
 #homeShut:not([hidden]){display:block;letter-spacing:-.03em;font-size:var(--d-m);line-height:1;white-space:normal}
@@ -2487,7 +2483,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
   #home:not(.is-shut) .home-say{grid-area:1/1/3/2;align-self:stretch;min-height:0;padding:max(var(--s-32),var(--safe-t)) var(--s-24) 0 max(var(--gutter),var(--safe-l))}
   #home:not(.is-shut) .face-code{background:var(--onyx-0);min-height:calc(var(--mh) + var(--s-12))}   /* (one floor of sky from edge to edge: no word and no field lies on the drawing) */
   :root:lang(en) #home{--word:6.5}
-  body:not(.has-rooms) #home:not(.is-shut) .display{font-size:min(calc((40vw - max(var(--gutter),var(--safe-l)) - 32px) / var(--word,5.7)),17vh,7.5rem) /* own: слово меряется шириной своей колонки, она уже окна */;line-height:.92;white-space:nowrap}body:not(.has-rooms) #home:not(.is-shut) .display .ln{display:block}body:not(.has-rooms) #home:not(.is-shut) .display .ln:first-child::after{content:none}
+  body:not(.has-rooms) #home:not(.is-shut) .display{font-size:min(calc(100cqw / (var(--word,5.7) + .1)),17cqh);line-height:.92;white-space:nowrap}body:not(.has-rooms) #home:not(.is-shut) .display .ln{display:block}body:not(.has-rooms) #home:not(.is-shut) .display .ln:first-child::after{content:none}
   body:not(.has-rooms) #home:not(.is-shut) .lede{margin-top:var(--s-20);max-width:30ch;font-size:var(--t-17)}@media (min-width:1366px){ body:not(.has-rooms) #home:not(.is-shut) .lede{font-size:var(--t-20)} }
 }
 .has-rooms #home .home-body::before{display:none}
@@ -2523,7 +2519,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
   #home .faces{grid-area:5/1}
   #newCall:not(#x),#joinByCode:not(#x){font-size:var(--d-l);box-shadow:none!important}   /* (under it is my own sheet: no strip of another sky round the key) */
   .faces[data-face="new"] .face-code{position:absolute;inset:auto 0 0}#home .face-code{flex-wrap:wrap}#home .face-code .field{flex:1 0 100%;order:0;padding:0 var(--gutter) var(--s-24)}#home .face-code #joinByCode{flex:1 1 0}#home #codeBack{order:1}   /* (the code under the name, on the same two margins) */
-  #home .display,html[lang="en"] #home .display{font-size:min(11vw,7rem) /* own: слово меряется шириной страницы */;white-space:normal}body:not(.has-rooms) #home .display .ln{display:block}body:not(.has-rooms) #home .display .ln:first-child::after{content:none}
+  #home .display,html[lang="en"] #home .display{font-size:12cqw;white-space:normal}body:not(.has-rooms) #home .display .ln{display:block}body:not(.has-rooms) #home .display .ln:first-child::after{content:none}
   .has-rooms #home:not(.is-shut) .home-body{grid-template-rows:minmax(0,max-content) minmax(0,1fr) auto auto auto}
   .has-rooms #home:not(.is-shut) .home-say{grid-area:1/1;padding-top:calc(max(var(--s-8),var(--safe-t)) + var(--s-56))}
   .has-rooms #home:not(.is-shut) .hero{grid-area:2/1;margin-top:var(--s-12);min-height:0}.has-rooms #home .home-body::before{display:block;grid-area:3/1/6/2}
@@ -2672,7 +2668,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 }
 .grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot{right:0}.grid[data-layout="solo"][data-pip="bl"] > .tile.main > .tile-foot > .name{border-radius:var(--cut-p)}
 .lvl{height:16px;gap:var(--s-2)}.lvl i{width:4px;height:16px;background:var(--lamp)}[data-sky="light"] .lvl i{background:var(--champagne)}
-.glow{background:var(--onyx-0)}.glow::after{display:none}
+.glow{background:var(--onyx-0)}
 .tile.pip{border-radius:var(--cut);box-shadow:none}
 .grid[data-pip="br"] > .tile.pip:not(.dragging){border-radius:var(--cut-e);box-shadow:0 0 0 8px var(--mysky)}.grid[data-pip="bl"] > .tile.pip:not(.dragging){border-radius:var(--cut-e-r);box-shadow:0 0 0 8px var(--mysky)}   @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .grid[data-layout="alone"] > .tile.pip:not(#x):not(.dragging){border-radius:var(--cut-e-br)} }
 @media (max-width:699.98px) and (orientation:portrait){ .grid[data-layout="alone"][data-pip="br"] > .tile.pip:not(.dragging){border-radius:var(--cut-e-bl)}.grid[data-layout="alone"][data-pip="bl"] > .tile.pip:not(.dragging){border-radius:var(--cut-e-br)} }   /* (my own window lies in a corner of my own sky, flush with the edge and with the dock) */
@@ -2681,7 +2677,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 .monogram,.preview .monogram{width:auto;height:auto;font:850 58cqmin/.8 var(--serif);font-stretch:118%;letter-spacing:-.05em;color:var(--ivory);transition:color 220ms}.tile.speaking .monogram{color:var(--lamp)}   /* (the light goes on in it while they speak) */
 .grid[data-layout="solo"] > .tile.main .monogram{font-size:min(92cqh,84cqw)}.grid[data-layout="solo"] > .tile.main .monogram > span{translate:0 calc(var(--dock-h) * -.42)}
 .preview .tile-off{container-type:size}.preview .monogram{font-size:58cqmin}
-.monogram > span{translate:none}.monogram > .med{--m:.86em!important /* own: портрет меряется буквой, на месте которой стоит */}
+.monogram > span{translate:none}.monogram > .med:not(#x){width:.86em;height:.86em}.monogram > .med.is-photo::after{font-size:inherit}
 .v-conn .monogram{font-size:34cqmin}.v-conn .monogram{animation:wait-breath 2.4s ease-in-out infinite alternate}@keyframes wait-breath{from{opacity:.35}to{opacity:1}}
 .toast > .monogram{margin:0 var(--s-2) 0 0}.tile.pip .monogram{font-size:58cqmin}
 .tile.pip{container:tile/size}
@@ -2749,10 +2745,10 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar,.topbar{top:max
 @media (max-height:480px) and (min-width:480px) and (max-width:699.98px) and (orientation:landscape){ .alone .lede{display:none}.alone.can-share .linkrow:not(#x){flex-wrap:wrap;gap:var(--s-6) 0;width:min(23rem,62vw);max-width:none}.alone.can-share .linkrow .wait-main:not(#x){order:3;flex:1 1 100%}.alone.can-share .linkrow :is(#waitQr,#waitCopy):not(.wait-main):not(#x){padding:0 var(--s-16);font-size:var(--t-15);border-radius:var(--cut)}.alone.can-share .linkrow #waitCopy:not(.wait-main):not(#x){margin-left:0}.alone.can-share .stage-art{height:100%} }   /* (a small phone on its side: my own picture has the corner, the ways to the link stand over the main key) */
 
 /* ---- END. How long you were together, as large as it can be said */
-.ended-body{left:0;right:0;top:0;bottom:0;padding:0;column-gap:0;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.ended-body{container-type:size;left:0;right:0;top:0;bottom:0;padding:0;column-gap:0;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 #ended .stage-art{order:2;height:100%}
 .ended-say{align-self:stretch;display:flex;flex-direction:column;align-items:flex-start;gap:var(--s-12);padding:var(--s-80) 0 var(--s-32) max(var(--gutter),var(--safe-l));min-width:0;position:static}
-.figure{font:900 clamp(5rem,min(calc((58vw - 40px) / (.12 + .6 * var(--n,5))),44vh),22rem)/.78 var(--serif);font-stretch:118%;letter-spacing:-.05em;margin:auto 0 .08em -.04em /* own: знак во весь свой кусок экрана, меряется им */;font-variant-numeric:tabular-nums;color:var(--ivory);position:relative;z-index:1}
+.figure{font:900 min(calc((58cqw - var(--s-40)) / (.12 + .6 * var(--n,5))),44cqh)/.78 var(--serif);font-stretch:118%;letter-spacing:-.05em;margin:auto 0 var(--s-16) calc(var(--s-8) * -1);font-variant-numeric:tabular-nums;color:var(--ivory);position:relative;z-index:1}
 #ended .statement{font-size:var(--d-s);line-height:1}
 #ended .lede{max-width:38ch;overflow-wrap:anywhere;font-size:var(--t-20);line-height:1.25;font-weight:650;color:var(--ivory)}
 .ended-actions{position:absolute;right:0;bottom:0;left:50%;margin:0;gap:0;flex-wrap:nowrap;align-items:flex-end;justify-content:flex-end}
@@ -2762,24 +2758,26 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar,.topbar{top:max
   .ended-body{display:flex;flex-direction:column;padding-top:calc(max(var(--s-16),var(--safe-t)) + var(--s-48))}
   #ended .stage-art{order:0;flex:1 1 0;min-height:0;height:auto}
   .ended-say{padding:0;gap:var(--s-8);align-self:stretch;text-align:left;align-items:flex-start;width:100%}.ended-say > :not(.ended-actions){margin-left:var(--gutter);margin-right:var(--gutter)}.ended-say > .figure:not(#x){margin-left:calc(var(--gutter) - var(--s-4))}
-  .ended-actions{order:9}.figure{font-size:min(calc((100vw - 44px) / (.12 + .62 * var(--n,5))),13rem);margin-top:-.1em /* own: знак во весь свой кусок экрана, меряется им */}.ended-actions{position:static;width:100%;margin-top:var(--s-12)}
+  .ended-actions{order:9}.figure{font-size:min(calc((100cqw - var(--s-40)) / (.12 + .63 * var(--n,5))),17.6cqh);margin-top:calc(var(--s-10) * -1)}.ended-actions{position:static;width:100%;margin-top:var(--s-12)}
   #ended{--mh:calc(var(--h-key) + var(--safe-b));--sb:var(--safe-b)}#endedHome{height:calc(var(--h-xl) + var(--safe-b));padding-bottom:calc(var(--in) - var(--s-4) + var(--safe-b));border-radius:var(--cut-e-r)}   /* (it lies in the corner of the window, as the second key of the first page does) */
   @media (max-width:699.98px){ #endedHome{--in:var(--s-20);padding-inline:var(--s-20);font-size:var(--t-15)}#rejoin:not(#x){--in:var(--s-20)} }@media (max-width:359.98px){ #endedHome{--in:var(--s-16);padding-inline:var(--s-16) var(--s-12);font-size:var(--t-14)}#rejoin:not(#x){--in:var(--s-16)} }
   #rejoin:not(#x){font-size:var(--d-s);line-height:.98;white-space:normal}
   .ended-actions .btn{flex:0 0 auto}.ended-actions #rejoin{flex:1 1 0}
 }
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ #ended{--mh:var(--h-key-s)}#rejoin:not(#x){--in:var(--s-24);font-size:var(--t-24)}#endedHome{--in:var(--s-24);height:var(--h-l);padding-inline:var(--s-20);font-size:var(--t-15)}#ended .stage-art{height:calc(100% - var(--h-key-s))}.figure{margin-left:0;font-size:34vh /* own: знак во весь свой кусок экрана, меряется им */}.ended-say{padding:var(--s-40) 0 var(--s-64) max(var(--s-24),var(--safe-l));gap:var(--s-8)} }
-@media (max-height:480px) and (min-width:480px) and (max-width:699.98px) and (orientation:landscape){ #ended .figure{font-size:28vh /* own: знак во весь свой кусок экрана, меряется им */}.ended-say{padding-bottom:var(--s-80);gap:var(--s-6)}#ended .statement{font-size:var(--t-24)}#ended .lede{max-width:none;font-size:var(--t-17)} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ #ended{--mh:var(--h-key-s)}#rejoin:not(#x){--in:var(--s-24);font-size:var(--t-24)}#endedHome{--in:var(--s-24);height:var(--h-l);padding-inline:var(--s-20);font-size:var(--t-15)}#ended .stage-art{height:calc(100% - var(--h-key-s))}.figure{margin-left:0;font-size:34cqh}.ended-say{padding:var(--s-40) 0 var(--s-64) max(var(--s-24),var(--safe-l));gap:var(--s-8)} }
+@media (max-height:480px) and (min-width:480px) and (max-width:699.98px) and (orientation:landscape){ #ended .figure{font-size:28cqh}.ended-say{padding-bottom:var(--s-80);gap:var(--s-6)}#ended .statement{font-size:var(--t-24)}#ended .lede{max-width:none;font-size:var(--t-17)} }
 
 /* ---- sheets, menus, messages */
 .panel{top:0;right:0;bottom:var(--kb);border-radius:var(--cut-p);background:var(--onyx-1);box-shadow:none}
 body:not([data-view="call"]) .panel{box-shadow:none}
-.call.has-panel .call-main{right:var(--panel-w)}.call.has-panel .dock{--free:calc(100vw - var(--panel-w));left:calc(var(--free) / 2 + clamp(0px,(var(--free) - 210px - var(--dock-w,512px)) * 999,max(0px,210px + var(--dock-w,512px) / 2 - var(--free) / 2)))}   /* (right of the name where both have room, else in the middle and the name stands over it) */
+.call.has-panel .call-main{right:var(--panel-w)}.call.has-panel .dock{--free:calc(100vw - var(--panel-w));left:calc(var(--free) / 2)}
 
-@media (min-width:700px) and (min-height:480.02px){ .grid[data-layout="solo"] > .tile.main > .tile-foot{max-width:calc(50% - var(--dock-w,580px) / 2 - 10px)}.call.has-panel .grid[data-layout="solo"] > .tile.main > .tile-foot{max-width:210px} }
+@media (min-width:700px) and (min-height:480.02px){ .grid[data-layout="solo"] > .tile.main > .tile-foot{max-width:calc(50% - var(--dock-w,580px) / 2 - 10px)} }
+/* the plate of the friend: beside the slab where a whole name, its hour and the key have room (1180), else on the slab. The name ends in three dots, the key never gives way */
+.grid[data-layout="solo"] > .tile.main > .tile-foot > .name:not(#x){min-width:0;max-width:100%;flex:0 1 auto}.grid[data-layout="solo"] > .tile.main > .tile-foot > .name .nm{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.grid[data-layout="solo"] > .tile.main .tile-key{flex:none}
+@container tile (min-width:560px) and (max-width:1179.98px){ .call:not([data-desk="side"]) .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){max-width:50%;bottom:calc(var(--dock-h) + var(--dock-t))} }
 @media (min-width:700px) and (max-width:1023.98px) and (min-height:480.02px){ .call .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){max-width:50%;bottom:calc(var(--dock-h) + var(--dock-t))} #dock .key{width:74px} }   /* (no room beside the slab: the plate stands on it) */
 @media (min-width:700px) and (max-width:1023.98px){ :root{--panel-w:min(380px,50vw)} }
-@container tile (min-width:560px) and (max-width:800px) and (min-height:440px){ .call.has-panel:not([data-desk="side"]) .grid[data-layout="solo"] > .tile.main > .tile-foot:not(#x){max-width:50%;bottom:calc(var(--dock-h) + var(--dock-t))} }
 @media (min-width:700px) and (max-width:1023.98px) and (min-height:480.02px){   /* (chat or games open and little room beside them: the slab takes the whole width of what is left, so leaving is always in sight) */
   .call.has-panel:not([data-desk="side"]) .dock:not(.dock-mini):not(#x){left:0;right:auto;width:calc(100vw - var(--panel-w));transform:none;border-radius:0;justify-content:stretch;background:var(--onyx-0)}
   .call.has-panel:not([data-desk="side"]) .dock .dock-group:has(> .key:not([hidden])){display:contents}
@@ -2838,7 +2836,7 @@ body:not([data-view="call"]) .panel{box-shadow:none}
   #morePop .sheet-quick{grid-template-columns:minmax(0,1fr);padding:var(--s-4) var(--s-12) 0;gap:var(--s-8)}@media (max-width:359.98px){ #morePop .sheet-quick{padding-inline:var(--s-8)} }
 }
 @media (max-width:699.98px) and (orientation:portrait){ .panel,.pop.sheetable{right:0;left:0;top:auto}#morePop{max-height:calc(100dvh - max(56px,var(--safe-t)))}.call.has-panel .dock{left:0} }
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .has-rooms #home :is(.room-go,.rooms-h):not(#x){padding-left:max(var(--s-24),var(--safe-l))}body:not(.has-rooms) #home .home-say:not(#x),#home:not(.is-shut) .home-links:not(#x),#ended .masthead{padding-left:max(var(--s-24),var(--safe-l))}#home .face-code #joinByCode{flex:0 0 auto}#home .face-code .field:not(#x){flex:1 1 0;padding-inline:var(--s-12)}#home #joinCode:not(#x){font-size:var(--t-15);padding-inline:var(--s-10)}#home .face-code #joinByCode:not(#x):not(#y){--in:var(--s-20)}.big-text #home #joinCode:not(#x){font-size:calc(var(--t-15)*var(--tsi,1))}.big-text #home:not(.is-shut):not(#x) .masthead > .wordmark{left:calc(max(var(--s-24),var(--safe-l)) / var(--tsi,1))}#newCall:not(#x),#joinByCode:not(#x){font-size:var(--t-24);gap:var(--s-8)}.big-text #morePop .mg-us .row:not(#x){font-size:calc(var(--t-17)*var(--tsi,1))}.call.has-panel .dock{left:auto}.pop.sheetable .row{min-height:var(--h-m);font-size:var(--t-17)}#morePop .menu-scroll{margin-right:calc((var(--s-12) + var(--safe-r)) * -1)}#morePop :is(.mg-pic,.mg-call){padding-right:var(--safe-r)} }
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .has-rooms #home :is(.room-go,.rooms-h):not(#x){padding-left:max(var(--s-24),var(--safe-l))}body:not(.has-rooms) #home .home-say:not(#x),#home:not(.is-shut) .home-links:not(#x),#ended .masthead{padding-left:max(var(--s-24),var(--safe-l))}#home .face-code #joinByCode{flex:0 0 auto}#home .face-code .field:not(#x){flex:1 1 0;padding-inline:var(--s-12)}#home #joinCode:not(#x){font-size:var(--t-15);padding-inline:var(--s-10)}#home .face-code #joinByCode:not(#x):not(#y){--in:var(--s-20)}.big-text #home #joinCode:not(#x){font-size:calc(var(--t-15)*var(--tsi,1))}.big-text #home:not(.is-shut):not(#x) .masthead > .wordmark{left:calc(max(var(--s-24),var(--safe-l)) / var(--tsi,1))}#newCall:not(#x),#joinByCode:not(#x){font-size:var(--t-24);gap:var(--s-8);white-space:normal;line-height:.96}#home :is(#newCall,#joinByCode)::after{flex:none}.big-text #morePop .mg-us .row:not(#x){font-size:calc(var(--t-17)*var(--tsi,1))}.call.has-panel .dock{left:auto}.pop.sheetable .row{min-height:var(--h-m);font-size:var(--t-17)}#morePop .menu-scroll{margin-right:calc((var(--s-12) + var(--safe-r)) * -1)}#morePop :is(.mg-pic,.mg-call){padding-right:var(--safe-r)} }
 /* the tools of the lesson: the same squarish masses; what is chosen is lit, and a sign on light is dark */
 .an-bar{--k-face:var(--onyx-3);--k-ring:none;--k-press:none;--k-lit-ring:none}.an-bar:not(.in-desk) :is(.an-k,.an-dn):not(#x),.an-dn:not(#x),.an-fab{border-radius:var(--cut-s)}.an-bar:not(.in-desk):not(#x){border-radius:var(--cut)}
 .an-k[aria-pressed="true"]:not(#x),.an-k.on:not(#x){background:var(--lamp);color:var(--lamp-ink);box-shadow:none}.in-desk .an-k:is([aria-pressed="true"],.on):not(#x){background:none}
@@ -2891,7 +2889,7 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 .panel .btn.primary:is(.lg,.wide):not(#x) > .ic{width:var(--ic-l);height:var(--ic-l);flex:none}
 .panel .btn:is(.lg,.wide)[disabled]:not(#x),.panel .btn.primary:is(.lg,.wide)[aria-disabled="true"]:not(#x){background:var(--onyx-3);color:var(--stone)}
 @media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel .btn.primary:is(.lg,.wide):not(#x){--pad:var(--s-24);min-height:var(--h-key-s)} }
-@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel-body{margin-right:calc(var(--safe-r) * -1);padding-right:calc(var(--s-24) + var(--safe-r))}.panel .btn.primary:is(.lg,.wide):not(#x){--pad:calc(var(--s-24) + var(--safe-r));padding:var(--s-20) max(var(--s-24),var(--safe-r)) var(--s-20) var(--s-24);min-height:var(--h-l);font-size:var(--t-20)}#peopleBody .sec-h:not(#x){font-size:var(--t-16);margin-bottom:0} }   /* (the colour of the key reaches the edge of the glass, its words do not) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel-body{margin-right:calc(var(--safe-r) * -1);padding-right:calc(var(--s-24) + var(--safe-r))}.panel .btn.primary:is(.lg,.wide):not(#x){--pad:calc(var(--s-24) + var(--safe-r));padding:var(--s-20) max(var(--s-24),var(--safe-r)) var(--s-20) var(--s-24);min-height:var(--h-l);font-size:var(--t-20)}#peopleBody .sec-h:not(#x){font-size:var(--t-15);margin-bottom:0} }   /* (the colour of the key reaches the edge of the glass, its words do not) */
 @media (max-width:359.98px){ .panel .btn.primary:is(.lg,.wide):not(#x){font-size:var(--t-20)} }
 .sheet-art{margin-left:0;margin-right:auto}.prot-art .scene{margin-left:0;translate:-14% 0}
 @media (min-width:700px) and (max-width:1365.98px) and (orientation:portrait){ body[data-view="home"] .panel:not(#x){background:var(--onyx-2);height:100dvh;max-height:none} }   /* (the page under it has the very colour of a sheet there: the sheet is one step lighter, so its edge is seen) */
@@ -2937,7 +2935,7 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 
 /* ---- notices: a sheet of the corner. Somebody at the door: their name is what is read, two large keys */
 .toast{min-height:60px;padding:var(--s-12) var(--s-12) var(--s-12) var(--s-20);gap:var(--s-12);border-radius:var(--cut-m);font-size:var(--t-17);line-height:1.3;overflow:hidden}
-.toast[data-sky]{background:var(--onyx-0);color:var(--ivory)}.toast > .ic{width:var(--ic-xl);height:var(--ic-xl);padding:0;margin:0}.toast > .turns{padding:0}
+.toast[data-sky]{background:var(--onyx-2);color:var(--ivory)}.toast > .ic{width:var(--ic-xl);height:var(--ic-xl);padding:0;margin:0}.toast > .turns{padding:0}
 .toast .monogram{font:850 var(--d-m)/.8 var(--serif);font-stretch:116%;color:var(--ivory)}
 .toast .btn.sm:not(#x){height:var(--h-m);padding:0 var(--s-16);border-radius:var(--cut-s);font-size:var(--t-15)}
 .toast .t-bar{left:0;right:0;height:4px}.t-bar > b{background:color-mix(in srgb,var(--ivory) 45%,transparent) 0 0/100% 100% no-repeat}
@@ -3206,3 +3204,25 @@ body[data-view="home"] .panel{z-index:var(--z-sheet)}
 
 /* "Связь и качество": a sentence and the steps; the numbers wait under one word */
 .st-top{display:grid;gap:var(--s-12)}.st-top .dg{font-size:var(--t-17);line-height:1.4;color:var(--ivory-2);margin:0;padding:0}.st-more{margin-top:var(--s-20)}.st-more > summary{display:flex;align-items:center;justify-content:space-between;min-height:var(--h-l);font-size:var(--t-17);font-weight:700;cursor:pointer;list-style:none}.st-more > summary::-webkit-details-marker{display:none}.st-more > summary::after{content:"";width:10px;height:10px;margin-right:var(--s-6);border:solid currentColor;border-width:0 3px 3px 0;rotate:45deg;translate:0 -3px}.st-more[open] > summary::after{rotate:225deg;translate:0 3px}.st-facts{display:grid;gap:var(--s-20);padding-top:var(--s-8)}
+
+/* the ring of a row in a list that scrolls stands inside it */
+#lobbyRows .row:focus-visible{outline-offset:-3px}
+/* somebody knocks while I wait: the drawing steps down from under the card */
+@media (orientation:portrait){ body:has(.toast.knock) .alone .stage-art .scene:not(#x){top:var(--s-96)} }
+@media (max-width:699.98px) and (orientation:portrait){ body[data-scene="alone"]:has(.toast.knock) .tile.pip{visibility:hidden} }   /* (the card lies over my own small picture there: no sliver of it looks out) */
+/* the first page in a low and narrow window: the hint of a field is whole, "Войти" never leaves the glass */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
+  #home .face-code #joinByCode::after{display:none}#home .face-code #joinByCode:not(#x):not(#y){padding-left:var(--s-16);padding-right:max(var(--s-16),var(--safe-r))}#home .face-code #joinCode:not(#x){font-size:var(--t-14);padding-inline:var(--s-8)}#home .face-code .field:not(#x){padding-inline:var(--s-8)}
+}
+@media (max-height:480px) and (min-width:480px) and (max-width:699.98px) and (orientation:landscape){
+  #home #homeName:not(#x){font-size:var(--t-15);padding-inline:var(--s-10)}#home .face-code #joinCode:not(#x){font-size:var(--t-13)}#home .face-code #joinByCode:not(#x):not(#y){font-size:var(--t-20)}#home #codeBack:not(#x){padding-inline:var(--s-12)}#home .room-go:not(#x){font-size:var(--t-17)}
+}
+/* the menu in a low window, with a mouse too (a laptop enlarged to 200 %): two equal columns, the words take a second line */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
+  #morePop.is-sheet:not(#x){min-width:min(320px,60vw)}
+  #morePop.is-sheet .mg-us:not(#x){grid-template-columns:repeat(2,minmax(0,1fr))}#morePop.is-sheet .mg-us .row:not(#x){min-width:0;padding-left:var(--s-16)}#morePop.is-sheet .mg-us .row-l{white-space:normal;line-height:1.05}
+}
+/* a long name on a phone stands whole, in two lines, beside my own picture */
+@media (max-width:699.98px) and (orientation:portrait){ .plate-cap .who .nm{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2} }
+@media (max-width:359.98px) and (orientation:portrait){ .plate-cap .who{font-size:var(--d-m)} }
+@container (max-height:180px){ body:has(.toast.knock) .alone .stage-art .scene:not(#x){display:none} }   /* (a chair the size of a crumb says nothing) */

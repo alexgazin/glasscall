@@ -108,7 +108,7 @@
 .gm-l.is-miss[disabled]{color:var(--smoke);text-decoration:line-through;box-shadow:none}
 
 /* a low card (a small phone held upright): everything a little tighter */
-@container gm (max-height:400px){.gm-h{padding-left:var(--s-10)}.gm-side{gap:var(--s-6);padding:var(--s-6) var(--s-10) var(--s-8)}.gm-l{height:36px /* own: клавиши доски делят высоту карточки игры */;font-size:var(--t-15)}.gm-abc{gap:var(--s-2)}.gm-mid{gap:var(--s-6)}.gm-mid h3,.gm-res h3{font-size:var(--t-20)}.gm-h{height:46px;padding-bottom:var(--s-4)}.gm-lamps{--b:clamp(26px,9cqh,34px)}.gm-word{gap:var(--s-6)}.gm-th{line-height:1.15}.gm-mid .btn.lg{height:var(--h-m);font-size:var(--t-15)}}
+@container gm (max-height:400px){.gm-h{padding-left:var(--s-10)}.gm-side{gap:var(--s-6);padding:var(--s-6) var(--s-10) var(--s-8)}.gm-l{height:var(--s-36);font-size:var(--t-15)}.gm-abc{gap:var(--s-2)}.gm-mid{gap:var(--s-6)}.gm-mid h3,.gm-res h3{font-size:var(--t-20)}.gm-h{height:46px;padding-bottom:var(--s-4)}.gm-lamps{--b:clamp(26px,9cqh,34px)}.gm-word{gap:var(--s-6)}.gm-th{line-height:1.15}.gm-mid .btn.lg{height:var(--h-m);font-size:var(--t-15)}}
 @container gm (min-height:400.02px) and (max-height:450px) and (max-aspect-ratio:11/10){.gm-lamps{--b:clamp(26px,8.4cqh,36px)}.gm-word{gap:var(--s-6)}} /* (whose turn it is can take two lines under a long name) */
 /* upright and not tall: the word to draw stands in the head, one line of guesses, one row of keys: what is left goes to the sheet */
 @container gm ((max-height:470px) and (max-aspect-ratio:11/10)) or ((min-height:380.02px) and (max-height:470px) and (max-aspect-ratio:5/4)){.gm-h h2:has(.gm-hw) .gm-nm{display:none}.gm-hw{display:inline}.gm-side:has(.gm-tools) .gm-secret{display:none}.gm-side:has(.gm-tools) .gm-gs{max-height:1.35em;flex-wrap:nowrap;justify-content:flex-start}.gm-side:has(.gm-tools) .gm-acts{flex-wrap:nowrap;gap:var(--s-8)}.gm-side:has(.gm-tools) .gm-acts .btn{padding:0 var(--s-8);font-size:var(--t-13)}}
@@ -137,7 +137,7 @@
 }
 @container gm (min-aspect-ratio:11/10) and (min-width:330px) and (max-height:380px){
   .gm-side{gap:var(--s-6);padding:0 var(--s-10) var(--s-8)}.gm-h{padding-left:var(--s-10)}.gm-h h2{font-size:var(--t-17)}.gm-time{font-size:var(--t-13);padding:0;box-shadow:none!important}.gm-h{gap:var(--s-4);padding-right:0}
-  .gm-l,.gm-c{height:38px /* own: клавиши доски делят высоту карточки игры */}.gm-l{font-size:var(--t-15)}.gm-abc{gap:var(--s-2)}
+  .gm-l,.gm-c{height:var(--s-36)}.gm-l{font-size:var(--t-15)}.gm-abc{gap:var(--s-2)}
   .gm-side > .gm-acts{gap:var(--s-6)}.gm-side > .gm-acts .btn{height:var(--h-s)}.gm-side > .gm-acts .btn.ghost{flex:1 1 auto;padding:0 var(--s-8);font-size:var(--t-13)}
   .gm-who{gap:var(--s-6)}.gm-who .btn{height:var(--h-s);padding:0 var(--s-10);font-size:var(--t-13)}
   .gm-gs{max-height:1.35em}.gm-gs:not(:empty){min-height:1.35em}.gm-res h3{font-size:var(--t-20)}
@@ -145,7 +145,7 @@
 }
 /* a very low lying card (a small phone on its side, in a browser): three rows of letters instead of four, the word to draw in the head, so that every key is in sight */
 @container gm (min-aspect-ratio:11/10) and (min-width:330px) and (max-height:236px){   /* (from 237 px on four rows fit, and their keys are wider) */
-  .gm-abc[data-lg="ru"]{grid-template-columns:repeat(11,minmax(0,1fr))}.gm-abc[data-lg="en"]{grid-template-columns:repeat(9,minmax(0,1fr))}.gm-l,.gm-side:has(.gm-tools) .gm-c,.gm-side:has(.gm-tools) > .gm-acts .btn{height:34px /* own: клавиши доски делят высоту карточки игры */}.gm-l{font-size:var(--t-13)}
+  .gm-abc[data-lg="ru"]{grid-template-columns:repeat(11,minmax(0,1fr))}.gm-abc[data-lg="en"]{grid-template-columns:repeat(9,minmax(0,1fr))}.gm-l,.gm-side:has(.gm-tools) .gm-c,.gm-side:has(.gm-tools) > .gm-acts .btn{height:var(--s-32)}.gm-l{font-size:var(--t-13)}
   .gm-h h2:has(.gm-hw) .gm-nm{display:none}.gm-hw{display:inline}.gm-side:has(.gm-tools) .gm-secret,.gm-side:has(.gm-tools) .gm-gs:empty{display:none}.gm-side:has(.gm-tools){align-content:start;gap:var(--s-4);padding-top:var(--s-2)}.gm-side:has(.gm-tools) > .gm-acts{gap:var(--s-4)}.gm-side:has(.gm-tools) > .gm-acts .btn{font-size:var(--t-13)}
 }
 @media (hover:hover) and (pointer:fine){.gm-l:not([disabled]):hover{background:var(--onyx-4)}.gm-board.is-my .gm-cell:not([aria-disabled]):hover{background:color-mix(in srgb,#1d2c7c 10%,transparent)}.gm-c:not([aria-pressed="true"]):hover{background:color-mix(in srgb,var(--ivory) 6%,transparent)}.gmp-g:not([disabled]):hover{background:color-mix(in srgb,var(--ivory) 5%,transparent)}}

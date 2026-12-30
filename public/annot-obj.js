@@ -248,7 +248,7 @@ export function installObjects(A, X) {
     const free = o.auto && !o.r; if (free) { E.left = Math.max(R.x, Math.min(R.x + R.w - W, E.left)); E.top = Math.max(R.y, Math.min(R.y + R.h - H, E.top)); } // (typing near the right or bottom edge pushes the box back in, it never grows out of the picture)
     else if (!o.r) { E.cx = Math.max(R.x + Math.min(W, R.w) / 2, Math.min(R.x + R.w - Math.min(W, R.w) / 2, E.cx)); E.cy = Math.max(R.y + Math.min(H, R.h) / 2, Math.min(R.y + R.h - Math.min(H, R.h) / 2, E.cy)); }
     const cx = free ? E.left + W / 2 : E.cx, cy = free ? E.top + H / 2 : E.cy; // (a text that was turned grows around its middle)
-    ta.style.width = W * k + 'px'; ta.style.height = H * k + 'px'; ta.style.fontSize = L2.fs * k + 'px'; ta.style.lineHeight = L2.lh * k + 'px'; ta.style.padding = L2.pad * k + 'px'; ta.style.color = o.c; ta.style.caretColor = o.c; ta.style.setProperty('--hl', haloOf(o.c)); // own: слова на листе урока меряются листом, у всех одинаково
+    ta.style.width = W * k + 'px'; ta.style.height = H * k + 'px'; for (const [n, x] of [['--fs', L2.fs], ['--lh', L2.lh], ['--pd', L2.pad]]) ta.style.setProperty(n, x * k + 'px'); /* (the words on the sheet are measured by the sheet, the same for everybody) */ ta.style.color = o.c; ta.style.caretColor = o.c; ta.style.setProperty('--hl', haloOf(o.c));
     const sx = cx * k + v.x, sy = cy * k + v.y; ta.style.transform = `translate(${(sx - (W * k) / 2).toFixed(1)}px,${(sy - (H * k) / 2).toFixed(1)}px) rotate(${o.r}deg)`;
     if (!o.r) { const u = unit(sf, [cx, cy]); o.x = u[0]; o.y = u[1]; }
   }

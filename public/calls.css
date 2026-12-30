@@ -35,9 +35,9 @@
 .ring-face > .wreath,.ring-face > .scene{width:100%;height:100%}.ring-face .scene :is(img){width:100%;height:100%;object-fit:contain}
 .ring-face > .wreath{width:var(--w);max-width:100%;margin-inline:auto}.ring-face .wreath-face.med:not(#x){border-radius:0;background:none}.ring-face:has(.wreath){background:var(--face)}
 .ring-face > .med{position:absolute;left:max(var(--gutter),var(--safe-l));bottom:0;--m:var(--h-key-s)!important}
-.ring-who{grid-area:who;align-self:center;display:grid;gap:var(--s-6);min-width:0;padding:var(--s-12) max(var(--gutter),var(--safe-r)) var(--s-12) max(var(--gutter),var(--safe-l))}
+.ring-who{container-type:inline-size;grid-area:who;align-self:center;display:grid;gap:var(--s-6);min-width:0;padding:var(--s-12) max(var(--gutter),var(--safe-r)) var(--s-12) max(var(--gutter),var(--safe-l))}
 .ring-top{margin:0;font:650 var(--t-17)/1.3 var(--sans);color:var(--ivory-2)}
-.ring-who .statement{font:850 clamp(2.75rem,min(calc(118vw / var(--n,8)),13dvh),7rem)/.94 var(--serif);font-stretch:114%;letter-spacing:-.045em;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding:.04em 0 .1em /* own: слово меряется шириной своего места: делится на число букв */}
+.ring-who .statement{font:850 max(var(--t-24),min(calc(131cqw / var(--n,8)),13cqh))/.94 var(--serif);font-stretch:114%;letter-spacing:-.045em;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding:var(--s-2) 0 var(--s-6)}
 .ring-who .lede{margin:0;font-size:var(--t-20);font-weight:600;color:var(--ivory)}
 .ring-who:focus{outline:none}
 .ring-keys{grid-area:keys;display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-20);min-width:0}
@@ -45,7 +45,7 @@
 .ring-yes:not(#x){order:2;flex:1 1 auto;height:var(--mh);background:var(--lit);color:var(--lit-ink)}   /* (by day the yellow bulb: the ember stands too near the red of the other key) */
 .ring-no:not(#x){flex:none;height:calc(var(--h-key-s) + var(--safe-b));padding:0 var(--s-24) calc(var(--in) - var(--s-4) + var(--safe-b)) var(--s-20);border-radius:var(--cut-e-r);background:var(--rouge);color:#fff;font:700 var(--t-17)/1.25 var(--sans);letter-spacing:-.01em;gap:var(--s-10)}
 .ring-o{display:grid;place-items:center;flex:none;height:1em;translate:0 calc(var(--s-6) * -1)}   /* (the sign stands at the middle of the letters, not of their line) */
-.ring-yes .ring-o .ic{width:36px;height:36px}.ring-no .ring-o .ic{width:var(--ic-xl);height:var(--ic-xl)}
+.ring-yes .ring-o .ic{width:var(--ic-xl);height:var(--ic-xl)}.ring-no .ring-o .ic{width:var(--ic-xl);height:var(--ic-xl)}
 .ring-key:focus-visible{outline:3px solid currentColor;outline-offset:-9px}
 .is-live .ring-yes .ring-o{animation:ring-nod 2.4s var(--ease-in-out,ease-in-out) infinite}
 .is-live .ring-face .med img{animation:ring-breath 2.4s var(--ease-in-out,ease-in-out) infinite alternate}
@@ -59,7 +59,7 @@
   .ring-in{--w:min(50vw,100dvh);grid-template:"face who" minmax(0,1fr) "face keys" auto / var(--w) minmax(0,1fr)}
   .ring-face{align-self:end}.ring-face:has(.wreath){align-self:stretch;height:auto;display:grid;align-items:end}.ring-face:has(.wreath) > .wreath{height:var(--w)}
   .ring-who{padding:var(--s-32) max(var(--gutter),var(--safe-r)) var(--s-24) var(--gutter)}
-  .ring-who .statement{font-size:clamp(2rem,min(calc((100vw - var(--w) - clamp(24px,3.4vw,56px) - var(--gutter)) / (.82 * var(--n,8))),28dvh),9rem) /* own: слово меряется шириной своего места: делится на число букв */}
+  .ring-who .statement{font-size:max(var(--t-24),min(calc(100cqw / (.81 * var(--n,8))),28cqh))}
   .ring-key:not(#x){font-size:var(--d-s)}.ring-no:not(#x){font-size:var(--t-17);border-radius:var(--cut-e-r)}
   .ring-keys .textbtn{padding-left:var(--gutter)}
 }

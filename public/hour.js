@@ -42,7 +42,7 @@
   function of(tz) { var n = Math.floor(Date.now() / 3e5), k = tz + '|' + n + '|' + (window.__hour || ''); if (memo[k]) return memo[k]; var a = at(Date.now(), tz); return (memo[k] = { light: a.x.light, vars: tokens(a.x), hour: a.h }); }
   function put(el, o) { for (var k in o.vars) el.style.setProperty(k, o.vars[k]); el.style.colorScheme = o.light ? 'light' : 'dark'; el.setAttribute('data-sky', o.light ? 'light' : 'dark'); }
   function off(el) { if (!el.hasAttribute('data-sky')) return; for (var k in of(mine()).vars) el.style.removeProperty(k); el.style.colorScheme = ''; el.removeAttribute('data-sky'); }
-  function paint() { var o = of(mine()), m = document.querySelector('meta[name="theme-color"]'); put(document.documentElement, o); if (m) m.content = o.vars['--onyx-0']; }
+  function paint() { var o = of(mine()), m = document.querySelector('meta[name="theme-color"]'); put(document.documentElement, o); if (m) m.content = o.vars['--onyx-0']; dispatchEvent(new Event('hour')); }
   window.Hour = { of: of, put: put, off: off, mine: mine, paint: paint, clock: function (tz) { var w = window.__hour, d = new Date(Date.now() + tz * 6e4), m = w != null ? Math.round((((+w + (tz - mine()) / 60 + 48) % 24) * 60)) + 19 : d.getUTCHours() * 60 + d.getUTCMinutes(); return ('0' + Math.floor(m / 60) % 24).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }, _sky: function (h, day) { var u = sun(day ? new Date(day) : new Date(), south), x = sky(h, u[0], u[1]), t = tokens(x); t.light = x.light; return t; } };
   paint(); setInterval(paint, 3e5); document.addEventListener('visibilitychange', function () { if (!document.hidden) paint(); });
 })();

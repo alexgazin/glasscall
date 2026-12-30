@@ -28,6 +28,10 @@ export const doors = ({ person, join, both, hush, esc, pick, wait, noSize }) => 
       passbad: { title: 'Пароль не подошёл', root: 'body', still: 1, to: async (p) => { await p.fill('#passInput', 'другой'); await p.press('#passInput', 'Enter'); await p.waitForSelector('.lf-pass .field.invalid'); await wait(500); } },
     } },
     nocam: { open: async (t) => { const p = await person(t, 'Маша', { main: 1, vp: t.vp }); await p.addInitScript(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; }); await p.goto(`${t.url}/r/${t.id}`); await p.waitForSelector('#preview[data-media="denied"]'); await wait(700); return p; }, screens: { nocam: { title: 'Камера запрещена', root: 'body' } } },
+    far: { open: async (t) => { const p = await person(t, 'Маша', { main: 1, vp: t.vp }), q = await person(t, 'Анна Петровна', { tz: 'Asia/Vladivostok' }); await join(t, p, t.id); await join(t, q, t.id); await both(p); await wait(1800); await hush(p); return p; }, screens: {
+      far: { title: 'Длинное имя и другой час', root: '#call' },
+      farchat: { title: 'Длинное имя, другой час, открыт чат', root: '#chat', beside: ['#grid', '#dock', '#topbar'], to: async (p) => { if (await p.isVisible('#bChat')) await p.click('#bChat'); else await pick('#mChat')(p); await wait(500); }, back: esc },
+    } },
     sheets: { open: async (t) => { const p = await person(t, 'Маша', { main: 1, vp: t.vp }), q = await person(t, 'Дима'); await join(t, p, t.id); await join(t, q, t.id); await both(p); await wait(1800); await hush(p); return p; }, screens: {
       stats: { title: 'Связь и качество', root: '#stats', beside: ['#dock', '#topbar'], to: async (p) => { await pick('#mStats')(p); await wait(1400); }, back: esc },
       protect: { title: 'Защита комнаты', root: '#protectWrap', beside: ['#dock', '#topbar'], to: pick('#mProtect'), back: esc },
