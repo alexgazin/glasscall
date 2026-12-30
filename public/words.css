@@ -120,6 +120,7 @@
 @media (max-width:699.98px),(max-height:480px){ .cd-two:not(#x){margin-right:calc(var(--s-24) * -1)} }
 .cd-two:not(:has(> .primary)):not(#x){grid-auto-columns:auto;justify-content:start;margin-right:0}   /* (two quiet keys stand side by side, not each in its half) */
 @media (max-width:699.98px){ .cd-q b,.cd-card b,.cd-end h3{font-size:var(--t-30)} }
+@media (max-width:699.98px) and (max-height:780px){ .cd-o:not(#x){min-height:var(--h-l)} }   /* (375x667: four answers, the verdict and the way on without scrolling) */
 @media (max-width:699.98px) and (max-height:620px),(max-height:480px){ .cd-q b,.cd-card b{font-size:var(--t-24)}.cd-o:not(#x){min-height:var(--h-m)} }
 /* the end of a round: the way on across the sheet, the two quiet keys in one row under it; nothing needs scrolling */
 .cd-acts:not(#x){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cd-acts .btn.primary:not(#x){grid-column:1/-1}.cd-acts .btn:not(.primary):not(#x){justify-self:stretch;width:auto;margin:0}
