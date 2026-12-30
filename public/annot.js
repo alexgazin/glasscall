@@ -2,7 +2,7 @@
 // Strokes live in a coordinate space of their own: integers 0..10000 across the SHARED FRAME (the picture, not the tile), so every screen puts them on the same spot of the picture
 // whatever its tile size, aspect or fit. The canvas covers the tile's media box; the picture sits inside it with object-fit:contain, and that rectangle is recomputed on resize / rotation /
 // layout change / change of the share's own resolution. Plain 2D canvas: it repaints only on change (rAF), the laser and the remote easing use rAF only while they are active.
-import { installObjects, STICKERS, stickerSvg } from './annot-obj.js?v=2';
+import { installObjects, STICKERS, stickerSvg, starLine } from './annot-obj.js?v=2';
 import { installLesson } from './annot-lesson.js?v=2';
 import { shapeOf } from './annot-shape.js?v=1';
 import { installPages } from './annot-pages.js?v=1';
@@ -551,9 +551,9 @@ const haloOf = (c) => (lum(c) > 0.42 ? 'rgba(20,16,13,.6)' : 'rgba(255,255,255,.
     if (sf.isCompact) return paintCompact(sf, owner, col, armed, cn, focused);
     let h = '';
     const sk = ([id, , k0, hk]) => btn('an-t an-stk' + (A.tool === 'k' && A.stk === id ? ' on' : ''), k0, hk, stickerSvg(id), T(k0), A.tool === 'k' && A.stk === id).replace('<button ', `<button data-act="k:${id}" `);
-    const cur = STK_ROW.find((x) => x[0] === A.stk) || STK_ROW[0]; // (the panel has no row to spare: ONE key in the free cell of the tools, the three stickers come in a small card beside it)
+    // the panel has no row to spare: ONE key in the free cell of the tools, the three stickers come in a small card beside it
     h += `<div class="an-g an-tools" role="group" aria-label="${T('anTools')}">` + TOOLS.map(([id, ic, k0, hk]) => { const k = id === 'x' && owner ? 'anEraseAll' : k0; return btn('an-t' + (A.tool === id ? ' on' : ''), k, hk, ico(ic), T(k), A.tool === id).replace('<button ', `<button data-act="t:${id}" `); }).join('')
-      + (desk ? btn('an-t an-stkbtn' + (A.tool === 'k' || A.fly === 's' ? ' on' : ''), 'anStickers', '', stickerSvg(cur[0]), T('anStickers'), A.tool === 'k').replace('<button ', `<button data-act="fly:s" aria-haspopup="true" aria-expanded="${A.fly === 's'}" `) : '') + '</div>';
+      + (desk ? btn('an-t an-stkbtn' + (A.tool === 'k' || A.fly === 's' ? ' on' : ''), 'anStickers', '', starLine, T('anStickers'), A.tool === 'k').replace('<button ', `<button data-act="fly:s" aria-haspopup="true" aria-expanded="${A.fly === 's'}" `) : '') + '</div>';
     if (desk && A.fly === 's') h += `<div class="an-fly an-flyS" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(sk).join('') + '</div>';
     if (!desk) h += `<div class="an-g an-stks" role="group" aria-label="${T('anStickers')}">` + STK_ROW.map(sk).join('') + '</div>';
     if (desk) h += '<i class="an-sep" aria-hidden="true"></i>';

@@ -480,6 +480,7 @@
   <div class="pop sheetable pop-desk" id="deskMenu" role="menu" data-i18n-attr="aria-label:deskMenuT" hidden>
     <div class="grab only-sheet" aria-hidden="true"><i></i></div>
     <p class="pop-title" id="deskMenuHead"></p>
+    <button class="ib ib-quiet pop-x" type="button" data-close data-i18n-attr="aria-label:close"><svg class="ic"><use href="#i-x"/></svg></button>
     <div class="menu-group menu-scroll">
       <button class="row dm-first" role="menuitem" type="button" id="dmStop"><svg class="ic ic-m"><use href="#i-stop"/></svg><span class="row-l" data-i18n="shareStop">Остановить показ</span><kbd class="kbd only-fine">S</kbd></button>
       <button class="row" role="menuitem" type="button" id="dmPause" hidden><svg class="ic ic-m"><use href="#i-pause"/></svg><span class="row-l" id="dmPauseL"></span></button>
@@ -500,8 +501,8 @@
       <button class="row" role="menuitem" type="button" id="dmInvite" hidden><svg class="ic ic-m"><use href="#i-invite"/></svg><span class="row-l" data-i18n="invite">Пригласить</span></button>
       <button class="row" role="menuitem" type="button" id="dmPeople" aria-expanded="false" aria-controls="dmPeopleList" hidden><svg class="ic ic-m"><use href="#i-users"/></svg><span class="row-l" data-i18n="anPeople">Кто рисует</span></button>
       <div class="dm-people" id="dmPeopleList" role="group" data-i18n-attr="aria-label:anPeople" hidden></div>
-      <button class="row" role="menuitem" type="button" id="dmFull" aria-keyshortcuts="F"><svg class="ic ic-m"><use href="#i-expand"/></svg><span class="row-l" data-i18n="dmFull">Картинка на весь экран</span><kbd class="kbd only-fine">F</kbd></button>
       <i class="dm-sep" aria-hidden="true"></i>
+      <button class="row" role="menuitem" type="button" id="dmFull" aria-keyshortcuts="F"><svg class="ic ic-m"><use href="#i-expand"/></svg><span class="row-l" data-i18n="dmFull">Картинка на весь экран</span><kbd class="kbd only-fine">F</kbd></button>
       <div class="dm-seg" id="dmFaces" role="group" data-i18n-attr="aria-label:dmFaces"><span class="dm-sl" data-i18n="dmFaces">Лица</span><button type="button" role="menuitemradio" aria-checked="false" data-f="L" data-i18n="fLarge">Крупно</button><button type="button" role="menuitemradio" aria-checked="false" data-f="N" data-i18n="fNorm">Обычно</button><button type="button" role="menuitemradio" aria-checked="false" data-f="H" data-i18n="fHide">Скрыть</button></div>
       <button class="row" role="menuitem" type="button" id="dmFold" aria-keyshortcuts="B"><svg class="ic ic-m"><use href="#i-rail"/></svg><span class="row-l" id="dmFoldL"></span><kbd class="kbd only-fine">B</kbd></button>
     </div>

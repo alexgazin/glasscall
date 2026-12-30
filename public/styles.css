@@ -545,12 +545,15 @@ body.no-glow .glow{display:none!important}
 
 /* three and more: the tiles keep clear bands for the top bar and the dock, so no chip ever sits on a face or on a shared screen */
 .grid[data-layout="grid"],.grid[data-layout="lead"],.grid[data-layout="present"]{display:grid;gap:var(--gap);padding:var(--s-56) max(var(--s-12),var(--safe-r)) var(--s-80) max(var(--s-12),var(--safe-l))}
-.grid[data-layout="lead"],.grid[data-layout="present"]{grid-template-columns:minmax(0,1fr) clamp(180px,17vw,248px);grid-template-rows:repeat(var(--k,3),minmax(0,1fr));align-content:start}
+.grid[data-layout="lead"],.grid[data-layout="present"]{grid-template-columns:minmax(0,1fr) clamp(180px,17vw,248px);grid-auto-columns:minmax(0,1fr);grid-template-rows:repeat(var(--k,3),minmax(0,1fr));align-content:start}
 .grid[data-layout="lead"] > .lead,.grid[data-layout="present"] > .lead{grid-column:1;grid-row:1/-1}
 .grid[data-layout="lead"] > :not(.lead),.grid[data-layout="present"] > :not(.lead){grid-column:2;max-height:calc(clamp(180px,17vw,248px) * 1.3)}
-.grid.portrait[data-layout="lead"],.grid.portrait[data-layout="present"]{grid-template-columns:repeat(var(--kc,3),minmax(0,1fr));grid-template-rows:minmax(0,1fr) clamp(96px,15dvh,132px);grid-auto-rows:clamp(72px,12dvh,132px)}
+.grid.portrait[data-layout="lead"],.grid.portrait[data-layout="present"]{grid-template-columns:repeat(calc(var(--kc,3) * 2),minmax(0,1fr));grid-template-rows:minmax(0,1fr);grid-auto-rows:clamp(96px,15dvh,132px)}.grid.portrait[data-two]{grid-auto-rows:clamp(80px,12dvh,120px)}
 .grid.portrait[data-layout="lead"] > .lead,.grid.portrait[data-layout="present"] > .lead{grid-column:1/-1;grid-row:1}
-.grid.portrait[data-layout="lead"] > :not(.lead),.grid.portrait[data-layout="present"] > :not(.lead){grid-column:auto;grid-row:auto;max-height:none}   /* (more than four: a second row, nobody is left out) */
+.grid.portrait[data-layout="lead"] > :not(.lead),.grid.portrait[data-layout="present"] > :not(.lead){grid-row:auto;max-height:none}   /* (one row of equal windows; where they would be slivers, two rows, the shorter one centred: app.js, layout) */
+/* on its side: a window of the strip is never so low that the name covers the face; then the strip is two windows wide */
+.grid:not(.portrait):is([data-layout="lead"],[data-layout="present"])[data-two]:not(.has-share){grid-template-columns:minmax(0,1fr) repeat(4,clamp(44px,4vw,56px))}
+.grid:not(.portrait):is([data-layout="lead"],[data-layout="present"])[data-two]:not(.has-share) > :not(.lead){max-height:none}
 .tile.leaving{position:absolute;z-index:1;pointer-events:none}
 /* a shared screen is content: its caption sits in a band of its own under the picture, never on it */
 .tile.share .tile-media{inset:0 0 40px;background:var(--onyx-0);display:grid;place-items:center;padding:0;container-type:size}
@@ -1409,7 +1412,7 @@ video.media{display:block;background:transparent}
 #grid[data-rail="fold"] .dk-row .dk-l,#grid[data-rail="fold"] .dk-row .switch{display:none}
 #grid[data-rail="fold"] .dk-row .dk-ri{display:block}
 #grid[data-rail="fold"] .dk-row[aria-checked="true"]{background:var(--champagne-tint);color:var(--champagne);box-shadow:inset 0 0 0 1.5px var(--champagne-line)}
-#grid[data-rail="fold"] .dk-stop{order:5;width:var(--h-m);height:var(--h-m);padding:0;border-radius:50%}
+#grid[data-rail="fold"] .dk-stop{order:5;width:var(--h-m);height:var(--h-m);padding:0;border-radius:var(--cut-s)}
 #grid[data-rail="fold"] .dk-stop span{display:none}
 #grid[data-rail="fold"] .dk-rail.an-open .d-draw{position:absolute;right:72px;top:0;width:164px;padding:var(--s-6);border-radius:var(--cut);background:var(--onyx-2);z-index:12}   /* (while drawing with the panel folded the keys float beside the strip: the picture does not move) */
 #grid[data-rail="fold"] .dk-rail.an-open .d-draw .an-bar.in-desk{grid-template-columns:repeat(3,44px)}
@@ -1437,6 +1440,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail{grid-template-columns:196px minmax(0,1fr) minmax(148px,176px) auto}
 #grid[data-desk="bottom"] .dk-faces > .tile.self:not(.inset):not(:only-child){flex:.6}
 #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail.an-open{grid-template-columns:196px minmax(0,1fr) 404px auto}
+@media (min-width:1024px){ #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail:has(.tile.inset):not(#x){grid-template-columns:196px minmax(0,320px) minmax(176px,1fr) auto}#grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail.an-open:has(.tile.inset):not(#x){grid-template-columns:196px minmax(0,320px) minmax(404px,1fr) auto} }   /* (one other person: a 16:9 tile as high as the strip, never a band cut at the nose; what is left goes to the tools) */
 @media (max-width:1023.98px){
   #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail{grid-template-columns:176px minmax(0,1fr) 148px auto}
   #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail .dk-row{padding-left:var(--s-12);gap:var(--s-6)}
@@ -1467,7 +1471,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="stack"] .dk-chip .ic,#grid[data-desk="strip"] .dk-chip .ic{margin-left:0}
 #grid[data-desk="stack"] .dk-fl,#grid[data-desk="strip"] .dk-fl{display:none}
 #grid[data-desk="stack"] .dk-vk,#grid[data-desk="strip"] .dk-vk,#grid[data-desk="stack"] .dk-card,#grid[data-desk="strip"] .dk-card{display:none}
-#grid[data-desk="stack"] .dk-stop,#grid[data-desk="strip"] .dk-stop{order:5;flex:none;width:var(--h-m);height:var(--h-m);padding:0;border-radius:50%}
+#grid[data-desk="stack"] .dk-stop,#grid[data-desk="strip"] .dk-stop{order:5;flex:none;width:var(--h-m);height:var(--h-m);padding:0;border-radius:var(--cut-s)}
 #grid[data-desk="stack"] .dk-stop span,#grid[data-desk="strip"] .dk-stop span{display:none}
 #grid[data-desk="stack"] .dk-row,#grid[data-desk="strip"] .dk-row{flex:none;width:var(--h-m);min-height:var(--h-m);height:var(--h-m);padding:0;justify-content:center}
 #grid[data-desk="stack"] .dk-row .dk-l,#grid[data-desk="strip"] .dk-row .dk-l,#grid[data-desk="stack"] .dk-row .switch,#grid[data-desk="strip"] .dk-row .switch{display:none}
@@ -1602,7 +1606,7 @@ video.media{display:block;background:transparent}
 .dk-poll.is-ans{display:grid;gap:var(--s-8);min-width:min(236px,100%)}
 .dk-poll.is-ans .dk-pl{flex:1;min-width:0;white-space:normal;line-height:1.25}
 .dk-pa{gap:var(--s-8)}
-.dk-pfold{gap:var(--s-8);padding:0 var(--s-12) 0 var(--s-12);min-height:var(--h-m);cursor:pointer;font:600 var(--t-14) var(--sans)}
+.dk-pfold{gap:var(--s-8);min-height:var(--h-m);cursor:pointer}
 
 /* the object's bar sits under the lesson chips when there are any (both live in the top left corner of the picture) */
 .desk-plate:has(.an-osel:not([hidden])) #lcPoll .dk-hint,.tile:has(.an-osel:not([hidden])) #lcPoll .dk-hint{display:none}   /* (under the card of a poll) */
@@ -2089,7 +2093,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .ask{position:fixed}.bk-dlg{position:fixed}
 body:not(.simple) .ask .btn.lg{height:var(--h-l);font-size:var(--t-15)}
 .pop:not(.is-sheet) > .pop-title:is(#zoomPopT,#pagesT),.is-sheet > .pop-title{margin:0 0 var(--s-10);padding:var(--s-4) 0 var(--s-12);font:700 var(--t-20)/1.25 var(--serif-s);color:var(--ivory)}
-#pagesT{margin:var(--s-4) var(--s-8) var(--s-10)!important}#zoomPop:not(.is-sheet){padding:var(--s-12) var(--s-12) var(--s-12)}.is-sheet > .pop-title{margin:0 var(--s-12) var(--s-10)}.pop-desk.is-sheet > .pop-title{margin:0 var(--s-16) var(--s-10)}
+#zoomPop:not(.is-sheet){padding:var(--s-12) var(--s-12) var(--s-12)}.is-sheet > .pop-title{margin:0 var(--s-12) var(--s-10)}.pop-desk.is-sheet > .pop-title{margin:0 var(--s-16) var(--s-10)}
 #zoomPopNote{padding:var(--s-10) 0 0}
 .zs-presets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding:var(--s-4);margin-top:var(--s-8);border-radius:var(--cut);background:color-mix(in srgb,var(--ivory) 5%,transparent);box-shadow:var(--hair)}
 .zs-presets .chip,.zs-presets .chip[aria-pressed="true"]{min-width:0}
@@ -2961,7 +2965,17 @@ body:has(.toast.knock) .linkrow .wait-main:not(#x){background:var(--key-2);color
 /* ---- words under the talk: in the sky of the one who speaks, above the plate with the name */
 .caps p{padding:var(--s-10) var(--s-16) var(--s-10);border-radius:var(--cut);background:var(--onyx-0);color:var(--ivory);font-size:var(--t-17);line-height:1.3;text-align:left}.caps b{color:var(--ivory);font-weight:800;margin-right:var(--s-8)}
 .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + 12px)}
-@media (max-width:699.98px) and (orientation:portrait){ body[data-scene="call"] .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + 206px);left:12px;right:12px} }
+/* a phone held upright: the words stand where the name stood, in the band of sky under the picture, beside one's own window and never over a mouth. The last lines stay, the older ones go up and away */
+@media (max-width:699.98px) and (orientation:portrait){
+  body[data-scene="call"] .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + var(--s-8));left:0;right:calc(var(--s-96) + var(--s-28));width:auto;translate:none;justify-items:start;align-content:end;max-height:calc(var(--t-15) * 1.3 * 5);overflow:hidden}
+  body[data-scene="call"] .caps p:not(#x){padding:0 var(--s-8) 0 var(--gutter);border-radius:0;font-size:var(--t-15)}
+  body[data-scene="call"] .grid[data-pip="bl"] ~ .caps:not(#x){left:calc(var(--s-96) + var(--s-28));right:0}body[data-scene="call"] .grid:is([data-pip="tl"],[data-pip="tr"]) ~ .caps:not(#x){right:0}
+  body[data-scene="call"] .grid:has(> .tile.main > .tile-foot > .badges > *) ~ .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + var(--h-m) + var(--s-16));max-height:calc(var(--t-15) * 1.3 * 4)}
+  body[data-scene="call"] .grid:has(> .tile.main:not(.contain)) ~ .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + var(--h-xl));max-height:calc(var(--t-15) * 1.3 * 4)}
+  body[data-scene="call"] #call:has(.caps:not([hidden]) > p) .plate-cap .who{visibility:hidden}
+  /* (a hand that is up: a badge of its own, one step above the lit keys) */
+  .grid[data-layout="solo"] > .tile.main.contain:not(.selfview) > .tile-foot > .badges:not(#x){left:var(--s-8);bottom:calc(100% + var(--s-8))}.grid[data-layout="solo"] > .tile.main.contain:not(.selfview) > .tile-foot > .badges > .state:not(#x):not(#y){border-radius:var(--cut-s);padding:0 var(--s-16) 0 var(--s-12)}
+}
 
 /* ---- in front of the door */
 .lobby-face.lf-wait{justify-items:start;text-align:left}.lf-pass > .face-lede{margin:0;text-align:left}.lobby-art{justify-items:start;margin-left:0}.lobby-art .scene{translate:-14% 0}   /* (the drawing has air at its left: what is drawn stands on the margin) */
@@ -2993,14 +3007,24 @@ body:has(.toast.knock) .linkrow .wait-main:not(#x){background:var(--key-2);color
 .an-ta:not(.docked){border:3px solid var(--key-2);border-radius:var(--cut-xs)}
 .in-desk .an-flyS{border-radius:var(--cut-s);box-shadow:0 0 0 6px var(--onyx-1)}
 .dk-lc:not(#x){min-height:46px;padding:var(--s-4) var(--s-6) var(--s-4) var(--s-12);gap:var(--s-10);border-radius:var(--cut);background:var(--ivory);color:var(--onyx-0);box-shadow:none;font-size:var(--t-17);font-weight:750}
-.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:64px}.desk-plate:has(#lcPoll) .an-osel,.tile:has(#lcPoll) .an-osel{top:184px}:is(.desk-plate,.tile):has(.dk-poll.is-last):not(:has(#lcTimer)) .an-osel{top:136px}:is(.desk-plate,.tile):has(.dk-poll.is-last):has(#lcTimer) .an-osel{top:184px}
-@media (min-width:700px){ :is(.desk-plate,.tile):has(#lessonChips) .an-osel:not(#x){top:8px;left:auto;right:8px;translate:none} }   /* (the wide board: the timer and the poll to the left, the keys of a thing to the right, none of them on the drawing) */
-@media (min-width:700px) and (orientation:portrait),(max-height:480px) and (min-width:480px) and (orientation:landscape){ :is(.desk-plate,.tile):has(:is(#lcPoll,.dk-poll)) .an-osel:not(#x):not(#y){top:auto;bottom:8px;left:auto;right:8px;translate:none} }   /* (a phone on its side and a tablet upright have no room beside a poll: the keys go under the drawing) */
+.an-osel{z-index:14}
+@media (min-width:700px){ .an-osel:not(#x){top:8px;left:auto;right:8px;translate:none} }   /* (the wide board: the timer and the poll to the left, the keys of a thing to the right) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .an-osel:not(#x):not(#y){top:auto;bottom:8px;left:auto;right:8px;translate:none} }   /* (a phone on its side: the keys go under the drawing) */
+.an-osel.at-foot:not(#x):not(#y){top:auto;bottom:8px}   /* (the thing itself is up there: its keys stand under it) */
+@media (max-width:699.98px){
+  :is(.desk-plate,.tile) > .an-osel:not(#x):not(#y){top:auto;bottom:10px;left:50%;right:auto;translate:-50% 0;width:max-content;max-width:calc(100% - 12px)}.tile.share > .an-osel:not(#x):not(#y){bottom:46px}
+  :is(.desk-plate,.tile):has(> .an-osel) > .an-bar.an-compact{visibility:hidden}   /* (one row of keys at a time: while a thing is held, its own; the tick gives the drawing keys back) */
+}
 .dk-tmr b{font:800 var(--t-24)/1 var(--figs,var(--serif));letter-spacing:-.02em}.dk-tmr:not(:has(.dk-lcx)):not(#x){padding-right:var(--s-20)}
 .lc-ring{stroke:color-mix(in srgb,currentColor 26%,transparent);stroke-width:4.6}.lc-ring .on{stroke:currentColor;stroke-linecap:butt}
 .dk-tmr.is-low:not(#x){background:var(--rouge);color:#fff}.dk-tmr.is-done:not(#x){background:var(--lamp);color:var(--lamp-ink)}.is-done .lc-ring{stroke:currentColor}
 .dk-lcx:not(#x){border-radius:var(--cut-xs);width:var(--h-s);height:var(--h-s);color:inherit;background:color-mix(in srgb,currentColor 14%,transparent)}
 .dk-poll:not(#x){border-radius:var(--cut);padding:var(--s-12) var(--s-12) var(--s-12) var(--s-16);background:var(--onyx-1);color:var(--ivory)}
+#grid[data-desk="stack"] .dk-lesson:has(> .dk-pfold):not(#x),#grid[data-desk="stack"] .dk-lesson:not(:has(.dk-poll)):not(#x){top:var(--lg,0px)}#grid[data-desk="stack"] :is(.dk-tmr,.dk-pfold):not(#x):not(#y){min-height:var(--h-m);max-height:var(--h-m);padding-block:0}#grid[data-desk="stack"] .dk-tmr .dk-lcx:not(#x):not(#y){height:var(--h-m);width:var(--h-s);margin-right:calc(var(--s-6) * -1);background:none}   /* (an upright phone: one line, a hand's breadth over the paper) */
+.dk-lesson.in-col:not(#x){flex-direction:column;max-width:var(--lw)}.in-col .dk-pa:not(#x){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:1024px){ #grid[data-desk="bottom"] .d-idle .an-fab{max-width:320px} }
+.dk-poll.dk-pfold:not(#x):not(#y){display:inline-flex;align-items:center;flex-wrap:nowrap;min-width:0;padding:0 var(--s-16) 0 var(--s-12);white-space:nowrap}
+@media (max-width:359.98px){ .dk-lesson:not(#x){left:8px;max-width:calc(100% - 16px)}.dk-poll.dk-pfold:not(#x):not(#y){padding:0 var(--s-12);font-size:var(--t-15)}.dk-pfold .ic{display:none} }
 .dk-pt1,.dk-pl{font:800 var(--t-17)/1.1 var(--serif);letter-spacing:-.02em}
 .dk-pv:not(#x){min-width:56px;height:var(--h-l);border-radius:var(--cut-s);background:var(--key-2);color:var(--key-2-ink);box-shadow:none;font:800 var(--t-24)/1 var(--serif)}.dk-pv[aria-pressed="true"]:not(#x){background:var(--lamp);color:var(--lamp-ink);box-shadow:none}
 .dk-pc::after{height:8px;border-radius:var(--cut-xs);background:linear-gradient(var(--champagne),var(--champagne)) 0 0/calc(var(--v,0) * 100%) 100% no-repeat,var(--onyx-3)}.dk-pc b{font-weight:800}
@@ -3032,6 +3056,23 @@ body:has(.toast.knock) .linkrow .wait-main:not(#x){background:var(--key-2);color
 @media (min-width:700px) and (min-height:480.02px){ #tilePop:not(#x){width:304px} }
 .fx-live figcaption:not(#x){left:0;bottom:0;border-radius:var(--cut-es-r);height:36px;padding:0 var(--s-12)}
 .pop-title:not(#x){font:800 var(--t-24)/1.1 var(--serif);font-stretch:112%;letter-spacing:-.025em}
+/* the lesson's menu and its pages: in place of the whole side column (a computer), over the whole strip of tools (a tablet) */
+.pop-x:not(#x){display:none}
+.pop:is(.as-col,.as-foot):not(#x){display:flex;flex-direction:column;padding:var(--s-28) var(--s-20) 0;border-radius:var(--cut-p);max-height:none}.pop:is(.as-col,.as-foot)[hidden]:not(#x){display:none}
+.pop.as-col:not(#x){left:auto!important;right:0;top:0!important;bottom:0;width:max(var(--panel-w),var(--foot,0px))}
+.pop.as-foot:not(#x){left:0!important;right:0;width:auto;min-height:var(--foot,0px);max-height:min(72dvh,640px)}
+.pop:is(.as-col,.as-foot) .pop-x:not(#x){display:grid;position:absolute;right:var(--s-20);top:var(--s-20);z-index:2;background:var(--onyx-3)}
+.pop:is(.as-col,.as-foot) > .pop-title:not(#x):not(#y){margin:0 var(--s-64) var(--s-24) var(--s-12);padding:0}.pop.bk-pop:is(.as-col,.as-foot,.is-sheet) > .pop-title:not(#x):not(#y){margin-left:0}
+.pop:is(.as-col,.as-foot) > :is(.menu-group,.bk-list):not(#x){flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 0 var(--s-20)}
+.pop-desk:is(.as-col,.as-foot):not(#x){overflow:hidden}.pop-desk:is(.as-col,.as-foot):not(#x)::after{display:none}
+.pop.as-foot > .menu-group:not(#x){display:block;columns:2;column-gap:var(--s-32)}.as-foot .menu-group > *,.as-foot .bk-rows > *{break-inside:avoid}
+.pop-desk .menu-group{align-content:start}
+.bk-pop .bk-note:not(#x){padding:var(--s-16) 0 var(--s-8)}.bk-pop .bk-foot:not(#x) .row:not(#x){padding-inline:0}.bk-pop.is-sheet:not(#x){padding-inline:var(--s-16)}.bk-list:not(#x){row-gap:var(--s-16)}
+.as-foot .bk-foot:not([hidden]):not(#x){display:flex;gap:var(--s-8);padding-bottom:var(--s-12)}
+/* one box for the sign, one step to the words, whether it is a key or the head of a row of keys */
+.pop .dm-sl:not(#x) > .ic{width:var(--ic-l);height:var(--ic-l);padding:0;margin:0}.dm-seg .dm-sl:not(#x){gap:var(--s-12);font-size:var(--t-17)}.dm-seg-w .dm-ex:not(#x){padding-left:calc(var(--ic-l) + var(--s-12))}.dm-seg.dm-seg-w:not(#x){row-gap:var(--s-6);padding:var(--s-8) var(--s-12) var(--s-12)}
+.is-sheet .dm-sl:not(#x) > .ic{width:var(--ic-xl);height:var(--ic-xl)}.is-sheet .dm-seg .dm-sl:not(#x){gap:var(--s-16);font-size:var(--t-20)}.is-sheet .dm-seg-w .dm-ex:not(#x){padding-left:calc(var(--ic-xl) + var(--s-16))}
+.pop-desk .dm-sep:not([hidden]):not(#x){margin:var(--s-8) 0}
 
 /* the narrowest phones: a long sentence on the large key takes two lines and is never cut */
 @media (max-width:359.98px) and (orientation:portrait){ #lobbyName:not(#x){font-size:var(--t-20)}.join-bar :is(#joinBtn,#passGo):not(#x){font-size:var(--t-24);line-height:1;white-space:normal;text-align:left;text-wrap:balance} }
@@ -3039,7 +3080,7 @@ body:has(.toast.knock) .linkrow .wait-main:not(#x){background:var(--key-2);color
 body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .toast:not([data-sky],.knock){background:var(--onyx-4)}
 /* a notice on a computer comes out of the left edge; with one friend on the whole screen it stands on the plate with their name, not over it, otherwise in the corner beside the slab */
 @media (min-width:700px) and (min-height:480.02px){
-  body:not([data-scene="alone"],[data-view="home"]) .toasts{left:0;min-width:min(260px,calc(100vw - 32px))}body:not([data-scene="alone"],[data-view="home"]) .toast:not(.knock){border-radius:var(--cut-e-r)}
+  body:not([data-scene="alone"],[data-view="home"]) .toasts{left:0;min-width:min(var(--tw,260px),calc(100vw - 32px))}body:not([data-scene="alone"],[data-view="home"]) .toast:not(.knock){border-radius:var(--cut-e-r)}
   body:not([data-scene="alone"],[data-view="home"]) .toasts:not(.above){bottom:0}   /* (in the corner beside the slab: off the faces and off the page of a lesson) */
   body:not([data-scene="alone"],[data-view="home"]):has(.grid[data-layout="solo"]) .toasts:not(.above){bottom:calc(var(--dock-h) + 8px + var(--safe-b))}
   body:has(#call:is([data-desk="side"],[data-desk="strip"])) .toast:not(.knock){padding-top:var(--s-10);font-size:var(--t-15)}body:has(#call:is([data-desk="side"],[data-desk="strip"])) .toast:not(.knock) > .ic{display:none}

@@ -49,7 +49,7 @@ export function parseCss(src) {
 const clean = (s) => s.includes('/*') ? s.replace(/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?(?:\*\/|$)/g, (m, q) => q || ' '.repeat(m.length)) : s;
 const quiet = (s) => s.replace(/url\(\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^)]*)\s*\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/gi, (m) => '_'.repeat(m.length)); // words in quotes and addresses are not measures
 export const lineOf = (src) => { const at = [0]; for (let i = src.indexOf('\n'); i >= 0; i = src.indexOf('\n', i + 1)) at.push(i + 1); return (o) => { let a = 0, b = at.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (at[m] <= o) a = m; else b = m - 1; } return a + 1; }; };
-const LEN = /(?<![\w.#-])([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|rem|em|vw|vh|[dsl]v[wh]|vmin|vmax|vi|vb|pt|pc|cm|mm|in|ex|ch|q)(?![\w-])/gi; // (the units of a tile, cqw and the like, are free: there the part is measured, not the window)
+const LEN = /(?<![\w.#-])([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(px|rem|em|vw|vh|[dsl]v[wh]|vmin|vmax|vi|vb|pt|pc|cm|mm|in|ex|ch|q|r?lh|r?cap|r?ic|rex|rch)(?![\w-])/gi; // (the units of a tile, cqw and the like, are free: there the part is measured, not the window)
 export const lengths = (value) => { const out = []; const v = quiet(value); let m; LEN.lastIndex = 0; while ((m = LEN.exec(v))) if (Number(m[1])) out.push({ n: Number(m[1]), unit: m[2].toLowerCase(), text: m[0], at: m.index, end: m.index + m[0].length }); return out; };
 export const splitTop = (s, sep = /\s/) => { const out = []; let d = 0, a = 0; for (let i = 0; i <= s.length; i++) { const c = s[i]; if (c === '(' || c === '[') d++; else if (c === ')' || c === ']') d--; if (i === s.length || (!d && sep.test(c))) { if (s.slice(a, i).trim()) out.push({ text: s.slice(a, i).trim(), at: a + s.slice(a, i).search(/\S/) }); a = i + 1; } } return out; };
 /** the size (and the height of the line) of a `font` shorthand, with its place in the value */
@@ -82,16 +82,23 @@ export function localVars(sheets, isControl) {
     else if (d.prop === 'font-size') { const m = /^\s*var\(\s*(--[\w-]+)/.exec(d.value); if (m) put(m[1], 'font'); }
     else if (d.prop === 'font') { const f = fontSize(d.value), m = f && /^var\(\s*(--[\w-]+)/.exec(f.text); if (m) put(m[1], 'font'); }
     else if (HEIGHT.test(d.prop) && d.parent.type === 'rule' && isControl(d.parent.pre)) { const m = /^\s*var\(\s*(--[\w-]+)/.exec(d.value); if (m) put(m[1], 'height'); } }
+  // a name that only hands another name on (--q:var(--p)) hands its use on too
+  for (let again = true; again;) { again = false; for (const s of sheets) for (const d of s.decls) { const kinds = d.prop.startsWith('--') && use.get(d.prop); if (kinds) for (const n of names(d.value)) if (!isToken(n) && !FREE.has(n)) for (const k of kinds) if (!use.get(n)?.has(k)) { put(n, k); again = true; } } }
   return use;
 }
-const FREE = new Set(['--vgap', '--vpaint', '--kb', '--w', '--n', '--tw', '--tsi', '--k', '--x', '--y', '--serif', '--serif-s', '--sans', '--figs']); // (the missing strip of an iPhone, the keyboard on the glass, counts and scales written by the scripts)
+const FREE = new Set(['--vgap', '--vpaint', '--kb', '--tw', '--tsi', '--y', '--serif', '--serif-s', '--sans', '--figs']); // (the missing strip of an iPhone, the keyboard on the glass, the scale of the text, written by the scripts)
+
+/** is the last part of a selector one of our signs (the class .ic)? Their sizes are --ic-s to --ic-xl */
+export const isSign = (selector) => splitTop(selector, /,/).some((s) => /\.ic(?![\w-])[^\s>+~]*$/.test(s.text.replace(/:(?:not|has|where)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '')) && !/::/.test(s.text));
+const STEP = /^--(?:s|t|ic|h|cut|d)-/, KNOWN = new Set([...Object.values(SCALE).flatMap((t) => Object.keys(t)), '--d-s', '--d-m', '--d-l', '--d-xl', '--h-key', '--h-key-s', '--h-key-l', '--cut-0', '--cut-l']);
+const TIMES = /var\(\s*(--(?:s|t|h|ic|cut)-[\w-]+)\s*\)\s*([*/])\s*(-?[\d.]+)(?![\w.])|(?<![\w.#-])(-?[\d.]+)\s*\*\s*var\(\s*(--(?:s|t|h|ic|cut)-[\w-]+)\s*\)/g; // a step times a number is a step nobody has written down; -1 turns it over
 
 const fmt = (x) => String(Math.round(x * 100) / 100), BLOCK = /\/\*==TOKENS==\*\/[\s\S]*?\/\*==\/TOKENS==\*\//;
 const LETTER = 0.2; // section 3, point 7: a correction that belongs to a letter is written in em, up to this much, with a mark
 const PX = { px: 1, rem: 16, em: 16, pt: 4 / 3, vw: 12.8, vh: 8, dvh: 8, svh: 8, lvh: 8, dvw: 12.8, vmin: 8, ch: 8 };
 export const nearest = (kind, px) => { const t = Object.entries(SCALE[kind]); let best = t[0]; for (const e of t) if (Math.abs(e[1] - Math.abs(px)) < Math.abs(best[1] - Math.abs(px))) best = e; return best; };
 const advice = (rule, x) => { if (!x) return ''; const px = x.n * (PX[x.unit] || 1); if (rule === 'font' && Math.abs(px) > 33) return 'слова экрана: --d-s, --d-m, --d-l или --d-xl'; const [n, v] = nearest(rule === 'height' && px > 66 ? 'key' : rule === 'radius' && x.edge ? 'edge' : rule, px), rel = !/^(?:px|rem)$/.test(x.unit); return `${rel ? 'примерно ' : ''}${px < 0 ? `calc(var(${n}) * -1)` : `var(${n})`}, это ${v}px`; };
-const SAY = { space: 'отступ числом', radius: 'угол числом', font: 'размер шрифта числом', height: 'высота кнопки, поля или строки числом', media: 'порог не из раздела 4 DESIGN.md', style: 'стиль прямо в разметке', js: 'вёрстка из скрипта', token: 'токен вне блока TOKENS', foreign: 'имя чужой системы', own: 'пометка own без причины' };
+const SAY = { space: 'отступ числом', radius: 'угол числом', font: 'размер шрифта числом', height: 'высота кнопки, поля или строки числом', icon: 'размер значка числом', media: 'порог не из раздела 4 DESIGN.md', style: 'стиль прямо в разметке', js: 'вёрстка из скрипта', token: 'токен вне блока TOKENS', foreign: 'имя чужой системы', own: 'пометка own без причины' };
 
 /** every fault of one stylesheet. ctx: { isControl, vars, design: names in DESIGN.md or null, springs } */
 export function lintCss(src, file, ctx = {}, sheet = parseCss(src)) {
@@ -103,6 +110,9 @@ export function lintCss(src, file, ctx = {}, sheet = parseCss(src)) {
   const push = (rule, d, key, what, near) => out.push({ rule, key: `${rule} ${key}`, line: line(d.start), what, near }), short = (d) => { const s = d.type === 'decl' ? d.parent.pre.replace(/\s+/g, ' ') : ''; return (s ? (s.length > 60 ? s.slice(0, 57) + '…' : s) + ' { ' : '') + d.prop + ':' + d.value.trim().slice(0, 90) + (s ? ' }' : ''); };
   const seen = new Map();
   for (const d of sheet.decls) {
+    if (!inBlock(d.start)) for (const m of d.value.matchAll(/var\(\s*(--[\w-]+)\s*([,)])/g)) { // a name that means nothing makes the whole declaration void
+      const n = m[1], base = n.replace(/-(?:r|bl|br)$/, ''); if (ctx.known) { if (!ctx.known.has(n) && m[2] === ')') push('token', d, `нет ${n}`, short(d), `${n} нигде не объявлено: строка не действует`); } else if (STEP.test(n) && /^--[sth]-\d|^--(?:s|t)-/.test(n) && !KNOWN.has(n) && !ctx.design?.has(n) && !ctx.design?.has(base)) push('token', d, `нет ${n}`, short(d), 'такой ступени нет в DESIGN.md'); }
+    if (d.parent.type === 'at' && /^@property\s/i.test(d.parent.pre)) { const n = d.parent.pre.split(/\s+/)[1]; if (d.prop === 'initial-value') for (const k of vars.get(n) || []) for (const x of lengths(d.value)) push(k, d, x.text, `${d.parent.pre} { ${d.prop}:${d.value.trim()} }`, advice(k, x)); continue; }
     if (d.prop.startsWith('--')) {
       if (inBlock(d.start)) { let c = '', q = d.parent; while (q && q.type !== 'root') { c = q.pre + '|' + c; q = q.parent; } const k = c + d.prop; if (seen.has(k)) push('token', d, `дважды ${d.prop}`, `${d.prop} объявлен второй раз (первый в строке ${line(seen.get(k))})`, 'оставить одно объявление'); else seen.set(k, d.start);
         const fixed = Object.values(SCALE).find((t) => d.prop in t && t !== SCALE.radius)?.[d.prop], x = lengths(d.value)[0]; if (fixed !== undefined && d.parent.pre === ':root' && d.parent.parent.type === 'root' && (x ? x.n * (PX[x.unit] || 1) : 0) !== fixed) push('token', d, `значение ${d.prop}`, `${d.prop}:${d.value.trim()}`, `по DESIGN.md это ${fixed}px`);
@@ -115,6 +125,14 @@ export function lintCss(src, file, ctx = {}, sheet = parseCss(src)) {
     }
     if (inBlock(d.start)) continue;
     if (marked(d)) { if (SPACE.test(d.prop)) for (const x of lengths(d.value)) if (x.unit === 'em' && Math.abs(x.n) > LETTER) push('space', d, x.text, short(d), `поправка от буквы бывает до ${LETTER}em (раздел 3, п. 7), больше это уже отступ: ${advice('space', x)}`); continue; }
+    const f0 = d.prop === 'font' ? fontSize(d.value) : null, measured = SPACE.test(d.prop) ? 'space' : RADIUS.test(d.prop) ? 'radius' : d.prop === 'font-size' ? 'font' : f0 ? 'font' : HEIGHT.test(d.prop) && d.parent.type === 'rule' && isControl(d.parent.pre) ? 'height' : '';
+    if (measured) for (const m of (f0 ? f0.text : d.value).matchAll(TIMES)) { const n = +(m[3] ?? m[4]); if (n !== -1 && n !== 1) push(measured, d, m[0].replace(/\s+/g, ''), short(d), 'ступень не умножают: взять соседнюю'); }
+    if (measured === 'font') for (const m of (f0 ? f0.text : quiet(d.value)).matchAll(/(?<![\w.#-])([\d.]+)%|(?<![\w-])((?:x{1,3}-)?(?:small|large)|smaller|larger|medium)(?![\w-])/g)) if (m[1] !== '100') push('font', d, m[0], short(d), 'ступень --t-');
+    if (measured === 'space') for (const p of splitTop(quiet(d.value))) if (/^-?[\d.]*cq(?:w|h|i|b|min|max)$/i.test(p.text)) push('space', d, p.text, short(d), 'доля детали стоит между двумя ступенями: clamp(var(--s-8),4cqw,var(--s-24))');
+    if (d.prop === 'line-height') for (const x of lengths(d.value)) push('font', d, '/' + x.text, short(d), 'высоту строки писать без единиц: 1.4');
+    if (d.prop === 'zoom' && !/^\s*(?:1|normal|100%)\s*$/.test(d.value)) push('space', d, 'zoom', short(d), 'zoom меняет все размеры сразу: взять ступени');
+    if (/^(?:width|height)$/.test(d.prop) && d.parent.type === 'rule' && isSign(d.parent.pre)) for (const x of lengths(d.value)) push('icon', d, x.text, short(d), advice('icon', x));
+    if (/^max-(?:height|block-size)$/.test(d.prop) && d.parent.type === 'rule' && isControl(d.parent.pre)) for (const x of lengths(d.value)) if (x.unit === 'px' && x.n > 3 && x.n <= 128) push('height', d, x.text, short(d), advice('height', x)); // (a limit this low is the height itself)
     if (SPACE.test(d.prop)) for (const x of lengths(d.value)) push('space', d, x.text, short(d), advice('space', x));
     else if (RADIUS.test(d.prop)) { const l = lengths(d.value); if (l.length) push('radius', d, d.value.trim().replace(/\s+/g, ' '), short(d), advice('radius', { ...l.reduce((a, b) => (b.n > a.n ? b : a)), edge: l.length === 1 && splitTop(d.value).length === 4 }) + (/^\s*0\s/.test(d.value) ? ', с другой стороны: -r, -br или -bl' : '')); }
     else if (d.prop === 'font-size') for (const x of lengths(d.value)) push('font', d, x.text, short(d), advice('font', x));
@@ -125,6 +143,7 @@ export function lintCss(src, file, ctx = {}, sheet = parseCss(src)) {
   for (const a of sheet.ats) if (/^@media/i.test(a.pre) && !marked(a, a)) for (const q of splitTop(a.pre.slice(6), /,/)) {
     const bad = (f, v, text) => !BREAK[f].includes(v) && !beside480(f, v, q.text, a.pre) && push('media', a, `${f}:${fmt(v)}`, `@media … ${text}`, `ближе всего ${f}:${BREAK[f].reduce((x, y) => (Math.abs(y - v) < Math.abs(x - v) ? y : x))}px`);
     for (const m of q.text.matchAll(/\(\s*(min|max)-(?:device-)?(width|height)\s*:\s*([\d.]+)(px|r?em)\s*\)/g)) bad(`${m[1]}-${m[2]}`, m[3] * PX[m[4]], m[0]);
+    for (const m of q.text.matchAll(/\((?:(?:min|max)-)?(?:device-)?(?:width|height)\s*(?::\s*(?!\d)[^)]*|=[^)]*)\)?|\((?:width|height)\s*:[^)]*\)/g)) push('media', a, m[0], `@media … ${m[0]}`, 'порог из раздела 4, одним числом');
     for (const m of q.text.matchAll(/(width|height)\s*(<=?|>=?)\s*([\d.]+)(px|r?em)|([\d.]+)(px|r?em)\s*(<=?|>=?)\s*(width|height)/g)) { const less = m[1] ? m[2][0] === '<' : m[7][0] === '>', open = !(m[2] || m[7]).endsWith('='), v = (m[3] || m[5]) * PX[m[4] || m[6]]; let s = v; if (less && open) s = v === 700 || v === 360 || v === 1024 || v === 1366 ? v - 0.02 : v; if (!less && open) s = v === 480 ? 480.02 : v + 0.02; bad(`${less ? 'max' : 'min'}-${m[1] || m[8]}`, Math.round(s * 100) / 100, m[0]); }
   }
   for (const r of sheet.rules) for (const m of quiet(r.pre).matchAll(FOREIGN_CLASS)) if (/[.\["]$/.test(r.pre.slice(0, m.index + 1)) || r.pre[m.index] === '.') push('foreign', r, m[1], r.pre.slice(0, 60), 'своё имя без чужой приставки');
@@ -132,19 +151,33 @@ export function lintCss(src, file, ctx = {}, sheet = parseCss(src)) {
 }
 
 const JS_PROP = '(?:padding|margin)(?:Top|Right|Bottom|Left|Inline|Block)?(?:Start|End)?|(?:row|column)?[gG]ap|border(?:TopLeft|TopRight|BottomLeft|BottomRight)?Radius|fontSize|font', CSS_PROP = '(?:padding|margin)(?:-[a-z]+)*|(?:row-|column-)?gap|border(?:-[a-z]+)*-radius|font-size|font';
+const closed = (s) => { let d = 0; for (let i = 0; i < s.length; i++) if (s[i] === '{') d++; else if (s[i] === '}' && --d === 0) return i + 1; return s.length; };
+/** a sheet that travels alone (the page that says "not found", the one without a network): no tokens there, so its numbers must be steps of the scale themselves */
+export function lintAlone(css) {
+  const step = (rule, text) => { const x = lengths(text)[0]; if (!x || !/^(?:px|rem)$/.test(x.unit)) return true; const px = Math.abs(x.n * PX[x.unit]), t = rule === 'space' ? [SCALE.space] : rule === 'font' ? [SCALE.font] : rule === 'height' ? [SCALE.height, SCALE.key] : rule === 'icon' ? [SCALE.icon] : [SCALE.radius, SCALE.edge]; return rule === 'font' && px >= 33 ? true : t.some((o) => Object.values(o).includes(px)); };
+  return lintCss(css, '').faults.filter((f) => f.rule === 'radius' ? lengths(f.key).some((x) => x.n * (PX[x.unit] || 1) > 7 && !step('radius', x.text)) : /^(?:space|font|height|icon)$/.test(f.rule) ? !step(f.rule, f.key) : f.rule === 'media' || f.rule === 'foreign');
+}
 /** faults of a page or a script */
 export function lintText(src, file) {
   const out = [], line = lineOf(src), html = file.endsWith('.html'), rows = src.split('\n'); let own = 0; const free = new Set();
   if (/\bown:/.test(src)) rows.forEach((r, i) => { for (const m of r.matchAll(/(?:\/\*|\/\/|<!--)\s*own:(.*?)(?=\*\/|-->|$)/g)) { if (m[1].trim().length < 8 || !/[a-zа-яё]{3}/i.test(m[1])) out.push({ rule: 'own', key: 'own', line: i + 1, what: m[0].slice(0, 60), near: 'написать, чем меряется вещь' }); else { own++; free.add(i + 1); } } });
   const inNote = (o) => { const a = src.lastIndexOf('\n', o - 1) + 1, h = src.slice(a, o); if (/(?:^|[\s;{}),])\/\/(?!.*["'`]\s*[,)])/.test(h)) return true; const p = h.lastIndexOf('/*'); return p >= 0 && h.indexOf('*/', p) < 0; };
   const push = (rule, o, key, what, near) => { const L = line(o); if (!free.has(L) && !(!html && inNote(o))) out.push({ rule, key: `${rule} ${key}`, line: L, what: what.replace(/\s+/g, ' ').slice(0, 110), near }); };
-  if (html) { const t = src.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' ')); for (const m of t.matchAll(/\sstyle\s*=\s*("[^"]*"|'[^']*')/g)) push('style', m.index + 1, m[1].slice(1, -1).slice(0, 60), m[0].trim(), 'класс в таблице стилей'); }
+  const sheetIn = (css, o) => { for (const f of lintAlone(css)) push(f.rule, o + (css.split('\n').slice(0, f.line - 1).join('\n').length), f.key.slice(f.rule.length + 1), f.what, f.near); };
+  for (const m of src.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) sheetIn(m[1], m.index + m[0].indexOf('>') + 1);
+  if (html) { const t = src.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' ')); for (const m of t.matchAll(/\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/gi)) push('style', m.index + 1, m[1].replace(/^["']|["']$/g, '').slice(0, 60), m[0].trim(), 'класс в таблице стилей'); }
   else {
     for (const m of src.matchAll(/style\s*=\s*\\?["']([^"'`<>]*)/g)) if (new RegExp(`(?:^|;)\\s*(?:${CSS_PROP})\\s*:`).test(m[1])) push('js', m.index, 'style=' + m[1].slice(0, 50), m[0], 'класс в таблице стилей');
     for (const m of src.matchAll(new RegExp(`\\.style\\.(${JS_PROP})\\s*(?:=(?!=)|\\+=)\\s*(''|""|\`\`|null)?`, 'g'))) if (!m[2]) push('js', m.index, 'style.' + m[1], src.slice(m.index, src.indexOf('\n', m.index)).slice(0, 80), 'класс или переменная детали, значение берёт таблица стилей'); // (an empty value takes the style away again: free)
     for (const m of src.matchAll(new RegExp(`\\.style\\[\\s*['"](${JS_PROP}|${CSS_PROP})['"]\\s*\\]\\s*=(?!=)|style\\.setProperty\\(\\s*['"](${CSS_PROP})['"]`, 'g'))) push('js', m.index, 'style.' + (m[1] || m[2]), m[0], 'класс или переменная детали');
-    for (const m of src.matchAll(/setProperty\(\s*['"](--[\w-]+)['"]/g)) if (isToken(m[1])) push('token', m.index, m[1], m[0] + '…)', 'токен объявлен один раз, в блоке TOKENS');
-    for (const m of src.matchAll(/(?:cssText\s*\+?=|Object\.assign\(\s*[\w.$[\]]*\.style\s*,)\s*/g)) { const s = src.slice(m.index + m[0].length, m.index + m[0].length + 400), body = s[0] === '{' ? s.slice(0, (s.indexOf('}') + 1) || 400) : (/^(['"`])(?:\\.|(?!\1)[^\\])*\1/.exec(s) || [''])[0]; const f = new RegExp(s[0] === '{' ? `[{,]\\s*['"]?(${JS_PROP}|${CSS_PROP})['"]?\\s*:` : `(?:^.|;)\\s*(${CSS_PROP})\\s*:\\s*(?!0\\s*[;'"\`])`).exec(body); if (f) push('js', m.index, 'style.' + f[1], (m[0] + body).slice(0, 90), 'класс в таблице стилей'); }
+    for (const m of src.matchAll(/setProperty\(\s*['"`](--[\w-]+)['"`]\s*,?\s*(?:['"`](-?[\d.]+(?:px|r?em))['"`])?/g)) if (isToken(m[1])) push('token', m.index, m[1], m[0] + '…)', 'токен объявлен один раз, в блоке TOKENS'); else if (m[2]) push('js', m.index, m[1] + ':' + m[2], m[0], 'число стоит в таблице стилей, скрипт пишет только то, что намерил');
+    // other ways to the same place: the attribute, a name for the style object, a map, a rule made of a string, a style on its way in an animation
+    const PX_WORDS = new RegExp(`(?:^|[;{\\s"'\`])(${CSS_PROP})\\s*:\\s*[^;}"'\`]*?\\d(?:px|r?em|v[wh])`);
+    for (const m of src.matchAll(/(?:setAttribute\(\s*['"`]style['"`]\s*,|attributeStyleMap\.set\(|\.insertRule\(|\.style\s*=(?!=))\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)) if (PX_WORDS.test(m[2]) || (m[0].startsWith('attributeStyleMap') && new RegExp(`^(?:${CSS_PROP})$`).test(m[2]))) push('js', m.index, m[0].slice(0, 50), m[0], 'класс в таблице стилей');
+    for (const m of src.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*[\w.$\[\]()'"#]+\.style\s*[,;\n]/g)) { const n = m[1].replace(/\$/g, '\\$'); for (const k of src.slice(m.index, m.index + 3000).matchAll(new RegExp(`(?<![\\w.$])${n}\\.(${JS_PROP})\\s*=(?!=)\\s*(''|""|null)?`, 'g'))) if (!k[2]) push('js', m.index + k.index, 'style.' + k[1], k[0], 'класс или переменная детали'); }
+    for (const m of src.matchAll(/\.style\.zoom\s*=(?!=)\s*(?!''|"")/g)) push('js', m.index, 'style.zoom', m[0], 'ступени в таблице стилей');
+    for (const m of src.matchAll(/(['"])((?:\\.|(?!\1)[^\\\n])*\{(?:\\.|(?!\1)[^\\\n])*\})\1/g)) if (/[.#\w][^{}]*\{[^{}]*:[^{}]*\}/.test(m[2]) && PX_WORDS.test(m[2])) sheetIn(m[2], m.index + 1);
+    for (const m of src.matchAll(/(?:cssText\s*\+?=|Object\.assign\(\s*[\w.$[\]]*\.style\s*,)\s*/g)) { const s = src.slice(m.index + m[0].length, m.index + m[0].length + 400), body = s[0] === '{' ? s.slice(0, closed(s)) : (/^(['"`])(?:\\.|(?!\1)[^\\])*\1/.exec(s) || [''])[0]; const f = new RegExp(s[0] === '{' ? `[{,]\\s*['"]?(${JS_PROP}|${CSS_PROP})['"]?\\s*:` : `(?:^.|;)\\s*(${CSS_PROP})\\s*:\\s*(?!0\\s*[;'"\`])`).exec(body); if (f) push('js', m.index, 'style.' + f[1], (m[0] + body).slice(0, 90), 'класс в таблице стилей'); }
   }
   for (const m of src.matchAll(/(?:\bclass(?:Name)?\s*=\s*\\?["'`]|classList\.(?:add|toggle|remove|replace)\(\s*["'`])([^"'`]*)/g)) for (const f of m[1].matchAll(FOREIGN_CLASS)) push('foreign', m.index, f[1], m[0], 'своё имя без чужой приставки');
   for (const m of src.matchAll(FOREIGN_VAR)) if (!/^--ds-[a-z]+$/.test(m[0]) || /^--ds-(?:space|text|icon|link|font)$/.test(m[0])) push('foreign', m.index, m[0], m[0], 'наши имена: --s-, --t-, --cut-, --h-');
@@ -154,9 +187,10 @@ export function lintText(src, file) {
 // ───────── the project
 export function load(root) {
   const dir = path.join(root, 'public'), names = fs.readdirSync(dir).filter((f) => /\.(?:css|html|js)$/.test(f)).sort(), text = Object.fromEntries(names.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])), sheets = Object.fromEntries(names.filter((f) => f.endsWith('.css')).map((f) => [f, parseCss(text[f])]));
+  const known = new Set(['--safe-t', '--safe-r', '--safe-b', '--safe-l']); for (const s of Object.values(sheets)) { for (const d of s.decls) if (d.prop.startsWith('--')) known.add(d.prop); for (const a of s.ats) { const m = /^@property\s+(--[\w-]+)/i.exec(a.pre); if (m) known.add(m[1]); } } for (const f of names) if (!f.endsWith('.css')) for (const m of text[f].matchAll(/['"`;{\s](--[a-z][\w-]*)['"`]?\s*[:,\]=]/g)) known.add(m[1]);
   const isControl = controlsOf(names.filter((f) => !f.endsWith('.css') && f !== 'sw.js').map((f) => text[f])), design = fs.existsSync(path.join(root, 'DESIGN.md')) ? new Set(fs.readFileSync(path.join(root, 'DESIGN.md'), 'utf8').match(/--[a-z][a-z0-9-]*/g)) : null;
   if (design) for (const s of 'trbl') design.add('--safe-' + s);
-  return { root, names, text, sheets, ctx: { isControl, vars: localVars(Object.values(sheets), isControl), design } };
+  return { root, names, text, sheets, ctx: { isControl, vars: localVars(Object.values(sheets), isControl), design, known } };
 }
 export function lintProject(p, only = null) {
   const faults = [], own = {}; for (const f of p.names) { if (only && !only.includes('public/' + f)) continue; const name = 'public/' + f, r = f.endsWith('.css') ? lintCss(p.text[f], name, p.ctx, p.sheets[f]) : lintText(p.text[f], name); faults.push(...r.faults); if (r.own) own[name] = r.own; if (f === 'styles.css' && !BLOCK.test(p.text[f])) faults.push({ file: name, rule: 'token', key: 'token нет блока', line: 1, what: 'нет блока /*==TOKENS==*/', near: 'node scripts/design-tokens.mjs --write' }); }

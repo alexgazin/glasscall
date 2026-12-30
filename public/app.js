@@ -492,6 +492,10 @@ function toastFit() { // the pile lives bottom-left and the dock may sit anywher
   if (box.getBoundingClientRect().top < innerHeight / 2) return; // (a phone: the pile is at the top)
   if (!dk || dk.offsetWidth === 0) { if (document.body.dataset.view === 'home') { box.classList.add('above'); box.style.setProperty('--tb', 'max(12px, var(--safe-b))'); } return; } // (the home page: at the very edge, below the friends and the rooms, whose names it covered)
   const d = dk.getBoundingClientRect(), left = box.getBoundingClientRect().left, room = d.left - left - 14;
+  if (deskMode === 'bottom' || deskMode === 'side') { // (a lesson: the free corner beside the call bar; a long message stands over the foot of the picture, never on the switches of the strip)
+    if (room >= 150) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); const h = pile[0]?.el.offsetHeight || 0, rl = $('#deskRail'); if (room >= 150 && h <= innerHeight - d.top + 4) return;
+    const over = deskMode === 'bottom' && rl?.offsetParent ? rl.getBoundingClientRect().top : d.top; box.style.setProperty('--tw', Math.min(420, innerWidth - 2 * left) + 'px'); box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - over + 12) + 'px'); return;
+  }
   if (room >= 250) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); else if (d.top > 0) { box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - d.top + 12) + 'px'); }
 }
 function arm(item) { if (item.o.sticky) return; item.t0 = performance.now(); clearTimeout(item.timer); item.timer = setTimeout(() => dismiss(item), item.left); }
@@ -1369,8 +1373,9 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
   if (deskROel !== d.plate) { deskRO?.disconnect(); deskROel = d.plate; deskRO = new ResizeObserver(() => fitStage()); deskRO.observe(d.plate); }
   const note = $('#inkNote'); if (note && note.parentElement !== d.plate) d.plate.appendChild(note);
   const W = d.plate.clientWidth, H = d.plate.clientHeight; if (!W || !H) return;
-  let pw, ph; if (W / d.ar <= H) { pw = W; ph = Math.floor(W / d.ar); } else { ph = H; pw = Math.min(W, Math.floor(H * d.ar)); }
-  if (d.small) { pw = Math.min(W - 28, 560, Math.floor((H * 0.56) * d.ar)); ph = Math.floor(pw / d.ar); } let top = d.small ? 14 : Math.round((H - ph) / 2), overlap = 0; // (the map: up to 560 px, the list of marks under it)
+  const chips = deskMode === 'stack' && !fullEl() && $('#lessonChips', d.plate), head = chips ? 52 : 0, foot = head && $('.an-bar.an-compact', d.plate) ? 60 : 0, Hf = H - head; // (an upright phone: the clock and the poll have a band of their own over the picture; the drawing keys one under it when there is room)
+  let pw, ph; if (W / d.ar <= Hf) { pw = W; ph = Math.floor(W / d.ar); } else { ph = Hf; pw = Math.min(W, Math.floor(Hf * d.ar)); }
+  if (d.small) { pw = Math.min(W - 28, 560, Math.floor((H * 0.56) * d.ar)); ph = Math.floor(pw / d.ar); } let top = d.small ? 14 : head + Math.round(Math.max(0, Hf - foot - ph) / 2), overlap = 0; // (the map: up to 560 px, the list of marks under it)
   const dk = dock$(), full = !!fullEl();
   if ((deskMode === 'side' || (deskMode === 'strip' && !S.simple && dk.offsetWidth > dk.offsetHeight)) && !d.small && !full) { // ('strip' with the dock at the foot: a low window of a computer)
     const bot = parseFloat(getComputedStyle(dk).bottom) || 16, dockTop = innerHeight - bot - (dk.offsetHeight || 48), plateTop = d.plate.getBoundingClientRect().top, limit = dockTop - plateTop - 4;
@@ -1378,7 +1383,7 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
     if (overlap > 0 && !S.sharing && AN?.sess?.kind === 'board' && limit > 120) { ph = Math.floor(limit); pw = Math.min(W, Math.floor(ph * d.ar)); top = 0; overlap = 0; } // (the whiteboard is ours to size: a short window gets a smaller sheet instead of keys over its last rows)
   }
   const ml = $('#marksLog'); if (ml) { if (d.small && d.box) { const l = Math.round((W - pw) / 2); Object.assign(ml.style, { left: l + 'px', width: pw + 'px', top: top + ph + 12 + 'px' }); } }
-  if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.();
+  if (d.box) { const need = $('#lessonChips', d.plate) && deskMode !== 'stack' ? (deskMode === 'strip' ? 232 : 176) : 0, l = need && (W - pw) / 2 < need && W - pw >= need ? W - pw : Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; /* (the paper moves over, and the clock and the poll have the free side: they never lie on the exercise when there is room) */ if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.();
     const mid = ph * 0.46 + Math.max(0, 420 - ph) * 0.2, art = Math.min(240, pw * 0.4, mid - 76); d.plate.style.setProperty('--bmid', Math.round(top + mid) + 'px'); d.plate.style.setProperty('--bpw', pw + 'px'); d.plate.style.setProperty('--bart', (art < 56 ? 0 : Math.round(art)) + 'px'); } } // (the words of an empty board and the drawing over them stay on the paper, however small it is)
   const tight = overlap > 16; if (S.deskTight !== tight) { S.deskTight = tight; wakeUI(); }
   g.dataset.tight = tight ? '1' : '';
@@ -1581,7 +1586,8 @@ const pollPool = () => [...peers.values()].filter((p) => !p.gone && p.id !== S.i
 function lessonPlace(box, plate) { // the chips take a free band above (else below) the picture; only when there is none do they lie on the picture, in its top corner
   const lab = $('.pz-lab', plate); box.style.setProperty('--lg', lab ? lab.offsetHeight + 12 + 'px' : '0px'); // (the quiet label of a paused share keeps its place: the chips stand under it)
   const d = deskPlateInfo(); const pic = d?.plate === plate ? d.box : null; if (!pic || pic.hidden) { box.style.removeProperty('--lt'); return; }
-  const pr = plate.getBoundingClientRect(), br = pic.getBoundingClientRect(), h = box.offsetHeight, above = br.top - pr.top, below = pr.bottom - br.bottom;
+  const pr = plate.getBoundingClientRect(), br = pic.getBoundingClientRect(), side = br.left - pr.left - 12 - (deskMode === 'strip' && $('.an-bar.an-compact', plate) ? 56 : 0), col = !!br.width && side >= 156; box.classList.toggle('in-col', col); if (col) box.style.setProperty('--lw', Math.floor(side - 8) + 'px'); if (col) { box.style.removeProperty('--lt'); return; } // (a free margin beside the picture: they stand there one under the other)
+  const h = box.offsetHeight, above = br.top - pr.top, below = pr.bottom - br.bottom;
   if (!h || !br.height) return;
   if (above >= h + 12) box.style.setProperty('--lt', Math.round(Math.max(6, (above - h) / 2)) + 'px');
   else if (below >= h + 56) box.style.setProperty('--lt', Math.round(br.bottom - pr.top + 8) + 'px'); // (56: the caption of the share sits at the very bottom of the plate)
@@ -1589,29 +1595,33 @@ function lessonPlace(box, plate) { // the chips take a free band above (else bel
 }
 function anLesson() { // (an answered poll folds into one chip a second later: the task is in sight again; a press on it opens the letters)
   const A = AN; const plate = A?.sess ? (deskMode ? deskPlateInfo()?.plate : null) || $('.tile.share') || null : null; let box = $('#lessonChips');
-  const tm = A?.tm, pl = A?.pl, last = A?.plLast && performance.now() - A.plLast.at < 14000 ? A.plLast : null; clearTimeout(S.lastT); if (!pl) { S.plFold = null; clearTimeout(S.plT); }
-  if (A?.plLast && last) S.lastT = setTimeout(anLesson, 14100 - (performance.now() - A.plLast.at));
-  if (!plate || !(tm || pl || last)) { if (box) box.remove(); const sn = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 }); if (!pl) sn.q = 0; if (!tm) sn.tm = 0; return; }
-  if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); const q = AN.pl?.q; clearTimeout(S.plT); S.plT = setTimeout(() => { if (AN?.pl?.q === q && AN.pl.v >= 0) { const f = box.contains(document.activeElement); S.plFold = q; anLesson(); if (f) $('#lcPoll')?.focus({ preventScroll: true }); } }, 1100); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } else if (k === 'pfold' || k === 'punfold') { S.plFold = k === 'pfold' ? AN.pl?.q : null; box.dataset.s = ''; anLesson(); } }; }
+  const tm = A?.tm, pl = A?.pl, lastAge = A?.plLast ? performance.now() - A.plLast.at : 1e9, lastFor = A?.plLast?.c ? 60000 : 4000, last = lastAge < lastFor ? A.plLast : null; clearTimeout(S.lastT); // (the counts wait a minute for the teacher, folded into a chip after five seconds; "closed" for the pupils goes by itself)
+  const plOpen = S.plOpen === pl?.q && !!pl; if (!pl) { S.plFold = null; clearTimeout(S.plT); }
+  if (last) S.lastT = setTimeout(anLesson, (lastAge < 5000 && last.c ? 5000 : lastFor) - lastAge + 60);
+  if (!plate || !(tm || pl || last)) { if (box) box.remove(); if (S.chipBand) { S.chipBand = false; fitStage(); } const sn = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 }); if (!pl) sn.q = 0; if (!tm) sn.tm = 0; return; }
+  if (!box) { box = document.createElement('div'); box.id = 'lessonChips'; box.className = 'dk-lesson'; box.setAttribute('role', 'group'); box.onclick = (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const k = b.dataset.l; if (k === 'tstop') AN.stopTimer(); else if (k === 'pend') AN.endPoll(); else if (k === 'pv') { AN.vote(+b.dataset.v); const q = AN.pl?.q; clearTimeout(S.plT); S.plT = setTimeout(() => { if (AN?.pl?.q === q && AN.pl.v >= 0) { const f = box.contains(document.activeElement); S.plFold = q; anLesson(); if (f) $('#lcPoll')?.focus({ preventScroll: true }); } }, 1100); } else if (k === 'pclose') { AN.plLast = null; anLesson(); } else if (k === 'lopen' || k === 'pin' || k === 'pout') { if (k === 'lopen') { AN.plLast.at = performance.now(); S.lastPg = AN.pg; } else S.plOpen = k === 'pin' ? AN.pl?.q : null; box.dataset.s = ''; anLesson(); $('.dk-lcx, .dk-pfold', box)?.focus({ preventScroll: true }); } else if (k === 'pfold' || k === 'punfold') { S.plFold = k === 'pfold' ? AN.pl?.q : null; box.dataset.s = ''; anLesson(); } }; }
   const rail = A.isMod() && deskMode === 'side' && !S.fold && !$('#words')?.dataset.open ? $('#deskRail') : null, rk = rail ? `${innerHeight}|${tiles.size}|${pl ? 1 : 0}${last ? 1 : 0}${tm ? 1 : 0}` : '', inRail = !!rail && S.railNo !== rk; // the leader reads the clock and the answers in the free part of the panel; where there is none they stand over the page as for everybody
   const home = inRail ? rail : plate; if (box.parentElement !== home) { if (inRail) rail.insertBefore(box, $('#deskKeys')); else plate.appendChild(box); } box.classList.toggle('in-rail', inRail); box.setAttribute('aria-label', t('anLessonAria'));
+  if (last && S.lastQ !== last) { S.lastQ = last; S.lastPg = A.pg; } const lastFold = !!last?.c && !inRail && (lastAge > 4950 || S.lastPg !== A.pg);
+  const leadFold = !inRail && !plOpen; // (the counts stand open only in the panel)
   const mod = A.isMod(), L = POLL_L[(pl || last)?.l] || POLL_L.ru, M = pollPool(), ans = (n) => t('anPollAnswered', { n, m: Math.max(M, n) });
-  const sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + (S.plFold === pl.q ? 'F' : '') + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n + ':' + pl.o : '', last ? 'L' + (last.c || []).join(',') + ':' + last.n + ':' + last.v : '', mod ? 1 : 0, M, lang].join('|');
+  const sig = [tm ? 1 : 0, tm?.done ? 1 : 0, pl ? pl.q + ':' + (S.plFold === pl.q ? 'F' : '') + pl.v + ':' + (pl.c || []).join(',') + ':' + pl.n + ':' + pl.o : '', last ? 'L' + (lastFold ? 'F' : '') + (last.c || []).join(',') + ':' + last.n + ':' + last.v : '', mod ? 1 : 0, leadFold ? 1 : 0, M, lang].join('|');
   if (box.dataset.s !== sig) {
     box.dataset.s = sig; let h = ''; const seen = (S.lessonSeen ||= { q: 0, n: -1, v: -2, tm: 0 });
     const counts = (c, o) => Array.from({ length: o }, (_, i) => `<span class="dk-pc" style="--v:${Math.max(...(c || []), 1) ? ((c?.[i] ?? 0) / Math.max(...(c || []), 1)).toFixed(2) : 0}"><b>${L[i]}</b><i class="tnum">${c?.[i] ?? 0}</i></span>`).join('');
     if (tm) h += `<div class="dk-lc dk-tmr${tm.done ? ' is-done' : ''}" id="lcTimer" role="timer" aria-label="${t('anTimerAria', { t: '' })}"><svg class="lc-ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle class="on" cx="12" cy="12" r="9.5" pathLength="1"/></svg><b class="tnum" id="lcTime"></b>${mod ? `<button type="button" class="dk-lcx" data-l="tstop" aria-label="${t('anTimerStop')}" data-tip="anTimerStop">${svg('x', 'ic-s')}</button>` : ''}</div>`;
     if (pl) {
-      if (mod) {
-        h += `<div class="dk-lc dk-poll is-lead" id="lcPoll" role="group" aria-label="${t('anPoll')}"><div class="dk-ph"><b class="dk-pt1">${t('anPoll')}</b><span class="dk-pn tnum">${esc(ans(pl.n))}</span><button type="button" class="dk-lcx" data-l="pend" aria-label="${t('anPollEnd')}" data-tip="anPollEnd">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(pl.c, pl.o)}</div>${pl.n ? '' : `<p class="dk-hint">${esc(t('anPollHintLead'))}</p>`}</div>`;
+      if (mod && leadFold) h += `<button type="button" class="dk-lc dk-poll dk-pfold" id="lcPoll" data-l="pin" aria-expanded="false" aria-label="${t('anPoll')}. ${esc(ans(pl.n))}">${svg('poll', 'ic-s')}<span>${t('anPoll')}</span><b class="tnum">${pl.n}/${Math.max(M, pl.n)}</b></button>`; // (a phone: one line over the paper; the counts open on a press)
+      else if (mod) {
+        h += `<div class="dk-lc dk-poll is-lead" id="lcPoll" role="group" aria-label="${t('anPoll')}"><div class="dk-ph"><b class="dk-pt1">${t('anPoll')}</b><span class="dk-pn tnum">${esc(ans(pl.n))}</span>${!inRail ? `<button type="button" class="dk-lcx" data-l="pout" aria-label="${esc(t('anPollFold'))}">${svg('chev-down', 'ic-s')}</button>` : ''}<button type="button" class="dk-lcx" data-l="pend" aria-label="${t('anPollEnd')}" data-tip="anPollEnd">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(pl.c, pl.o)}</div>${pl.n ? '' : `<p class="dk-hint">${esc(t('anPollHintLead'))}</p>`}</div>`;
       } else {
         const fold = S.plFold === pl.q;
         h += fold ? `<button type="button" class="dk-lc dk-poll dk-pfold" id="lcPoll" data-l="punfold" aria-expanded="false" aria-label="${esc(t('anPollUnfold'))}">${svg('poll', 'ic-s')}<span>${esc(pl.v >= 0 ? t('anPollFoldA', { l: L[pl.v] }) : t('anPollFoldT'))}</span></button>`
           : `<div class="dk-lc dk-poll is-ans" id="lcPoll" role="group" aria-label="${t('anPollAria')}"><div class="dk-ph"><span class="dk-pl">${t(pl.v >= 0 ? 'anPollMineL' : 'anPollCap')}</span><button type="button" class="dk-lcx" data-l="pfold" aria-expanded="true" aria-label="${esc(t('anPollFold'))}" data-tip="anPollFold">${svg('chev-down', 'ic-s')}</button></div><div class="dk-pr dk-pa">` + Array.from({ length: pl.o }, (_, i) => `<button type="button" class="dk-pv" data-l="pv" data-v="${i}" aria-pressed="${pl.v === i}" aria-label="${t('anPollLetter', { l: L[i] })}">${L[i]}</button>`).join('') + '</div></div>';
       }
     } else if (last) {
-      h += last.c ? `<div class="dk-lc dk-poll is-lead is-last" role="group" aria-label="${t('anPollResult')}"><div class="dk-ph"><b class="dk-pt1">${t('anPollResult')}</b><span class="dk-pn tnum">${esc(ans(last.n))}</span><button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(last.c, last.o)}</div></div>`
-        : `<div class="dk-lc dk-poll is-last" role="group" aria-label="${t('anPollClosed')}"><span class="dk-pl">${t('anPollClosed')}</span>${last.v >= 0 ? `<span class="dk-pk">${esc(t('anPollMine', { l: L[last.v] }))}</span>` : ''}<button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div>`;
+      h += lastFold ? `<button type="button" class="dk-lc dk-poll dk-pfold is-last" data-l="lopen" aria-expanded="false">${svg('poll', 'ic-s')}<span>${t('anPollResult')}</span></button>` : last.c ? `<div class="dk-lc dk-poll is-lead is-last" role="group" aria-label="${t('anPollResult')}"><div class="dk-ph"><b class="dk-pt1">${t('anPollResult')}</b><span class="dk-pn tnum">${esc(ans(last.n))}</span><button type="button" class="dk-lcx" data-l="pclose" aria-label="${t('anPollClose')}">${svg('x', 'ic-s')}</button></div><div class="dk-pr">${counts(last.c, last.o)}</div></div>`
+        : `<div class="dk-lc dk-poll is-last" role="group" aria-label="${t('anPollClosed')}"><span class="dk-pl">${t('anPollClosed')}</span>${last.v >= 0 ? `<span class="dk-pk">${esc(t('anPollMine', { l: L[last.v] }))}</span>` : ''}</div>`;
     }
     box.innerHTML = h;
     // for a screen reader: the poll and the timer start, the answers come in, the answer is taken
@@ -1619,6 +1629,7 @@ function anLesson() { // (an answered poll folds into one chip a second later: t
     if (tm && !tm.done) { if (!seen.tm) { seen.tm = 1; live(t('anTimerStarted', { t: mmss(A.tmLeft()) })); } } else seen.tm = 0;
   }
   if (inRail && rail.scrollHeight > rail.clientHeight + 1) { S.railNo = rk; plate.appendChild(box); box.classList.remove('in-rail'); }
+  if (!inRail && S.chipBand !== true) { S.chipBand = true; fitStage(); }
   if (!box.classList.contains('in-rail')) lessonPlace(box, plate);
   const el = $('#lcTime', box); if (el && tm) { const left = A.tmLeft(); const v = tm.done ? '0:00' : mmss(left); if (el.textContent !== v) el.textContent = v; $('#lcTimer', box).setAttribute('aria-label', t('anTimerAria', { t: mmss(left) })); $('#lcTimer', box).classList.toggle('is-low', !tm.done && left <= 10); $('#lcTimer', box).style.setProperty('--left', tm.done ? 0 : Math.min(1, left / tm.d).toFixed(3)); }
 }
@@ -1879,8 +1890,10 @@ function layout() {
   else if (deskMode) { g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
   } else if (lay === 'lead' || lay === 'present') { // the lead takes the left, the strip fills the height; in portrait the strip is a row under the lead
     const k = lay === 'present' ? flow.length : flow.length - 1;
-    g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; g.style.setProperty('--k', Math.max(1, k)); g.style.setProperty('--kc', Math.max(1, Math.min(4, k)));
-    if (w >= h) g.style.gridTemplateRows = `repeat(${Math.max(1, k)},minmax(0,calc(clamp(180px,17vw,248px) * 1.3))) minmax(0,1fr)`;
+    g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; const up = w < h, two = k > 1 && (up ? (w - gap * (k - 1)) / k < 64 : !sharer && (h - gap * (k - 1)) / k < 80), row = up ? (two ? Math.ceil(k / 2) : Math.max(1, k)) : two ? 2 : 1, rows = Math.ceil(Math.max(1, k) / row);
+    g.toggleAttribute('data-two', two); g.style.setProperty('--k', rows); g.style.setProperty('--kc', row);
+    if (up || two) flow.filter((x) => lay === 'present' || x !== main).forEach((x, i) => { const at = Math.floor(i / row), last = at === rows - 1 ? k - at * row : row; x.el.style.gridColumn = `${(up ? 1 : 2) + (row - last) + 2 * (i % row)} / span 2`; if (!up) x.el.style.gridRow = String(at + 1); });
+    if (!up) g.style.gridTemplateRows = two ? '' : `repeat(${rows},minmax(0,calc(clamp(180px,17vw,248px) * 1.3))) minmax(0,1fr)`;
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
   const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
   $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; if (S.entered && !$('#waiting').hidden && !$('#waiting').classList.contains('calling') && !callNames[S.room]?.dial) paintArt($('#waitArt'), 'waiting', scene('s/waiting', '', !mNarrow.matches && !mShort.matches)); requestAnimationFrame(updatePan);
@@ -2039,7 +2052,10 @@ function bindPip(tile) {
 let open = null;
 const OVER = { desk: '#deskMenu', zoom: '#zoomPop', more: '#morePop', react: '#reactPop', tile: '#tilePop', chat: '#chat', settings: '#sheet', fx: '#fxWrap', stats: '#stats', protect: '#protectWrap', devices: '#devices', home: '#homeSheet', people: '#peopleSheet' };
 const kindOf = (el) => (sheetMode() && (el.classList.contains('panel') || el.classList.contains('sheetable')) ? 'sheet' : el.classList.contains('panel') ? 'panel' : 'pop');
+const byRail = (el) => deskMode && !S.fold && el.matches('#deskMenu,#pagesPop') && $('#deskRail')?.offsetParent ? (deskMode === 'side' ? 'as-col' : deskMode === 'bottom' ? 'as-foot' : '') : ''; // the lesson's menu and its pages: a computer has them in place of the whole side column, a tablet as a sheet over the strip of tools. Nothing of what is under them looks out
 function placePop(el, trigger) {
+  const side = byRail(el); el.classList.toggle('as-col', side === 'as-col'); el.classList.toggle('as-foot', side === 'as-foot'); el.style.bottom = el.id === 'morePop' ? el.style.bottom : '';
+  if (side) { const r = $('#deskRail').getBoundingClientRect(); if (side === 'as-foot') { el.style.top = 'auto'; el.style.bottom = Math.round(innerHeight - r.bottom) + 'px'; el.style.setProperty('--foot', Math.ceil(r.height) + 'px'); } else el.style.setProperty('--foot', Math.ceil(innerWidth - r.left) + 'px'); return; }
   if (el.id === 'morePop') { const d = $('#dock').getBoundingClientRect(), w = el.offsetWidth, me = $('.ptile.pip')?.getBoundingClientRect(), max = me && me.bottom > d.top - el.offsetHeight && me.left > d.right && me.left - w - 12 >= 0 ? me.left - w - 12 : innerWidth - w, x = Math.round(Math.max(0, Math.min(max, d.left + d.width / 2 - w / 2))); Object.assign(el.style, { left: x + 'px', top: 'auto', bottom: Math.round(innerHeight - d.top) + 'px' }); el.style.setProperty('--ox', '50%'); el.style.setProperty('--oy', '100%'); return; } // (this one stands on the dock and leaves my own small picture free when there is room; a row that comes or goes while it is open changes its upper edge only)
   const tr = trigger.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12;
   const x = Math.round(Math.max(8, Math.min(innerWidth - w - 8, tr.left + tr.width / 2 - w / 2)));
@@ -2060,6 +2076,7 @@ function openOverlay(name, trigger, byKey) {
   onOpen(name); document.documentElement.classList.toggle('sheet-on', kind === 'sheet');
   clearTimeout(el._t); clearTimeout(el._v); el.hidden = false; el.style.transform = el.style.transitionDuration = el.style.transitionTimingFunction = ''; el.style.left = el.style.top = ''; if (name === 'more') el.style.bottom = '';
   el.classList.toggle('is-sheet', kind === 'sheet'); el.classList.toggle('no-anim', !!byKey && kind === 'pop'); // opened from the keyboard: no animation
+  if (kind !== 'pop') el.classList.remove('as-col', 'as-foot');
   if (kind === 'pop') placePop(el, trigger || $('#bMore')); else if (kind === 'panel') overJoin(el);
   if (kind === 'panel' && inCall && besidePanel(name)) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); });
   void el.offsetWidth; el.dataset.open = 'true';

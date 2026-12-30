@@ -105,10 +105,15 @@
 .bk-del:not(#x){border-radius:var(--cut-es-bl);right:0;top:0;width:var(--h-s);height:var(--h-s);background:var(--onyx-0);box-shadow:none}
 .bk-look:not(#x),.bk-wait:not(#x){border-radius:var(--cut);background:var(--onyx-1);box-shadow:none;text-align:left}
 .bk-foot{border:0}
-.bk-dlg:not(#x){border-radius:var(--cut-p)}.bk-dlg h2:not(#x){margin:0 0 var(--s-12);padding:var(--s-32) var(--h-xl) 0 var(--s-28)}.im-body{padding:0 var(--s-28)}
+.bk-dlg:not(#x){border-radius:var(--cut-p)}.bk-dlg h2:not(#x){margin:0 0 var(--s-12);padding:var(--s-32) var(--s-64) 0 var(--s-28)}.im-body{padding:0 var(--s-28)}
 .im-foot:not(#x){padding:var(--s-20) 0 0;align-items:flex-end;justify-content:flex-end;gap:var(--s-8)}
 .im-foot .btn.lg:not(#x){height:auto;min-height:calc(var(--h-xl) + var(--safe-b));padding:0 var(--s-20) var(--safe-b);border-radius:var(--cut-e-r);flex:0 1 auto;margin-right:auto;text-align:left;white-space:normal}
 .im-foot .btn.primary.lg:not(#x){order:2;margin:0;flex:0 1 auto;min-width:min(56%,320px);min-height:calc(var(--h-key-s) + var(--safe-b));align-items:flex-end;justify-content:flex-start;padding:0 var(--s-24) calc(var(--s-20) + var(--safe-b));border-radius:var(--cut-p);font:800 var(--t-24)/1.02 var(--serif);font-stretch:110%;letter-spacing:-.028em}
 @media (max-width:699.98px){ .bk-dlg:not(#x){width:100vw;max-width:none;margin:auto 0 0}.im-body{padding:0 var(--s-20)}.bk-dlg h2:not(#x){padding:var(--s-28) var(--s-56) 0 var(--s-20)}.im-foot .btn.primary.lg:not(#x){flex:1 1 0} }
 @media (max-height:480px) and (orientation:landscape){ .im-foot:not(#x){padding-top:var(--s-8)}.im-foot .btn.lg:not(#x){min-height:var(--h-m)}.im-foot .btn.primary.lg:not(#x){min-height:var(--h-xl);font-size:var(--t-20);padding-bottom:var(--s-12)}.bk-dlg h2:not(#x){margin-bottom:var(--s-8);padding-top:var(--s-16)} }
 @media (max-width:359.98px){ .bk-start:not(#x){padding-inline:var(--s-16)} }
+/* a phone on its side: the whole small page with its number is in sight, and the two keys are one row with their words on one line */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){
+  .bk-dlg h2:not(#x){font-size:var(--t-20);margin-bottom:var(--s-4)}.im-body:not(#x){gap:var(--s-8)}.im-th{height:72px}.im-th canvas{max-height:72px}.im-it{padding:var(--s-4)}.im-grid{min-height:112px;padding-bottom:0}
+  .im-foot:not(#x) .btn.lg:not(#x):not(#y){min-height:calc(var(--h-l) + var(--safe-b));align-items:center;padding-bottom:var(--safe-b)}
+}

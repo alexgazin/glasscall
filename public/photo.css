@@ -53,3 +53,5 @@
 .gp-cam .cover:not(#x){justify-self:start}
 .gp-b [data-g="no"]:not(#x){min-width:132px}
 @media (max-width:359.98px){ .gp-b .btn.primary:not(#x):not(#y){padding-left:var(--s-16);padding-right:var(--s-6);font-size:var(--t-20)} }   /* (the smallest phone: the word stays whole) */
+/* a phone on its side: the two keys are one row, their words on one line; under them only the strip the phone keeps for itself */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .gp-b:not(#x) .btn:not(#x):not(#y){min-height:calc(var(--h-xl) + var(--safe-b));align-items:center;padding-bottom:var(--safe-b)} }
