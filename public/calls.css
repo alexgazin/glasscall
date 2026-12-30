@@ -73,6 +73,7 @@
 /* we are calling: the friend's face in the place of the picture, a sheet as large as that place (the words are written by paint() in calls.js) */
 .wait-ring{position:absolute;inset:0;background:var(--face);display:grid;place-items:end;--w:min(100cqw,100cqh)}
 .is-live .wait-ring .med img{animation:ring-breath 2.4s var(--ease-in-out,ease-in-out) infinite alternate}
+.wait-ring .med img{transform-origin:50% 100%}   /* (the face stands on the edge of its place: some of the round ones are cut flat below) */
 @container (min-height:1px) and (max-height:112px){ .wait-ring{display:none} }   /* (min-height: see .scene in styles.css) */
 @media (prefers-reduced-motion:reduce){ .is-live .wait-ring .med img{animation:none} }
 /* nobody answers: calling again comes first, the link after it */
@@ -80,7 +81,7 @@
 #waitAgain{margin-top:var(--s-8)}
 @media (max-width:699.98px){ .calling #waitAgain:not(#x){width:100%;order:9;margin-top:0;font-size:var(--d-s)}.calling .linkrow:not(#x){flex-wrap:nowrap;gap:var(--s-8);padding:0 var(--gutter);width:100%;box-sizing:border-box}.calling .linkrow .btn:not(#x),.calling .linkrow #waitCopy:not(#x):not(#x){order:0;flex:1 1 auto;width:auto;margin:0;min-width:0;padding:0 var(--s-8);letter-spacing:-.02em;border-radius:var(--cut-s);font:700 var(--t-14)/1 var(--sans);height:var(--h-m);justify-content:center}.calling .linkrow #waitCopy:not(#x):not(#x){margin:0}.calling .linkrow #waitCopy:not(#x)::after{display:none} }
 #peopleBody{grid-auto-rows:max-content}   /* (a long text never gives up its lines to the row below it) */
-@media (max-width:699.98px) and (max-height:780px) and (orientation:portrait){ .calling #waitCopy{display:none} .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:var(--t-30)} }   /* a small phone: the system's own "share" has copying in it */
+@media (max-width:699.98px) and (max-height:780px) and (orientation:portrait){ .calling .lede{font-size:var(--t-15)} .calling .statement{font-size:var(--t-30)} }   /* a small phone: the system's own "share" has copying in it */
 
 /* the crop window of "Своё фото" (public/photopick.js) */
 

@@ -397,7 +397,7 @@
         <div class="linkrow">
           <span class="url" id="roomUrl" translate="no"></span>
           <button class="btn primary" type="button" id="waitShare" data-i18n="shareLink" hidden>Отправить ссылку</button>
-          <button class="btn primary wait-main" type="button" id="waitCopy"><span class="swap"><span data-i18n="copyLink">Скопировать ссылку</span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
+          <button class="btn primary wait-main" type="button" id="waitCopy"><span class="swap"><span><span class="wl" data-i18n="copyLink">Скопировать ссылку</span><span class="ws" data-i18n="linkShort">Ссылка</span></span><span aria-hidden="true" data-i18n="copied">Скопировано</span></span></button>
           <button class="btn ghost" type="button" id="waitQr" data-i18n="showQr" data-i18n-attr="aria-label:showQrA">QR‑код</button>
         </div>
         </div>
@@ -456,16 +456,18 @@
         <button class="row" role="menuitem" type="button" id="mFx"><span class="row-l" data-i18n="effects">Эффекты</span><span class="row-v" id="mFxV" data-i18n="fxNone">Нет</span></button>
         <button class="row" role="menuitem" type="button" id="mZoom" hidden><span class="row-l" data-i18n="zoomL">Увеличение камеры</span><span class="row-v tnum" id="mZoomV"></span></button>
         <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mFit" aria-keyshortcuts="F" hidden><span class="row-l" data-i18n="fit">Кадр целиком</span><kbd class="kbd only-fine">F</kbd><span class="switch" aria-hidden="true"></span></button>
-        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mCaps"><span class="row-l" data-i18n="caps">Субтитры</span><span class="switch" aria-hidden="true"></span></button>
         <button class="row" role="menuitem" type="button" id="mPip"><span class="row-l" data-i18n="pip">Картинка в картинке</span></button>
         <button class="row" role="menuitem" type="button" id="mView" hidden><span class="row-l" data-i18n="view">Вид</span><span class="row-v" id="mViewT"></span></button>
       </div>
-      <div class="menu-group mg-call">
+      <div class="menu-group mg-call mg-snd">
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mCaps"><span class="row-l" data-i18n="caps">Субтитры</span><span class="switch" aria-hidden="true"></span></button>
+        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mRec"><span class="row-l" data-i18n="rec">Запись звонка</span><span class="switch" aria-hidden="true"></span></button>
+        <button class="row" role="menuitem" type="button" id="mMuteAll" hidden><span class="row-l" data-i18n="modMuteAll">Заглушить всех</span></button>
+      </div>
+      <div class="menu-group mg-call mg-room">
         <button class="row" role="menuitem" type="button" id="mSettings"><span class="row-l" data-i18n="settings">Настройки</span></button>
         <button class="row" role="menuitem" type="button" id="mStats"><span class="row-l" data-i18n="stats">Связь и качество</span><span class="row-v" id="mStatsV" data-i18n="statsGood">Хорошая</span></button>
-        <button class="row" role="menuitemcheckbox" aria-checked="false" type="button" id="mRec"><span class="row-l" data-i18n="rec">Запись звонка</span><span class="switch" aria-hidden="true"></span></button>
         <button class="row" role="menuitem" type="button" id="mProtect" hidden><span class="row-l" data-i18n="protect">Защита комнаты</span></button>
-        <button class="row" role="menuitem" type="button" id="mMuteAll" hidden><span class="row-l" data-i18n="modMuteAll">Заглушить всех</span></button>
       </div>
     </div>
     <div class="sheet-quick only-touch">

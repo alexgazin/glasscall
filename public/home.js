@@ -111,7 +111,7 @@ export function createHome(x) { // x: what the page lends (see homeLoad in app.j
   }
   async function send(url) {
     if (x.touch() && navigator.share) { try { await navigator.share({ url, title: 'Glass' }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); toast({ icon: 'check', text: t('roomCopied'), dwell: 2600 }); } catch { toast({ kind: 'err', icon: 'alert', text: t('copyFail'), sticky: true, actions: [{ label: t('gotIt') }] }); }
+    try { await navigator.clipboard.writeText(url); toast({ icon: 'check', text: t('roomCopied'), dwell: 2600 }); } catch { x.byHand(body, url.replace(/^https?:\/\//, '')); }
   }
   function drop(r) {
     const a = list(), i = a.findIndex((y) => y.c === r.c); if (i < 0) return; const was = a.splice(i, 1)[0], shot = photos()['r:' + r.c]; save(a); setPhoto('r:' + r.c); x.close(); mode = null; render();

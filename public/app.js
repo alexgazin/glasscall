@@ -132,8 +132,8 @@ const I18N = {
     anPoll: 'Опрос', anPollN: 'Быстрый опрос', anPollStartAria: 'Начать опрос', anPollN2: 'Опрос: 2 варианта', anPollN3: 'Опрос: 3 варианта', anPollN4: 'Опрос: 4 варианта', anPollAnswered: 'Ответили {n} из {m}', anPollHintLead: 'Задайте вопрос голосом: ученики ответят кнопками', anPollMineL: 'Ваш ответ:', anPollMine: 'Ваш ответ: {l}', anPollClosed: 'Опрос закрыт', anPollStartedLead: 'Опрос начался. Задайте вопрос голосом', anPollEnd: 'Закрыть опрос', anPollAria: 'Опрос: выберите ответ', anPollLetter: 'Ответ {l}', anPollResult: 'Итоги опроса', anPollClose: 'Закрыть опрос', anLessonAria: 'Урок',
     anMuteShort: 'Отключить', anUnmuteShort: 'Включить', anPeople: 'Кто рисует', anPeopleNone: 'Других участников нет', anMuteBtn: 'Отключить рисование: {name}', anUnmuteBtn: 'Включить рисование: {name}', anRemoveBtn: 'Стереть пометки: {name}', anMarksOf: 'Стёрты пометки: {name}', anMuted: 'Ведущий отключил вам рисование', anMutedShort: 'Рисование отключено', anMutedOn: 'Вам отключили рисование', anUnmutedOn: 'Вам снова можно рисовать', anOutbox: 'Нет связи: пометок в очереди {n}', anRemovedMine: 'Ведущий стёр ваши пометки', anMutedTag: 'не рисует',
     inkNote: '{name} рисует…', pvAria: 'Ваш показ экрана', anRedo: 'Вернуть', anWidthThin: 'тонкая', anWidthMid: 'средняя', anWidthThick: 'толстая',
-    film: 'Смотрим вместе', fmOverT: 'Закончить просмотр?', fmOverP: 'Это займёт место видео: оно закроется у~всех.', fmOverY: 'Закончить и~продолжить', fmOverN: 'Смотреть дальше', gmFilmP: 'Видео займёт место игры: она закончится у~всех.', pipNone: 'Сейчас показать некого: камеры выключены.',
-    games: 'Игры', gmLost: 'Связь прерывалась, и~игра закончилась. Можно начать новую.', fmLost: 'Связь прерывалась, и~видео закрылось. Включите его ещё раз.', gpRow: 'Общее фото', gmOverT: 'Закончить игру?', gmOverP: 'Показ и~доска занимают место игры: она закончится у~всех.', gmOverY: 'Закончить и~продолжить', gmOverN: 'Играть дальше', gmNoLoad: 'Не~загрузилось. Проверьте связь и~попробуйте ещё раз.',
+    film: 'Смотрим вместе', fmOverT: 'Закончить просмотр?', fmOverP: 'Чтобы открыть доску, видео нужно закончить. Оно закроется у~всех.', fmOverS: 'Чтобы показать экран, видео нужно закончить. Оно закроется у~всех.', fmOverY: 'Закончить просмотр', fmOverN: 'Смотреть дальше', gmFilmP: 'Видео займёт место игры: она закончится у~всех.', pipNone: 'Сейчас показать некого: камеры выключены.',
+    games: 'Игры', gmLost: 'Связь прерывалась, и~игра закончилась. Можно начать новую.', fmLost: 'Связь прерывалась, и~видео закрылось. Включите его ещё раз.', gpRow: 'Общее фото', gmOverT: 'Закончить игру?', gmOverP: 'Чтобы открыть доску, игру нужно закончить. Она закроется у~всех.', gmOverS: 'Чтобы показать экран, игру нужно закончить. Она закроется у~всех.', gmOverY: 'Закончить игру', gmOverN: 'Играть дальше', gmNoLoad: 'Не~загрузилось. Проверьте связь и~попробуйте ещё раз.',
     words: 'Слова', myWords: 'Мои слова', saveFail: 'Файл не~получилось сохранить', fileOpened: 'Файл открыт в~новой вкладке: сохраните его оттуда', fileDownloaded: 'Файл отправлен в~загрузки браузера',
     imgFail: 'Картинку сделать не получилось', imgDownloaded: 'Картинка отправлена в загрузки браузера', imgOpened: 'Картинка открыта в новой вкладке: нажмите на неё и удержите, чтобы сохранить', imgNoFrame: 'Пока нет кадра для картинки',
     faceZoomAria: 'Увеличение камеры',
@@ -191,14 +191,14 @@ const I18N = {
     tabEnh: 'Улучшения', tabBg: 'Фон', tabFace: 'Лицо', tabMask: 'Реквизит', tabFilter: 'Фильтры', all: 'Все',
     fxFace: 'Покажите лицо в~кадре: маски и~эффекты лица следят за~ним.',
     fxLoading: 'Загружаем нейросети…', fxNoFace: 'Лицо не~найдено: сядьте ближе к~камере и~включите свет.', fxError: 'Не~удалось загрузить эффекты.', fxBgWait: 'Готовим фон. Пока вся картинка размыта.', fxBgFail: 'Фон не~загрузился. Картинка размыта целиком: комнату не~видно.', fxBgOff: 'Без фона', bgBad: 'Эту картинку браузер открыть не~может. Возьмите JPG или PNG.', fxNoCam: 'Включите камеру, чтобы увидеть эффект.', fxNoFilter: 'Не~поддерживается этим браузером', fxEmpty: 'Ничего не~найдено',
-    dSlow: 'картинка идёт рывками.', manyWin: 'Звонок открыт в~нескольких окнах на~этом устройстве: они делят интернет и~процессор.', diagOkS: 'Всё в~порядке.',
+    dSlow: 'картинка идёт рывками.', manyWin: 'Звонок открыт в~нескольких окнах на~этом устройстве: они делят интернет и~процессор.', diagOkS: 'Всё в~порядке: картинка такая, какая нужна сейчас.',
     diagOk: 'Всё в~порядке: картинка идёт без~ограничений.',
     presentFaces: 'Камера остаётся включённой: собеседники видят и экран, и ваше лицо.', presentNoCam: 'Камера выключена. Включите её, чтобы собеседник видел и ваше лицо.', faceOld: '{names}: старая версия страницы, вместо лица видят только экран.',
     youSendScreen: 'Вы отправляете экран', theirScreen: 'Экран', shLevel: 'Экран на слабой связи', shLv1: 'меньше кадров', shLv2: 'ещё меньше кадров', shLv3: 'меньше кадров и размер', shLv4: 'минимум, чтобы текст читался',
     youSend: 'Вы отправляете', dCam: 'Камера отдаёт', picture: 'Картинка', stream: 'Поток', codec: 'Кодек', eng: 'Движок', eng_enough: 'картинка чистая', eng_try: 'пробует добавить чёткости', eng_grow: 'ищет запас', eng_full: 'даёт максимум', eng_scene: 'лишние биты не~помогают', eng_line: 'линия сейчас не~даёт больше', eng_loss: 'бережёт от~потерь', eng_heat: 'бережёт устройство', eng_viewer: 'бережёт собеседника', eng_away: 'собеседник сейчас не~смотрит: шлём меньше', eng_tiny: 'у~собеседника небольшое окно: больше не~нужно', eng_theirs: 'устройство собеседника не~успевает: шлём меньше', eng_aways: 'сейчас никто не~смотрит: шлём меньше', eng_tinies: 'крупнее сейчас никому не~нужно', eng_screen: 'сначала экран: лицо шлём меньше', eng_chosen: 'так выбрано в~настройках качества', fitWin: 'по~размеру окна', fromYou: 'От~вас', delay: 'Задержка', loss: 'Потери', path: 'Путь',
     direct: 'Напрямую', relay: 'Через сервер', dBest: 'лучшая {n}', sideWay: 'Задержка через сервер', viaSfu: 'Через сервер группы', connecting: 'Подключаемся…', fr_one: '{n}~кадр/с', fr_few: '{n}~кадра/с', fr_many: '{n}~кадров/с', fr_other: '{n}~кадра/с', mbps: 'Мбит/с', ms: 'мс', swEnc: 'программный',
     dCpu: 'Процессор не~успевает кодировать: закройте тяжёлые вкладки и~приложения или выберите «Баланс».', dBw: 'Не~хватает канала: подключитесь по~кабелю или к~Wi‑Fi 5~ГГц, отключите VPN или выберите «Баланс».',
-    dCamLow: 'Камера отдаёт меньше 1080p: выберите другую камеру.', dCamMac: 'На Mac можно взять iPhone через «Камеру Continuity».', dFps: 'Камера снижает частоту кадров из‑за слабого света: добавьте свет спереди.',
+    dCamLow: 'Картинка мягкая: камера снимает в~{n}p. Можно выбрать другую камеру.', stGood: 'Связь хорошая', stBad: 'Связь слабая', stMore: 'Подробно', dCamMac: 'На Mac можно взять iPhone через «Камеру Continuity».', dFps: 'Камера снижает частоту кадров из‑за слабого света: добавьте свет спереди.',
     dRelay: 'Соединение идёт через сервер: это добавляет задержку и~режет качество. Попробуйте другую сеть.', dLoss: 'Теряются пакеты: проверьте Wi‑Fi, возможны помехи.',
     dPeerLow: 'присылает маленькую картинку (канал, процессор или камера на~той стороне).', dPeerCpu: 'процессор на~той стороне не~успевает кодировать. Пусть закроют тяжёлые вкладки или выберут «Баланс».',
     dPeerBw: 'на~той стороне не~хватает исходящего канала (Wi‑Fi, VPN?).', dPeerCam: 'камера на~той стороне отдаёт только', dPeerSends: 'присылает',
@@ -216,7 +216,7 @@ const I18N = {
     recSaved: 'Запись сохранена в~«Загрузки».', recReady: 'Запись готова.', recSimple: 'Запись звонка идёт.', recStopIt: 'Остановить', flipNo: 'Другая камера сейчас занята или недоступна.', capOut: 'Субтитры выключены: распознавание речи сейчас недоступно.', recStarted: '{name} записывает звонок.',
     pipNo: 'Картинка в~картинке недоступна в~этом браузере.', capNo: 'Распознавание речи недоступно в~этом браузере или запрещено.',
     capHint: 'Субтитры включены. Речь распознаёт ваш браузер (Chrome отправляет звук в~Google).',
-    copyFail: 'Не~удалось скопировать ссылку. Выделите адрес и~скопируйте вручную.', gotIt: 'Понятно',
+    copyFail: 'Не~удалось скопировать ссылку. Выделите адрес и~скопируйте вручную.', gotIt: 'Понятно', copyHere: 'Скопируйте адрес отсюда', linkShort: 'Ссылка', copyHereC: 'Скопируйте код отсюда',
     mutedTalk: 'Вы говорите, но микрофон выключен.', mutedTalkSp: 'Вы говорите, но микрофон выключен. Можно держать пробел, пока говорите.', holdOn: 'Говорите. Микрофон включён, пока держите пробел', darkRoom: 'Здесь темновато, вас плохо видно. Включить студийный свет?', darkYes: 'Включить', darkNo: 'Не нужно', saveChat: 'Сохранить чат', unmute: 'Включить',
     wsLost: 'Связь потеряна. Переподключаемся…', wsBack: 'Связь восстановлена.', backAgain: 'Нажмите «Назад» ещё раз, чтобы выйти из звонка.',
     tapRestore: 'Звук или видео остановились. Коснитесь, чтобы вернуть.', restore: 'Вернуть', camBack: 'Камера снова работает.', micBack: 'Микрофон снова работает.', camLost: 'Камера отключилась: её заняло другое приложение или она пропала.', micLost: 'Микрофон отключился: его заняло другое приложение или он пропал.',
@@ -304,8 +304,8 @@ const I18N = {
     anPoll: 'Poll', anPollN: 'Quick poll', anPollStartAria: 'Start a poll', anPollN2: 'Poll: 2 options', anPollN3: 'Poll: 3 options', anPollN4: 'Poll: 4 options', anPollAnswered: 'Answered {n} of {m}', anPollHintLead: 'Ask your question aloud: students answer with the buttons', anPollMineL: 'Your answer:', anPollMine: 'Your answer: {l}', anPollClosed: 'Poll closed', anPollStartedLead: 'The poll has started. Ask your question aloud', anPollEnd: 'Close the poll', anPollAria: 'Poll: choose an answer', anPollLetter: 'Answer {l}', anPollResult: 'Poll results', anPollClose: 'Close the poll', anLessonAria: 'Lesson',
     anMuteShort: 'Switch off', anUnmuteShort: 'Switch on', anPeople: 'Who can draw', anPeopleNone: 'Nobody else is here', anMuteBtn: 'Switch drawing off: {name}', anUnmuteBtn: 'Switch drawing on: {name}', anRemoveBtn: 'Erase marks: {name}', anMarksOf: 'Marks by {name} erased', anMuted: 'The presenter switched your drawing off', anMutedShort: 'Drawing is off', anMutedOn: 'Your drawing was switched off', anUnmutedOn: 'You can draw again', anOutbox: 'No connection: {n} marks waiting', anRemovedMine: 'The presenter erased your marks', anMutedTag: 'cannot draw',
     inkNote: '{name} is drawing…', pvAria: 'Your screen share', anRedo: 'Redo', anWidthThin: 'thin', anWidthMid: 'medium', anWidthThick: 'thick',
-    film: 'Watch together', fmOverT: 'End the video?', fmOverP: 'This takes the place of the video: it closes for everybody.', fmOverY: 'End it and go on', fmOverN: 'Go on watching', gmFilmP: 'The video takes the place of the game: it ends for everybody.', pipNone: 'There is nobody to show now: the cameras are off.',
-    games: 'Games', gmLost: 'The connection was gone and the game has ended. You can start a new one.', fmLost: 'The connection was gone and the video has closed. Put it on again.', gpRow: 'Group photo', gmOverT: 'End the game?', gmOverP: 'A share or a board takes the place of the game: it ends for everybody.', gmOverY: 'End it and go on', gmOverN: 'Go on playing', gmNoLoad: 'It did not load. Check the connection and try again.',
+    film: 'Watch together', fmOverT: 'End the video?', fmOverP: 'To open the board, the video has to end for everyone.', fmOverS: 'To share your screen, the video has to end for everyone.', fmOverY: 'End the video', fmOverN: 'Keep watching', gmFilmP: 'The video takes the place of the game: it ends for everybody.', pipNone: 'There is nobody to show now: the cameras are off.',
+    games: 'Games', gmLost: 'The connection was gone and the game has ended. You can start a new one.', fmLost: 'The connection was gone and the video has closed. Put it on again.', gpRow: 'Group photo', gmOverT: 'End the game?', gmOverP: 'To open the board, the game has to end for everyone.', gmOverS: 'To share your screen, the game has to end for everyone.', gmOverY: 'End the game', gmOverN: 'Keep playing', gmNoLoad: 'It did not load. Check the connection and try again.',
     words: 'Words', myWords: 'My words', saveFail: 'Could not save the file', fileOpened: 'The file opened in a new tab: save it from there', fileDownloaded: 'The file went to your browser\'s downloads',
     imgFail: 'Could not make the picture', imgDownloaded: 'The picture went to your browser\'s downloads', imgOpened: 'The picture opened in a new tab: press and hold it to save', imgNoFrame: 'There is no frame to save yet',
     faceZoomAria: 'Camera zoom',
@@ -363,14 +363,14 @@ const I18N = {
     tabEnh: 'Enhance', tabBg: 'Background', tabFace: 'Face', tabMask: 'Props', tabFilter: 'Filters', all: 'All',
     fxFace: 'Keep your face in the picture: masks and face effects follow it.',
     fxLoading: 'Loading the neural networks…', fxNoFace: 'No face found: move closer to the camera and add light.', fxError: 'Could not load the effects.', fxBgWait: 'Preparing the background. The whole picture is blurred for now.', fxBgFail: 'The background did not load. The whole picture is blurred: your room is not seen.', fxBgOff: 'No background', bgBad: 'The browser cannot open this picture. Use a JPG or a PNG.', fxNoCam: 'Turn the camera on to see the effect.', fxNoFilter: 'Not supported by this browser', fxEmpty: 'Nothing found',
-    dSlow: 'the picture is jerky.', manyWin: 'The call is open in several windows on this device: they share the internet and the processor.', diagOkS: 'All good.',
+    dSlow: 'the picture is jerky.', manyWin: 'The call is open in several windows on this device: they share the internet and the processor.', diagOkS: 'All good: the picture is as large as it needs to be now.',
     diagOk: 'All good: the picture runs without limits.',
     presentFaces: 'Your camera stays on: they see both your screen and your face.', presentNoCam: 'Your camera is off. Turn it on so they can see your face too.', faceOld: '{names}: old version of the page, they see only the screen instead of your face.',
     youSendScreen: 'You are sending the screen', theirScreen: 'Screen', shLevel: 'Screen on a weak link', shLv1: 'fewer frames', shLv2: 'even fewer frames', shLv3: 'fewer frames and smaller', shLv4: 'the least that keeps text readable',
     youSend: 'You are sending', dCam: 'Camera delivers', picture: 'Picture', stream: 'Stream', codec: 'Codec', eng: 'Engine', eng_enough: 'the picture is clean', eng_try: 'trying more detail', eng_grow: 'looking for room', eng_full: 'gives the most', eng_scene: 'more bits do not help', eng_line: 'as much as the network carries', eng_loss: 'holding back: lost packets', eng_heat: 'sparing the device', eng_viewer: 'sparing the other side', eng_away: 'they are not looking now: we send less', eng_tiny: 'their window is small: more is not needed', eng_theirs: 'their device cannot keep up: we send less', eng_aways: 'nobody is looking now: we send less', eng_tinies: 'nobody needs it bigger now', eng_screen: 'the screen comes first: your face is sent smaller', eng_chosen: 'as chosen in the quality settings', fitWin: 'fits the window', fromYou: 'From you', delay: 'Delay', loss: 'Loss', path: 'Route',
     direct: 'Direct', relay: 'Through a server', dBest: 'best {n}', sideWay: 'Delay through a server', viaSfu: 'Through the group server', connecting: 'Connecting…', fr_other: '{n}~fps', mbps: 'Mbps', ms: 'ms', swEnc: 'software',
     dCpu: 'The processor cannot keep up with encoding: close heavy tabs and apps or pick Balanced.', dBw: 'Not enough bandwidth: use a cable or 5 GHz Wi-Fi, turn VPN off, or pick Balanced.',
-    dCamLow: 'The camera delivers less than 1080p: pick another camera.', dCamMac: 'On a Mac an iPhone works through Continuity Camera.', dFps: 'The camera lowers its frame rate in dim light: add light in front of you.',
+    dCamLow: 'The picture is soft: the camera films in {n}p. You can pick another camera.', stGood: 'The connection is good', stBad: 'The connection is weak', stMore: 'Details', dCamMac: 'On a Mac an iPhone works through Continuity Camera.', dFps: 'The camera lowers its frame rate in dim light: add light in front of you.',
     dRelay: 'The connection goes through a server: it adds delay and cuts quality. Try another network.', dLoss: 'Packets are being lost: check the Wi-Fi, there may be interference.',
     dPeerLow: 'sends a small picture (their link, processor or camera).', dPeerCpu: 'their processor cannot keep up encoding, the picture is cut down. Ask them to close heavy tabs or pick Balanced.',
     dPeerBw: 'their upload is too weak (Wi-Fi, VPN?).', dPeerCam: 'their camera only delivers', dPeerSends: 'is sending',
@@ -388,7 +388,7 @@ const I18N = {
     recSaved: 'Recording saved to Downloads.', recReady: 'The recording is ready.', recSimple: 'This call is being recorded.', recStopIt: 'Stop', flipNo: 'The other camera is busy or unavailable right now.', capOut: 'Captions are off: speech recognition is unavailable right now.', recStarted: '{name} is recording the call.',
     pipNo: 'Picture in picture is not available in this browser.', capNo: 'Speech recognition is unavailable in this browser or was blocked.',
     capHint: 'Captions are on. Your browser recognises your speech (Chrome sends the sound to Google).',
-    copyFail: 'Could not copy the link. Select the address and copy it by hand.', gotIt: 'Got it',
+    copyFail: 'Could not copy the link. Select the address and copy it by hand.', gotIt: 'Got it', copyHere: 'Copy the address from here', linkShort: 'Link', copyHereC: 'Copy the code from here',
     mutedTalk: 'You are talking, but your microphone is off.', mutedTalkSp: 'You are talking, but your microphone is off. You can hold Space while you talk.', holdOn: 'Go on. The microphone is on while you hold Space', darkRoom: 'It is rather dark, you are hard to see. Turn on the studio light?', darkYes: 'Turn on', darkNo: 'No need', saveChat: 'Save the chat', unmute: 'Turn on',
     wsLost: 'Connection lost. Reconnecting…', wsBack: 'Connection is back.', backAgain: 'Press Back again to leave the call.',
     tapRestore: 'Sound or video stopped. Tap to bring it back.', restore: 'Restore', camBack: 'The camera is working again.', micBack: 'The microphone is working again.', camLost: 'The camera stopped: another app took it, or it was unplugged.', micLost: 'The microphone stopped: another app took it, or it was unplugged.',
@@ -892,7 +892,7 @@ function homeRooms(n) { // what the page shows is known before the module is her
 }
 function homeLoad() {
   return homeP ||= part('/home.js?v=1').then((m) => {
-    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, week: weekNote, homeRooms, origin: LINKS, tail: enTail, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
+    addStrings(m.STR); homeM = m.createHome({ $, $$, t, esc, svg, toast, byHand, live, noLoad, refocus, keepFocus, touch: isTouch, rooms: myRooms, week: weekNote, homeRooms, origin: LINKS, tail: enTail, link: roomLink, words: () => `${rnd(WORDS_A)}-${rnd(WORDS_B)}`, join: quickJoin, open: (tr, k) => { if (open?.name !== 'home') openOverlay('home', tr, k); }, close: (now) => { if (open?.name === 'home') closeOverlay(now); }, isOpen: () => open?.name === 'home', a2hsOff, bip: () => bip, bipUsed: () => { bip = null; } });
     homeM.render(); return homeM;
   }).catch((e) => { console.warn('home', e); homeP = null; staleProbe('/home.js?v=1'); return null; });
 }
@@ -904,7 +904,7 @@ function myPeople() { try { return JSON.parse(localStorage.getItem('gc-people') 
 function callsLoad() {
   if (!CALLS) return Promise.resolve(null);
   return callsP ||= part('/calls.js?v=1').then(async (m) => {
-    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, origin: LINKS, tail: enTail, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0, week: weekNote,
+    addStrings(m.STR); callsM = await m.createCalls({ $, $$, t, esc, svg, toast, byHand, dismiss, live, noLoad, refocus, keepFocus, S, peers, vapid: CALLS, origin: LINKS, tail: enTail, touch: isTouch, ios: IS_IOS, installed: INSTALLED, ask, audio: ensureAudioCtx, leave, join: quickJoin, worker: swOn, label: nameCall, callOf: (room) => callNames[room], tidy: () => closeOverlay(true, true), hasRooms: () => myRooms().length > 0, week: weekNote,
       homeSync: () => homeRooms(myRooms().length), setName: (n) => { if (!S.live) { S.name = n; S.noName = false; } try { localStorage.setItem('gc-name', n); } catch {} $('#homeName').value = n; nameError(false); }, newRoom: async () => (await homeLoad())?.newRoom($('#peopleNew')), a2hs: async () => (await homeLoad())?.help($('#a2hsOpen')),
       open: (tr, k) => { if (open?.name !== 'people') openOverlay('people', tr, k); }, close: (now) => { if (open?.name === 'people') closeOverlay(now); }, isOpen: () => open?.name === 'people' }); return callsM;
   }).catch((e) => { console.warn('calls', e); callsP = null; staleProbe('/calls.js?v=1'); callsAgain(); return null; });
@@ -1749,7 +1749,7 @@ const filmFace = (p) => !!FM?.watching(p.id); // both of us watch: each is a sma
 function playMenu() { $('#mPip').hidden = !peers.size || !pipMode(); // two rows of More: "Игры" (there is somebody to play with, no lesson is on) and one row for pictures: the photo of everybody, or, alone and in a lesson, the picture of one tile as before (that one is always on the tile itself too)
   const l = lessonNow(), many = peers.size > 0 && S.playOn && !S.simple; $('#mGames').hidden = !many || l; $('#mFilm').hidden = !(peers.size > 0 && S.filmOk && !S.simple) || l; $('#mFilmV').textContent = FM?.kind() || ''; $('#mGamesV').textContent = GM?.G.s ? GM.kind() : ''; const g = many && !l; $('#mSnap').dataset.k = g ? 'all' : ''; $('#mSnap .row-l').textContent = t(g ? 'gpRow' : 'snap');
 }
-const gameAsk = (run) => (filmOn() ? ask('fmOverT', 'fmOverP', 'fmOverY', 'fmOverN', run) : gameOn() ? ask('gmOverT', 'gmOverP', 'gmOverY', 'gmOverN', run) : run()); // a share or a board never ends a game or a film silently
+const gameAsk = (run, board) => (filmOn() ? ask('fmOverT', board ? 'fmOverP' : 'fmOverS', 'fmOverY', 'fmOverN', run) : gameOn() ? ask('gmOverT', board ? 'gmOverP' : 'gmOverS', 'gmOverY', 'gmOverN', run) : run()); // a share or a board never ends a game or a film silently
 function wordsMenu() { // the row in the lesson menu: the leader always has it, a student once there are words. A phone that watches a share has no lesson menu: there it is a row of More, only while the lesson runs
   const on = !!AN?.sess && !S.simple, n = WD?.n() || 0, may = on && (iLead() || n > 0), v = n ? String(n) : ''; $('#dmWords').hidden = !may; $('#dmWordsV').textContent = v; $('#mWords').hidden = !may || !!deskMode; $('#mWordsV').textContent = v;
 }
@@ -2062,7 +2062,8 @@ const byRail = (el) => deskMode && !S.fold && el.matches('#deskMenu,#pagesPop') 
 function placePop(el, trigger) {
   const side = byRail(el); el.classList.toggle('as-col', side === 'as-col'); el.classList.toggle('as-foot', side === 'as-foot'); el.style.bottom = el.id === 'morePop' ? el.style.bottom : '';
   if (side) { const r = $('#deskRail').getBoundingClientRect(); if (side === 'as-foot') { el.style.top = 'auto'; el.style.bottom = Math.round(innerHeight - r.bottom) + 'px'; el.style.setProperty('--foot', Math.ceil(r.height) + 'px'); } else el.style.setProperty('--foot', Math.ceil(innerWidth - r.left) + 'px'); return; }
-  if (el.id === 'morePop') { const d = $('#dock').getBoundingClientRect(), w = el.offsetWidth, me = $('.ptile.pip')?.getBoundingClientRect(), max = me && me.bottom > d.top - el.offsetHeight && me.left > d.right && me.left - w - 12 >= 0 ? me.left - w - 12 : innerWidth - w, x = Math.round(Math.max(0, Math.min(max, d.left + d.width / 2 - w / 2))); Object.assign(el.style, { left: x + 'px', top: 'auto', bottom: Math.round(innerHeight - d.top) + 'px' }); el.style.setProperty('--ox', '50%'); el.style.setProperty('--oy', '100%'); return; } // (this one stands on the dock and leaves my own small picture free when there is room; a row that comes or goes while it is open changes its upper edge only)
+  if (el.id === 'morePop' && innerWidth >= 1024 && innerHeight > 480) { const d = $('#dock').getBoundingClientRect(), me = $('.tile.pip')?.getBoundingClientRect(), foot = me && me.width && me.right > innerWidth - 420 && me.bottom > innerHeight / 2 ? me.top : innerWidth - 420 < d.right ? d.top : innerHeight; el.classList.add('as-col'); el.style.setProperty('--foot', '0px'); el.style.bottom = Math.round(innerHeight - foot) + 'px'; return; } // (a computer: a column at the right edge, beside the face, not over it; my own small picture and the dock stay free)
+  if (el.id === 'morePop') { const d = $('#dock').getBoundingClientRect(), w = el.offsetWidth, me = $('.tile.pip')?.getBoundingClientRect(), max = me && me.bottom > d.top - el.offsetHeight && me.left > d.right && me.left - w - 12 >= 0 ? me.left - w - 12 : innerWidth - w, x = Math.round(Math.max(0, Math.min(max, d.left + d.width / 2 - w / 2))); Object.assign(el.style, { left: x + 'px', top: 'auto', bottom: Math.round(innerHeight - d.top) + 'px' }); el.style.setProperty('--ox', '50%'); el.style.setProperty('--oy', '100%'); return; } // (this one stands on the dock and leaves my own small picture free when there is room; a row that comes or goes while it is open changes its upper edge only)
   const tr = trigger.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, gap = 12;
   const x = Math.round(Math.max(8, Math.min(innerWidth - w - 8, tr.left + tr.width / 2 - w / 2)));
   const above = tr.top - gap - h > 8, y = Math.max(8, Math.round(above ? tr.top - gap - h : Math.min(innerHeight - h - 8, tr.bottom + gap)));
@@ -2086,9 +2087,10 @@ function openOverlay(name, trigger, byKey) {
   if (kind === 'pop') placePop(el, trigger || $('#bMore')); else if (kind === 'panel') overJoin(el);
   if (kind === 'panel' && inCall && besidePanel(name)) flip(panelFlipSet(), () => { $('#call').classList.add('has-panel'); layout(); });
   void el.offsetWidth; el.dataset.open = 'true';
-  if (kind === 'sheet') { const sc = $('#scrim'); sc.hidden = false; sc.style.opacity = ''; void sc.offsetWidth; sc.dataset.open = 'true'; $('#app').inert = true; }
+  const dim = kind === 'sheet' || (kind === 'panel' && document.body.dataset.view === 'home'); // (on a computer the sheet of the home page stands beside it: the page steps back, so that one thing is lit)
+  if (dim) { const sc = $('#scrim'); sc.hidden = false; sc.style.opacity = ''; void sc.offsetWidth; sc.dataset.open = 'true'; if (kind === 'sheet') $('#app').inert = true; else document.body.classList.add('under-sheet'); }
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
-  open = { el, name, trigger, kind, byKey: !!byKey, at: location.pathname + location.search + location.hash };
+  open = { el, name, trigger, kind, dim, byKey: !!byKey, at: location.pathname + location.search + location.hash };
   wakeUI(); hideTip();
   if (name === 'more' || name === 'desk') { const ms = $('.menu-scroll', el); ms.scrollTop = 0; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // opens at the top: what people do together comes first; a soft edge at its foot shows when more waits below
   if (name === 'chat') { if (!$('#chatEmpty').hidden) paintArt($('#chatArt'), 'dove', scene2('dove')); chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
@@ -2104,10 +2106,10 @@ function closeOverlay(instant, keepFocus) {
   const ms = instant ? 0 : o.kind === 'sheet' ? 250 : o.kind === 'panel' ? 190 : 130;
   clearTimeout(o.el._t); o.el._t = setTimeout(() => { o.el.hidden = true; o.el.removeAttribute('data-open'); o.el.style.transform = ''; }, ms);
   if (instant) { o.el.hidden = true; o.el.removeAttribute('data-open'); }
-  if (o.kind === 'sheet') { const sc = $('#scrim'); sc.dataset.open = 'false'; sc.style.opacity = ''; $('#app').inert = false; setTimeout(() => { if (!open || open.kind !== 'sheet') sc.hidden = true; }, instant ? 0 : 250); }
+  if (o.dim) { const sc = $('#scrim'); sc.dataset.open = 'false'; sc.style.opacity = ''; $('#app').inert = false; document.body.classList.remove('under-sheet'); setTimeout(() => { if (!open?.dim) sc.hidden = true; }, instant ? 0 : 250); }
   if (o.kind === 'panel' && $('#call').classList.contains('has-panel')) flip(panelFlipSet(), () => { $('#call').classList.remove('has-panel'); layout(); });
   if (o.trigger?.hasAttribute('aria-expanded')) o.trigger.setAttribute('aria-expanded', 'false');
-  const back = o.trigger && (o.trigger.isConnected ? o.trigger : pressSig(o.trigger) && $$('button').find((b) => b.offsetParent && pressSig(b) === pressSig(o.trigger))); if (!keepFocus && back && (o.byKey || o.el.contains(document.activeElement))) back.focus({ preventScroll: true }); // focus returns to what opened it (or to the same key, if its list was drawn anew)
+  const back = o.trigger && (o.trigger.isConnected ? o.trigger : pressSig(o.trigger) && $$('button').find((b) => b.offsetParent && pressSig(b) === pressSig(o.trigger))); if (!keepFocus && back && (o.byKey || o.el.contains(document.activeElement))) { tipBack = true; back.focus({ preventScroll: true }); tipBack = false; } // focus returns to what opened it (or to the same key, if its list was drawn anew)
   onClose(o.name); wakeUI();
 }
 const closePops = () => { if (open && open.kind === 'pop') closeOverlay(true); };
@@ -2214,10 +2216,10 @@ document.addEventListener('click', (e) => {
 });
 
 // ---- tooltips (fine pointers and keyboard only): the first waits, neighbours are instant
-const tip = $('#tip'); let tipT = 0, tipWarm = 0, tipFor = null;
+const tip = $('#tip'); let tipT = 0, tipWarm = 0, tipFor = null, tipBack = false; // (tipBack: a sheet that closes is giving the focus back; nobody has asked what the key is)
 function tipText(el) { const k = el.dataset.tipOn ? (el.getAttribute('aria-pressed') === 'false' ? el.dataset.tipOff : el.dataset.tipOn) : el.dataset.tip; return k ? t(k) : ''; }
 function showTip(el, instant) {
-  const text = tipText(el); if (!text || isTouch() || !el.isConnected || el.offsetParent === null) return;
+  const text = tipText(el), said = $('.kl', el); if (!text || said?.offsetParent && said.offsetWidth > 1 /* (its name is written on it already) */ || isTouch() || !el.isConnected || el.offsetParent === null) return;
   tipFor = el; tip.innerHTML = `<span>${esc(text)}</span>` + (el.dataset.key ? `<kbd class="kbd">${esc(el.dataset.key)}</kbd>` : '');
   tip.classList.toggle('no-key', !el.dataset.key); tip.hidden = false;
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, below = r.top < 70;
@@ -2233,7 +2235,7 @@ document.addEventListener('pointerover', (e) => {
 });
 document.addEventListener('pointerout', (e) => { const el = e.target.closest?.('[data-tip],[data-tip-on]'); if (el && !el.contains(e.relatedTarget)) hideTip(); });
 document.addEventListener('pointerdown', hideTip, true);
-document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-tip],[data-tip-on]'); if (el && el.matches(':focus-visible')) showTip(el, true); });
+addEventListener('resize', () => hideTip()); /* (the key it stood over has moved) */ document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-tip],[data-tip-on]'); if (el && !tipBack && el.matches(':focus-visible')) showTip(el, true); });
 document.addEventListener('focusout', hideTip);
 (() => { // the dock answers as one object: a single highlight glides behind its keys (mouse only)
   const dock = $('#dock');
@@ -4378,11 +4380,16 @@ async function newLinkMove() { // a fresh room for the person who leads: the lin
 }
 $('#bShare').onclick = () => { if (S.sharing) return void (performance.now() - S.shAt > 1500 && stopShareAsk()); /* (an impatient second press, made while the window was still being chosen, ended the share at once) */ const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; gameAsk(() => { if (!IS_SAFARI) { hostNote(); afterHostNote(shareHint); } startShare(); }); };
 $('#bLeave').onclick = () => (S.simple ? ask('simpleLeaveT', '', 'simpleLeaveY', 'simpleLeaveN', () => leave()) : leave()); // one tap; the ended screen ignores input for 600 ms, so a double tap cannot fall through
+function byHand(host, text, k = 'copyHere') { // the browser would not copy: the whole text stands in a field, chosen already, in the sheet where the key was pressed
+  let b = $('.iv-hand', host); if (!b) { b = document.createElement('div'); b.className = 'iv-hand'; b.setAttribute('role', 'alert'); host.insertBefore(b, $(':scope > .btn', host)); }
+  b.innerHTML = `<p class="iv-p">${esc(t(k))}</p><p class="iv-url is-hand" translate="no">${esc(text)}</p>`; b.scrollIntoView({ block: 'nearest' }); getSelection().selectAllChildren(b.lastChild);
+}
 async function copyLink(btn, share) {
   const url = roomLink(S.room);
   if (share && navigator.share) { try { await navigator.share({ url, title: 'Glass' }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); swapLabel(btn); live(t('liveCopied')); } // the label is the feedback; no toast
-  catch { toast({ kind: 'err', icon: 'alert', text: t('copyFail'), sticky: true, actions: [{ label: t('gotIt') }] }); }
+  catch { const m = await ivLoad(); if (!S.live) return; if (!m) return void toast({ kind: 'err', icon: 'alert', text: t('copyFail'), sticky: true, actions: [{ label: t('gotIt') }] }); // the browser refuses: the whole address, chosen already, waits in the invitation to be copied by hand
+    m.byHand(); if (open?.name !== 'invite') { m.open(); openOverlay('invite', btn.isConnected && btn.offsetParent ? btn : $('#copyLink')); } m.pick(); }
 }
 // "Пригласить": a computer copies the link at once and shows the QR code beside it; a phone gets one sheet with the same (public/invite.js). Without the module the key does what it always did.
 let IV = null, ivP = null;
@@ -4405,7 +4412,7 @@ $('#handBtn').onclick = () => setHand(!S.hand);
 $('#mHand').onclick = () => { setHand(!S.hand); closeOverlay(); };
 $('#bReact').onclick = (e) => openOverlay('react', $('#bReact'), e.detail === 0);
 $('#bChat').onclick = (e) => openOverlay('chat', $('#bChat'), e.detail === 0);
-$('#bMore').onclick = (e) => { updateControls(); openOverlay('more', $('#bMore'), e.detail === 0); };
+$('#bMore').onclick = (e) => { updateControls(); $('#mChat').hidden = kindOf($('#morePop')) !== 'sheet' && !!$('#bChat').offsetParent; /* (it stands in the dock already; on a phone the sheet covers the dock) */ openOverlay('more', $('#bMore'), e.detail === 0); };
 $('#mChat').onclick = (e) => reopen('chat', e.detail === 0);
 $('#mSettings').onclick = (e) => reopen('settings', e.detail === 0);
 $('#mFx').onclick = (e) => reopen('fx', e.detail === 0);
@@ -4416,7 +4423,7 @@ const closeMoreSoon = () => setTimeout(() => { if (open?.name === 'more') closeO
 $('#mCaps').onclick = () => { S.caps ? stopCaps() : startCaps(); $('#caps').hidden = !S.caps; updateControls(); closeMoreSoon(); };
 $('#mRec').onclick = () => { S.rec ? stopRec() : startRec(); updateControls(); closeMoreSoon(); };
 $('#mPip').onclick = () => { closeOverlay(true); togglePip(); };
-$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) boardClose(); return; } gameAsk(() => { hostNote(); openBoard(); }); };
+$('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) boardClose(); return; } gameAsk(() => { hostNote(); openBoard(); }, true); };
 $('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); closeMoreSoon(); };
 $('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }); updateControls(); };
 $('#mSnap').onclick = async () => { const all = $('#mSnap').dataset.k === 'all'; closeOverlay(all, all); if (all) { const p = await photoLoad(); if (!p) noLoad(); else if (!p.start()) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return; } const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
@@ -5439,6 +5446,7 @@ function placeInk(instant) { // the hairline under the tabs runs to its new plac
 }
 $$('#fxTabs [role="tab"]').forEach((b) => (b.onclick = (e) => { if (fxTab !== b.dataset.tab) { fxQuery = ''; $('#fxSearch').value = ''; } fxTab = b.dataset.tab; renderFx(); fxShow(); placeInk(e.detail === 0); if (!RM.matches) $('#fxGrid').animate([{ opacity: 0, translate: '0 6px' }, { opacity: 1, translate: '0 0' }], Mv.spring('sheet')); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }));
 // the previews: our own engine on the drawn portrait (scripts/fxthumbs.mjs), 2-4 KB each, fetched when a row is about to be seen
+const tabEdges = (e) => { e.classList.toggle('can-left', e.scrollLeft > 4); e.classList.toggle('can-right', e.scrollLeft + e.clientWidth < e.scrollWidth - 4); }; { const e = $('#fxTabs'); e.addEventListener('scroll', () => tabEdges(e), { passive: true }); new ResizeObserver(() => tabEdges(e)).observe(e); }
 const FXPIC = '/art/v4/fx/', fxSee = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const i = e.target; fxSee.unobserve(i); i.onload = () => i.classList.add('in'); i.onerror = () => { i.closest('.fx-chip')?.classList.add('is-plain'); i.outerHTML = svg('blend'); }; i.src = i.dataset.src; } }, { root: $('#fxGrid'), rootMargin: '60px 0px' });
 function renderFx() {
   $$('#fxTabs [role="tab"]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === fxTab)));
@@ -5455,7 +5463,7 @@ function renderFx() {
   if (g._sig === sig) $$('.fx-chip', g).forEach((b) => b.setAttribute('aria-pressed', onOf(b.dataset.id)));
   else {
     g._sig = sig; const kind = fxTab + fxGroup[fxTab] + q, top = g._kind === kind ? g.scrollTop : 0; g._kind = kind;
-    g.innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id), plain = i.id === 'none' || i.id === 'image', pic = plain ? svg(i.id) : `<img alt="" width="240" height="180" decoding="async" data-src="${FXPIC}${fxTab}/${esc(i.id)}.webp">`; const wide = isEnh ? `<small>${esc(t('fxEnh_' + i.id))}</small>` : ''; return `<button class="fx-chip${plain ? ' is-plain' : ''}${isEnh ? ' is-wide' : ''}" type="button" data-id="${esc(i.id)}" aria-pressed="${onOf(i.id)}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${pic}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i.id === 'none' ? t('fxOff') : i[lang])}${wide}</span></button>`; }).join('');
+    g.innerHTML = items.map((i) => { const ok = Fx.filterAvailable(i.id), plain = i.id === 'none' || i.id === 'image', pic = plain ? svg(i.id) : `<img alt="" width="240" height="180" decoding="async" data-src="${FXPIC}${fxTab}/${esc(i.id)}${isEnh ? '-2' : ''}.webp">`; const wide = isEnh ? `<small>${esc(t('fxEnh_' + i.id))}</small>` : ''; return `<button class="fx-chip${plain ? ' is-plain' : ''}${isEnh ? ' is-wide' : ''}" type="button" data-id="${esc(i.id)}" aria-pressed="${onOf(i.id)}" ${ok ? '' : `disabled title="${esc(t('fxNoFilter'))}"`}><span class="th">${pic}<span class="tick">${svg('check')}</span></span><span class="nm">${esc(i.id === 'none' ? t('fxOff') : i[lang])}${wide}</span></button>`; }).join('');
     g.scrollTop = top; $$('.fx-chip', g).forEach((b) => (b.onclick = () => pickFx(fxTab, b.dataset.id)));
     if (!items.some((i) => i.id !== 'none')) g.insertAdjacentHTML('beforeend', `<div class="fx-empty" role="status">${scene2('lens')}<p>${esc(t('fxEmpty'))}</p></div>`);
     fxSee.disconnect(); $$('img[data-src]', g).forEach((i) => fxSee.observe(i));
@@ -5558,7 +5566,12 @@ function sizeWhyGroup(out) { // the same for the one connection of a group: the 
 const res = (w, h, f) => (w && h ? `${w}\u00a0×\u00a0${h}, ${plural('fr', Math.round(f || 0))}` : '—');
 const mbpsTxt = (x) => `${num(x)}\u00a0${t('mbps')}`;
 const raySign = (n) => `<svg class="rays5" viewBox="0 0 52 40" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<rect class="${i < n ? 'on' : ''}" x="${i * 10.6}" y="${28 - i * 7}" width="8" height="${12 + i * 7}" rx="1.6"/>`).join('')}</svg>`; // five fat steps, all lit: a good connection
-function statsVerdict(dg, less) { const u = [...new Set(dg)], kin = kinN() > 1 ? `<p class="dg">${esc(t('manyWin'))}</p>` : ''; /* (less: the picture is small for a good reason, so not "without limits") */ return u.length ? `<p class="verdict">${raySign(Math.max(1, 4 - u.length))}<span>${esc(u[0])}</span></p>` + u.slice(1).map((x) => `<p class="dg">${esc(x)}</p>`).join('') + kin : `<p class="verdict">${raySign(5)}<span>${esc(t(less ? 'diagOkS' : 'diagOk'))}</span></p>` + kin; }
+// First one plain sentence about the line and its steps; what is wrong or fine with the picture in a second one; every number waits under "Подробно"
+function statsDraw(weak, dg, less, facts) {
+  const b = $('#statsBody'), u = [...new Set(dg)]; if (!$('.st-facts', b)) b.innerHTML = '<div class="st-top"></div><details class="st-more"><summary></summary><div class="st-facts"></div></details>';
+  const top = peers.size ? `<p class="verdict">${raySign(weak ? (u.length > 1 ? 1 : 2) : 5)}<span>${esc(t(weak ? 'stBad' : 'stGood'))}</span></p>` + (u.length ? u : weak ? [] : [t(less ? 'diagOkS' : 'diagOk')]).concat(kinN() > 1 ? t('manyWin') : []).map((x) => `<p class="dg">${esc(x)}</p>`).join('') : `<p class="verdict">${raySign(0)}<span>${esc(t('statsAlone'))}</span></p>`;
+  $('.st-top', b).innerHTML = top; $('.st-more', b).hidden = !facts; $('summary', b).textContent = t('stMore'); $('.st-facts', b).innerHTML = facts;
+}
 function netState(weak) { // the words that say it: the top chip, the More row, a chip on a person's tile
   $('#netFlag').hidden = !weak; $('#roomWrap').classList.toggle('has-net', weak); $('#mStatsV').textContent = t(weak ? 'statsWeak' : 'statsGood');
 }
@@ -5589,7 +5602,7 @@ async function pollStatsSfu() {
     html += `<section class="sec"><h3 class="sec-h">${esc(p.name)}</h3><dl class="facts">` + fact('picture', seenOf(p) ? res(r.frameWidth, r.frameHeight, r.framesPerSecond) + (fits(p, r) ? ` (${esc(t('fitWin'))})` : '') : '—') + fact('stream', mbpsTxt(seenOf(p) ? m : 0)) + '</dl></section>';
   }
   if (slow.length) dg.push(`${listNames(slow)}: ${t('dSlow')}`); netState(weak); // (the sign of a weak line at the top and "all good" here would contradict each other)
-  if (!panel.hidden) $('#statsBody').innerHTML = statsVerdict(dg, less) + html;
+  if (!panel.hidden) statsDraw(weak, dg, less, html);
 }
 async function pollStats() {
   kinTick(true); if (S.sfuMode) return pollStatsSfu();
@@ -5620,7 +5633,7 @@ async function pollStats() {
     if (o.out) {
       const why = o.out.qualityLimitationReason; if (netPlan(p).paused) dg.push(t('netPause')); else if (netPlan(p).heat) dg.push(t(IS_MOBILE ? 'dHeat' : 'dCpu')); else if (netPlan(p).low) dg.push(t('dNet')); else if (why === 'cpu') dg.push(t('dCpu')); else if (why === 'bandwidth') dg.push(t('dBw'));
       if (S.codecErr) dg.push(t('dCodec'));
-      if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow') + (/Mac/.test(navigator.platform || UA) ? ' ' + t('dCamMac') : '')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
+      if (cs?.height && cs.height < 1000 && !IS_MOBILE) dg.push(t('dCamLow', { n: Math.min(cs.width, cs.height) }) + (/Mac/.test(navigator.platform || UA) ? ' ' + t('dCamMac') : '')); if (cs?.frameRate && cs.frameRate < 22) dg.push(t('dFps'));
       if ((!why || why === 'none') && o.out.frameHeight && cs?.height && Math.min(o.out.frameWidth, o.out.frameHeight) < Math.min(cs.width, cs.height) * 0.7 && Math.min(o.out.frameWidth, o.out.frameHeight) < netPlan(p).top * 0.9 && !dg.length && !(p.hint?.cap <= netPlan(p).top)) dg.push(t('dRes')); // short sides: phones report the camera rotated
     }
     if (p.gaps >= 3 && p.state.mic !== false) dg.push(`${p.name}: ${t('dVoice', { n: Math.round(p.gaps) })}`); // (whatever the size of the picture)
@@ -5645,7 +5658,7 @@ async function pollStats() {
   const eng = !mine ? '' : engFact(secs.length > 1 && /^(away|tiny)$/.test(mine.why) ? (secs.every((x) => x.why === 'away') ? 'aways' : 'tinies') : mine.why || E.why(mine.id) || chosen()); // (the biggest one is small for the sake of the one who looks at it: then nobody needs more)
   const theirs = secs.map((x) => x.a + (secs.length > 1 && x.id !== mine?.id && (x.size < mine?.size * 0.95 || x.why !== mine?.why) ? x.you : '') + '</dl></section>').join('');
   const c = S.rawVideo ? S.rawVideo.getSettings() : null, camLine = c ? fact('dCam', res(c.width, c.height, c.frameRate)) : '';
-  if (!panel.hidden) $('#statsBody').innerHTML = (peers.size ? statsVerdict(dgAll, less) : `<p class="verdict">${raySign(0)}<span>${esc(t('statsAlone'))}</span></p>`) + (camLine || mine ? `<section class="sec"><h3 class="sec-h">${esc(t('youSend'))}</h3><dl class="facts">${camLine}${mine?.html || ''}${eng}</dl></section>` : '') + (mineSh ? `<section class="sec"><h3 class="sec-h">${esc(t('youSendScreen'))}</h3><dl class="facts">${mineSh}</dl></section>` : '') + theirs + (theirs.includes('class="sas"') ? `<p class="help sas-p">${esc(t('sasP'))}</p>` : '');
+  if (!panel.hidden) statsDraw(weak, dgAll, less, (camLine || mine ? `<section class="sec"><h3 class="sec-h">${esc(t('youSend'))}</h3><dl class="facts">${camLine}${mine?.html || ''}${eng}</dl></section>` : '') + (mineSh ? `<section class="sec"><h3 class="sec-h">${esc(t('youSendScreen'))}</h3><dl class="facts">${mineSh}</dl></section>` : '') + theirs + (theirs.includes('class="sas"') ? `<p class="help sas-p">${esc(t('sasP'))}</p>` : ''));
 }
 
 // ---------------- boot ----------------

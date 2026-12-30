@@ -163,7 +163,7 @@ export async function createCalls(x) { // x: what the page lends (see callsLoad 
     const f = $('form', body); if (f) f.onsubmit = (e) => { e.preventDefault(); if (mode === 'enter') enter(); else saveMe(); }; const inp = $('#pNameIn') || $('#pCodeIn'); if (inp) inp.oninput = () => { help(''); if (inp.id === 'pNameIn') cur.nm = inp.value; }; if (mode === 'enter' && !x.touch()) setTimeout(() => $('#pCodeIn')?.focus({ preventScroll: true }), 80);
   }
   const out = (s) => { const o = $('.p-out', body); if (o) { o.innerHTML = warnBox(s); o.scrollIntoView({ block: 'nearest' }); } };
-  async function copy(s) { try { await navigator.clipboard.writeText(s); toast({ icon: 'check', text: t('pCopied'), dwell: 2600 }); } catch { toast({ kind: 'err', icon: 'alert', text: s, sticky: true, actions: [{ label: t('gotIt') }] }); } }
+  async function copy(s) { try { await navigator.clipboard.writeText(s); toast({ icon: 'check', text: t('pCopied'), dwell: 2600 }); } catch { x.byHand(body, s, /^https?:/.test(s) ? 'copyHere' : 'copyHereC'); } }
   body.onclick = async (ev) => {
     const ico = ev.target.closest('[data-ico]'); if (ico) { if (ico.dataset.ico === 'photo') { if (ico.getAttribute('aria-pressed') === 'true' || !$('.is-photo', ico)) return void ownPic(); } else cur.emo = ico.dataset.ico; cur.tch = 1; $$('[data-ico]', body).forEach((y) => y.setAttribute('aria-pressed', String(y === ico))); return; }
     const b = ev.target.closest('[data-pa]'); if (!b || b.classList.contains('busy') && Date.now() - b._at < 15000) return;

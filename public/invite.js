@@ -15,11 +15,12 @@ export const STR = {
 };
 export function createInvite({ $, t, esc, svg, send, url, copy, share, canMove, sharing, rec, pages, refit }) {
   const el = document.createElement('div'); el.className = 'pop sheetable pop-invite'; el.id = 'invitePop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'ivH'); el.hidden = true; $('#layer').append(el);
-  let face = 'link', code = null, tick = 0, waitT = 0; const grab = '<div class="grab only-sheet" aria-hidden="true"><i></i></div>';
+  let face = 'link', hand = false, code = null, tick = 0, waitT = 0; const grab = '<div class="grab only-sheet" aria-hidden="true"><i></i></div>';
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function draw() {
     clearInterval(tick); const link = url();
-    if (face === 'link') el.innerHTML = grab + `<div class="iv"><h2 class="iv-h" id="ivH">${esc(t('ivT'))}</h2><div class="iv-b"><div class="iv-qr">${qrSvg(link, t('ivQr'))}</div><div class="iv-s"><p class="iv-p">${esc(t('ivScan'))}</p><p class="iv-url" translate="no">${esc(link.replace(/^https?:\/\//, ''))}</p>`
+    const addr = (c) => `<p class="iv-url ${c}" translate="no">${esc(link.replace(/^https?:\/\//, ''))}</p>`;
+    if (face === 'link') el.innerHTML = grab + `<div class="iv"><h2 class="iv-h" id="ivH">${esc(t('ivT'))}</h2>${hand ? `<div class="iv-hand" role="alert"><p class="iv-p">${esc(t('copyHere'))}</p>${addr('is-hand')}</div>` : ''}<div class="iv-b"><div class="iv-qr">${qrSvg(link, t('ivQr'))}</div><div class="iv-s"><p class="iv-p">${esc(t('ivScan'))}</p>${hand ? '' : addr('')}`
       + `<button class="btn primary" type="button" id="ivCopy"><span class="swap"><span>${esc(t('copyLink'))}</span><span aria-hidden="true">${esc(t('copied'))}</span></span></button>${share ? `<button class="btn ghost" type="button" id="ivSend">${esc(t('shareLink'))}</button>` : ''}</div></div>`
       + (canMove() ? `<button class="row iv-move" type="button" id="ivMove">${svg('phone', 'ic-m')}<span class="row-l"><b>${esc(t('ivGo'))}</b><small>${esc(t('ivGoP'))}</small></span>${svg('chev-right', 'ic-m')}</button>` : '') + '</div>';
     else {
@@ -33,5 +34,6 @@ export function createInvite({ $, t, esc, svg, send, url, copy, share, canMove, 
   }
   const ask = () => { code = null; clearTimeout(waitT); face = 'move'; draw(); $('#ivBack').focus({ preventScroll: true }); const fail = () => { if (!code) { code = { fail: true, until: 0 }; draw(); } }; if (send({ type: 'move' })) waitT = setTimeout(fail, 6000); else fail(); };
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'ivCopy') copy(b); else if (b.id === 'ivSend') copy(b, true); else if (b.id === 'ivMove' || b.id === 'ivAgain') ask(); else if (b.id === 'ivBack') { face = 'link'; code = null; clearTimeout(waitT); draw(); $('#ivMove')?.focus({ preventScroll: true }); } });
-  return { open() { face = 'link'; code = null; draw(); }, closed() { clearInterval(tick); clearTimeout(waitT); code = null; }, onCode(m) { if (el.hidden || face !== 'move') return; clearTimeout(waitT); code = m.c ? { c: m.c, until: Date.now() + (m.ttl || 120) * 1000 } : { fail: true, until: 0 }; draw(); } };
+  const pick = () => { const u = el.querySelector('.is-hand'); if (u) getSelection().selectAllChildren(u); }; // (the address is chosen: one press of the keys, or a long touch, copies it)
+  return { pick, byHand() { hand = true; if (!el.hidden) draw(); }, open() { face = 'link'; code = null; draw(); }, closed() { hand = false; clearInterval(tick); clearTimeout(waitT); code = null; }, onCode(m) { if (el.hidden || face !== 'move') return; clearTimeout(waitT); code = m.c ? { c: m.c, until: Date.now() + (m.ttl || 120) * 1000 } : { fail: true, until: 0 }; draw(); } };
 }

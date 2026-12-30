@@ -277,6 +277,7 @@ const server = http.createServer(async (req, res) => {
     const homeCard = url.pathname === '/', en = rel === '/index.html' && inEnglish(url, req, homeCard); // (the link of a room or an invitation says "somebody is calling you", the home page says what this is)
     if (rel === '/index.html' && !homeCard) headers = { ...headers, 'X-Robots-Tag': 'noindex, nofollow' }; // a room or an invitation whose link got onto a public page must not be found by a search engine (the cards of messengers do not look at this)
     if (rel.includes('\0')) return notFound(res, headers); // a NUL byte in a path makes fs throw: it is simply not a file
+    { const old = /^\/art\/v[12]\/([rmgs]\/[\w/-]+\.(?:webp|svg|png))$/.exec(rel); if (old && !fs.existsSync(path.join(PUBLIC, rel))) rel = '/art/v4/' + old[1]; } // (a page opened before the drawings moved still asks for them under the old address)
     const file = path.normalize(path.join(PUBLIC, rel)); if (file === path.join(PUBLIC, 'film.html')) headers = FILM_HEADERS; else if (file === path.join(PUBLIC, 'card.jpg')) headers = { ...SEC_HEADERS, 'Cross-Origin-Resource-Policy': 'cross-origin' };
     if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403, headers); return res.end(); }
     fs.stat(file, (e1, st) => {

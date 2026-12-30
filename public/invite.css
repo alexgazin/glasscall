@@ -30,3 +30,6 @@
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .pop-invite.is-sheet:not(#x){width:min(460px,62vw)}
   .is-sheet .iv:not(#x){padding-top:max(var(--s-16),var(--safe-t));padding-right:calc(var(--s-24) + var(--safe-r))}.is-sheet .iv-s .btn:not(#x){width:calc(100% + var(--s-24) + var(--safe-r));margin-right:calc((var(--s-24) + var(--safe-r)) * -1);min-height:var(--h-key-s);padding:var(--s-16) var(--s-16) var(--s-16) var(--s-24);font-size:var(--t-20)} }   /* (its colour reaches the edge of the glass, the words stay on this side of the rounded corner) */
 .pop-invite:not(.is-sheet) .iv:not(:has(.iv-move)) .iv-qr:not(#x){margin-bottom:var(--s-24)}
+/* the whole address is seen, and on a phone the scrap of paper is as wide as the column: two edges in the sheet */
+.iv-url:not(#x):not(#y){white-space:normal;overflow-wrap:anywhere;overflow:visible}
+@media (max-width:699.98px) and (orientation:portrait){ .is-sheet .iv-qr:not(.off):not(#x){width:100%;aspect-ratio:auto;display:grid;place-items:center;padding:var(--s-8) 0}.is-sheet .iv-qr:not(.off) svg:not(#x){width:min(100%,38dvh);height:auto} }

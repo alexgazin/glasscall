@@ -2735,7 +2735,7 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar,.topbar{top:max
 .panel-body{grid-auto-rows:max-content}
 .stage-art .scene :is(img,.plate){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 42%;-webkit-mask-position:50% 42%;mask-position:50% 42%}
 .stage-art .scene:is(.is-lamp-lit,.is-lamp-out):not(#x) :is(img,.plate){object-position:100% 42%;-webkit-mask-position:100% 42%;mask-position:100% 42%}   /* (the hand comes in over the edge of the window) */
-.stage-art .scene.is-ringing:not(#x) :is(img,.plate){object-position:0 100%;-webkit-mask-position:0 100%;mask-position:0 100%}.stage-art .wreath{margin:auto}
+.stage-art .scene.is-ringing:not(#x) :is(img,.plate){object-position:0 100%;-webkit-mask-position:0 100%;mask-position:0 100%}.stage-art .wreath{margin:auto auto 0}
 @media (min-width:700px) and (orientation:portrait){ .alone{padding-top:calc(var(--safe-t) + var(--s-64));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;text-align:left;justify-items:stretch}.alone-say{justify-items:start;padding-bottom:calc(var(--dock-h) + var(--h-key-l) + var(--s-56))} }
 @media (max-width:699.98px) and (orientation:portrait),(max-width:699.98px) and (min-height:480.02px),(max-width:479.98px){
   .alone{display:flex;flex-direction:column;justify-content:flex-end;top:calc(var(--safe-t) + 52px);bottom:calc(var(--dock-h) + var(--dock-t) + 14px)}
@@ -3167,5 +3167,42 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 #passInput{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:var(--t-24);letter-spacing:.06em}   /* (the dots of the system's own letters are as large as the words of a field) */
 @media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){ .few-rooms #home:not(.is-shut) .hero .who-win:not(#x){display:block} }
 @media (min-width:700px) and (min-height:480.02px) and (orientation:landscape){ #home:not(.is-shut) .masthead:not(#x):not(#y){padding-right:var(--s-40)}#home .room-more:not(#x){margin-right:var(--s-16)} }   /* (the three dots, the language and the field end on one line) */
-@media (orientation:portrait){ #home .room-more:not(#x){margin-right:calc(var(--gutter) - var(--s-24))} }
+@media (orientation:portrait){ #home .room-more:not(#x){width:var(--h-m);margin-right:max(0px,calc(var(--gutter) - var(--s-20)))} }
 @media (min-width:360px) and (max-width:699.98px) and (min-height:620.02px) and (orientation:portrait){ .lobby:has([data-face="pass"]) .ptile.preview:not(#x){height:clamp(120px,17dvh,200px)}.lf-pass .key-art:not(#x){min-height:var(--h-key-s)} }
+
+/* ---- a sheet of the home page on a wide window: the whole height of it, the page behind steps back and its key is no longer the lit one */
+body[data-view="home"] .panel{z-index:var(--z-sheet)}
+@media (min-width:700px) and (min-height:480.02px),(min-width:700px) and (orientation:portrait){ body[data-view="home"] .panel:not(#x){top:0;bottom:0;height:auto;max-height:none} }
+.under-sheet #home :is(#newCall,#joinByCode):not(#x):not(#y){background:var(--key-2);color:var(--key-2-ink)}
+/* the drawing of a sheet is as wide as its column: two edges in a sheet, and only the lit key goes over the right one */
+:is(#peopleBody .sheet-art.cover,#gmpBody > .sheet-art.cover,#fmpBody .sheet-art.cover):not(#x){width:100%;height:auto;margin:0;aspect-ratio:4/3}:is(#peopleBody,#gmpBody,#fmpBody) .sheet-art.cover:not(#x) img{width:100%;height:100%;object-fit:cover}
+@media (max-height:780px),(max-width:699.98px){ :is(#peopleBody .sheet-art.cover,#gmpBody > .sheet-art.cover,#fmpBody .sheet-art.cover):not(#x){aspect-ratio:2/1} }
+@media (max-width:699.98px) and (max-height:620px){ :is(#peopleBody .sheet-art.cover,#gmpBody > .sheet-art.cover,#fmpBody .sheet-art.cover):not(#x){aspect-ratio:3/1} }
+/* a text the browser would not copy: the whole of it in a field of its own, chosen already */
+.iv-hand{display:grid;gap:var(--s-8)}.iv > .iv-hand{margin-bottom:var(--s-20)}.iv-url.is-hand:not(#x){justify-self:stretch;padding:var(--s-10) var(--s-12);border-radius:var(--cut-s);background:var(--onyx-3);box-shadow:inset 0 -2px 0 var(--line-field);font:650 var(--t-17)/1.35 var(--sans);color:var(--ivory);white-space:normal;overflow-wrap:anywhere;overflow:visible;-webkit-user-select:text;user-select:text}.iv-hand .iv-p{margin:0;font-size:var(--t-15);font-weight:650;color:var(--ivory-2)}
+
+/* ---- More. On a computer it is a column beside the face; on a tablet a sheet that stands on the dock with two equal columns. What a line says about itself stands at its right end, on the same line */
+#morePop.as-col:not(#x):not(#y){display:block;width:400px;max-width:100vw;max-height:none;padding:0;overflow:hidden auto;border-radius:var(--cut-p)}#morePop[hidden]:not(#x):not(#y){display:none}
+#morePop:not(.is-sheet):not(#x) .menu-group:not(.mg-us){display:grid;align-content:start}
+#morePop:not(.is-sheet):not(#x) :is(.mg-pic,.mg-call) .row{width:100%;justify-content:flex-start;font-size:var(--t-17)}#morePop:not(.is-sheet):not(#x) :is(.mg-pic,.mg-call) .row-l{flex:1 1 auto;min-width:0}
+#morePop:not(.is-sheet):not(#x) :is(.mg-pic,.mg-call) .row-v{white-space:nowrap}
+#morePop.as-col:not(#x) .menu-scroll{display:flex;flex-direction:column;gap:var(--s-16);padding:0 var(--s-12) var(--s-20)}
+#morePop.as-col:not(#x) .mg-us{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}#morePop.as-col:not(#x) .mg-us .row{min-height:var(--h-key);font-size:var(--t-20);padding:0 var(--s-12) var(--s-16) var(--s-24);white-space:normal}#morePop.as-col:not(#x) .mg-us .row-l{white-space:normal;line-height:1.05}
+#morePop.as-col:not(#x) .mg-us .row:nth-child(odd of :not([hidden])):not(:has(~ .row:not([hidden]))){grid-column:1/-1}
+@media (hover:hover) and (pointer:fine) and (max-height:780px){ #morePop.as-col:not(#x) :is(.mg-pic,.mg-call) .row{min-height:var(--h-s)}#morePop.as-col:not(#x) .menu-scroll{gap:var(--s-12)}#morePop.as-col:not(#x) .mg-us .row{min-height:var(--h-key-s)} }
+@media (max-width:1023.98px),(max-height:480px){
+  #morePop:not(.is-sheet):not(#x) .menu-scroll{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--s-32)}#morePop:not(.is-sheet):not(#x) .mg-us{flex-wrap:wrap}#morePop:not(.is-sheet):not(#x) .mg-us .row{min-width:0}
+  #morePop:not(.is-sheet):not(#x) .mg-pic{grid-column:1;grid-row:2/span 2}#morePop:not(.is-sheet):not(#x) .mg-snd{grid-column:2}#morePop:not(.is-sheet):not(#x) .mg-room{grid-column:2;margin-top:var(--s-8)}
+}
+@media (max-height:480px) and (hover:hover) and (pointer:fine){ #morePop:not(.is-sheet):not(#x){width:min(100vw,640px)}#morePop:not(.is-sheet):not(#x) .mg-us .row{font-size:var(--t-20);min-height:var(--h-xl);padding:0 var(--s-12) var(--s-12) var(--s-24)}#morePop:not(.is-sheet):not(#x) :is(.mg-pic,.mg-call) .row{min-height:var(--h-s);font-size:var(--t-15)} }
+/* a small phone, nobody answers: two equal keys, "Ссылка" and "QR-код", and calling again under them */
+.ws{display:none}@media (max-width:699.98px) and (max-height:780px) and (orientation:portrait){ .calling #waitCopy .wl{display:none}.calling #waitCopy .ws{display:inline}.calling:not(.can-share) .linkrow:not(#x) .btn:not(#y){flex:1 1 0} }
+/* ---- the chat: what is seen of the keys ends on the margins of the sheet; its small menus stand in the line of things, over nothing */
+.composer:not(#x){padding-right:var(--s-28)}@media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .composer:not(#x){padding-right:var(--s-24)}.chat-search:not(#x){padding-right:var(--s-24)} }.chat-search{padding-right:var(--s-28)}
+.att-menu:not([hidden]):not(#x){position:static;order:-1;flex:1 1 100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-8);min-width:0;padding:0 0 var(--s-8);background:none}.att-menu button{background:var(--onyx-3)}
+.msg .msg-menu:not(#x){position:static;margin-top:var(--s-8);box-shadow:none;max-width:100%}.msg.own .msg-menu:not(#x){justify-self:end;margin-left:auto}
+/* the tabs of the effects: a word never ends at the edge as if it were cut off, it goes out */
+.tabs.can-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}.tabs.can-left{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}.tabs.can-left.can-right{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px calc(100% - 56px),transparent)}
+
+/* "Связь и качество": a sentence and the steps; the numbers wait under one word */
+.st-top{display:grid;gap:var(--s-12)}.st-top .dg{font-size:var(--t-17);line-height:1.4;color:var(--ivory-2);margin:0;padding:0}.st-more{margin-top:var(--s-20)}.st-more > summary{display:flex;align-items:center;justify-content:space-between;min-height:var(--h-l);font-size:var(--t-17);font-weight:700;cursor:pointer;list-style:none}.st-more > summary::-webkit-details-marker{display:none}.st-more > summary::after{content:"";width:10px;height:10px;margin-right:var(--s-6);border:solid currentColor;border-width:0 3px 3px 0;rotate:45deg;translate:0 -3px}.st-more[open] > summary::after{rotate:225deg;translate:0 3px}.st-facts{display:grid;gap:var(--s-20);padding-top:var(--s-8)}

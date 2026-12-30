@@ -1,7 +1,6 @@
 /* the words of a lesson and the cards (words.js): loaded with them, never in a plain call. Tokens are the ones of styles.css. */
 .wd .panel-head{justify-content:flex-start;gap:var(--s-8)}
 .wd .panel-title{flex:1;min-width:0;outline:none}
-.wd.has-back .panel-head{padding-left:var(--s-12)}
 .wd .panel-body{gap:var(--s-16);padding-top:var(--s-12)}
 .wd-form,.wd-rest{display:grid;gap:var(--s-8);min-width:0}
 .wd-rest{gap:var(--s-16)}
@@ -73,7 +72,6 @@
   #words{height:min(78dvh,640px)}
   body.on-stage #words{height:max(calc(46dvh - var(--kb)),300px);max-height:calc(100dvh - var(--kb) - 140px)}
   body.on-stage #words[data-view="play"],#words[data-view="play"],body.on-stage #words[data-view="pick"]{height:auto;max-height:min(86dvh,640px)}
-  .wd.has-back .panel-head{padding-left:var(--s-16)}
   .wd-say{margin-left:calc(var(--s-12) * -1)}
   
 }

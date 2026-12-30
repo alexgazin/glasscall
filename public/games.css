@@ -155,7 +155,6 @@
 /* the panel "Игры" */
 .gmp .panel-head{justify-content:flex-start;gap:var(--s-8)}
 .gmp .panel-title{flex:1;min-width:0;outline:none}
-.gmp.has-back .panel-head{padding-left:var(--s-12)}
 .gmp .panel-body{gap:var(--s-16);-webkit-mask-image:none;mask-image:none;padding-bottom:var(--s-20)}
 .gmp-l{display:grid;gap:var(--s-8)}
 .gmp-g{display:flex;align-items:center;gap:var(--s-12);width:100%;min-height:var(--h-key-s);padding:var(--s-12) var(--s-12);border-radius:var(--cut);background:var(--onyx-2);text-align:left;color:var(--ivory)}
@@ -174,7 +173,7 @@
 .gmp-now small{font:400 var(--t-13)/1.3 var(--sans);color:var(--ivory-2)}
 .gmp-now b{font:500 var(--t-17)/1.3 var(--sans)}
 .gmp-now div{display:flex;flex-wrap:wrap;gap:var(--s-8)}
-@media (max-width:699.98px){#games{height:auto;max-height:min(88dvh,640px)}.gmp.has-back .panel-head{padding-left:var(--s-16)}
+@media (max-width:699.98px){#games{height:auto;max-height:min(88dvh,640px)}
   /* the light is the last thing of the sheet: it goes down to the edge of the glass, its words stay above the line of the phone */
   .gmp.has-back:not(#x),.gmp.has-back .panel-body{padding-bottom:0}.gmp.has-back .panel-body > .btn.primary.wide:not(#x){min-height:calc(var(--h-key-s) + var(--safe-b));padding-bottom:calc(var(--s-20) + var(--safe-b))}}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){.gmp .panel-body{padding-top:0;padding-bottom:var(--s-12);gap:var(--s-10)}.gmp-g{min-height:var(--h-xl);padding:var(--s-8) var(--s-12)}}
@@ -240,3 +239,27 @@
 .gmp.has-back .panel-body > .btn.primary.wide:not(#x){position:sticky;bottom:0;z-index:2;flex:none}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .gmp.has-back .panel-body > .sheet-art{display:none}.gmp.has-back:not(#x) .panel-body{padding-bottom:0} }
 @media (max-width:359.98px){ .gmp.has-back .panel-body > .sheet-art:not(#x){width:112px;height:auto} }
+/* the end of a word and the turn to draw: one composition. Everything begins on one left line, stands at the foot, and the way on is the corner of the card */
+.gm[data-k="word"][data-ph="over"] .gm-word:not(#x){justify-items:start}.gm[data-k="word"][data-ph="over"] .gm-lamps:not(#x){justify-content:flex-start}.gm[data-k="word"][data-ph="over"] .gm-lamps svg{left:0;width:100%}.gm[data-k="word"][data-ph="over"] .gm-mask:not(#x){justify-content:flex-start}.gm[data-k="word"][data-ph="over"] .gm-main:not(#x){padding-inline:var(--s-16)}.gm-was{text-align:left}
+.gm-word > .gm-th,.gm-word > .gm-was{font-size:var(--t-17)}
+@container gm (min-width:560px) and (min-height:400.02px){
+  .gm[data-k="word"][data-ph="over"] .gm-main:not(#x){padding:var(--s-56) var(--s-24) var(--s-24)}.gm[data-k="word"][data-ph="over"] .gm-word:not(#x){align-content:end;gap:var(--s-12)}.gm[data-k="word"][data-ph="over"] .gm-mask:not(#x){--tw:min(112px,(100cqw - 24px) / var(--n) - 4px,16cqh)}
+  .gm[data-ph="ready"] .gm-side:not(#x){order:-1;top:var(--h-l);bottom:auto;padding-block:0}
+  .gm[data-ph="ready"] .gm-main:not(#x):not(#y){padding:0}.gm[data-ph="ready"] .gm-mid:not(#x){align-content:end;padding:var(--s-56) 0 0 var(--s-24)}
+  .gm-mid .gm-art:not(#x){width:min(640px,52cqw,(100cqh - 320px) * 1.333)}.gm-mid h3:not(#x){font-size:var(--d-m)}
+  .gm-mid .gm-acts:not(#x){width:calc(100% + var(--s-24));margin:var(--s-16) 0 0 calc(var(--s-24) * -1);align-items:flex-end;justify-content:space-between}
+  .gm-mid .gm-acts .btn:not(#x){height:auto;min-height:var(--h-l);padding:0 var(--s-24);border-radius:var(--cut-e-r);font-size:var(--t-17)}
+  .gm-mid .gm-acts .btn.primary:not(#x){order:2;flex:1 1 auto;max-width:420px;min-height:var(--h-key-s);align-items:flex-end;justify-content:flex-start;padding:0 var(--s-24) var(--s-20);border-radius:var(--cut-p);font:800 var(--t-24)/1 var(--serif);font-stretch:110%;letter-spacing:-.028em}
+}
+@container gm (min-aspect-ratio:5/4) and (min-width:560px) and (min-height:400.02px){
+  .gm[data-k="word"] .gm-h:not(#x){left:0;width:100%}.gm[data-k="word"][data-ph="over"] .gm-main:not(#x):not(#y){right:0;padding-bottom:var(--s-32)}
+  .gm[data-k="word"][data-ph="over"] .gm-side:not(#x){top:auto;width:min(420px,44cqw);z-index:1}
+  .gm[data-k="word"][data-ph="over"] .gm-main .gm-word:not(#x):not(#y){max-width:calc(100% - min(420px,44cqw))}
+}
+/* noughts and crosses in an upright card with room: the words of the end stand where the turn stood, the key beside them, so the board stays as large as it was */
+@container gm (max-aspect-ratio:5/4) and (min-width:560px) and (min-height:400.02px){
+  .gm[data-k="ttt"] .gm-side:not(#x){min-height:var(--h-key-l);align-content:end}
+  .gm[data-k="ttt"][data-ph="over"] .gm-side:not(#x){grid-template-columns:minmax(0,1fr) min(44cqw,360px);gap:var(--s-8) var(--s-16);padding-right:0;padding-bottom:0}
+  .gm[data-k="ttt"][data-ph="over"] .gm-side > .gm-acts:not(#x){grid-column:2;grid-row:1/3;align-self:end;margin:0}
+  .gm[data-k="ttt"][data-ph="over"] .gm-seats:not(#x){margin-bottom:var(--s-16)}.gm-end:has(h3) .scene:not(#x){width:56px;margin:0}
+}
