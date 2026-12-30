@@ -1379,7 +1379,7 @@ function fitStage() { // the ONE rule for the picture: its own aspect, as large 
   }
   const ml = $('#marksLog'); if (ml) { if (d.small && d.box) { const l = Math.round((W - pw) / 2); Object.assign(ml.style, { left: l + 'px', width: pw + 'px', top: top + ph + 12 + 'px' }); } }
   if (d.box) { const l = Math.round((W - pw) / 2), sig = `${l},${top},${pw},${ph}`; if (d.box._sig !== sig) { d.box._sig = sig; Object.assign(d.box.style, { left: l + 'px', top: top + 'px', width: pw + 'px', height: ph + 'px' }); AN?.dirty?.();
-    const mid = ph * 0.46 + Math.max(0, 420 - ph) * 0.2, art = Math.min(240, pw * 0.4, mid - 76); d.plate.style.setProperty('--bmid', Math.round(top + mid) + 'px'); d.plate.style.setProperty('--bart', (art < 56 ? 0 : Math.round(art)) + 'px'); } } // (the words of an empty board and the drawing over them stay on the paper, however small it is)
+    const mid = ph * 0.46 + Math.max(0, 420 - ph) * 0.2, art = Math.min(240, pw * 0.4, mid - 76); d.plate.style.setProperty('--bmid', Math.round(top + mid) + 'px'); d.plate.style.setProperty('--bpw', pw + 'px'); d.plate.style.setProperty('--bart', (art < 56 ? 0 : Math.round(art)) + 'px'); } } // (the words of an empty board and the drawing over them stay on the paper, however small it is)
   const tight = overlap > 16; if (S.deskTight !== tight) { S.deskTight = tight; wakeUI(); }
   g.dataset.tight = tight ? '1' : '';
   // a tall page leaves the sides empty: the faces take them

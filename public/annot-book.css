@@ -28,7 +28,7 @@
 #grid[data-desk="strip"][data-book] .dk-faces > .tile.self{display:none}
 
 /* on the page itself */
-.bk-start{position:absolute;left:50%;top:calc(var(--bmid,46%) + 44px);translate:-50% 0;z-index:12;display:inline-flex;align-items:center;gap:var(--s-8);height:var(--h-l);padding:0 var(--s-20) 0 var(--s-16);border-radius:var(--cut);background:#1d2c7c;color:#fff3e0;font:700 var(--t-15)/1 var(--sans);white-space:nowrap}
+.bk-start{position:absolute;left:50%;top:calc(var(--bmid,46%) + 44px);translate:-50% 0;z-index:12;display:inline-flex;align-items:center;gap:var(--s-8);width:max-content;max-width:calc(var(--bpw,100vw) - var(--s-16));min-height:var(--h-l);padding:var(--s-4) var(--s-20) var(--s-4) var(--s-16);border-radius:var(--cut);background:#1d2c7c;color:#fff3e0;font:700 var(--t-15)/1.15 var(--sans);text-align:left}   /* (it stays on the paper: on a narrow page the words take two lines) */
 .bk-start:active{background:#152160}
 @media (hover:hover) and (pointer:fine){.bk-start:hover{background:#26379a}}
 .bk-wait{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:5;display:grid;justify-items:center;gap:var(--s-10);min-width:210px;max-width:calc(100% - 24px);padding:var(--s-12) var(--s-20);color:var(--ivory);font:500 var(--t-15)/1.35 var(--sans)}
