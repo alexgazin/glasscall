@@ -33,3 +33,5 @@
 /* the whole address is seen, and on a phone the scrap of paper is as wide as the column: two edges in the sheet */
 .iv-url:not(#x):not(#y){white-space:normal;overflow-wrap:anywhere;overflow:visible}
 @media (max-width:699.98px) and (orientation:portrait){ .is-sheet .iv-qr:not(.off):not(#x){width:100%;aspect-ratio:auto;display:grid;place-items:center;padding:var(--s-8) 0}.is-sheet .iv-qr:not(.off) svg:not(#x){width:min(100%,38dvh);height:auto} }
+.iv-qr:not(.off):not(#x){background:#fff3e0}   /* (one scrap of paper: the code and what is round it, by day and by night) */
+@media (max-width:699.98px) and (max-height:620px) and (orientation:portrait){ .is-sheet .iv-qr:not(.off) svg:not(#x){width:min(100%,28dvh)}.is-sheet .iv-b:not(#x){gap:var(--s-12)}.is-sheet .iv-s .btn:not(#x):not(#y){font-size:var(--t-20)} }
