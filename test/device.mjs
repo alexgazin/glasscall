@@ -4,7 +4,7 @@ import fs from 'node:fs'; import { createEngine } from '../public/engine.js';
 const FILE = process.env.APP || new URL('../public/app.js', import.meta.url).pathname; let failed = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failed++; };
 const cache = {}; function build(mobile) {
   if (!cache[mobile]) { const L = fs.readFileSync(FILE, 'utf8').split('\n'), at = (re) => L.findIndex((x) => re.test(x)); let j = at(/^async function adaptTick/); while (L[j] !== '}') j++;
-    cache[mobile] = new Function('W', `const {S,peers,performance,window,document,Fx,E}=W; const IS_MOBILE=${mobile}, IS_IOS=false, toast=()=>{}, t=(x)=>x, applyPeerQuality=()=>{}, shareCapDown=()=>{}, lineSay=()=>{}, shareCapUp=()=>{}, console={warn(...a){W.warned=a.join(' ')}}, logRow=()=>{}, filmFace=()=>false, camHeld=()=>false, sharpNow=()=>false;
+    cache[mobile] = new Function('W', `const roundTick=()=>{}; const {S,peers,performance,window,document,Fx,E}=W; const IS_MOBILE=${mobile}, IS_IOS=false, toast=()=>{}, t=(x)=>x, applyPeerQuality=()=>{}, shareCapDown=()=>{}, lineSay=()=>{}, shareCapUp=()=>{}, console={warn(...a){W.warned=a.join(' ')}}, logRow=()=>{}, filmFace=()=>false, camHeld=()=>false, sharpNow=()=>false;
     ${L[at(/^const baseScale =/)]}\n${L.slice(at(/^const CEIL = /), at(/^const shareNeed =/) + 1).join('\n')}\n${L.slice(at(/^const RUNGS =/), j + 1).join('\n')}\n return {adaptTick,netPlan,line:lineFor};`); }
   return cache[mobile];
 }

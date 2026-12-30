@@ -2255,7 +2255,7 @@ document.addEventListener('focusout', hideTip);
 const kbdFlag = (e, btn) => btn.classList.toggle('kbd-off', !!e && e.detail === 0); // toggled from the keyboard: nothing animates
 
 // ---------------- Signaling ----------------
-const PROTO = 9; // 9 = a direct connection goes on through a restart of our server ('kept'). 8 = one video for the call ('wt'). 7 = the group photo and the games of a call ('gp', 'gm': an older page is neither asked nor counted). 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
+const PROTO = 10; // 10 = both ends can go round over the relay ('round'). 9 = a direct connection goes on through a restart of our server ('kept'). 8 = one video for the call ('wt'). 7 = the group photo and the games of a call ('gp', 'gm': an older page is neither asked nor counted). 6 = the board is a notebook ('pages' in the drawing session, 'pg' pieces of a background; an older page is shown the leader's page only). 5 = the screen has a line of its own next to the camera (mesh: a 4th m-line, SFU: the 'sharev' track; state 'cm' and 'sv'), so the presenter's face stays on air. An older page gets the screen on the camera line, as before.
 // 4 = also: shared drawing over a screen share or on a board ('an' messages) // 2 = this client follows connection generations ('g') and 'reset' in signals. A tab still running the first protocol sends no 'v' and is never asked to reset.
 // 3 = it also sets up its own encoders from the description it receives (see tuneRemote) and understands 'renego' and 'hint' in signals.
 const browserId = () => { try { let b = localStorage.getItem('gc-bt'); if (!/^[\w-]{16,64}$/.test(b || '')) { b = (crypto.randomUUID ? crypto.randomUUID() : uid()).replace(/[^\w-]/g, '').slice(0, 48).padEnd(16, '0'); localStorage.setItem('gc-bt', b); } return b; } catch { return ''; } }; // the browser's own random id: a ban from a room is tied to it (and to the seat token)
@@ -2532,9 +2532,10 @@ async function sfuCheck() { if (S.netChanged) { S.bigOk?.clear(); groupForget();
 function takeSoon(peer, tr, go) { // a new track takes the place of the old one with its first packet, not with its description
   if (!peer.held || !tr.muted) return go(); let done = false; const f = () => { if (done) return; done = true; if (peers.get(peer.id) === peer && tr.readyState !== 'ended') go(); }, late = () => { if (done) return; if (peer.held && S.moved && tr.muted && peers.get(peer.id) === peer) return void setTimeout(late, 500); f(); }; tr.addEventListener('unmute', f, { once: true }); setTimeout(late, 6000); // (as long as the old connection is kept, it is the one that is heard)
 }
+function oldGoes(p) { S.moved.pcs.push([p.id, p.pc, p]); const v = p.vSender, vp = v?.getParameters?.(); if (vp?.encodings?.[0]) { const e = vp.encodings[0], c = v.track?.getSettings?.() || {}, bps = Math.min(e.maxBitrate || 1e9, 6e5, Math.max(1.5e5, (p.lgOut?.est || 4000) * 150)); /* (150 of every 1000 bit/s that this line carries) */ if (v.track && v.track === S.screenTrack) e.maxBitrate = Math.min(e.maxBitrate || 1e9, 6e5); /* (letters keep their size) */ else Object.assign(e, { maxBitrate: Math.round(bps), scaleResolutionDownBy: Math.max(e.scaleResolutionDownBy || 1, Math.min(c.width || 1280, c.height || 720) / (bps < 4e5 ? 360 : 540)) }); v.setParameters(vp).catch(() => {}); } }
 function moveOver(make) {
   const pin = S.pin, was = [...peers.values()]; for (const p of was) closePeer(p.id, 'live');
-  for (const p of was) { const live = p.sfuMode ? (S.moved.sfu && p.got?.size > 0) || (p.held && S.moved.pcs.some(([id]) => id === p.id)) : p.pc && pcUp(p.pc), np = make(p, live ? p : null), seat = seatOf(p); renderPeerState(Object.assign(np, seat)); if (!live) { try { p.pc?.close(); } catch {} } else if (p.pc) { S.moved.pcs.push([p.id, p.pc, p]); const v = p.vSender, vp = v?.getParameters?.(); if (vp?.encodings?.[0]) { const e = vp.encodings[0], c = v.track?.getSettings?.() || {}, bps = Math.min(e.maxBitrate || 1e9, 6e5, Math.max(1.5e5, (p.lgOut?.est || 4000) * 150)); /* (150 of every 1000 bit/s that this line carries) */ if (v.track && v.track === S.screenTrack) e.maxBitrate = Math.min(e.maxBitrate || 1e9, 6e5); /* (letters keep their size) */ else Object.assign(e, { maxBitrate: Math.round(bps), scaleResolutionDownBy: Math.max(e.scaleResolutionDownBy || 1, Math.min(c.width || 1280, c.height || 720) / (bps < 4e5 ? 360 : 540)) }); v.setParameters(vp).catch(() => {}); } } } // (two connections share the line and the processor for these seconds: the old picture gives way, its voice is not touched. In full size the old ones kept the processors at 90 % while three new encoders started)
+  for (const p of was) { const live = p.sfuMode ? (S.moved.sfu && p.got?.size > 0) || (p.held && S.moved.pcs.some(([id]) => id === p.id)) : p.pc && pcUp(p.pc), np = make(p, live ? p : null), seat = seatOf(p); renderPeerState(Object.assign(np, seat)); if (!live) { try { p.pc?.close(); } catch {} } else if (p.pc) { oldGoes(p); } } // (two connections share the line and the processor for these seconds: the old picture gives way, its voice is not touched. In full size the old ones kept the processors at 90 % while three new encoders started)
   pinBack(pin); applyQuality(); S.moved.at = S.moved.t0 = performance.now(); clearInterval(S.moved.iv); S.moved.iv = setInterval(moveDone, 500);
 }
 function moveDone(all) { // the old connections are closed three seconds after everybody has arrived on the new ones (the others have to hear us there as well). Who has not arrived keeps the old one: twelve seconds between two people, a minute while the group server does not reach them
@@ -2852,8 +2853,8 @@ function applyIce(pc) { // setConfiguration replaces everything, so start from w
   catch (e) { try { pc.setConfiguration({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }); } catch { console.warn('ice servers not applied', e); } }
 }
 function upgradeIce() { for (const p of peers.values()) if (p.pc) { p.iceAt = S.iceAt; applyIce(p.pc); if (!pcUp(p.pc)) iceRestart(p); } if (S.sfu?.pc) applyIce(S.sfu.pc); } // a connection that is still trying gathers again, now with the relay
-function newPc() { // some WebKit builds throw SyntaxError on any TURN URL with "?transport=": better a call without that one relay path than no call at all
-  const mk = () => new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1 }); // one bundled transport: one pre-gathered set of candidates is enough
+function newPc(relay) { // some WebKit builds throw SyntaxError on any TURN URL with "?transport=": better a call without that one relay path than no call at all
+  const mk = () => new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle', iceCandidatePoolSize: 1, ...(relay ? { iceTransportPolicy: 'relay' } : {}) }); // one bundled transport: one pre-gathered set of candidates is enough
   try { return mk(); } catch (e) { console.warn('ice servers refused', e); S.noQuery = true; S.ice = plainUrls(S.ice); try { return mk(); } catch { S.ice = STUN_ONLY; return mk(); } }
 }
 async function setLocal(peer, desc) { // SDP tuning is a nicety: if the browser refuses our edited text, use the description exactly as the browser wrote it rather than lose the pair
@@ -2882,7 +2883,7 @@ function renegotiate(p) {
 const pcLost = (pc) => ['disconnected', 'failed'].includes(pc.iceConnectionState) || ['disconnected', 'failed'].includes(pc.connectionState);
 function createPeer(id, name, gen = 0, v = 0, state = null, from = null, more = null) { // v = the protocol version the server told us for that person: it decides whether the 4th m-line (the screen) is offered at all
   if (peers.has(id)) return peers.get(id);
-  const pc = newPc();
+  const pc = newPc(more?.round);
   // gen: which incarnation of this pair's connection this is (see resetPeer). downAt: since when we have been waiting for it to connect (0 = it is up).
   const peer = { id, name, pc, gen, polite: S.id > id, makingOffer: false, ignoreOffer: false, pending: [], outbox: [], state: state || { mic: true, cam: true }, stream: from?.stream || new MediaStream(), shStream: from?.shStream || new MediaStream(), held: !!from, restartTimer: null, stats: {}, audioCount: 0, v, dual: false, downAt: performance.now(), t0: performance.now(), everUp: false, offerAt: 0, iceAt: S.iceAt, ...more };
   peers.set(id, peer); const ln = lineWas(); if (ln && !peer.net) peer.net = freshNet(performance.now(), needFor(1080, '') * 0.7 < ln ? 1080 : needFor(720, '') * 0.7 < ln ? 720 : 540); peer.startK = Math.round(Math.min(START_K, ln ? Math.max(250, ln * 0.8) : 1e9, (capFor(peer) / 1000) * 0.75)); // never above what this preset may send at all (whatever codec gets negotiated)
@@ -2939,6 +2940,7 @@ async function onSignal(from, data) {
   if (peer?.sfuMode && data?.hint) return onHint(peer, data.hint); /* (in a group too: how big our picture is shown there, and whether it stutters) */ if (!peer || !peer.pc || !data) return;
   if (Number.isInteger(data.g) && data.g >= 0) {
     if (data.g < peer.gen) return; // from a connection that has been replaced
+    if (data.g > peer.gen && (data.round === 0 || data.round === 1)) { if (mayStartOver(from)) { const np = roundMove(peer, data.round, data.g); if (np) np.rd = { ...roundNew(), st: data.round ? 'theirs' : 'no', next: performance.now() + 600000 }; } return; }
     if (data.g > peer.gen) { if (!mayStartOver(from)) return; peer = rebuildPeer(peer, data.g); peer.resets = (peer.resets || 0) + 1; peer.resetNext = performance.now() + 15000 * 2 ** Math.min(peer.resets, 2); } // the other side started over: follow, then use the signal
   }
   const { description, candidate } = data, pc = peer.pc;
@@ -2953,7 +2955,7 @@ async function onSignal(from, data) {
   }
   if (data.kept) { if (!(performance.now() - (peer.keptAt ?? -1e9) < 30000) && mayStartOver(from)) { const np = rebuildPeer(peer, peer.gen + 1); sendSignal(np.id, { reset: 1 }); } return; } // (they kept the old connection through a restart of the server, this page did not: a new one for both)
   if (data.scr) return onScr(peer, data.scr);
-  if (data.hint) return onHint(peer, data.hint); if (data.side) return onSide(peer, data.side);
+  if (data.hint) return onHint(peer, data.hint); if (data.side) return onSide(peer, data.side); if (data.round === 0 || data.round === 1) return onRound(peer, data.round);
   try {
     if (description) {
       if (description.type === 'answer' && (pc.signalingState !== 'have-local-offer' || (data.re && data.re !== sdpId(pc.localDescription?.sdp)))) return; // a second answer to an offer we sent twice ('re' names the offer it answers): it must never be taken for the answer to our next offer
@@ -2985,11 +2987,11 @@ function sidePc(p) {
 }
 // Counted are only those that went out after the first answer had come (before that the other end was not listening yet) and at least a second before the end (the later ones may still be on their way). They go there and back, are never sent again, and pass the relay twice: 'lost' is not the loss of the call.
 function sideSum(out, back, end) { const first = Math.min(...back.values()), a = out.filter((x) => +x >= first && +x < end - 1000), m = a.filter((x) => back.has(x)).map((x) => back.get(x) - x).sort((x, y) => x - y); return a.length >= 40 && m.length > 20 ? { ms: Math.round(m[m.length >> 1]), lost: 100 * (1 - m.length / a.length) } : null; } // (a page in the background sends one a second: that says nothing)
-async function sideTest(p) {
+async function sideTest(p, fast) { // (fast: 250 messages and not 100, for a decision and not only for a look)
   const now = performance.now(); if (!(p.v >= 8) || p.side || document.hidden || now < (p.sideNext || 0) || !pcUp(p.pc) || !S.ice.some((x) => /turns?:/.test(String(x.urls)))) return; p.sideNext = now + 90000;
   try {
     const s = sidePc(p), ch = s.pc.createDataChannel('t', { ordered: false, maxRetransmits: 0 }); ch.onmessage = (e) => s.back.set(String(e.data), performance.now());
-    ch.onopen = () => { s.iv = setInterval(() => { if (s.out.length < 100) { const m = String(performance.now()); try { ch.send(m); s.out.push(m); } catch {} } }, 50); clearTimeout(s.tm); s.tm = setTimeout(() => { const r = sideSum(s.out, s.back, performance.now()); if (r) p.sideRes = r; s.end(); }, 6500); };
+    ch.onopen = () => { s.iv = setInterval(() => { if (s.out.length < (fast ? 250 : 100)) { const m = String(performance.now()); try { ch.send(m); s.out.push(m); } catch {} } }, fast ? 20 : 50); clearTimeout(s.tm); s.tm = setTimeout(() => { const r = sideSum(s.out, s.back, performance.now()); if (r) p.sideRes = { ...r, at: performance.now() }; s.end(); }, 6500); };
     await s.pc.setLocalDescription(await s.pc.createOffer()); sendSignal(p.id, { side: { d: s.pc.localDescription } });
   } catch (e) { console.warn('side', e); p.side?.end(); }
 }
@@ -3010,11 +3012,11 @@ function closePeer(id, keepTile) { // keepTile 'live': it goes on being heard an
 }
 
 // ---------------- Keeping connections alive ----------------
-const newNet = (p) => { p.rsN = 0; p.rsNext = Math.min(p.rsNext || 0, (p.rsAt || 0) + 1500); }; // the network itself has changed: what was tried on the old one says nothing about this one, so the pause that grew there (up to 20 s) does not hold
+const newNet = (p) => { if (p.round) roundSet(p, false); p.rd = null; p.rsN = 0; p.rsNext = Math.min(p.rsNext || 0, (p.rsAt || 0) + 1500); }; // the network itself has changed: what was tried on the old one says nothing about this one, so the pause that grew there (up to 20 s) does not hold
 function iceRestart(p, net) { // the one door for ICE restarts: never into a dead socket (the offer would be lost), not too often (5, 10, then 20 s apart), and with today's TURN credentials
   const pc = p.pc, now = performance.now(); if (!pc || pc.signalingState === 'closed' || !pc.localDescription) return;
   if (S.ws?.readyState !== 1 || S.probed || now < (p.rsNext || 0)) { p.needRestart = true; p.needAt = now; return; } // heal() does it as soon as it can (S.probed: the socket has been asked whether it still lives and has not answered yet)
-  p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN; logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the way is looked for again`);
+  if (p.round && !pcUp(pc)) { roundSet(p, false); p.rd = { ...roundNew(), next: now + 600000 }; } /* (the relay has died: every way is allowed again) */ p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN; logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the way is looked for again`);
   // Only the impolite side makes offers; the polite side asks it to. If both offered at once the polite one would have to roll its own offer back,
   // and a rollback leaves its incoming video frozen for good in Chrome (reproduced in 158 with two bare RTCPeerConnections). A tab on the old protocol cannot be asked.
   if (p.polite && p.v >= 2) return sendSignal(p.id, { restart: net ? 2 : 1 });
@@ -3067,6 +3069,37 @@ function logTick(p, iv, pair, now, heard) {
   const L = (S.linkLog ||= { at: new Date().toISOString().slice(0, 16), rows: [] }), r = (x) => (Number.isFinite(x) ? Math.round(x) : '-'), k = [...peers.keys()].indexOf(p.id), sec = Math.round((Date.now() - S.startedAt) / 1000);
   const sh = S.sharing && p.shn, sc = p.state.sharing && p.scr?.now; L.rows.push(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${peers.size > 1 ? ' #' + (k + 1) : ''} | ${r(o.h)} ${r(o.fps)} ${r(o.kbps)} ${r(o.max)} ${r(o.est)} ${o.why || '-'} ${r(o.again)} | ${r((n.loss || 0) * 100)} ${r(p.rxh?.rtt)} | ${r(iv?.frameHeight && Math.min(iv.frameWidth, iv.frameHeight))} ${r((c.dec - q.dec) / dt)} ${r(((c.by - q.by) * 8) / dt / 1000)} ${(c.fz - q.fz).toFixed(1)} ${r(p.gaps)} | ${r(p.tx?.h)}${p.hint?.h ? ` they ask ${r(p.hint.h)}${p.hint.aw ? ' away' : ''}` : ''} ${n.ht?.st || ''}/${n.ls?.st || ''}${n.top ? ' below ' + r(n.top) : ''}${n.vk ? ' voice ' + r(n.vk) : ''}${n.lossH < Infinity ? ' loss' : ''}${document.hidden ? ' hidden' : ''}${kinSaid()}${Fx.running() ? ' effects' : ''}${pair && p.path ? ' ' + p.path + (p.pathFar || '') : ''} | ${r(n.low < 1e8 ? n.low : NaN)} ${r(p.sideRes?.ms)}${p.sideRes?.lost >= 1 ? ` (${r(p.sideRes.lost)}% lost)` : ''} | ${r(n.qp ?? NaN)} ${+E.k(p.id).toFixed(2)} ${E.why(p.id) || '-'} | ${r(p.rxh?.jb ?? NaN)} ${r(p.lip?.set ?? NaN)} | ${now - (S.echoAt ?? -1e9) > 4000 ? ((S.echoAt = now), echoSay()) : '- -'} | ${voiceSay(p, heard)}${sh ? ` | screen out ${r(Math.min(...(sh.res || [NaN])))} ${r(sh.fps ?? NaN)} ${r(sh.kbps)} of ${r(sh.est ?? NaN)} q${r(sh.qp ?? NaN)} step ${sh.lvl}` : ''}${sc ? ` | screen in ${sc.join(' ')}` : ''}`);
   logKeep(L);
+}
+// ---- Going round. A real call, 2026-12-30: two iPhones, 320 ms, one of them lost 7 % of everything it sent for sixteen minutes, whatever its rate was, and its picture stood at 360 lines for more than half of the call. The way through our relay had been measured in the same call: nothing lost, 26 ms longer. Nobody used it,
+// because a browser keeps a direct way as long as it works at all. So: ten seconds of losses that are not our own rate (lossTick has had its turn) and the relay is measured beside the call; clearly cleaner and hardly longer: a second connection that may use only the relay, and the call moves over to it the way it moves to the group server and back (a new search on the old connection does not help: the browser stays with the old direct pair as long as that lives).
+// Then the losses are counted again. Not better after all: back, and not asked again for ten minutes. A new network, or a relay that dies: everything is allowed again.
+function roundSet(p, on, tell = true) {
+  try { const c = p.pc.getConfiguration(); c.iceTransportPolicy = on ? 'relay' : 'all'; c.iceServers = S.ice; p.pc.setConfiguration(c); } catch (e) { console.warn('round', e); return false; }
+  p.round = !!on; if (tell) sendSignal(p.id, { round: on ? 1 : 0 }); return true;
+}
+function onRound(p, on) { if (!p.pc || p.round === !!on) return; roundSet(p, on, false); p.rd = { ...roundNew(), next: performance.now() + 600000 }; }
+// One person's connection is replaced while the old one goes on being heard and seen (as in moveOver). The other page follows because of the higher number of the connection
+function roundMove(p, on, gen = 0) {
+  if (S.sfuMode || peers.get(p.id) !== p || !p.pc || (!gen && (S.moved || S.ws?.readyState !== 1))) return null; moveDone(true); const pin = S.pin, seat = seatOf(p), live = pcUp(p.pc); closePeer(p.id, 'live');
+  const np = createPeer(p.id, p.name, gen || p.gen + 1, p.v || 0, p.state, live ? p : null, { round: !!on, resets: p.resets, resetNext: p.resetNext, everUp: p.everUp, hint: p.hint, sideRes: p.sideRes, sideNext: p.sideNext }); renderPeerState(Object.assign(np, seat)); if (!gen) sendSignal(np.id, { round: on ? 1 : 0 });
+  if (live) { S.moved = { pcs: [] }; oldGoes(p); S.moved.at = S.moved.t0 = performance.now(); S.moved.iv = setInterval(moveDone, 500); } else try { p.pc.close(); } catch {} pinBack(pin); applyQuality(); return np;
+}
+const roundNew = () => ({ st: 'no', n: 0, avg: 0, l0: 0, at: 0, t: 0, sum: 0, c: 0, next: 0, wait: 60000 });
+const roundWorth = (r, lost, rtt) => r.lost <= Math.max(1, lost * 35) && r.ms <= rtt + 80; // (r: there and back over the relay, lost in per cent; lost: 0-1 on the way in use, one direction. A third of the losses at most, and no more than 80 ms longer: a talk feels more than that)
+function roundTick(p, lost, rtt, now, wait) { // once a second for every direct connection. wait: a verdict on our own rate is still out
+  if (!(p.v >= 10) || S.sfuMode || !pcUp(p.pc) || p.away) return; const d = (p.rd ||= roundNew()), dt = Math.min(now - (d.t || now), 3000) / 1000, say = (x) => logRow(`#${[...peers.keys()].indexOf(p.id) + 1} ${x}`), pc = (x) => (x * 100).toFixed(1) + ' %'; d.t = now; if (document.hidden) { d.at = now; return; }
+  const stop = (why) => { say(why); const n = { ...roundNew(), next: now + 600000 }; if (p.round) { const np = roundMove(p, false); if (np) np.rd = n; } else p.rd = n; };
+  d.avg += (lost - d.avg) * Math.min(1, dt / 10);
+  if (d.st === 'no') {
+    if (wait || p.path === 'relay' || !p.path) return; d.n = lost >= (rtt >= 120 ? 0.03 : 0.05) ? d.n + dt : Math.max(0, d.n - dt);
+    if (d.n >= 10 && now >= d.next && !p.side) { d.n = 0; d.next = now + d.wait; d.wait = Math.min(d.wait * 2, 600000); d.l0 = Math.max(d.avg, 0.02); d.at = now; d.st = 'ask'; p.sideNext = 0; freshIce().then(() => peers.get(p.id) === p && sideTest(p, true)); }
+  } else if (d.st === 'ask') {
+    const r = p.sideRes?.at > d.at ? p.sideRes : null; if (!r) { if (now - d.at > 14000) d.st = 'no'; return; } d.l0 = Math.max(d.avg, d.l0 * 0.7); const go = roundWorth(r, d.l0, rtt);
+    say(`directly ${pc(d.l0)} lost, ${Math.round(rtt)} ms; through a server ${r.lost.toFixed(1)} %, ${r.ms} ms: ${go ? 'going round' : 'stays direct'}`); d.st = 'no'; const np = go && roundMove(p, true); if (np) np.rd = { ...d, st: 'try', at: now, on: 0, sum: 0, c: 0 };
+  } else if (d.st === 'try') {
+    if (!d.on) { if (p.path === 'relay') d.on = now; else if (now - d.at > 15000) stop('no way round was found'); return; }
+    if (now - d.on < 4000) return; d.sum += lost; d.c++; if (now - d.on < 20000) return; const l = d.sum / d.c; if (l > Math.max(0.015, d.l0 * 0.6)) return stop(`the way round loses ${pc(l)}: back`); say(`the way round is kept: ${pc(l)} lost, ${Math.round(rtt)} ms`); d.st = 'yes'; d.avg = l; d.n = 0;
+  } else if (d.st === 'yes') { d.n = lost > Math.max(0.03, d.l0) ? d.n + dt : Math.max(0, d.n - dt); if (d.n >= 20) stop(`the way round loses ${pc(d.avg)} now: back`); }
 }
 // The way to our own server and back, once a second: when a call stands still for a moment, the side where this is late too is the side with the trouble (the log shows the usual and the worst of the last five seconds)
 function echoTick() { const e = (S.echo ||= { n: 0, i: 0, a: [], at: 0 }), now = performance.now(); if (S.ws?.readyState !== 1 || S.ws.bufferedAmount > 4000 || document.hidden) { e.n = 0; return; } if (e.n && now - e.at < 8000) return; e.n = (e.i = (e.i % 1e6) + 1); e.at = now; try { S.ws.send(JSON.stringify({ type: 'echo', n: e.n })); } catch { e.n = 0; } }
@@ -3793,7 +3826,7 @@ async function voiceTick(p) {
   const now = performance.now(), v = (p.vc ||= { l: 0, bad: 0, good: 0, hold: 20, at: now, t0: now, low: 1e9 }); if (now - v.t0 < 4000) return;
   const av = (pair?.availableOutgoingBitrate || 0) / 1000, by = (out?.bytesSent || 0) + (out?.headerBytesSent || 0), kb = v.by != null && by >= v.by ? ((by - v.by) * 8) / (now - v.t) : 0; v.kb = v.kb ? v.kb * 0.6 + kb * 0.4 : kb; v.by = by; v.t = now;
   if (voiceRoom(p, rep0, av, now, !p.vSender?.track)) applyPeerQuality(p); // (an older page gets our screen on the line of the camera: that is no call without a picture)
-  const fresh = rin?.roundTripTime > 0 && rin.timestamp !== v.ts; if (fresh) { v.ts = rin.timestamp; v.rtt = rin.roundTripTime * 1000; if (pair && pair.id !== v.pair) { v.pair = pair.id; v.low = 1e9; } v.low = Math.min(v.low + 3, v.rtt); v.loss = rin.fractionLost || 0; }
+  const fresh = rin?.roundTripTime > 0 && rin.timestamp !== v.ts; if (fresh) { v.ts = rin.timestamp; v.rtt = rin.roundTripTime * 1000; if (pair && pair.id !== v.pair) { v.pair = pair.id; v.low = 1e9; } v.low = Math.min(v.low + 3, v.rtt); v.loss = rin.fractionLost || 0; } roundTick(p, v.loss || 0, v.rtt || 0, now); if (peers.get(p.id) !== p) return;
   const queue = (v.rtt || 0) > v.low + 150, down = (l) => { if (now - (v.up || -1e9) < 20000) v.hold = Math.min(v.hold * 2, 160); v.l = l; v.bad = v.good = 0; v.at = now; applyPeerQuality(p); };
   if (fresh) v.qN = queue ? (v.qN || 0) + 1 : 0; if (v.qN >= 3 && p.wideV) { v.qN = 0; p.wideTill = now + 60000; p.wideV = 0; applyPeerQuality(p); } // (a queue that stays, without losses: the redundant copies hide them, and the estimate does not see it either)
   const starve = av > 0 && av < v.kb * 0.7, late = queue && v.loss > 0.05; if (starve || late) { v.good = 0; if ((starve || fresh) && ++v.bad >= 2 && v.l < 3 && now - v.at > 5000) down(v.l < 2 ? 2 : 3); }
@@ -3913,7 +3946,7 @@ async function adaptTick() {
       // ---- Loss mode. The bitrate estimate tolerates loss (it still allows ~1.7 Mbit/s at 10 %), and H.264/HEVC have no forward error correction: every lost packet stalls the picture for a round trip.
       // A smaller picture is fewer packets per frame, so more frames arrive whole. Only where repairs come late (long round trip): on a short one retransmission copes and the picture stays big.
       const fl = typeof rin?.fractionLost === 'number' ? Math.min(1, Math.max(0, rin.fractionLost)) : null, rtt = (rin?.roundTripTime || pair?.currentRoundTripTime || 0) * 1000;
-      if (fl != null) n.loss = n.loss * 0.7 + fl * 0.3; n.lossNow = fl ?? 0; if (rtt > 0) n.rtt = n.rtt ? n.rtt * 0.7 + rtt * 0.3 : rtt; n.rttNow = rtt; if (pair && pair.id !== n.pid) { n.pid = pair.id; /* (no way at all for a moment is not another one) */ n.low = 1e9; n.top = 0; n.tm = null; } if (rtt > 0) n.low = Math.min(n.low + 1, rtt); // (the best round trip on this path: what is above it is a queue)
+      if (fl != null) n.loss = n.loss * 0.7 + fl * 0.3; n.lossNow = fl ?? 0; if (rtt > 0) n.rtt = n.rtt ? n.rtt * 0.7 + rtt * 0.3 : rtt; n.rttNow = rtt; if (now - n.t0 > 8000 && !n.paused) roundTick(p, n.lossNow, n.rtt, now, n.ls?.st === 'cut' || !!n.ls?.can && n.ls.bad > 0); if (peers.get(p.id) !== p) continue; /* (this very moment it moved to another connection) */ if (pair && pair.id !== n.pid) { n.pid = pair.id; /* (no way at all for a moment is not another one) */ n.low = 1e9; n.top = 0; n.tm = null; } if (rtt > 0) n.low = Math.min(n.low + 1, rtt); // (the best round trip on this path: what is above it is a queue)
       // Whose fault is a loss? Seen on a real call to another country: 5-17 % lost for some seconds, no queue, the line good for 7 Mbit/s, and the other side saw no stutter: its browser had repaired everything. Yet the picture went to 540, then to 360 lines and stayed there.
       // So a loss counts only when something says that it hurts: the viewer (who tells us), a queue, or an estimate of the line that has come down to what we send. A page that cannot tell (an old one) and a really long way (200 ms: a repair comes too late) are treated carefully, as before.
       const tells = p.v >= 3, hint = p.hint && now - p.hint.at < 7000 ? p.hint : null, rx = !hint || now < (n.deaf || 0) || (hint.q && out.framesPerSecond != null && hint.f >= out.framesPerSecond * 0.7) ? 0 : hint.lv, room = pair?.availableOutgoingBitrate / 1000 || 0;
@@ -5646,7 +5679,7 @@ async function pollStats() {
       else dg.push(`${nm}: ${t('dPeerSends')} ${o.in.frameWidth}×${o.in.frameHeight}`);
     }
     if ((choppy || (p.rxh?.lv || 0) >= 2) && camOn(p) && !p.vp) dg.push(`${p.name}: ${t('dSlow')}`);
-    if (type === 'relay') dg.push(t('dRelay')); else if (type && !panel.hidden) sideTest(p); if (loss > 2) dg.push(t('dLoss'));
+    if (type === 'relay') { if (!p.round) dg.push(t('dRelay')); /* (chosen by ourselves because the direct way loses: that is no advice to look for another network) */ } else if (type && !panel.hidden) sideTest(p); if (loss > 2) dg.push(t('dLoss'));
     dgAll.push(...dg);
     const why = sizeWhy(p); less ||= why; const pic = !o.out || !p.vSender?.track ? '' : !cs?.height || cs.height > cs.width === o.out.frameHeight > o.out.frameWidth ? res(o.out.frameWidth, o.out.frameHeight, o.out.framesPerSecond) : res(o.out.frameHeight, o.out.frameWidth, o.out.framesPerSecond); /* (a phone sends it lying down, with a note to turn it) */ const size = pic ? Math.min(o.out.frameWidth || 0, o.out.frameHeight || 0) : -1;
     if (pic && !(mine?.size >= size)) mine = { size, id: p.id, why, html: fact('picture', pic) + fact('stream', mbpsTxt(outMbps)) + fact('codec', esc((codecs[o.out.codecId] || '—') + (p.net?.qp ? ` · QP ${Math.round(p.net.qp)}` : '') + (o.out.powerEfficientEncoder === false ? ' · ' + t('swEnc') : ''))) }; // (two people, two connections: the bigger picture stands here, the other one in the section of that person)

@@ -182,7 +182,7 @@ const spare=(r)=>r.P[0].W.rows.filter((x)=>/in reserve/.test(String(x))).length;
 }
 // ---- a shared screen: one uplink of C kbit/s for n viewers; the browser gives the screen four parts and the face one
 const A=fs.readFileSync(SNAP+'app.js','utf8').split('\n'),ix=(re)=>A.findIndex((x)=>re.test(x)); let je=ix(/^async function adaptTick/); while(A[je]!=='}')je++;
-const mkShare=new Function('W',`'use strict';const {S,peers,performance,window,document,Fx,toast,t,applyPeerQuality,shareCapDown,E}=W; const IS_MOBILE=false,IS_IOS=false,lineSay=()=>{},shareCapUp=()=>{},console={warn(...a){W.warned=a}},logRow=()=>{},sharpNow=()=>false,camHeld=()=>false,filmFace=()=>false;
+const mkShare=new Function('W',`'use strict';const roundTick=()=>{};const {S,peers,performance,window,document,Fx,toast,t,applyPeerQuality,shareCapDown,E}=W; const IS_MOBILE=false,IS_IOS=false,lineSay=()=>{},shareCapUp=()=>{},console={warn(...a){W.warned=a}},logRow=()=>{},sharpNow=()=>false,camHeld=()=>false,filmFace=()=>false;
 ${A[ix(/^const baseScale =/)]}\n${A.slice(ix(/^const CEIL = /),ix(/^const shareNeed =/)+1).join('\n')}\n${A.slice(ix(/^const RUNGS =/),je+1).join('\n')}\n return {adaptTick,netPlan,lineFor,sharePlan,codecK,...(typeof shareBits==='undefined'?{}:{shareBits,moreSh})};`);
 async function share({n=1,codec='video/H265',w=2560,h=1440,line,secs,cam=true,rtt=200}){
   T=0;const S={live:true,quality:'max',sharing:true,screenTrack:{getSettings:()=>({width:w,height:h})}},peers=new Map(),W={S,peers,performance:{now:()=>T*1000},window:{},document:{visibilityState:'visible'},Fx:{running:()=>false},toast(){},t:(x)=>x,applyPeerQuality(){},shareCapDown(){if(h>1080){w=1920;h=1080;}}};W.E=createEngine({now:()=>T*1000});const X=mkShare(W),ps=[];
