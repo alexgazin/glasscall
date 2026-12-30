@@ -22,7 +22,7 @@
 #grid[data-desk="stack"][data-book] .dk-t{display:none}
 #grid[data-desk="stack"][data-book] .dk-faces{order:2}
 #grid[data-desk="stack"][data-book] .dk-rail:not(.is-viewer) .dk-faces > .tile.self:not(:only-child){display:none}
-#grid[data-desk="strip"] .bk-bar{order:3;grid-template-columns:1fr 1fr;height:80px;border-radius:var(--cut);width:88px}
+#grid[data-desk="strip"] .bk-bar{order:3;grid-template-columns:1fr 1fr;height:auto;grid-template-rows:var(--h-m) var(--h-m);border-radius:var(--cut);width:88px}
 #grid[data-desk="strip"] .bk-n{grid-row:1;grid-column:1/-1;height:var(--h-s);font-size:var(--t-13)}
 #grid[data-desk="strip"] .bk-k{grid-row:2}
 #grid[data-desk="strip"][data-book] .dk-faces > .tile.self{display:none}
