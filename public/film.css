@@ -89,7 +89,7 @@
 .fm-ask{border-radius:inherit}
 /* the same law: the words begin at the left, the way on is the corner of light at the foot */
 .fm-msg:not(#x){justify-items:start;text-align:left;align-content:end;padding:var(--s-20) 0 0 var(--s-24);gap:var(--s-10)}.fm-msg > :not(.fm-acts){padding-right:var(--s-20);box-sizing:border-box}
-.fm-msg h3{font:800 clamp(var(--t-24),7cqw,var(--d-s))/1.04 var(--serif);font-stretch:112%;letter-spacing:-.03em;text-wrap:pretty}.fm-msg p{font-size:var(--t-17);text-wrap:pretty}
+.fm-msg h3{font:800 var(--t-24)/1.04 var(--serif);font-stretch:112%;letter-spacing:-.03em;text-wrap:pretty}@container fm (min-width:440px){.fm-msg h3{font-size:var(--d-s)}}.fm-msg p{font-size:var(--t-17);text-wrap:pretty}
 .fm-msg .fm-acts:not(#x){width:calc(100% + 24px);margin:var(--s-12) 0 0 calc(var(--s-24) * -1);align-items:flex-end;justify-content:space-between;gap:var(--s-8)}.fm-reel .scene{translate:-12.5% 0}.fm-reel .scene img{object-position:0 50%}   /* (the drawing begins where the words begin) */
 .fm-msg .fm-acts .btn:not(#x){min-height:var(--h-l);height:auto;padding:0 var(--s-20);border-radius:var(--cut-e-r);font-size:var(--t-17);text-align:left;white-space:normal;justify-content:flex-start}
 .fm-msg .fm-acts .btn.primary:not(#x){order:2;flex:1 1 auto;max-width:420px;margin-left:auto;min-height:var(--h-key-s);align-items:flex-end;padding:0 var(--s-24) var(--s-20);border-radius:var(--cut-p);font:800 var(--t-24)/1 var(--serif);font-stretch:110%;letter-spacing:-.028em}

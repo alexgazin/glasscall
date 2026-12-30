@@ -59,7 +59,7 @@ const hush = (p) => p.evaluate(() => document.querySelectorAll('.toast').forEach
 const esc = async (p) => { await p.keyboard.press('Escape'); await p.evaluate(() => document.activeElement?.blur()); await wait(260); }, pick = (id) => async (p) => { await p.click('#bMore'); await wait(260); await p.click(id); };
 const friends = [['family-tea-41', 'Семья', '🏡'], ['anna-petrovna-7', 'Анна Петровна', '👩‍🏫'], ['grandma-12', 'Бабушка', '👵']];
 
-// A scene is a page brought into a state; its screens share it. to: opens the screen, back: leaves it. still: the screen is opened once and only the window changes (a call that rings, a call that is over).
+// A scene is a page brought into a state; its screens share it. to: opens the screen, back: leaves it. still: the screen is opened once and only the window changes (a call that rings, a call that is over).  apart (of a scene): a tablet opens it for itself. mouse: the pointer stays where the screen has put it.
 export const scenes = {
   page: { open: (t) => person(t, 'Маша', { main: 1, vp: t.vp }), screens: {
     home: { title: 'Главная', root: 'body', to: async (p, t) => { await p.goto(t.url); await p.waitForSelector('#home:not([hidden])'); await p.evaluate(() => localStorage.clear()); await wait(500); } },
