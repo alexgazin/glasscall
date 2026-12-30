@@ -47,8 +47,8 @@
   .gp-b .textbtn:not(#x){padding-left:var(--s-40)}.gp-b .btn.primary:not(#x){min-height:var(--h-key-l);font-size:var(--t-30);padding-bottom:var(--s-28);padding-left:var(--s-28)}.gp-b:not(#x){margin-top:var(--s-32)}
 }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
-  .gp[open]:not(#x){align-items:stretch}.gp-stage{margin:0}.gp-bar:not(#x){width:clamp(210px,34vw,300px);align-content:end}.gp-cam:not(#x){display:none!important}.gp-w,.gp-n{padding:var(--s-10) var(--s-16) 0}.gp-w h2{font-size:var(--t-24)}.gp-w p{font-size:var(--t-14)}.gp-n{min-height:72px;font-size:4rem /* own: знак во весь свой кусок экрана, меряется им */}
-  .gp-b:not(#x){flex-direction:row;flex-wrap:wrap;margin-top:var(--s-10)}.gp-b .btn:not(#x),.gp-b .btn.primary:not(#x){width:auto;min-height:calc(var(--h-l) + var(--safe-b));font-size:var(--t-15);padding:0 var(--s-12) var(--safe-b)}.gp-b .btn.primary:not(#x){min-height:calc(var(--h-xl) + var(--safe-b));font-size:var(--t-17);padding-bottom:calc(var(--s-12) + var(--safe-b))}.gp-b .textbtn:not(#x){padding:var(--s-4) var(--s-16) var(--s-8)}
+  .gp[open]:not(#x){align-items:stretch}.gp-stage{margin:0}.gp-bar:not(#x){width:calc(clamp(210px,30vw,280px) + var(--safe-r));align-content:end}.gp-cam:not(#x){display:none!important}.gp-w,.gp-n{padding:var(--s-10) calc(var(--s-16) + var(--safe-r)) 0 var(--s-16)}.gp-w h2{font-size:var(--t-24)}.gp-w p{font-size:var(--t-14)}.gp-n{min-height:72px;font-size:4rem /* own: знак во весь свой кусок экрана, меряется им */}
+  .gp-b:not(#x){flex-direction:row;flex-wrap:wrap;margin-top:var(--s-10)}.gp-b .btn:not(#x),.gp-b .btn.primary:not(#x){width:auto;min-height:calc(var(--h-l) + var(--safe-b));font-size:var(--t-15);padding:0 var(--s-16) var(--safe-b)}.gp-b .btn.primary:not(#x){min-height:calc(var(--h-xl) + var(--safe-b));font-size:var(--t-17);padding-bottom:calc(var(--s-12) + var(--safe-b))}.gp-b .textbtn:not(#x){padding:var(--s-4) var(--s-16) var(--s-8)}
 }
 .gp-cam .cover:not(#x){justify-self:start}
 .gp-b [data-g="no"]:not(#x){min-width:132px}

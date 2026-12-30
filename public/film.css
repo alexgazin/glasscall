@@ -93,5 +93,8 @@
 .fm-msg .fm-acts:not(#x){width:calc(100% + 24px);margin:var(--s-12) 0 0 calc(var(--s-24) * -1);align-items:flex-end;justify-content:space-between;gap:var(--s-8)}.fm-reel .scene{translate:-12.5% 0}.fm-reel .scene img{object-position:0 50%}   /* (the drawing begins where the words begin) */
 .fm-msg .fm-acts .btn:not(#x){min-height:var(--h-l);height:auto;padding:0 var(--s-20);border-radius:var(--cut-e-r);font-size:var(--t-17);text-align:left;white-space:normal;justify-content:flex-start}
 .fm-msg .fm-acts .btn.primary:not(#x){order:2;flex:1 1 auto;max-width:420px;margin-left:auto;min-height:var(--h-key-s);align-items:flex-end;padding:0 var(--s-24) var(--s-20);border-radius:var(--cut-p);font:800 var(--t-24)/1 var(--serif);font-stretch:110%;letter-spacing:-.028em}
-@container fm (max-height:300px){ .fm-msg:not(#x){padding-top:var(--s-10);gap:var(--s-6)}.fm-msg h3{font-size:var(--t-20)}.fm-msg p{font-size:var(--t-14)}.fm-msg .fm-acts:not(#x){margin-top:var(--s-4)}.fm-msg .fm-acts .btn:not(#x){min-height:var(--h-m)}.fm-msg .fm-acts .btn.primary:not(#x){min-height:var(--h-l);padding-bottom:var(--s-12);font-size:var(--t-20);border-radius:var(--cut-e)} }
+@container fm (max-height:300px),(max-height:380px) and (max-width:340px){ .fm-msg:not(#x){padding-top:var(--s-10);gap:var(--s-6)}.fm-msg h3{font-size:var(--t-20)}.fm-msg p{font-size:var(--t-14)}.fm-msg .fm-acts:not(#x){margin-top:var(--s-4)}.fm-msg .fm-acts .btn:not(#x){min-height:var(--h-m)}.fm-msg .fm-acts .btn.primary:not(#x){min-height:var(--h-l);padding-bottom:var(--s-12);font-size:var(--t-20);border-radius:var(--cut-e)} }
 .fm .ib:not(#x){background-image:none;box-shadow:none}
+@container fm (max-height:380px) and (max-width:340px){ .fm[data-st="ask"] .fm-sm{display:none} }
+#fmpBody{overflow-x:hidden}
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .fm-st{display:none} }   /* (the faces of those who watch are beside the film: the line is left to its name) */

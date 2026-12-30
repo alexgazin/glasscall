@@ -130,3 +130,6 @@
   .cd-end .sheet-art{display:none}#words .cd-card{min-height:var(--h-key);padding:var(--s-12) var(--s-20)}
 }
 @media (min-width:700px) and (max-width:1365.98px) and (orientation:portrait){ body[data-view="call"] #words .btn.primary:is(.lg,.wide):not(#x):not(#x){min-height:var(--h-key-s)} }
+:has(> #wdForm):has(.wd-go .btn.primary) .wd-add:not(#x){background:var(--key-2);color:var(--key-2-ink)}   /* (one key in the colour of the lamp: the cards for everybody) */
+.cd-two:not(:has(> .primary)):not(#x):not(#y){display:flex;justify-content:flex-start;gap:var(--s-8)}.cd-two:not(:has(> .primary)) > .btn:not(#x):not(#y){flex:0 0 auto;width:auto}
+@media (max-width:359.98px) and (max-height:620px){ .cd-end .sheet-art{display:none} }   /* (a drawing pressed into a strip says nothing) */

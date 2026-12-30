@@ -17,7 +17,6 @@
 .iv-move .row-l{display:grid;gap:var(--s-2);flex:1;text-align:left;white-space:normal}
 .iv-move small{font-size:var(--t-14);color:var(--ivory-2);line-height:1.35}
 @media (max-width:699.98px),(max-height:480px){ .iv-b{grid-template-columns:minmax(0,1fr);justify-items:start;text-align:left} .iv-qr{width:min(64vw,40dvh,260px)} .iv-s{width:100%} }
-@media (max-height:480px) and (min-width:480px){ .iv-b{grid-template-columns:min(40dvh,156px) minmax(0,1fr)} .iv-qr{width:100%} } /* (a phone on its side: the code and what to do with it stand side by side, as everything there) */
 
 /* the same sheet as everywhere: words on the left, the code on a scrap of paper, the key is the corner of light */
 .iv-qr:not(#x){border-radius:var(--cut);margin:0;box-shadow:none}.iv-qr.off:not(#x){background:var(--onyx-3)}

@@ -701,6 +701,7 @@ body.no-glow .glow{display:none!important}
 .rx-pick{display:flex;gap:var(--s-2)}
 .rx-more{display:grid;grid-template-columns:repeat(6,var(--h-m));gap:var(--s-2)}
 .rx-pick button,.rx-more button{width:var(--h-m);height:var(--h-m);border-radius:var(--cut);font-size:var(--t-20);line-height:1;display:grid;place-items:center}
+@media (max-width:359.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ .rx-pick > :nth-child(6){display:none} }   /* (a narrow panel: five signs and the dots, 44 px each; the sixth is behind the dots) */
 .rx-pick [data-rxmore]{font-size:var(--t-20);font-weight:600;letter-spacing:-.04em;color:var(--ivory-2)}
 .rx-pick button:active,.rx-more button:active{background:var(--onyx-3)}
 @media (hover:hover){.rx-pick button:hover,.rx-more button:hover{background:var(--onyx-3)}}
@@ -1554,7 +1555,7 @@ video.media{display:block;background:transparent}
 .an-osel .an-k{width:var(--h-s);height:var(--h-s);flex:none}
 @media (hover:none) and (pointer:coarse){.an-osel .an-k{width:var(--h-m);height:var(--h-m)}}
 @media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){.an-osel{left:6px;translate:none;max-width:calc(100% - 68px)}}
-@media (max-width:699.98px){.an-osel .an-k{width:min(44px,calc((100vw - 90px)/7))}}
+@media (max-width:699.98px){.an-osel .an-k{width:min(44px,calc((100vw - 90px)/6))}}
 .an-ta{position:absolute;left:0;top:0;z-index:8;margin:0;box-sizing:border-box;transform-origin:50% 50%;border:1px solid var(--line-field);border-radius:var(--cut-xs);background:color-mix(in srgb,var(--ivory) 94%,transparent);font-family:var(--sans);font-weight:600;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;
   -webkit-appearance:none;appearance:none;touch-action:manipulation}
 .an-ta:focus{outline:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--ivory) 90%,transparent),0 6px 18px -8px color-mix(in srgb,var(--shade) 22.5%,transparent)}
@@ -2989,7 +2990,9 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 .an-ta:not(.docked){border:3px solid var(--key-2);border-radius:var(--cut-xs)}
 .in-desk .an-flyS{border-radius:var(--cut-s);box-shadow:0 0 0 6px var(--onyx-1)}
 .dk-lc:not(#x){min-height:46px;padding:var(--s-4) var(--s-6) var(--s-4) var(--s-12);gap:var(--s-10);border-radius:var(--cut);background:var(--ivory);color:var(--onyx-0);box-shadow:none;font-size:var(--t-17);font-weight:750}
-.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:64px}.desk-plate:has(#lcPoll) .an-osel,.tile:has(#lcPoll) .an-osel{top:184px}@media (min-width:700px){ .desk-plate:has(#lcPoll) .an-osel,.tile:has(#lcPoll) .an-osel{top:8px;left:auto;right:8px;translate:none} }   /* (the wide board: the timer and the poll to the left, the keys of a thing to the right, none of them on the drawing) */
+.desk-plate:has(#lessonChips) .an-osel,.tile:has(#lessonChips) .an-osel{top:64px}.desk-plate:has(#lcPoll) .an-osel,.tile:has(#lcPoll) .an-osel{top:184px}:is(.desk-plate,.tile):has(.dk-poll.is-last):not(:has(#lcTimer)) .an-osel{top:136px}:is(.desk-plate,.tile):has(.dk-poll.is-last):has(#lcTimer) .an-osel{top:184px}
+@media (min-width:700px){ :is(.desk-plate,.tile):has(#lessonChips) .an-osel:not(#x){top:8px;left:auto;right:8px;translate:none} }   /* (the wide board: the timer and the poll to the left, the keys of a thing to the right, none of them on the drawing) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ :is(.desk-plate,.tile):has(:is(#lcPoll,.dk-poll)) .an-osel:not(#x):not(#y){top:auto;bottom:8px;left:auto;right:8px;translate:none} }   /* (a phone on its side has no room beside a poll: the keys go under the drawing) */
 .dk-tmr b{font:800 var(--t-24)/1 var(--figs,var(--serif));letter-spacing:-.02em}.dk-tmr:not(:has(.dk-lcx)):not(#x){padding-right:var(--s-20)}
 .lc-ring{stroke:color-mix(in srgb,currentColor 26%,transparent);stroke-width:4.6}.lc-ring .on{stroke:currentColor;stroke-linecap:butt}
 .dk-tmr.is-low:not(#x){background:var(--rouge);color:#fff}.dk-tmr.is-done:not(#x){background:var(--lamp);color:var(--lamp-ink)}.is-done .lc-ring{stroke:currentColor}
@@ -3072,3 +3075,8 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 /* the words being written on a page lie on the paper itself, at any hour (the ink of the hour is dark by day) */
 .an-ta:not(.docked):not(#x){background:rgba(255,243,224,.94);border-color:#1d2c7c}.an-ta:not(.docked):focus{box-shadow:0 0 0 1px #1d2c7c}
 @media (max-width:699.98px){ .dk-tmr:not(:has(.dk-lcx)):not(#x):not(#x){min-height:40px;padding-top:var(--s-4);padding-bottom:var(--s-4)} }
+@media (max-width:359.98px){ .fx-chip.is-wide:not(#x):not(#y){grid-template-columns:72px minmax(0,1fr) 52px} }   /* (the words are not broken in the middle) */
+@media (hover:none) and (pointer:coarse){ .an-kk{display:none} }   /* (no letters of a keyboard where there is none) */
+:is(.desk-plate,.tile):has(#lessonChips) .dk-ink{left:auto;right:12px;translate:none}@media (min-width:700px){ :is(.desk-plate,.tile):has(#lessonChips) .dk-ink{top:auto;bottom:10px;right:auto;left:50%;translate:-50% 0} }   /* (who draws: beside the timer and the poll, never under them) */
+@media (max-width:359.98px){ .an-osel{max-width:calc(100% - 12px)}.dk-poll:not(#x) .dk-ph:has(.dk-pn){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--s-8)}.dk-ph .dk-pn{grid-row:2}.dk-ph:has(.dk-pn) .dk-lcx{grid-area:1/2/3/3}.bd-hint :is(.btn,button) .ic{display:none} }   /* (the smallest phone: six keys in one row, the count under its name, the key of the empty board inside the board) */
+@media (max-width:359.98px){ .dk-pa:not(#x){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%} }   /* (four answers in one row on the smallest phone too) */
