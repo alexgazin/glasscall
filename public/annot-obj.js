@@ -87,7 +87,7 @@ export function installObjects(A, X) {
   };
   O.paintSel = (ctx, sf) => { const s = A.sel && A.objs.get(A.sel); if (s && A.drawing && !A.edit?.inPlace) drawSel(ctx, sf, s); if (A.edit?.inPlace && A.edit.sf === sf) placeEdit(A.edit); };
   O.draw = (ctx, sf) => { for (const o of A.objs.values()) drawObj(ctx, sf, o); }; // (a picture to save, a recording: all of them, no frames)
-  const HR = () => (coarse.matches ? 8 : 5.5), GOLD = '#1d2c7c';
+  const HR = () => (coarse.matches ? 8 : 5.5), INK_BLUE = '#1d2c7c';
   function handles(sf, o) { // positions in the object's own space (px, unzoomed); the handles keep their size on screen
     const b = box(sf, o), k = V(sf).k, hw = b.W / 2, hh = b.H / 2, near = Math.min(b.W, b.H) * k < (coarse.matches ? 44 : 26), h = near ? [{ n: 'scale', l: [hw + (coarse.matches ? 16 : 4) / k, hh + (coarse.matches ? 16 : 4) / k] }] : [{ n: 'scale', l: [-hw, -hh] }, { n: 'scale', l: [hw, -hh] }, { n: 'scale', l: [hw, hh] }, { n: 'scale', l: [-hw, hh] }]; // (a small object has one corner to pull, a little outside it: four would lie under one finger)
     if (o.k === 't' && b.H * k >= 46) h.push({ n: 'stretch', l: [hw, 0], s: 1 }, { n: 'stretch', l: [-hw, 0], s: -1 }); // (a one-line label is too low for side handles next to the corner ones: its width follows the words, or the corners)
@@ -95,11 +95,11 @@ export function installObjects(A, X) {
   }
   function drawSel(ctx, sf, o) {
     const { b, h, k, up } = handles(sf, o), hw = b.W / 2, hh = b.H / 2, mine = canMod(o) && !A.edit; ctx.save(); ctx.translate(b.cx, b.cy); ctx.rotate(rad(o.r));
-    ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,243,224,.9)'; ctx.strokeRect(-hw, -hh, b.W, b.H); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.strokeRect(-hw, -hh, b.W, b.H); // (a fine gold line with a light one under it: it is seen on a white page and on a dark one)
+    ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,243,224,.9)'; ctx.strokeRect(-hw, -hh, b.W, b.H); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = INK_BLUE; ctx.strokeRect(-hw, -hh, b.W, b.H); // (a fine gold line with a light one under it: it is seen on a white page and on a dark one)
     if (mine) {
-      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - up + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,243,224,.9)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = GOLD; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -hh); ctx.lineTo(0, -hh - up + HR() / k); ctx.lineWidth = 3 / k; ctx.strokeStyle = 'rgba(255,243,224,.9)'; ctx.stroke(); ctx.lineWidth = 1.2 / k; ctx.strokeStyle = INK_BLUE; ctx.stroke();
       for (const q of h) { const r = HR() / k; ctx.beginPath(); if (q.n === 'rotate') { const R2 = r * 1.35, i2 = R2 * 0.42; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, d = i % 2 ? i2 : i % 4 ? R2 * 0.72 : R2; ctx[i ? 'lineTo' : 'moveTo'](q.l[0] + Math.sin(a) * d, q.l[1] - Math.cos(a) * d); } ctx.closePath(); } else if (q.n === 'stretch') ctx.roundRect ? ctx.roundRect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3, r * 0.5) : ctx.rect(q.l[0] - r * 0.7, q.l[1] - r * 1.15, r * 1.4, r * 2.3); else ctx.arc(q.l[0], q.l[1], r, 0, 6.3);
-        ctx.fillStyle = q.n === 'rotate' ? '#ffd79d' : '#fff3e0'; ctx.lineJoin = 'round'; ctx.lineWidth = 3 / k; ctx.strokeStyle = GOLD; ctx.stroke(); ctx.fill(); }
+        ctx.fillStyle = q.n === 'rotate' ? '#ffd79d' : '#fff3e0'; ctx.lineJoin = 'round'; ctx.lineWidth = 3 / k; ctx.strokeStyle = INK_BLUE; ctx.stroke(); ctx.fill(); }
     }
     ctx.restore();
   }

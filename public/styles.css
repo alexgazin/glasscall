@@ -126,10 +126,10 @@ img,canvas{display:block;-webkit-user-drag:none;-webkit-user-select:none;user-se
 /* numbers that change: our own figures (scripts/figures.py), all of one width. Never on running text. */
 .tnum{font-family:var(--figs);font-variant-numeric:tabular-nums lining-nums}
 .ic{width:var(--ic-m);height:var(--ic-m);flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;display:block}
-.ic-s{width:var(--ic-s);height:var(--ic-s);--ih:0}   /* small glyphs are drawn heavier so they do not go wiry, without the finest lines */
-/* the parts of a drawing (scripts/icons.mjs): t a wash of gold, s solid ink, x a cut, b g h gold lines from broad to fine, f a small solid detail */
-._t{fill:var(--i2);fill-opacity:.22;stroke:none}._s{fill:currentColor;stroke:none}._f{fill:var(--i2);stroke:none}._x{stroke:var(--ix,#a91f2c)}
-._b,._g,._h{stroke:var(--i2)}._g{stroke-width:1.1}._h{stroke-width:.9;opacity:var(--ih,1)}
+.ic-s{width:var(--ic-s);height:var(--ic-s);}   /* small glyphs are drawn heavier so they do not go wiry */
+/* the parts of a sign (scripts/icons.mjs): b a line, s a mass, f a small solid detail, c the stroke that crosses it out */
+._s{fill:currentColor;stroke:none}._f{fill:var(--i2);stroke:none}
+._b{stroke:var(--i2)}
 :focus{outline:none}
 :focus-visible{outline:var(--ring);outline-offset:2px}   /* instant, never animated */
 @media (min-resolution:1.5dppx){ :root{--ring:1.5px solid var(--champagne)} }
@@ -146,8 +146,6 @@ html[data-ptr] :focus-visible:not(input,textarea,select){outline-color:transpare
 /* ───────── Typography: the serif speaks, the sans operates ─────────
    Display sizes (32 px and up) are Light; anything the serif sets smaller than that uses Regular, so no stroke falls under a device pixel. */
 .display{font:700 var(--d-xl)/1.02 var(--serif);text-wrap:balance;margin:0}
-.display .ln{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em /* own: поправка меряется буквой */}
-.display .ln > span{display:block}
 .statement{font:700 var(--d-m)/1.08 var(--serif);text-wrap:balance}
 .title-room{font:700 var(--d-s)/1.08 var(--serif);overflow-wrap:anywhere}
 .title-serif{font:700 var(--t-24)/1.2 var(--serif);text-wrap:balance}
@@ -299,8 +297,6 @@ details.adv[open] > summary > .ic{rotate:180deg}
  /* (two rows of it would stand right under the words above) */
 
 /* the one orchestrated entrance: once per visit, only when scripting runs, from a visible default */
-.js.enter .display .ln > span{animation:line-up 900ms var(--ease-out) both}
-.js.enter .display .ln:nth-child(2) > span{animation-delay:90ms}
 .js.enter .rise{animation:rise 420ms var(--ease-out) both} /* (short, and hardly waiting: the name field and the button are what one came for) */
 .js.enter .rise.r2{animation-delay:40ms;--rise:10px}
 .js.enter .rise.r3{animation-delay:70ms;--rise:8px}
@@ -310,7 +306,6 @@ details.adv[open] > summary > .ic{rotate:180deg}
 .view.arrive .lobby-stage,.view.arrive .home-body,.view.arrive .ended-body{animation:arrive-solid 620ms var(--ease-out) 60ms both}
 .view.arrive .lobby-side{animation:rise 620ms var(--ease-out) 240ms both;--rise:8px}
 @keyframes arrive-solid{from{opacity:0;transform:translateY(14px)}22%{opacity:1}to{opacity:1;transform:none}}
-@keyframes line-up{from{transform:translateY(105%)}to{transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(var(--rise,12px))}to{opacity:1;transform:none}}
 
 /* ───────── LOBBY ───────── */
@@ -328,7 +323,6 @@ details.adv[open] > summary > .ic{rotate:180deg}
 .preview .dock-mini{z-index:5}   /* in the corner: never over the face */
 .preview .media{object-position:50% 30%}
 .preview > .name{position:absolute;left:10px;bottom:10px;z-index:5}
-   /* engraved corners around the picture, never on it */
 .meter-row{display:flex;align-items:center;gap:var(--s-12);height:20px}      /* starts on the picture's own left edge, a full gutter below the crop marks */
 .meter{display:flex;gap:var(--s-2)}
 .meter{height:18px;align-items:flex-end}
@@ -437,7 +431,7 @@ body[data-scene="alone"] .call{background:transparent}
 /* the tile's one key: opens its actions (pin, whole picture, snapshot). Mouse and keyboard only; by finger it is a long press. */
 .tile-key{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:var(--h-s);height:var(--h-s);border-radius:var(--cut-s);background:var(--chip);box-shadow:var(--edge);color:var(--ivory);opacity:0;transition:opacity var(--d-hover-out),scale var(--d-press) var(--ease-out)}
 .tile-key::before{content:"";position:absolute;inset:-8px -6px}
-.tile-key .ic{width:var(--ic-s);height:var(--ic-s);stroke-width:1.4;--ih:0}
+.tile-key .ic{width:var(--ic-s);height:var(--ic-s);stroke-width:1.4}
 .tile-key:active{scale:.94}
 .tile:focus-within .tile-key,.tile-key[aria-expanded="true"]{opacity:1}
 @media (hover:hover) and (pointer:fine){ .tile:hover .tile-key{opacity:1;transition-duration:var(--d-hover)} .tile-key:hover{background:color-mix(in srgb,var(--onyx-3) 96%,transparent)} }
@@ -632,8 +626,6 @@ body.no-glow .glow{display:none!important}
 /* ───────── Panels beside the stage (wide screens): a parallel surface, so no scrim ───────── */
 .panel{position:fixed;z-index:var(--z-panel);width:var(--panel-w);display:flex;flex-direction:column;opacity:0;transform:translateX(20px);overflow:hidden}
 .panel[data-open="true"]{opacity:1;transform:none}
-.panel[data-open="true"] .panel-head::after{animation:engrave 420ms var(--ease-out) 120ms backwards}
-@keyframes engrave{from{transform:scaleX(0)}to{transform:none}}
 .panel[data-open="false"]{transition-duration:140ms,180ms;pointer-events:none}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-12);flex:none}
 .head-tools{display:flex;gap:var(--s-4)}
@@ -865,7 +857,7 @@ body.no-glow .glow{display:none!important}
 
 /* reactions: the one sanctioned playful moment — transform and opacity only */
 /* one motion per property: a keyframe list with several stops restarts the easing at every stop, which shows as three jerks. Rise = one curve, fade = linear, pop = its own short curve. */
-.float-emoji{position:absolute;left:0;top:0;translate:var(--x) var(--y);font-size:54px /* own: знак чувства, это рисунок, а не слово */;line-height:1;pointer-events:none;will-change:transform,opacity;animation:fly-up 2200ms cubic-bezier(.3,.55,.35,1) both,fly-fade 2200ms linear both,fly-pop 320ms var(--ease-out) both}
+.float-emoji{position:absolute;left:0;top:0;translate:var(--x) var(--y);font-size:var(--d-m);line-height:1;pointer-events:none;will-change:transform,opacity;animation:fly-up 2200ms cubic-bezier(.3,.55,.35,1) both,fly-fade 2200ms linear both,fly-pop 320ms var(--ease-out) both}
 @keyframes fly-up{from{transform:translate(0,0)}to{transform:translate(var(--dx),-170px)}}
 @keyframes fly-fade{0%{opacity:0}7%{opacity:1}72%{opacity:1}100%{opacity:0}}
 @keyframes fly-pop{from{scale:.5}to{scale:1}}
@@ -899,7 +891,7 @@ body[data-scene="group"] .toasts,body[data-scene="sharing"] .toasts,body[data-sc
 .toast.knock .t-body{flex-wrap:wrap;gap:0 var(--s-4)}
 .toast.knock .t-body b{min-width:0;overflow-wrap:anywhere}
 .toast .t-acts{display:flex;gap:var(--s-6);flex:none}
-.toast .t-bar{position:absolute;bottom:0;overflow:hidden;pointer-events:none}   /* the time that is left: a line of gold with a star at its end */
+.toast .t-bar{position:absolute;bottom:0;overflow:hidden;pointer-events:none}   /* the time that is left: a line along the lower edge */
 .t-bar > b{position:absolute;inset:0;animation:t-bar var(--dwell,4500ms) linear both}
 
 .toasts.fan .t-bar > b,.toasts.hold .t-bar > b{animation-play-state:paused}
@@ -1709,7 +1701,6 @@ video.media{display:block;background:transparent}
 }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){
   .rooms-row{scrollbar-width:none;scroll-padding:0 4px}
-  .display .ln{display:inline-block;padding-right:.2em /* own: пробел между крупными словами меряется буквой */} /* the headline takes one line here: the rows under it need the height */
   .home-links{position:static;margin:0;padding:0;justify-content:flex-start}
   .home-links .textbtn{padding:var(--s-10) 0 var(--s-6);font-size:var(--t-13)}
   .steps{gap:var(--s-8)}.step-pic{width:52px;height:52px}.steps li{grid-template-columns:52px minmax(0,1fr)}
@@ -1902,7 +1893,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .rx .stk{font-size:var(--t-20);margin:0 calc(var(--s-2) * -1) 0 calc(var(--s-4) * -1)}
 .float-emoji .stk{width:54px;height:54px}
 .msg .txt.is-stk,.msg.own .txt.is-stk{background:none;box-shadow:none;padding:var(--s-2) 0}
-.txt.is-stk .stk{font-size:84px /* own: знак чувства, это рисунок, а не слово */}
+.txt.is-stk .stk{width:84px;height:84px}
 
 /* ---- covers: games, a film, the group photo, words and cards */
 .sheet-art{width:min(100%,264px);margin:calc(var(--s-10) * -1) auto calc(var(--s-4) * -1);aspect-ratio:4/3;flex:none}
@@ -1940,7 +1931,6 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .room-go .med{transition:scale var(--d-hover) var(--ease-out)}
 @media (min-width:700px) and (min-height:480.02px) and (orientation:portrait){ .rooms-h{justify-content:center} }
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .rooms-h{display:none} }
-@media (prefers-contrast:more){ .panel-head::after{background:none} }
 @media (max-width:699.98px) and (orientation:portrait){ /* while the host decides, the camera steps back and the door is the picture */
   .lobby:has(.lobby-side[data-face="wait"]) .ptile.preview{height:clamp(120px,22dvh,220px)}
   .lobby:has(.lobby-side[data-face="wait"]) .meter-row{display:none}
@@ -1955,8 +1945,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .panel .panel-body{padding-top:var(--s-12)} }
 
 /* ====================================================================================================================================
-   The chrome in the hand of the drawings: lacquer lit by a lamp from below, a line of gold engraved along the edge, keys like small enamel discs in a gold ring.
-   Same sizes and places as before: nothing here is taller or wider, nothing moves, no filter and no blur (it lies over live video).
+   The chrome over live video: flat masses of one colour, no filter and no blur. What each colour is for: README, «Краски, клавиши и формы»; the last word on every part stands after LOOK.
    ==================================================================================================================================== */
 /* (the names of the old lacquer, flat now: masses of one colour. Said again for [data-sky], so whatever stands under somebody else's sky takes its shades from there) */
 :root,[data-sky]{
@@ -1964,7 +1953,6 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
   --lac:var(--onyx-0);--hair:0 0 #0000;--edge:0 0 #0000;--toplight:0 0 #0000;--k-ring:0 0 #0000;--k-lit-ring:0 0 #0000;--k-press:0 0 #0000;
   --k-face:var(--onyx-3);--rule:linear-gradient(transparent,transparent);--chip:var(--onyx-0);
 }
-/* gold on ivory and on gold is a darker gold; on red it is a warm ivory */
 :is(.t-err,.danger,.notice,.p-warn) > .ic,.ib-send[aria-disabled="true"] .ic{--i2:currentColor}
 
 /* the bar */
@@ -2007,7 +1995,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .dm-sep{background:var(--rule)!important}
 .pop .row > .ic:first-child,.pop .row > .duo > .ic,.dm-sl > .ic,#sheet .row > .ic:first-child,#peopleBody .row > .ic:first-child,.room-acts .row > .ic:first-child,.iv-move > .ic:first-child{width:var(--ic-xl);height:var(--ic-xl);padding:var(--s-4);margin:0 0 0 calc(var(--s-2) * -1);border-radius:50%;color:var(--ivory);background:radial-gradient(circle at 50% 10%,var(--onyx-3),var(--onyx-1) 66%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 17%,transparent)}
 .pop .row[aria-checked="true"] > .ic:first-child{--i2:currentColor}
-.pop .row.danger > .ic:first-child{--ix:#5a1a20}
+
 .pop .row:active{background:color-mix(in srgb,var(--ivory) 10%,transparent)}
 .pop-title{color:var(--champagne)}
 
@@ -2025,8 +2013,6 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .dk-stop{gap:var(--s-4);padding:0 var(--s-4)}.dk-stop .ic{width:var(--ic-s);height:var(--ic-s)}
 .an-compact .an-dn{margin:0}
 .an-wd[aria-pressed="true"],.an-wd.on{background:color-mix(in srgb,var(--ivory) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ivory) 30%,transparent)}
-/* the hairlines and the quiet accent of every panel take the tone of the engraving, so parts that are loaded later wear the same finish */
-
 .dk-lc{--edge:var(--hair)}
 .dk-tmr.is-done,.dk-chip.is-pz{box-shadow:inset 0 0 0 1px var(--onyx-4),inset 0 0 0 2.5px color-mix(in srgb,var(--ivory) 55%,transparent),var(--float)}
 .dk-lcx{box-shadow:var(--k-ring)}.is-done .dk-lcx,.is-low .dk-lcx{box-shadow:none}
@@ -2079,9 +2065,9 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 .in-rail .dk-poll.is-lead{min-width:0;gap:var(--s-6)}.in-rail .dk-ph{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.in-rail .dk-pn{grid-row:2;grid-column:1/-1;padding:0}.in-rail .dk-pr{gap:var(--s-10);padding-right:var(--s-6);box-sizing:border-box}.in-rail .dk-hint{display:none}.in-rail .dk-pn{white-space:normal}
 /* a phone held on its side with people on the page: they matter more than the headline */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .has-rooms:not(.is-shut) .home-say .display{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} }
-/* the system's own colours (Windows contrast themes): no lacquer, no gold, plain grounds and edges */
+/* the system's own colours (Windows contrast themes): plain grounds and edges */
 @media (forced-colors:active){
-  .ic{--i2:currentColor!important;--ix:Canvas!important}._t{fill-opacity:.12}
+  .ic{--i2:currentColor!important}
   .dock,.an-bar:not(.in-desk),.zs-v,.toast,.pop,.panel,.tip,.chip,.dk-lc,.dk-chip,.dk-stop,.dk-card,.an-fab,.att-menu,.mention-list,.emo-grid,.msg-menu,.fx-chip.is-plain .th{background:Canvas!important;color:CanvasText}
   .key,.ib,.btn,.an-k,.dk-pv{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText}.dk-key::before,.in-desk .an-k::before{background:ButtonFace!important;border:1px solid ButtonText}
   .dock::after,.an-bar::after,.zs-v::after,.key-leave::after,.key .fill,.dock-sep::after{display:none}
@@ -2094,8 +2080,7 @@ body .dk-chip.is-pz :is(.dk-lbl,.dk-t,.ic){color:inherit}
 @media (max-width:1365.98px){ .big-text #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip{padding:0 var(--s-10);justify-content:center} .big-text #grid[data-desk="side"]:not([data-rail="large"],[data-rail="whole"],[data-tall="1"]) .dk-chip > .ic{display:none} } /* (large text: the words fill the key, the arrow gives way) */
 
 /* ====================================================================================================================================
-   One hand: what every screen shares. The corner (a double line and a small fan) stands only around the camera of the lobby, on dialogs, on the map of marks, where a file is dropped and on the printed photo.
-   The head (serif, a star, an engraved line) starts every sheet, dialog, card on the stage and popover with a title.
+   One hand: what every screen shares: the head of a sheet, a dialog, a card on the stage and a popover with a title.
    ==================================================================================================================================== */
 
 .cnr.tl{left:8px;top:8px}.cnr.tr{right:8px;top:8px;scale:-1 1}.cnr.bl{left:8px;bottom:8px;scale:1 -1}.cnr.br{right:8px;bottom:8px;scale:-1}
@@ -2111,7 +2096,7 @@ body:not(.simple) .ask .btn.lg{height:var(--h-l);font-size:var(--t-15)}
 /* a panel of the home page is as tall as what is in it */
 @media (min-width:700px) and (min-height:480.02px),(min-width:700px) and (orientation:portrait){ body:not([data-view="call"]) .panel:not(#fxWrap){bottom:auto;max-height:calc(100dvh - 24px)} body:not([data-view="call"]) .panel:not(#fxWrap) .panel-body{-webkit-mask-image:none;mask-image:none;padding-bottom:var(--s-24)} }
 
-/* ---- the first page a guest sees: gold lines, an engraved line under the name of the room, no picture at all */
+/* ---- the first page a guest sees: no picture at all */
 .ptile.preview::after{outline-color:color-mix(in srgb,var(--ivory) 21%,transparent)}
 .title-room{position:relative}
 
@@ -2145,7 +2130,7 @@ body:not(.simple) .ask .btn.lg{height:var(--h-l);font-size:var(--t-15)}
 @media (max-width:359.98px){ .home.is-shut .home-say .display{font-size:var(--t-30)} }
 @media (max-width:699.98px){ .home.is-shut .display{font-size:var(--t-30)} .home.is-shut .home-body .lede{font-size:var(--t-15)} }
 
-/* ---- settings and the connection: sections parted by gold, rows by nothing but space */
+/* ---- settings and the connection: sections and rows parted by nothing but space */
 #sheet .panel-body{gap:0}#sheet .sec{padding:var(--s-20) 0}#sheet .sec:first-child{padding-top:var(--s-4)}#sheet .sec + .sec{background:var(--rule) 0 0/100% 1px no-repeat}
 #sheet .rows .row{border:0}#sheet .rows{margin-top:calc(var(--s-6) * -1)}
 .sas{display:grid;grid-template-columns:repeat(2,max-content);justify-content:end;gap:0 var(--s-16)}.sas i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -2154,7 +2139,7 @@ body:not(.simple) .ask .btn.lg{height:var(--h-l);font-size:var(--t-15)}
 @media (min-width:700px) and (min-height:620.02px){ .prot-art{display:block} }
 
 /* ---- small things */
-.stk.in-txt{display:inline-block;width:1.35em;height:1.35em;margin:-.2em .06em /* own: поправка меряется буквой */;vertical-align:-.16em}
+.stk.in-txt{display:inline-block;width:1.35em;height:1.35em;margin:calc(var(--s-4) * -1) var(--s-2);vertical-align:-.16em}
 .p-warn,.notice .ic{--i2:currentColor}
 @media (hover:hover) and (pointer:fine){ @supports (appearance:base-select){
   .select select{appearance:base-select;gap:var(--s-8)}.select select::picker-icon{display:none}
@@ -2165,9 +2150,7 @@ body:not(.simple) .ask .btn.lg{height:var(--h-l);font-size:var(--t-15)}
 @media (prefers-contrast:more){ .title-room::after{background:none} }
 @media (forced-colors:active){ .is-wide::after{forced-color-adjust:none} }
 
-/* ---- the small things, one of each
-   lines: 1 px hair (a rule, a card, a key at rest, a field, brighter while you type in it), 1.5 px the focus ring, 2 px only what is chosen among pictures
-   a dot is a gem (as in the key «…»), a mark is the four-pointed star, a count is a gold-rimmed badge; the badge is filled when it says «new» */
+/* ---- the small things, one of each */
 :root{--gem:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .ib > .ic:has(> use:is([href="#i-x"],[href="#i-back"])){width:var(--ic-m);height:var(--ic-m)}
 :is(.toast,.ctx,.tray,.chip) .ib:has(> .ic > use[href="#i-x"])::after{display:none}
@@ -2353,7 +2336,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 /* signs: one heavy line with round ends, or one mass (scripts/icons.mjs) */
 .ic,.ic-m,.key .ic{stroke-width:2.4;--i2:currentColor}.ic-s{stroke-width:2.6}
 ._b{stroke-width:inherit}
-._x{stroke-width:2.4}._c{stroke:var(--off);stroke-width:3;stroke-linecap:butt}._cf{stroke-width:1.1}   /* (_c: the gap beside the stroke that crosses a sign out; it is the colour of the unlit key) */
+._c{stroke:var(--off);stroke-width:3;stroke-linecap:butt}._cf{stroke-width:1.1}   /* (_c: the gap beside the stroke that crosses a sign out; it is the colour of the unlit key) */
 
 /* masses */
 .btn,.btn.lg,.btn.sm,.fbtn,.dk-pv{border-radius:var(--cut);font-weight:700;font-stretch:104%}
@@ -2469,7 +2452,7 @@ b,strong,.row-l b,.msg .who b,.toast .t-body b{font-weight:700}
 @media (min-width:700px) and (orientation:landscape),(min-width:480px) and (max-height:480px) and (orientation:landscape){ #home:not(.is-shut) .masthead:not(#x){display:block;padding:0;height:0;--at:70vw}#home:not(.is-shut) .masthead > *{position:absolute;top:max(18px,var(--safe-t));white-space:nowrap}#home:not(.is-shut) .masthead > .wordmark{right:calc(100vw - var(--at) + 28px)}#home:not(.is-shut) .masthead > .mast-r{left:calc(var(--at) + 28px)} }
 .home-say{grid-area:2/1;position:relative;align-self:end;min-width:0;padding:var(--s-24) var(--s-40) 0 max(var(--gutter),var(--safe-l))}
 #home .display{font-size:var(--d-l);line-height:.96;white-space:nowrap;font-weight:850;letter-spacing:-.036em;word-spacing:.05em}
-#home .display .ln{display:inline;padding:0;margin:0;overflow:visible}#home .display .ln > span{display:inline}#home .display .ln:first-child::after{content:" "}
+#home .display .ln:first-child::after{content:" "}
 #homeShut:not([hidden]){display:block;letter-spacing:-.03em;font-size:var(--d-m);line-height:1;white-space:normal}
 #home.is-shut .home-say{grid-area:2/1}
 .home-body .lede{margin-top:var(--s-12);max-width:44ch;font-size:var(--t-17);line-height:1.36}

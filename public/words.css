@@ -95,8 +95,7 @@
 @media (forced-colors:active){.cd-o.is-ok{outline:2px solid Highlight}.cd-o.is-no{outline:2px dashed CanvasText}}
 #words:is([data-view="play"],[data-view="pick"]) .panel-body{-webkit-mask-image:none;mask-image:none}
 @media (max-width:359.98px){.wd-go .btn{padding:0 var(--s-10);gap:var(--s-6)}.wd-go .btn .ic{display:none}.wd-go .btn + .btn{flex:0 1 auto}}
-/* the finish of the drawings: a card has an engraved frame, answers are enamel plates */
-/* a card is a card: ivory paper in a fine double line; it is turned over by its back, the owl */
+/* a card is a card: cream paper; it is turned over by its back */
 .cd-card,.cd-card.is-open{position:relative;border-radius:var(--cut-m);background:#fff3e0;box-shadow:none;transform-style:preserve-3d}
 .cd-card b{color:#1d2c7c}.cd-card span{color:#3b4578}
 .cd-back{position:absolute;inset:0;z-index:1;border-radius:inherit;background:var(--ivory) center/100% 100% no-repeat;display:none}

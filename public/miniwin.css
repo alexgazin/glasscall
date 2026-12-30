@@ -30,7 +30,6 @@ html.mw,.mw body{height:100%;margin:0;min-width:0;min-height:0;overflow:hidden;b
 .mw-bar{display:flex;justify-content:center;align-items:center}
 .mw-bar .key{--key:var(--h-m)}
 .mw-bar .mw-leave{width:58px;border-radius:var(--cut-s);margin-left:var(--s-8)}
-@media (max-height:170px) /* own: окошко поверх чужих окон, у него свои размеры */{.mw-bar .key{--key:var(--h-s)}.mw-self{width:56px}}
 @media (max-width:210px) /* own: окошко поверх чужих окон, у него свои размеры */{.mw-bar .key{--key:var(--h-s)}.mw-bar .mw-leave{width:44px;margin-left:var(--s-2)}}
 @media (prefers-reduced-motion:reduce){.mw-ring{transition:none}}
 /* the same slab as the dock of the call: masses side by side, from edge to edge */
@@ -47,5 +46,5 @@ html.mw,.mw body{height:100%;margin:0;min-width:0;min-height:0;overflow:hidden;b
 .mw-bar .mw-leave:not(#x),.mw-bar .mw-leave:hover:not(#x){background:var(--rouge);color:#fff}
 .mw-bar .key .ic{width:var(--ic-l);height:var(--ic-l)}.mw-bar .mw-leave .ic{width:var(--ic-xl);height:var(--ic-xl)}
 .mw-bar button:focus-visible{outline:3px solid currentColor;outline-offset:-6px}
-@media (max-height:170px) /* own: окошко поверх чужих окон, у него свои размеры */{ .mw-bar:not(#x){height:44px} }
+@media (max-height:170px) /* own: окошко поверх чужих окон, у него свои размеры */{.mw-bar:not(#x){height:44px}.mw-bar .key{--key:var(--h-s)}.mw-self{width:56px}}
 @container (max-height:110px){ .mw-off{padding-bottom:var(--s-20)} }   /* (in a low place the letter stands over the name, not under it) */
