@@ -497,7 +497,7 @@ function toastFit() { // the pile lives bottom-left and the dock may sit anywher
     const over = deskMode === 'bottom' && rl?.offsetParent ? rl.getBoundingClientRect().top : d.top; box.style.setProperty('--tw', Math.min(420, innerWidth - 2 * left) + 'px'); box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - over + 12) + 'px'); return;
   }
   const pl = $('.grid[data-layout="solo"] > .tile.main > .tile-foot > .name')?.getBoundingClientRect(), on = pl?.height && pl.bottom <= d.top + 2 ? pl.top : 0; // (the plate of the friend stands on the slab where there is no room beside it: the notice stands on the plate, never over the name)
-  if (room >= 250 && !on) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); else if (d.top > 0) { box.classList.add('above'); box.style.setProperty('--tw', Math.min(420, innerWidth - 2 * left) + 'px'); box.style.setProperty('--tb', Math.ceil(innerHeight - (on || d.top) + 8) + 'px'); }
+  if (room >= 280 && !on) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); else if (d.top > 0) { box.classList.add('above'); box.style.setProperty('--tw', Math.min(420, innerWidth - 2 * left) + 'px'); box.style.setProperty('--tb', Math.ceil(innerHeight - (on || d.top) + 8) + 'px'); }
 }
 function arm(item) { if (item.o.sticky) return; item.t0 = performance.now(); clearTimeout(item.timer); item.timer = setTimeout(() => dismiss(item), item.left); }
 function hold(item) { if (item.o.sticky || !item.t0) return; clearTimeout(item.timer); item.left = Math.max(600, item.left - (performance.now() - item.t0)); item.t0 = 0; }
