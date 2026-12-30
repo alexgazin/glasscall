@@ -1,6 +1,7 @@
 // Chat attachments: files peer to peer (the server only relays a card and the signalling), compressed images, search.
 // Own server on its own port (SFU switched on with SFU_AT=3 and an API stand-in that never answers: a room of three is in SFU mode for as long as the clients wait for it), headless Chromium.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import http from 'node:http'; import WebSocket from 'ws';
+import { oldAmbient } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT || 3195, FPORT = PORT + 1; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const hang = http.createServer(() => {}); await new Promise((r) => hang.listen(FPORT, r)); // the SFU API stand-in: accepts and says nothing
@@ -267,7 +268,7 @@ try {
 
   // ============ OLD CLIENT ============
   const old = (f) => sh(`git show 4f195bd:public/${f}`), oldApp = old('app.js'), oldHtml = old('index.html'), oldCss = old('styles.css');
-  const O = await mk('Старый', 'cf-old', { route: async (p) => { await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/cf-old', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } });
+  const O = await mk('Старый', 'cf-old', { route: async (p) => { await p.route('**/ambient.js*', oldAmbient); await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/cf-old', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } });
   const N = await mk('Новый', 'cf-old'); await open(N); await O.click('#bChat'); await O.waitForTimeout(500); await N.waitForTimeout(1200);
   await N.setInputFiles('#fPhoto', { name: 'p.jpg', mimeType: 'image/jpeg', buffer: await photo(N, 800, 600) }); await N.waitForFunction(() => /\d+×\d+ · /.test(document.querySelector('#traySub').textContent), null, { timeout: 10000 }); await sendTray(N); await N.waitForSelector('#chatTray', { state: 'hidden' });
   await attachFile(N, 'док.pdf', Buffer.from('x'.repeat(2048))); await N.waitForSelector('#chatTray:not([hidden])'); await sendTray(N);

@@ -4,6 +4,7 @@
 // 'pause' squeezes ALL loopback UDP with tc for a while (needs root + tc, skipped otherwise); 'loss' runs the call through a UDP relay in this process that delays and drops packets.
 // Never run it next to another test.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import dgram from 'node:dgram';
+import { oldAmbient } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
 const PORT = +process.env.PORT || 3191; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -195,7 +196,7 @@ async function oldPart() {
   for (const [rev, v] of [['0960cbb', 2], ['9c023c0', 0]]) for (const answering of [false, true]) { // both roles: the side with the smaller id makes the offers
     console.log(`--- sound with a stale tab (client ${rev}, protocol ${v}), the new client ${answering ? 'answers' : 'offers'}`);
     const oldApp = sh(`git show ${rev}:public/app.js`), oldHtml = sh(`git show ${rev}:public/index.html`), oldCss = sh(`git show ${rev}:public/styles.css`), room = 'old' + v + (answering ? 'a' : 'o'); // a stale tab is the whole old page: its own markup, styles and script
-    const N = await mk('New', room, { id: answering ? 'cccc-3' : 'aaaa-1' }), O = await mk('Old', room, { id: 'bbbb-2', route: async (p) => { await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/' + room, (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } }); await N.waitForTimeout(7000);
+    const N = await mk('New', room, { id: answering ? 'cccc-3' : 'aaaa-1' }), O = await mk('Old', room, { id: 'bbbb-2', route: async (p) => { await p.route('**/ambient.js*', oldAmbient); await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/' + room, (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } }); await N.waitForTimeout(7000);
     const lookOld = () => O.evaluate(async () => { const x = [...window.__glass.peers.values()][0], o = { codecs: {} }; (await x.pc.getStats()).forEach((r) => { if (r.type === 'codec') o.codecs[r.id] = r; else if (r.type === 'outbound-rtp' && r.kind === 'audio' && r.mid === '0') o.out = r; else if (r.type === 'inbound-rtp' && r.kind === 'audio' && r.mid === '0') o.in = r; });
       const ap = x.aSender.getParameters(); return { sendOpus: o.codecs[o.out?.codecId]?.sdpFmtpLine || '', sendAudio: ap.codecs?.[0]?.mimeType, audioMax: ap.encodings?.[0]?.maxBitrate, inAudioPkts: o.in?.packetsReceived || 0, inAudioEnergy: o.in?.totalAudioEnergy || 0, remote: x.pc.currentRemoteDescription.sdp, t: performance.now() }; });
     const heard = async () => { const a = await lookOld(); await O.waitForTimeout(2500); const b = await lookOld(); return b.inAudioPkts - a.inAudioPkts > 60 && b.inAudioEnergy > a.inAudioEnergy; };

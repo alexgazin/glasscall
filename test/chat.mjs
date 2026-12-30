@@ -1,5 +1,6 @@
 // Chat test: names, reply + jump, edit/delete (server-enforced), history for late joiners, typing, @mentions, safe links, grouping, presence, reactions, emoji, composer, a stale client.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import WebSocket from 'ws';
+import { oldAmbient } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT || 3191; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const srv = spawn('node', ['server.js'], { env: { ...process.env, PORT, MAX_PEERS: '20' }, stdio: 'ignore' }); await wait(900); // (20 seats: the reaction cap needs more than eight people)
@@ -161,7 +162,7 @@ try {
   await T.close();
   // a stale client (the previous version of the whole page) keeps chatting with a new one
   const old = (f) => sh(`git show 6837131:public/${f}`), oldApp = old('app.js'), oldHtml = old('index.html'), oldCss = old('styles.css');
-  const O = await mk('Старый', 'chat-old', { route: async (p) => { await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/chat-old', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } });
+  const O = await mk('Старый', 'chat-old', { route: async (p) => { await p.route('**/ambient.js*', oldAmbient); await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/chat-old', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } });
   const N = await mk('Новый', 'chat-old'); await open(N); await O.click('#bChat'); await O.waitForTimeout(500); check((await O.evaluate(() => document.querySelector('#chatInput').tagName)) === 'INPUT' && (await N.evaluate(() => document.querySelector('#chatInput').tagName)) === 'TEXTAREA', 'one page runs the previous client, one the new');
   await O.fill('#chatInput', 'от старого'); await O.press('#chatInput', 'Enter'); check(await N.waitForFunction(() => document.querySelector('#chatLog')?.innerText.includes('от старого'), null, { timeout: 4000 }).then(() => true, () => false), 'new client receives the old one\'s message');
   await N.fill('#chatInput', 'от нового'); await N.type('#chatInput', ' и печатаю', { delay: 20 }); await N.press('#chatInput', 'Enter'); check(await O.waitForFunction(() => document.querySelector('#chatLog')?.innerText.includes('от нового и печатаю'), null, { timeout: 4000 }).then(() => true, () => false), 'old client receives the new one\'s message (typing and history types are ignored)');

@@ -3,6 +3,7 @@
 //   node test/signal.mjs server ghost    -> only these parts (server ice restart gap ghost lock stall icefetch blackout reset oldclient sdp flip)
 // The 'blackout' part drops ALL loopback UDP for a few seconds (needs root + iptables, skipped otherwise): never run it next to another test.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import fs from 'node:fs'; import WebSocket from 'ws';
+import { oldAmbient } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const only = process.argv.slice(2); const want = (n) => !only.length || only.includes(n);
 const PORT = +process.env.PORT || 3181, PORT_RAW = PORT + 1, PORT_SFU = PORT + 2; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -284,7 +285,7 @@ async function resetPart() {
 async function oldClientPart() {
   console.log('--- a stale tab (previous client version) against the new server and a new client');
   const oldApp = sh('git show 9c023c0:public/app.js'), oldHtml = sh('git show 9c023c0:public/index.html'), oldCss = sh('git show 9c023c0:public/styles.css'); // a stale tab is the whole old page: its own markup, styles and script
-  const N = await mk('New', 'old1', { id: 'aaaa-1' }), O = await mk('Old', 'old1', { id: 'bbbb-2', route: async (p) => { await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/old1', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } }); await N.waitForTimeout(6000);
+  const N = await mk('New', 'old1', { id: 'aaaa-1' }), O = await mk('Old', 'old1', { id: 'bbbb-2', route: async (p) => { await p.route('**/ambient.js*', oldAmbient); await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/old1', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); } }); await N.waitForTimeout(6000);
   check(await O.evaluate(() => !window.__glass.heal) && (await N.evaluate(() => !!window.__glass.heal)), 'one page runs the old client, one the new');
   check((await flowing(N)) && (await flowing(O)), 'they connect and video plays both ways');
   const u0 = await ufrag(N); await N.evaluate(() => { const g = window.__glass; g.S.ws.close(); [...g.peers.values()][0].pc.restartIce(); });

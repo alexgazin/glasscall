@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 // helpers for test/annot.mjs and the screenshot script: a share that shows a page with large English words (a stand-in for a PDF in a window)
 export const FAKE_SHARE = `(() => {
   const md = navigator.mediaDevices; if (!md) return;
@@ -14,4 +15,7 @@ export const FAKE_SHARE = `(() => {
   };
 })();`;
 // a tab of an earlier version has its own page around its own code; the checks give the earlier code today's page, so what has left the page since then is put back: ctx = a browser context
-export const oldMarkup = (ctx) => ctx.route(/\/r\/[^/]*$/, async (r) => { const q = await r.fetch(); return r.fulfill({ response: q, body: (await q.text()).replace('</body>', '<canvas id="ambient" hidden></canvas><button id="ambBtn" hidden></button><button id="ambToggle" role="switch" hidden></button></body>') }); });
+// (and the drawn background, a file of its own that has left the project: the earlier code imports it)
+const ambientOf = (() => { let t; return () => (t ??= execFileSync('git', ['show', execFileSync('git', ['log', '-1', '--diff-filter=D', '--format=%H', '--', 'public/ambient.js']).toString().trim() + '^:public/ambient.js'])); })();
+export const oldAmbient = (r) => r.fulfill({ body: ambientOf(), contentType: 'text/javascript' });
+export const oldMarkup = async (ctx) => { await ctx.route(/\/ambient\.js/, oldAmbient); await ctx.route(/\/r\/[^/]*$/, async (r) => { const q = await r.fetch(); return r.fulfill({ response: q, body: (await q.text()).replace('</body>', '<canvas id="ambient" hidden></canvas><button id="ambBtn" hidden></button><button id="ambToggle" role="switch" hidden></button></body>') }); }); };

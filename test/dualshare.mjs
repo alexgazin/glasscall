@@ -10,6 +10,7 @@
 // weak   : the link is squeezed while sharing: the face degrades first, the screen stays readable (needs root + tc, else skipped).
 // The SFU side (4+ people, the track 'sharev') is in test/sfu.mjs local.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process';
+import { oldAmbient } from './annot-lib.mjs';
 import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT || 3201; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +25,7 @@ const mk = async (name, room, { viewport = { width: 1280, height: 800 }, stub = 
   const ctx = await b.newContext({ locale: 'ru-RU', viewport, permissions: ['camera', 'microphone'], ...(touch ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
   await ctx.addInitScript(([w, h, n]) => { window.__noIdle = window.__robot = true; window.__shareW = w; window.__shareH = h; window.__shareNoise = n; }, [shareW, shareH, noise]); if (stub) await ctx.addInitScript(FAKE_SHARE);
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
-  if (old) { const o = oldPage(); await p.route('**/app.js*', (r) => r.fulfill({ body: o.app, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: o.css, contentType: 'text/css; charset=utf-8' })); await p.route(`**/r/${room}`, (r) => r.fulfill({ body: o.html, contentType: 'text/html; charset=utf-8' })); }
+  if (old) { const o = oldPage(); await p.route('**/ambient.js*', oldAmbient); await p.route('**/app.js*', (r) => r.fulfill({ body: o.app, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: o.css, contentType: 'text/css; charset=utf-8' })); await p.route(`**/r/${room}`, (r) => r.fulfill({ body: o.html, contentType: 'text/html; charset=utf-8' })); }
   await p.goto(`http://localhost:${PORT}/r/${room}`); await p.fill('#lobbyName', name); await p.click('#joinBtn'); await p.waitForSelector('#call:not([hidden])'); p.nm = name; p.ctx = ctx; return p;
 };
 const idOf = (p) => p.evaluate(() => window.__glass.S.id);

@@ -2,6 +2,7 @@
 // the "everyone can draw" switch (UI and server), late joiners, a socket gap, share stop, the whiteboard, server caps and identity rules (raw sockets), an old client,
 // drawing mode not hijacking taps, coordinates after a resize / rotation, the presenter's preview (tab / real screen capture), and the face-window layout while someone presents.
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import WebSocket from 'ws';
+import { oldAmbient } from './annot-lib.mjs';
 import { FAKE_SHARE } from './annot-lib.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = +process.env.PORT || 3197; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -342,7 +343,7 @@ try {
 
   // ---------- an old client (the previous page) ----------
   const old = (f) => sh(`git show a73c487:public/${f}`), oldApp = old('app.js'), oldHtml = old('index.html'), oldCss = old('styles.css');
-  const oldRoute = async (p) => { await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/an-old*', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); };
+  const oldRoute = async (p) => { await p.route('**/ambient.js*', oldAmbient); await p.route('**/app.js*', (r) => r.fulfill({ body: oldApp, contentType: 'text/javascript; charset=utf-8' })); await p.route('**/styles.css*', (r) => r.fulfill({ body: oldCss, contentType: 'text/css; charset=utf-8' })); await p.route('**/r/an-old*', (r) => r.fulfill({ body: oldHtml, contentType: 'text/html; charset=utf-8' })); };
   const N = await mk('Новый', 'an-old'), O = await mk('Старый', 'an-old', { route: oldRoute }); await wait(1200);
   check(!(await O.evaluate(() => document.querySelector('#mBoard') !== null)), 'one page runs the previous client');
   await N.click('#bShare'); await until(async () => (await sess(N))?.kind === 'share'); await stroke(N, [[0.2, 0.2], [0.4, 0.2]]); await wait(500);
