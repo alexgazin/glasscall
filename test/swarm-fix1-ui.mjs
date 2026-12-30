@@ -17,6 +17,9 @@ try {
     await p.goto(`http://localhost:${PORT}/r/lobby-test`); await p.waitForSelector('#joinBtn'); await wait(700);
     await shot(p, `lobby-${k}`);
     // open the password row and reach its field
+    // (a small phone and a low window keep the rows behind one key, "Настройки": the name and Join are looked at first, then the key is pressed and the rows are looked at in their sheet)
+    const sheet = await p.isVisible('#lobbySet'), over = (id) => p.evaluate(async (id) => { const el = document.getElementById(id); el.focus(); await new Promise((r) => setTimeout(r, 150)); const b = el.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(b.height / 2, 20)); return !!t && (el === t || el.contains(t) || t.contains(el)) && b.top >= 0 && b.bottom <= innerHeight + (id === 'joinBtn' ? 1 : 0); }, id), name0 = await over('lobbyName'), join0 = await over('joinBtn');
+    if (sheet) { await p.click('#lobbySet'); await wait(500); }
     await p.evaluate(() => document.querySelector('#adv summary').scrollIntoView({ block: 'center' })); await p.click('#adv summary'); await wait(300);
     const r = await p.evaluate(() => {
       const vis = (el) => { const b = el.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + Math.min(b.height / 2, 20); const t = document.elementFromPoint(x, y); return { top: Math.round(b.top), bottom: Math.round(b.bottom), hit: t && (el === t || el.contains(t)), by: t && (t.id || t.className) }; };
@@ -24,11 +27,11 @@ try {
       return { pass: vis(document.querySelector('#lobbyPass')), summary: vis(document.querySelector('#adv summary')), name: vis(document.querySelector('#lobbyName')), join: vis(document.querySelector('#joinBtn')), scroll: g.scrollHeight - g.clientHeight, sideScroll: side.scrollHeight - side.clientHeight, vh: innerHeight, docOverflow: document.documentElement.scrollWidth - innerWidth };
     });
     check(r.docOverflow <= 0, `${k}: no sideways overflow`);
-    check(r.join.hit, `${k}: the Join key is reachable (${JSON.stringify(r.join)})`);
+    check(sheet ? join0 : r.join.hit, `${k}: the Join key is reachable (${JSON.stringify(r.join)})`);
     // every control must be reachable by scrolling: bring each one into view and look at what is on top of it
     const reach = await p.evaluate(async () => {
       const out = {}; for (const id of ['lobbyName', 'pvFx', 'lobbyPass']) { const el = document.getElementById(id); el.focus(); await new Promise((r) => setTimeout(r, 150)); const b = el.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); out[id] = !!t && (el === t || el.contains(t) || t.contains(el)) && b.top >= 0 && b.bottom <= innerHeight; } return out; });
-    check(reach.lobbyPass && reach.lobbyName && reach.pvFx, `${k}: focusing the name, effects row and password field keeps them clear of the Join bar and the masthead (${JSON.stringify(reach)})`);
+    check(reach.lobbyPass && (sheet ? name0 : reach.lobbyName) && reach.pvFx, `${k}: focusing the name, effects row and password field keeps them clear of the Join bar and the masthead (${JSON.stringify(reach)})`);
     await p.evaluate(() => document.getElementById('lobbyPass').scrollIntoView({ block: 'center' })); await wait(200); await shot(p, `lobby-${k}-pass`);
     const pv = await p.evaluate(() => { const b = document.querySelector('#preview').getBoundingClientRect(); return { h: Math.round(b.height), w: Math.round(b.width) }; });
     if (w > h) { const ov = await p.evaluate(() => { const a = document.querySelector('#preview').getBoundingClientRect(), c = document.querySelector('#lobbySide').getBoundingClientRect(), g = document.querySelector('#lobbyGrid'); return a.right <= c.left + 0.5 || g.scrollWidth <= innerWidth && a.bottom <= c.top + 0.5 || getComputedStyle(g).display === 'flex'; }); check(ov, `${k}: the picture does not run under the form column`); }
