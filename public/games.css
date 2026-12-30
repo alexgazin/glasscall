@@ -204,7 +204,7 @@
 .gm-acts .btn.primary{font-weight:800}
 .gmp-now,.fmp-now{box-shadow:none;background:var(--onyx-3)}
 .gmp-f p,.fmp-f label{font-weight:650;color:var(--ivory-2);font-size:var(--t-14)}
-@container gm (max-aspect-ratio:11/10) and (min-height:400.02px){ .gm-side > .gm-acts:has(> .btn.primary:only-child){margin:var(--s-6) calc(var(--s-16) * -1) calc(var(--s-12) * -1) 0} .gm-side > .gm-acts > .btn.primary:only-child:not(#x){height:auto;min-height:var(--h-key-s);align-items:flex-end;justify-content:flex-start;padding:0 var(--s-20) var(--s-16) var(--s-24);border-radius:var(--cut-p);font:800 var(--t-24)/1 var(--serif);font-stretch:110%;letter-spacing:-.028em} }
+@container gm (max-aspect-ratio:5/4) and (min-height:400.02px){ .gm-side > .gm-acts:has(> .btn.primary:only-child){margin:var(--s-6) calc(var(--s-16) * -1) calc(var(--s-12) * -1) 0} .gm-side > .gm-acts > .btn.primary:only-child:not(#x){height:auto;min-height:var(--h-key-s);align-items:flex-end;justify-content:flex-start;padding:0 var(--s-20) var(--s-16) var(--s-24);border-radius:var(--cut-p);font:800 var(--t-24)/1 var(--serif);font-stretch:110%;letter-spacing:-.028em} }
 @container gm (min-width:640px) and (min-height:440px) and (min-aspect-ratio:11/10){ .gm-l:not(#x){height:clamp(var(--h-m),9cqh,var(--h-xl));font-size:var(--t-20)} }
 /* the one whose turn it is stands on the paper of the board: a red cross and an orange ring are both seen there at any hour */
 .gm-seat.is-turn:not(#x){background:#fff3e0;color:#141d3f}
@@ -227,8 +227,10 @@
 /* the drawings have air of their own: the cup and the sign of a player begin where the words begin */
 .gm-end:has(h3) .scene{translate:-16% 0}.gm-seats:not(:has(.is-turn)){margin-left:calc(var(--s-6) * -1)}
 .gm-c-a{margin-left:var(--s-6)}.gm-mid .gm-art{margin-bottom:var(--s-8)}   /* (colours keep a seam between them, the three tools stand 8 px apart) */
-@container gm (min-aspect-ratio:11/10){ .gm-c-a{margin-left:0}.gm-main:has(> .gm-mid){padding-inline:var(--s-16)} }
+@container gm ((min-aspect-ratio:5/4) and (min-width:420px)) or ((min-aspect-ratio:11/10) and (min-width:330px) and (max-height:380px)){ .gm-c-a{margin-left:0}.gm[data-ph="ready"] .gm-main:not(#x){padding-inline:var(--s-16)} }
 #gmpBody{overflow-x:hidden}
 @container gm (max-height:400px){ .gm-form .input{padding-inline:var(--s-12)} }
 @container gm (min-aspect-ratio:11/10) and (max-height:380px){ .gm-side:has(.gm-tools){gap:var(--s-8)}.gm-side:has(.gm-tools) > .gm-acts{gap:var(--s-8)} }
 .big-text .gm-h h2,.big-text .gm-nm{white-space:normal;line-height:1.05}.big-text .gmp-seg{gap:var(--s-4)}.big-text .gmp-seg button{padding-inline:var(--s-2);letter-spacing:-.03em}   /* (larger letters: the name of the game takes two lines, not three dots) */
+@container gm (max-height:400px){ .gm[data-ph="ready"] .gm-main:not(#x):not(#y){padding-inline:var(--s-10)} }
+@container gm (max-aspect-ratio:5/4) and (min-width:421px){ .gm-tools{justify-content:flex-start} }   /* (a wide card: the colours stay together) */

@@ -82,7 +82,8 @@
   #words{width:min(420px,60vw)}
   #words .panel-body{gap:var(--s-10);padding:0 var(--s-20) var(--s-12)}
   #words .panel-head{padding-bottom:var(--s-2)}
-  .cd-q{min-height:44px}.cd-opts{grid-template-columns:1fr 1fr}.cd-card{min-height:var(--h-key)}.cd-end{padding-top:0;gap:var(--s-8)}.cd-acts{margin-top:0}.cd-acts .btn.lg,.cd-two .btn.lg{height:var(--h-m);font-size:var(--t-15);padding:0 var(--s-10)}
+  #words:not(.has-back) .panel-head{padding-left:var(--s-20)}
+  .cd-q{min-height:44px}#words .cd-o:not(#x){font-size:var(--t-15)}.cd-card{min-height:var(--h-key)}.cd-end{padding-top:0;gap:var(--s-8)}.cd-acts{margin-top:0}.cd-acts .btn.lg,.cd-two .btn.lg{height:var(--h-m);font-size:var(--t-15);padding:0 var(--s-10)}
 }
 /* a tablet held upright: a panel at the side would leave the page a strip, so the words lie over the lower part of the page; the student's face, the lesson keys and the dock stay free (over the keyboard when it is up) */
 @media (min-width:700px) and (max-width:1365.98px) and (orientation:portrait){
@@ -133,3 +134,4 @@
 :has(> #wdForm):has(.wd-go .btn.primary) .wd-add:not(#x){background:var(--key-2);color:var(--key-2-ink)}   /* (one key in the colour of the lamp: the cards for everybody) */
 .cd-two:not(:has(> .primary)):not(#x):not(#y){display:flex;justify-content:flex-start;gap:var(--s-8)}.cd-two:not(:has(> .primary)) > .btn:not(#x):not(#y){flex:0 0 auto;width:auto}
 @media (max-width:359.98px) and (max-height:620px){ .cd-end .sheet-art{display:none} }   /* (a drawing pressed into a strip says nothing) */
+.cd-acts:not(#x):not(#y){display:flex;flex-wrap:wrap}.cd-acts > .btn.primary:not(#x):not(#y){flex:1 1 100%}.cd-acts > .btn:not(.primary):not(#x):not(#y){flex:0 0 auto}   /* (the two quiet keys side by side, 8 px apart) */

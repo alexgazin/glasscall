@@ -686,10 +686,10 @@ body.no-glow .glow{display:none!important}
 .sys.unread,.sys.dayline{align-self:stretch;display:flex;align-items:center;gap:var(--s-12)}
 .sys.unread::before,.sys.unread::after,.sys.dayline::before,.sys.dayline::after{content:"";flex:1;height:1px;background:var(--line-2)}
 .typing{flex:none;height:20px;padding:0 var(--s-28);font-size:var(--t-13);line-height:20px;color:var(--stone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rxs{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:var(--s-6);max-width:100%;margin:0;padding:0}.rxs:empty{display:none}
+.rxs{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:var(--s-8);max-width:100%;margin:0;padding:0}.rxs:empty{display:none}
 .msg.own .rxs{justify-content:flex-end}
 .rx{position:relative;flex:none;display:inline-flex;align-items:center;gap:var(--s-4);height:var(--h-s);min-height:0;padding:0 var(--s-10);line-height:1;font-size:var(--t-13);color:var(--ivory-2)}
-.rx::before{content:"";position:absolute;inset:-8px -2px}
+.rx::before{content:"";position:absolute;inset:-4px}
 .rx.in{animation:rxin 200ms var(--ease-out) both}
 @keyframes rxin{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rx.in{animation:none}}
@@ -2904,7 +2904,7 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 .ask::backdrop,.bk-dlg::backdrop{background:color-mix(in srgb,var(--shade) 58%,transparent)}
 :is(.ask > h2,.st-ask h2,.bk-dlg > h2):not(#x){margin:0;padding:0;font:800 var(--t-30)/1.04 var(--serif);font-stretch:112%;letter-spacing:-.028em}
 .ask p{margin-top:var(--s-12);font-size:var(--t-17);line-height:1.4}
-.ask-b:not(#x),.st-ask :is(.gm-acts,.fm-acts):not(#x){display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:flex-end;gap:var(--s-8);width:auto;max-width:none;margin:var(--s-32) calc(var(--s-24) * -1) 0}
+.ask-b:not(#x),.st-ask :is(.gm-acts,.fm-acts):not(#x){display:flex;flex-wrap:wrap-reverse;align-items:flex-start;justify-content:flex-end;gap:var(--s-8);width:auto;max-width:none;margin:var(--s-32) calc(var(--s-24) * -1) 0}   /* (wrap-reverse turns the cross axis over: "start" is the lower edge, both keys stand on it) */
 .ask-b .btn.lg:not(#x),.st-ask .btn:not(#x){width:auto;flex:0 1 auto;height:auto;min-height:var(--h-xl);padding:var(--s-12) var(--s-24);border-radius:var(--cut-e-r);font:700 var(--t-17)/1.12 var(--sans);text-align:left;white-space:normal;justify-content:flex-start}
 .ask-b .btn.primary.lg:not(#x),.st-ask .btn.primary:not(#x){order:2;flex:1 1 auto;min-height:var(--h-key);align-items:flex-end;padding:var(--s-24) var(--s-24) var(--s-20);border-radius:var(--cut-p);font:800 var(--t-24)/1.02 var(--serif);font-stretch:110%;letter-spacing:-.028em}
 .ask-b .btn.ghost.lg:not(#x),.st-ask .btn.ghost:not(#x){margin-right:auto}
@@ -3078,5 +3078,6 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 @media (max-width:359.98px){ .fx-chip.is-wide:not(#x):not(#y){grid-template-columns:72px minmax(0,1fr) 52px} }   /* (the words are not broken in the middle) */
 @media (hover:none) and (pointer:coarse){ .an-kk{display:none} }   /* (no letters of a keyboard where there is none) */
 :is(.desk-plate,.tile):has(#lessonChips) .dk-ink{left:auto;right:12px;translate:none}@media (min-width:700px){ :is(.desk-plate,.tile):has(#lessonChips) .dk-ink{top:auto;bottom:10px;right:auto;left:50%;translate:-50% 0} }   /* (who draws: beside the timer and the poll, never under them) */
-@media (max-width:359.98px){ .an-osel{max-width:calc(100% - 12px)}.dk-poll:not(#x) .dk-ph:has(.dk-pn){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--s-8)}.dk-ph .dk-pn{grid-row:2}.dk-ph:has(.dk-pn) .dk-lcx{grid-area:1/2/3/3}.bd-hint :is(.btn,button) .ic{display:none} }   /* (the smallest phone: six keys in one row, the count under its name, the key of the empty board inside the board) */
+@media (max-width:359.98px){ .an-osel{max-width:calc(100% - 12px)}.dk-poll:not(#x) .dk-ph:has(.dk-pn){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--s-8)}.dk-ph .dk-pn{grid-row:2}.dk-ph:has(.dk-pn) .dk-lcx{grid-area:1/2/3/3}.bk-start:not(#x) .ic{display:none} }   /* (the smallest phone: six keys in one row, the count under its name, the key of the empty board inside the board) */
 @media (max-width:359.98px){ .dk-pa:not(#x){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%} }   /* (four answers in one row on the smallest phone too) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ body:has(.dk-poll) .bd-hint:not(#x)::before{display:none} }   /* (a phone on its side: the open poll hangs where the drawing of the empty board stands) */
