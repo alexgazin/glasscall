@@ -493,8 +493,8 @@ function toastFit() { // the pile lives bottom-left and the dock may sit anywher
   if (!dk || dk.offsetWidth === 0) { if (document.body.dataset.view === 'home') { box.classList.add('above'); box.style.setProperty('--tb', 'max(12px, var(--safe-b))'); } return; } // (the home page: at the very edge, below the friends and the rooms, whose names it covered)
   const d = dk.getBoundingClientRect(), left = box.getBoundingClientRect().left, room = d.left - left - 14;
   if (deskMode === 'bottom' || deskMode === 'side') { // (a lesson: the free corner beside the call bar; a long message stands over the foot of the picture, never on the switches of the strip)
-    if (room >= 150) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); const h = pile[0]?.el.offsetHeight || 0, rl = $('#deskRail'); if (room >= 150 && h <= innerHeight - d.top + 4) return;
-    const over = deskMode === 'bottom' && rl?.offsetParent ? rl.getBoundingClientRect().top : d.top; box.style.setProperty('--tw', Math.min(420, innerWidth - 2 * left) + 'px'); box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - over + 12) + 'px'); return;
+    if (room >= 150) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); const h = pile[0]?.el.offsetHeight || 0, rl = $('#deskRail'); if (!open?.el.matches('.as-foot') && room >= 150 && h <= innerHeight - d.top + 4) return;
+    const over = open?.el.matches('.as-foot') ? open.el.offsetTop : deskMode === 'bottom' && rl?.offsetParent ? rl.getBoundingClientRect().top : d.top; /* (over the sheet of the pages, not on its rows) */ box.style.setProperty('--tw', Math.min(420, innerWidth - 2 * left) + 'px'); box.classList.add('above'); box.style.setProperty('--tb', Math.ceil(innerHeight - over + 12) + 'px'); return;
   }
   const pl = $('.grid[data-layout="solo"] > .tile.main > .tile-foot > .name')?.getBoundingClientRect(), on = pl?.height && pl.bottom <= d.top + 2 ? pl.top : 0; // (the plate of the friend stands on the slab where there is no room beside it: the notice stands on the plate, never over the name)
   if (room >= 280 && !on) box.style.setProperty('--tw', Math.min(420, Math.floor(room)) + 'px'); else if (d.top > 0) { box.classList.add('above'); box.style.setProperty('--tw', Math.min(420, innerWidth - 2 * left) + 'px'); box.style.setProperty('--tb', Math.ceil(innerHeight - (on || d.top) + 8) + 'px'); }
@@ -2092,7 +2092,7 @@ function openOverlay(name, trigger, byKey) {
   if (dim) { const sc = $('#scrim'); sc.hidden = false; sc.style.opacity = ''; void sc.offsetWidth; sc.dataset.open = 'true'; if (kind === 'sheet') $('#app').inert = true; else document.body.classList.add('under-sheet'); }
   if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', 'true');
   open = { el, name, trigger, kind, dim, byKey: !!byKey, at: location.pathname + location.search + location.hash };
-  wakeUI(); hideTip();
+  wakeUI(); hideTip(); if (pile.length && deskMode) toastFit();
   if (name === 'more' || name === 'desk') { const ms = $('.menu-scroll', el); ms.scrollTop = 0; moreEdges(ms); if (!ms._edges) { ms._edges = true; ms.addEventListener('scroll', () => moreEdges(ms), { passive: true }); } } // opens at the top: what people do together comes first; a soft edge at its foot shows when more waits below
   if (name === 'chat') { if (!$('#chatEmpty').hidden) paintArt($('#chatArt'), 'dove', scene2('dove')); chatOpened(); syncComposer(); if (!isTouch()) setTimeout(() => $('#chatInput').focus({ preventScroll: true }), 60); }
   else if (byKey || kind === 'sheet') { const f = focusables(el)[0]; if (f && (byKey || !isTouch())) f.focus({ preventScroll: true }); } // focus moves into what opened
@@ -2111,7 +2111,7 @@ function closeOverlay(instant, keepFocus) {
   if (o.kind === 'panel' && $('#call').classList.contains('has-panel')) flip(panelFlipSet(), () => { $('#call').classList.remove('has-panel'); layout(); });
   if (o.trigger?.hasAttribute('aria-expanded')) o.trigger.setAttribute('aria-expanded', 'false');
   const back = o.trigger && (o.trigger.isConnected ? o.trigger : pressSig(o.trigger) && $$('button').find((b) => b.offsetParent && pressSig(b) === pressSig(o.trigger))); if (!keepFocus && back && (o.byKey || o.el.contains(document.activeElement))) { tipBack = true; back.focus({ preventScroll: true }); tipBack = false; } // focus returns to what opened it (or to the same key, if its list was drawn anew)
-  onClose(o.name); wakeUI();
+  onClose(o.name); wakeUI(); if (pile.length && deskMode) toastFit();
 }
 const closePops = () => { if (open && open.kind === 'pop') closeOverlay(true); };
 function reopen(name, byKey) { const tr = (open && open.trigger) || $('#bMore'); closeOverlay(true, true); openOverlay(name, name === 'chat' && !isTouch() ? $('#bChat') : tr, byKey); }
