@@ -1300,7 +1300,7 @@ video.media{display:block;background:transparent}
 .dk-rail{display:flex;flex-direction:column;gap:var(--s-8);min-width:0;min-height:0;position:relative;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
 .dk-rail::-webkit-scrollbar{display:none}
 .dk-head{display:flex;align-items:center;gap:var(--s-4);flex:none}
-.dk-chip{flex:1;min-width:0;height:var(--h-s);display:flex;align-items:center;gap:var(--s-8);padding:0 var(--s-10) 0 var(--s-12);border-radius:var(--cut-s);font:500 var(--t-13)/1 var(--sans);color:var(--ivory);text-align:left;transition:background-color var(--d-hover-out)}
+.dk-chip{flex:1;min-width:0;height:var(--h-m);display:flex;align-items:center;gap:var(--s-8);padding:0 var(--s-10) 0 var(--s-12);border-radius:var(--cut-s);font:500 var(--t-13)/1 var(--sans);color:var(--ivory);text-align:left;transition:background-color var(--d-hover-out)}
 .dk-chip .ic{color:var(--stone);margin-left:auto}
 .dk-lbl{font-weight:600;color:var(--ivory);white-space:nowrap}
 #grid[data-desk="strip"] .dk-lbl{display:none}
@@ -1451,10 +1451,13 @@ video.media{display:block;background:transparent}
   #grid[data-desk="bottom"]:has(> .dk-rail.an-open){grid-template-rows:minmax(0,1fr) min(212px,36dvh)}
   #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail.an-open{grid-template-columns:176px minmax(0,1fr) 344px;grid-template-areas:"head faces card" "stop faces card" "perm faces card"}
   #grid[data-desk="bottom"]:not([data-rail="fold"]) > .dk-rail.an-open .dk-vk{display:none}   /* (while drawing the view keys step aside: the same rows are in the lesson menu) */
-  #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"],#grid[data-desk="bottom"] .an-open .dk-faces[data-n="4"],#grid[data-desk="bottom"] .an-open .dk-faces[data-n="5"]{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:var(--s-8)}
-  #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"] > .tile:not(.self){grid-column:1/-1}
-  #grid[data-desk="bottom"] .an-open .dk-faces > .tile.self:not(.inset):not(:only-child){display:none}
-  #grid[data-desk="bottom"] .an-open .dk-faces:has(> .tile:not(.self)) > .dk-zoom{display:none}   /* (the key of one's own camera lay on somebody else's face; it is in the menu) */
+  #grid[data-desk="bottom"] .an-open .dk-faces[data-n="4"],#grid[data-desk="bottom"] .an-open .dk-faces[data-n="5"]{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:var(--s-8)}
+  @media (orientation:portrait){
+    #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"]{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:var(--s-8)}
+    #grid[data-desk="bottom"] .an-open .dk-faces[data-n="3"] > .tile:not(.self){grid-column:1/-1}
+    #grid[data-desk="bottom"] .an-open .dk-faces > .tile.self:not(.inset):not(:only-child){display:none}
+    #grid[data-desk="bottom"] .an-open .dk-faces:has(> .tile:not(.self)) > .dk-zoom{display:none}   /* (the key of one's own camera lay on somebody else's face; it is in the menu) */
+  }   /* (a tablet held upright; in a wider window one's own face stays beside the others) */
 }
 @media (hover:none){.an-dn .an-kk{display:none}}
 #grid[data-desk="bottom"] .an-sep{display:none}
@@ -1511,7 +1514,6 @@ video.media{display:block;background:transparent}
 .tile.share .tile-media{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .tile.share .tile-media > .media{min-width:0;min-height:0}
 .dk-chip,.dk-stop,.dk-row{position:relative}
-.dk-chip::after,.dk-stop::after{content:"";position:absolute;inset:-4px 0}   /* a 44 px hit area behind the 36 px face */
 #grid[data-desk="bottom"] .dk-row{align-self:start;height:var(--h-m)}
 
 /* "New page": the shared picture changed shape with ink on it: clear or keep (never cleared silently) */
@@ -3094,3 +3096,4 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 @media (max-width:359.98px){ .dk-pa:not(#x){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%} }   /* (four answers in one row on the smallest phone too) */
 @media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ body:has(.dk-poll) .bd-hint:not(#x)::before{display:none} }   /* (a phone: the open poll hangs where the drawing of the empty board stands) */
 @media (max-width:359.98px){ body:has(.dk-poll) .bd-hint:not(#x){visibility:hidden} }   /* (the smallest phone: the open poll needs the place of these words, the key under them stays) */
+@media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .grid[data-layout="solo"] > .tile.main > .tile-foot > .badges > .state:not(#x):not(#y){padding-left:max(var(--s-20),var(--safe-l))}body[data-scene="call"] .caps p:not(#x){padding-left:max(var(--s-16),var(--safe-l))} }   /* (the words begin where the name begins, never under the camera of the phone) */
