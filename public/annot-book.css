@@ -54,11 +54,11 @@
 .bk-del{position:absolute;display:grid;place-items:center;color:var(--ivory)}
 .bk-del::after{content:"";position:absolute;inset:-4px}
 .bk-del[hidden]{display:none}
-.bk-note{flex:none;margin:0;padding:var(--s-4) var(--s-12) var(--s-8);font:400 var(--t-13)/1.4 var(--sans);color:var(--stone)}
+.bk-note{flex:none;margin:0;padding:var(--s-4) var(--s-8);font:400 var(--t-13)/1.4 var(--sans);color:var(--stone)}
 .bk-foot{flex:none;padding:var(--s-4) var(--s-4) var(--s-2)}
 .bk-foot[hidden]{display:none}
 .bk-foot .row,.bk-rows .row{width:100%}
-@media (hover:none) and (pointer:coarse){.pop.bk-pop .row{min-height:var(--h-m)}}
+@media (hover:none) and (pointer:coarse){.pop.bk-pop .row{min-height:var(--h-m)}.bk-foot:not(#x){padding-inline:0}}
 
 /* "Open a PDF or pictures" */
 .bk-dlg{border:0;margin:auto;padding:0;width:min(720px,calc(100vw - 24px));max-height:min(820px,calc(100dvh - 24px));color:var(--ivory);overflow:hidden}
