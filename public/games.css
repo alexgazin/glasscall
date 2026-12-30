@@ -234,4 +234,4 @@
 .big-text .gm-h h2,.big-text .gm-nm{white-space:normal;line-height:1.05}.big-text .gmp-seg{gap:var(--s-4)}.big-text .gmp-seg button{padding-inline:var(--s-2);letter-spacing:-.03em}   /* (larger letters: the name of the game takes two lines, not three dots) */
 @container gm (max-height:400px){ .gm[data-ph="ready"] .gm-main:not(#x):not(#y){padding-inline:var(--s-10)} }
 @container gm (max-aspect-ratio:5/4) and (min-width:421px){ .gm-tools{justify-content:flex-start} }   /* (a wide card: the colours stay together) */
-@container gm (min-aspect-ratio:11/10) and (max-height:400px){ .gm-seats{gap:var(--s-4)}.gm-seat:not(#x){padding:0 var(--s-8) 0 var(--s-4)} }   /* (a phone on its side: both players and the score in one line) */
+@container gm (min-aspect-ratio:11/10) and (max-height:400px){ .gm-seats{gap:var(--s-6)}.gm-seat:not(#x){padding:0 var(--s-8) 0 var(--s-4)} }   /* (a phone on its side: both players and the score in one line) */

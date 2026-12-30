@@ -1313,7 +1313,7 @@ video.media{display:block;background:transparent}
 .dk-key:active{scale:.96}
 .dk-key.is-swapped{color:var(--champagne)}
 @media (hover:hover) and (pointer:fine){.dk-key:hover::before{background:linear-gradient(color-mix(in srgb,var(--ivory) 17%,transparent),color-mix(in srgb,var(--ivory) 11%,transparent))}}
-.dk-stop{display:flex;align-items:center;justify-content:center;width:100%;height:var(--h-s);flex:none;border-radius:var(--cut-s);font:500 var(--t-13)/1 var(--sans);color:var(--ivory);white-space:nowrap;transition:background-color var(--d-hover-out),scale var(--d-press) var(--ease-out)}
+.dk-stop{display:flex;align-items:center;justify-content:center;width:100%;height:var(--h-m);flex:none;border-radius:var(--cut-s);font:500 var(--t-13)/1 var(--sans);color:var(--ivory);white-space:nowrap;transition:background-color var(--d-hover-out),scale var(--d-press) var(--ease-out)}
 .dk-stop:active{scale:.97}
 .dk-stop .ic{stroke-width:1.4}
 .dk-stop #stopShare .ic,.dk-stop .ic{flex:none}
@@ -1511,7 +1511,7 @@ video.media{display:block;background:transparent}
 .tile.share .tile-media{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .tile.share .tile-media > .media{min-width:0;min-height:0}
 .dk-chip,.dk-stop,.dk-row{position:relative}
-.dk-chip::after,.dk-stop::after{content:"";position:absolute;inset:-2px 0}   /* a 44 px hit area behind the 40 px face */
+.dk-chip::after,.dk-stop::after{content:"";position:absolute;inset:-4px 0}   /* a 44 px hit area behind the 36 px face */
 #grid[data-desk="bottom"] .dk-row{align-self:start;height:var(--h-m)}
 
 /* "New page": the shared picture changed shape with ink on it: clear or keep (never cleared silently) */
@@ -3093,3 +3093,4 @@ body:has(#call:is([data-desk="side"],[data-desk="stack"],[data-desk="strip"])) .
 @media (max-width:359.98px){ .an-osel{max-width:calc(100% - 12px)}.dk-poll:not(#x) .dk-ph:has(.dk-pn){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--s-8)}.dk-ph .dk-pn{grid-row:2}.dk-ph:has(.dk-pn) .dk-lcx{grid-area:1/2/3/3}.bk-start:not(#x) .ic{display:none} }   /* (the smallest phone: six keys in one row, the count under its name, the key of the empty board inside the board) */
 @media (max-width:359.98px){ .dk-pa:not(#x){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%} }   /* (four answers in one row on the smallest phone too) */
 @media (max-width:699.98px),(max-height:480px) and (min-width:480px) and (orientation:landscape){ body:has(.dk-poll) .bd-hint:not(#x)::before{display:none} }   /* (a phone: the open poll hangs where the drawing of the empty board stands) */
+@media (max-width:359.98px){ body:has(.dk-poll) .bd-hint:not(#x){visibility:hidden} }   /* (the smallest phone: the open poll needs the place of these words, the key under them stays) */
