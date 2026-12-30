@@ -480,7 +480,7 @@ function toast(o, ms) {
   el.innerHTML = (o.pic || (o.icon ? svg(o.icon, 'ic-m') : '')) + `<div class="t-body">${o.html ?? esc(o.text || '')}</div>` + (acts ? `<div class="t-acts">${acts}</div>` : '') + (o.sticky ? '' : `<i class="t-bar" style="--dwell:${o.dwell || 4500}ms"><b></b></i>`);
   const item = { el, o, left: o.dwell || 4500, t0: 0, timer: 0 };
   $$('.btn', el).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); const a = o.actions[+b.dataset.i]; dismiss(item); a.run?.(); }));
-  toastFit(); box.prepend(el); pile.unshift(item);
+  box.prepend(el); pile.unshift(item); toastFit(); // (measured with the new one in it: a long question beside the bar of a lesson rises over the foot of the picture)
   while (pile.length > 3) { const old = pile.slice().reverse().find((p) => p !== item && !kept(p) && !p.o.stay); if (!old) break; dismiss(old, true); }
   layoutPile(); void el.offsetWidth; el.classList.remove('pre');
   if (!o.sticky && !document.hidden && !box.classList.contains('fan')) arm(item);
