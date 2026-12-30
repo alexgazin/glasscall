@@ -1,5 +1,6 @@
 // The one file of the skill that knows THIS project: how its server starts, how each screen is reached, which changed file belongs to which screens, which places are excused and why.
 // Copied into another project: rewrite this file and references/project.md; look.mjs and measure.mjs stay as they are.
+import { doors } from './scenes-door.mjs';
 import crypto from 'node:crypto'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { play } from './scenes-play.mjs';
 const face = process.env.FACE && fs.existsSync(process.env.FACE) ? [`--use-file-for-fake-video-capture=${fs.realpathSync(process.env.FACE)}`] : []; // (the browser refuses a path with .. in it. A drawn face; without it the browser's own test picture)
@@ -28,7 +29,7 @@ export const measure = {
   skip: '.sr,#live,.react-layer,.caps', seam: 4, // px between slabs of one mass
   surface: '.tile,[data-tile-body],.scrim,.pbox', // a surface: a picture one can press; the keys lie on it on purpose
   own: '.monogram,.emoji-row,.bd,.gm-board,.an-layer,canvas', // measured by their own thing (section 7)
-  noSize: '.monogram,.badge,.kbd,.tile,.emoji-row',
+  noSize: '.monogram,.badge,.kbd,.tile,.emoji-row,.wordmark,.display,.statement,.title-room,.figure,.btn.primary', // (DESIGN.md, section 2: the name Glass, the words of the screen and the main key do not count)
 };
 // Rule → where it is written
 export const law = { sideways: 'раздел 8', cut: 'раздел 8', overlap: 'раздел 3', outside: 'раздел 8', safe: 'раздел 8', target: 'раздел 8', gap: 'раздел 8', edge: 'раздел 3, п. 3 и 4', 'edge-right': 'раздел 3, п. 3', step: 'раздел 3, п. 6', scale: 'разделы 2 и 7', lamp: 'раздел 5, п. 1', sizes: 'раздел 2, шрифт', small: 'раздел 2, шрифт', line: 'раздел 6, п. 5', contrast: 'раздел 8', open: 'снимок не получился', script: 'ошибка на странице' };
@@ -36,6 +37,8 @@ export const law = { sideways: 'раздел 8', cut: 'раздел 8', overlap:
 // ---------- a place that is excused, with the reason. rule as in `law`, sel: the thing itself or anything around it; screens: only there. An excuse that no longer meets anything is named in the report.
 export const excuse = [
   { rule: 'step', sel: '#chatLog', why: 'слова одного человека подряд стоят тесно, между людьми шире: это и есть группы' },
+  { rule: 'edge', sel: '.turns', why: 'колесо крутится: рамка повёрнутого знака шире самого знака' },
+  { rule: 'safe', sel: '.iv-url', why: 'адрес кончается тремя точками до края: дальше лежит только невидимый остаток строки' },
 ];
 
 // ---------- devices: a bare width means this window
@@ -82,6 +85,7 @@ export const scenes = {
   lesson: { open: async (t) => { const p = await person(t, 'Маша', { main: 1, vp: t.vp }), q = await person(t, 'Анна Петровна', { vp: { width: 1280, height: 800 } }); await join(t, p, t.id); await join(t, q, t.id); await both(p); const T = t.touch ? q : p; await T.click('#bShare'); await p.waitForFunction(() => window.__glass.an()?.surfaces.size > 0, null, { timeout: 15000 }); await wait(1800); await hush(p); return p; }, screens: { lesson: { title: 'Урок', root: '#call' } } },
   board: { open: async (t) => { const p = await person(t, 'Маша', { main: 1, vp: t.vp }), q = await person(t, 'Дима'); await join(t, p, t.id); await join(t, q, t.id); await both(p); await pick('#mBoard')(p); await p.waitForFunction(() => window.__glass.an()?.sess?.kind === 'board', null, { timeout: 9000 }); await wait(1500); await hush(p); return p; }, screens: { board: { title: 'Доска', root: '#call' } } },
   simple: { open: async (t) => { const p = await person(t, 'Бабушка', { main: 1, vp: t.vp }), q = await person(t, 'Маша'); await join(t, p, t.id, '?simple=1'); await join(t, q, t.id); await both(p); await wait(1500); await hush(p); return p; }, screens: { simple: { title: 'Простой вид', root: '#call' } } },
+  ...doors({ person, join, both, hush, esc, pick, wait, noSize: measure.noSize }),
   ring: { open: async (t) => { const k = () => crypto.randomBytes(32).toString('hex'), a = k(), b = k(), api = (key, m) => fetch(t.url + '/api/calls', { method: 'POST', headers: { 'x-call-key': key }, body: JSON.stringify(m) }).then((r) => r.json()); await api(a, { a: 'set', n: 'Дима' }); await api(b, { a: 'set', n: 'Маша' }); const i = await api(a, { a: 'invite', k: 'f', n: 'Дима' }), x = await api(b, { a: 'accept', c: i.c, n: 'Маша' }); if (!x.f) throw new Error('друзья не подружились: ' + JSON.stringify([i, x]).slice(0, 160));
     const p = await person(t, 'Маша', { main: 1, vp: t.vp, stored: 1, key: b }), q = await person(t, 'Дима', { stored: 1, key: a }); await p.goto(t.url); await q.goto(t.url); await p.waitForSelector('[data-person]'); await q.waitForSelector('[data-person]'); await wait(500); await q.click('[data-person]'); await p.waitForSelector('#ringing[open]', { timeout: 12000 }); await wait(900); return p; }, screens: { ring: { title: 'Вам звонят', root: '#ringing', still: 1 } } },
   ...play({ person, join, both, hush, esc, pick, wait }),
@@ -91,7 +95,7 @@ export const scenes = {
 export const common = ['home', 'lobby', 'call', 'more', 'settings', 'end'];
 export const files = [
   { file: /^public\/(home|art|hour|ambient)\.js$|^public\/art\//, screens: ['home', 'home2', 'code', 'alone', 'end', 'ring', 'lost'] },
-  { file: /^public\/(calls\.(css|js)|names\.js)$/, screens: ['home2', 'ring'] }, { file: /^public\/(film(-link)?\.(css|js)|film\.html)$/, screens: ['film'] }, { file: /^public\/games\.(css|js)$/, screens: ['games', 'gamepick', 'croc', 'crocguess', 'crocwin', 'ttt', 'tttwin', 'word', 'wordwin'] },
+  { file: /^public\/(calls\.(css|js)|names\.js)$/, screens: ['home2', 'ring', 'callout', 'noanswer', 'people', 'invited', 'invcode'] }, { file: /^public\/(film(-link)?\.(css|js)|film\.html)$/, screens: ['film'] }, { file: /^public\/games\.(css|js)$/, screens: ['games', 'gamepick', 'croc', 'crocguess', 'crocwin', 'ttt', 'tttwin', 'word', 'wordwin'] },
   { file: /^public\/(invite\.(css|js)|qr\.js)$/, screens: ['invite', 'alone'] }, { file: /^public\/(annot.*|words)\.(css|js)$/, screens: ['lesson', 'board'] }, { file: /^public\/(fx\.js|fxlib\/)/, screens: ['effects'] }, { file: /^public\/motion\.js$/, screens: ['more', 'settings', 'call'] },
   { file: /^server\.js$/, screens: ['lost'] },
   { file: /^public\/(styles\.css|index\.html|app\.js)$/, in: [
