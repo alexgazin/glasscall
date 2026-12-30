@@ -1426,7 +1426,7 @@ video.media{display:block;background:transparent}
 #grid[data-desk="bottom"],#grid[data-desk="stack"]{padding-bottom:calc(max(var(--s-12),var(--safe-b) + var(--s-4)) + var(--dock-h) + var(--s-8))}
 #grid[data-desk="bottom"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 176px}
 #grid[data-desk="bottom"] > .desk-plate,#grid[data-desk="bottom"] > .tile.lead{grid-column:1;grid-row:1}
-#grid[data-desk="bottom"] > .dk-rail{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,196px) minmax(0,176px) minmax(0,1fr) auto;grid-template-rows:40px 40px minmax(0,1fr);grid-template-areas:"head faces card vk" "stop faces card vk" "perm faces card vk";gap:var(--s-8);overflow:hidden}
+#grid[data-desk="bottom"] > .dk-rail{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,196px) minmax(0,176px) minmax(0,1fr) auto;grid-template-rows:var(--h-m) var(--h-m) minmax(0,1fr);grid-template-areas:"head faces card vk" "stop faces card vk" "perm faces card vk";gap:var(--s-8);overflow:hidden}
 #grid[data-desk="bottom"] .dk-head{grid-area:head}
 #grid[data-desk="bottom"] .dk-stop{grid-area:stop}
 #grid[data-desk="bottom"] .dk-faces{grid-area:faces;min-height:0;height:100%;display:flex;flex-direction:row}
