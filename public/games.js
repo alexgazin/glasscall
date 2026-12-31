@@ -38,15 +38,20 @@ export function createGames(x) { // x: what the page lends, see gamesLoad in app
   const card = document.createElement('section'); card.className = 'gm'; card.id = 'gameCard'; card.setAttribute('aria-labelledby', 'gmH');
   card.innerHTML = `<header class="gm-h"><h2 id="gmH" tabindex="-1"></h2><span class="gm-time tnum" id="gmTime" role="timer" hidden></span><button type="button" class="ib ib-quiet" data-g="x" id="gmX">${svg('x')}</button></header><div class="gm-main" id="gmMain"></div><div class="gm-side" id="gmSide"></div><div class="gm-ask" id="gmAsk" hidden></div>`;
   const $ = (s) => card.querySelector(s), main = $('#gmMain'), side = $('#gmSide'); const set = (el, h) => { if (el._h === h) return false; const f = el.contains(document.activeElement) ? document.activeElement : null, k = f?.dataset.g, i = f?.dataset.i; el.innerHTML = el._h = h; if (f) ((k && el.querySelector(`[data-g="${k}"]${i !== undefined ? `[data-i="${i}"]` : ''}:not([disabled])`)) || $('#gmH')).focus({ preventScroll: true }); return true; };
-  function place({ g, w, h, tiles }) { // called by the layout of the call: where the card and the faces stand
+  function place({ g, w, h, tiles, worth, tall }) { // called by the layout of the call: where the card and the faces stand
     if (card.parentElement !== g) { g.appendChild(card); grow(); } const n = tiles.length, k = G.s.k, up = w < h * 1.02; let gap = parseFloat(getComputedStyle(g).columnGap) || 8;
     if (up) { // upright: the faces in a row above (two rows from five people on), the game under them
-      const cols = n <= 4 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols), cw = (w - gap * (cols - 1)) / cols, need = k === 'croc' ? Math.min(w, 640) * 0.8 + 160 : k === 'ttt' ? Math.min(w, 520) + 116 : w < 560 ? Math.min(440, w * 0.62 + 250) : w * 0.86, fh = Math.floor(Math.max(rows > 1 ? 66 : 84, Math.min((h - need - gap * rows) / rows, cw * 1.25, h * 0.36 / rows)));
+      const cols = n <= 4 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols), cw = (w - gap * (cols - 1)) / cols, need = k === 'croc' ? Math.min(w, 640) * 0.8 + 160 : k === 'ttt' ? Math.min(w, 520) + 116 : w < 560 ? Math.min(440, w * 0.62 + 250) : w * 0.86, fh = Math.floor(Math.max(rows > 1 ? 66 : 84, Math.min((h - need - gap * rows) / rows, cw * (tall ? 1.6 : 1.25), h * 0.36 / rows)));
       g.style.gridTemplateColumns = `repeat(${cols * 2},minmax(0,1fr))`; g.style.gridTemplateRows = `repeat(${rows},${fh}px) minmax(0,1fr)`;
       tiles.forEach((el, i) => { const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols; el.style.gridRow = String(r + 1); el.style.gridColumn = `${1 + (cols - inRow) + 2 * (i % cols)} / span 2`; }); card.style.gridRow = String(rows + 1); card.style.gridColumn = '1 / -1';
     } else { // lying: the faces in a column on the right
-      const cols = n > 4 ? 2 : 1, rows = Math.ceil(n / cols), want = k === 'ttt' ? h + 200 : k === 'croc' ? (h - 8) * 1.25 + 250 : h < 400 ? w : Math.min(h * 1.7, 980), fw = Math.floor(Math.max(cols * (h < 400 ? (cols > 1 ? 78 : 104) : 150), Math.min(w - want - gap, cols * 300, w * 0.34, cols * ((h - gap * (rows + 1)) / rows) * 1.6))), th = Math.floor(Math.min((h - gap * (rows + 1)) / rows, ((fw - gap * (cols - 1)) / cols) * (n <= 2 ? 1.1 : 0.85)));
-      g.style.gridTemplateColumns = `minmax(0,1fr) repeat(${cols},${Math.floor((fw - gap * (cols - 1)) / cols)}px)`; g.style.gridTemplateRows = `minmax(0,1fr) repeat(${rows},${th}px) minmax(0,1fr)`; tiles.forEach((el, i) => { el.style.gridColumn = String(2 + (i % cols)); el.style.gridRow = String(2 + Math.floor(i / cols)); }); card.style.gridColumn = '1'; card.style.gridRow = '1 / -1';
+      // the arrangement in which most of the pictures is seen: upright phones get upright windows, in two columns where the sheet leaves room for them
+      const want = k === 'ttt' ? h + 200 : k === 'croc' ? (h - 8) * 1.25 + 250 : h < 400 ? w : Math.min(h * 1.7, 980), left = w - want - gap; let cols = 1, rows = n, tw = 0, th = 0, most = 0;
+      for (let c = n > 4 ? 2 : 1; c <= Math.min(n, 3); c++) {
+        const least = h < 400 ? (c > 1 ? 78 : 104) : 150; if (c > (n > 4 ? 2 : 1) && c * least + gap * (c - 1) > left) break;
+        const r = Math.ceil(n / c), ah = (h - gap * (r + 1)) / r, x = Math.max(least, Math.min((Math.min(left, w * 0.4) - gap * (c - 1)) / c, 300, ah * (tall ? 1 : 1.6))), y = Math.min(ah, x * (tall ? 1.6 : n <= 2 ? 1.1 : 0.85)), a = worth(x, y); if (a > most * 1.05) { most = a; cols = c; rows = r; tw = Math.floor(x); th = Math.floor(y); }
+      }
+      g.style.gridTemplateColumns = `minmax(0,1fr) repeat(${cols},${tw}px)`; g.style.gridTemplateRows = `minmax(0,1fr) repeat(${rows},${th}px) minmax(0,1fr)`; tiles.forEach((el, i) => { el.style.gridColumn = String(2 + (i % cols)); el.style.gridRow = String(2 + Math.floor(i / cols)); }); card.style.gridColumn = '1'; card.style.gridRow = '1 / -1';
     }
     requestAnimationFrame(size);
   }

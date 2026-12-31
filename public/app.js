@@ -550,7 +550,7 @@ const S = {
   rawAudio: null, audioTrack: null, audioPipe: null, rawVideo: null, videoTrack: null, screenTrack: null, shareAudio: null, sfu: null, sfuMode: false, sfuReady: null, sfuTimer: null, sfuUp: false, sharing: false, sharp: localStorage.getItem('gc-sharp') === '1',
   micOn: true, camOn: true, facing: 'user', hand: false, rec: null,
   devices: { mic: localStorage.getItem('gc-mic') || '', cam: localStorage.getItem('gc-cam') || '', spk: localStorage.getItem('gc-spk') || '' },
-  spatial: localStorage.getItem('gc-spatial') === '1' && !!window.StereoPannerNode, autoHide: localStorage.getItem('gc-autohide') !== '0', focusMode: false, quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1', denoise: bool(localStorage.getItem('gc-denoise2'), false),
+  spatial: !IS_IOS && localStorage.getItem('gc-spatial') === '1' && !!window.StereoPannerNode, /* (an iPhone takes only what an element plays out of its microphone again; what Web Audio plays goes past that filter, and everybody hears themselves) */ autoHide: localStorage.getItem('gc-autohide') !== '0', focusMode: false, quality: localStorage.getItem('gc-quality') || 'max', studio: localStorage.getItem('gc-studio') === '1', denoise: bool(localStorage.getItem('gc-denoise2'), false),
   view: 'grid', pin: null, activeId: null, unread: 0,
   ws: null, wsTries: 0, wsTimer: null, wsPingAt: 0, wsPong: false, seat: false, netChanged: false, leaving: false, startedAt: 0, audioCtx: null, wakeLock: null,
 };
@@ -841,6 +841,7 @@ function makeLevel(stream, cb, from) { // from = where the level can be read wit
 }
 // Speaking: on after 120 ms above the threshold, off after 400 ms below; the level in the chip moves in four steps, at most four times a second, and stands still when silent
 function speakLevel(tile, l, allow = true) {
+  tile.lv = l;
   const now = performance.now(), loud = allow && l > 0.03;
   if (loud) { tile.loudAt ||= now; tile.quietAt = 0; } else { tile.quietAt ||= now; tile.loudAt = 0; }
   if (!tile.speaking && loud && now - tile.loudAt >= 110) { tile.speaking = true; tile.el.classList.add('speaking'); }
@@ -1885,23 +1886,24 @@ function layout() {
   g.classList.toggle('portrait', w < h); { const c = lay === 'play' ? stageCard() : null; if (c !== GM) GM?.off(); if (c !== FM) FM?.off(); }
   const flow = every.filter((x) => !x.el.classList.contains('pip') && !x.el.classList.contains('leaving')); const n = Math.max(1, flow.length);
   if (lay === 'grid') {
-    const aspect = w < h ? 0.75 : 1.6; let best = 1, bestA = 0;
-    for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c); const tw = (w - gap * (c - 1)) / c, th = (h - gap * (r - 1)) / r; const a = Math.min(tw, th * aspect) * Math.min(th, tw / aspect); if (a > bestA) { bestA = a; best = c; } }
+    const worth = seenIn(flow.map((x) => picShape(x) || (w < h ? 0.75 : 1.6))); let best = 1, bestA = 0;
+    for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), a = worth((w - gap * (c - 1)) / c, (h - gap * (r - 1)) / r); if (a > bestA * 1.02) { bestA = a; best = c; } }
     const rowsN = Math.ceil(n / best); g.style.gridTemplateRows = `repeat(${rowsN},minmax(0,1fr))`;
     if (n % best === 0 || best === 1) g.style.gridTemplateColumns = `repeat(${best},minmax(0,1fr))`;
     else { // half-width columns let the last, shorter row sit centred instead of leaving a hole
       g.style.gridTemplateColumns = `repeat(${best * 2},minmax(0,1fr))`;
       flow.forEach((x, i) => { const row = Math.floor(i / best), inRow = row === rowsN - 1 ? n - row * best : best; x.el.style.gridRow = String(row + 1); x.el.style.gridColumn = `${1 + (best - inRow) + 2 * (i % best)} / span 2`; });
     }
-  } else if (lay === 'play') stageCard().place({ g, w, h, tiles: flow.map((x) => x.el) });
+  } else if (lay === 'play') { const shapes = flow.map((x) => picShape(x) || 1.2); stageCard().place({ g, w, h, tiles: flow.map((x) => x.el), worth: seenIn(shapes), tall: midShape(shapes) < 0.8 }); }
   else if (deskMode) { g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
   } else if (lay === 'lead' || lay === 'present') { // the lead takes the left, the strip fills the height; in portrait the strip is a row under the lead
     const k = lay === 'present' ? flow.length : flow.length - 1;
     g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; const up = w < h, two = k > 1 && (up ? (w - gap * (k - 1)) / k < 64 : !sharer && (h - gap * (k - 1)) / k < 80), row = up ? (two ? Math.ceil(k / 2) : Math.max(1, k)) : two ? 2 : 1, rows = Math.ceil(Math.max(1, k) / row);
-    g.toggleAttribute('data-two', two); g.style.setProperty('--k', rows); g.style.setProperty('--kc', row);
+    g.toggleAttribute('data-two', two); { const f = flow.filter((x) => lay === 'present' || x !== main).map((x) => picShape(x) || 1.2), low = midShape(f) < 0.8; g.toggleAttribute('data-talls', low); g.toggleAttribute('data-slim', !low && !sharer && !!main && (picShape(main) || 9) < 0.8); } /* (upright pictures in the strip: higher windows. An upright lead leaves room: a wider strip) */ g.style.setProperty('--k', rows); g.style.setProperty('--kc', row);
     if (up || two) flow.filter((x) => lay === 'present' || x !== main).forEach((x, i) => { const at = Math.floor(i / row), last = at === rows - 1 ? k - at * row : row; x.el.style.gridColumn = `${(up ? 1 : 2) + (row - last) + 2 * (i % row)} / span 2`; if (!up) x.el.style.gridRow = String(at + 1); });
-    if (!up) g.style.gridTemplateRows = two ? '' : `repeat(${rows},minmax(0,calc(clamp(180px,17vw,248px) * 1.3))) minmax(0,1fr)`;
+    if (!up) g.style.gridTemplateRows = two ? '' : `repeat(${rows},minmax(0,calc(var(--strip) * var(--strip-k)))) minmax(0,1fr)`;
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
+  for (const x of all) fitIn(x); // (now the windows have their size)
   const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
   $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; if (S.entered && !$('#waiting').hidden && !$('#waiting').classList.contains('calling') && !callNames[S.room]?.dial) paintArt($('#waitArt'), 'waiting', scene('s/waiting', '', !mNarrow.matches && !mShort.matches)); requestAnimationFrame(updatePan);
   paintRoom($('#roomChip'), 22, noName(S.room) ? '' : roomLabel(S.room)); $('#roomChip').hidden = noName(S.room); $('#timer').hidden = !remotes.length && !S.met.size; /* (nobody has come yet: there is no time to count) */ $('#roomUrl').textContent = S.room ? `${LINKS}/r/${S.room}`.replace(/^https?:\/\//, '') : '';
@@ -1932,15 +1934,28 @@ function mainParts(tl, on) {
     `<button class="chip chip-btn" type="button" data-tile="fill">${svg('fill', 'ic-s')}<span>${esc(t('fill'))}</span></button>${tl.isSelf ? backChip().replace(' hidden', '') : ''}<span class="hint">${esc(t('fitHint'))}</span></div>`);
   setTileName(tl, tl.name); skyOf(tl, peers.get(tl.id)?.state?.tz); if (hintSeen) el.querySelector('.plate-cap .hint').classList.add('gone'); onVideoSize(tl);
 }
+// ---- in a group and beside a game: a window is as large as the layout makes it, a picture as upright as the phone is held. How much of a picture may be cut off is one rule for every window, by the size of the window itself:
+// the one who was chosen (or speaks) never loses more than a quarter; a face beside them half of the sides of a wide picture, less than half of the height of an upright one. What would lose more is shown whole, in the sky of its person.
+const picShape = (tl) => { const v = tl?.video; return v?.videoWidth > 0 && v.videoHeight > 0 ? Math.max(0.5, Math.min(1.4, v.videoWidth / v.videoHeight)) : 0; }; // width : height. (Of a wide picture the outer sides are wall: it counts as 1.4)
+const seenIn = (shapes) => (tw, th) => (tw > 0 && th > 0 ? shapes.reduce((a, s) => a + tw * th * Math.min(tw / th / s, (s * th) / tw), 0) : 0); // how much picture all these faces show in windows of this size
+const midShape = (l) => [...l].sort((a, b) => a - b)[l.length >> 1] || 1.2;
+function fitIn(tl) {
+  const el = tl.el, v = tl.video, md = el.querySelector('.tile-media'), lead = el.classList.contains('lead'); tl.autoIn = false; if (el.classList.contains('main') || el.classList.contains('pip') || el.classList.contains('share')) return;
+  if (!deskMode && /^(grid|lead|play)$/.test(S.lastLay) && v?.videoWidth > 0 && v.videoHeight > 0 && md.clientWidth > 0 && md.clientHeight > 0) {
+    const ar = v.videoWidth / v.videoHeight, sa = md.clientWidth / md.clientHeight, sides = sa < ar; tl.autoIn = Math.min(sa / ar, ar / sa) < (lead ? 0.75 : sides ? 0.5 : 0.55);
+    el.style.setProperty('--pic', (tl.fit === true && !tl.fitMain ? ar : sides ? ar * (lead ? 0.75 : 0.55) : lead ? ar : ar / 0.75).toFixed(4)); // (the shape that is drawn: a quarter may go where it makes the face larger, in a small upright window nearly half of the wall beside it; an upright lead is whole)
+  }
+  applyFit(tl);
+}
 function autoFit(ar) { const r = grid().getBoundingClientRect(); if (!r.width || !r.height || !ar) return false; const sa = r.width / r.height; return Math.min(sa / ar, ar / sa) < 0.75; } // filling would crop more than a quarter → show it whole
 function onVideoSize(tl) {
   const v = tl.video; if (!v.videoWidth || !v.videoHeight) return; const ar = v.videoWidth / v.videoHeight;
-  tl.el.style.setProperty('--ar', `${v.videoWidth}/${v.videoHeight}`); tl.el.style.setProperty('--arn', ar.toFixed(4)); tl.auto = autoFit(ar); applyFit(tl); if (deskMode) fitStage();
+  tl.el.style.setProperty('--ar', `${v.videoWidth}/${v.videoHeight}`); tl.el.style.setProperty('--arn', ar.toFixed(4)); tl.auto = autoFit(ar); fitIn(tl); applyFit(tl); if (deskMode) fitStage(); else if (S.entered && !tl.isScreen && /^(grid|lead|play)$/.test(S.lastLay) && Math.abs(Math.log(ar / (tl.ar0 || 9))) > 0.2) { clearTimeout(S.shapeT); S.shapeT = setTimeout(() => S.live && flip(flowEls(), layout), 120); } tl.ar0 = ar; // (a phone was turned, or the first picture came: the windows take its shape)
   const pp = !tl.isSelf && !tl.isScreen ? peers.get(tl.id) : null; if (pp && !pp.seen) { pp.seen = true; if (pp.connShown === 'first') renderPeerState(pp); } if (pp?.state?.sharing && !isDual(pp) && !tl.el.classList.contains('share')) renderPeerState(pp); // an older page's screen rides its camera line: it counts once its first frame is here
 }
 function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
-  const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto && !tl.isSelf : false); // a choice made for the 1:1 stage does not follow the picture into a grid
+  const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto && !tl.isSelf : !!tl.autoIn); // a choice made for the 1:1 stage does not follow the picture into a grid
   el.classList.toggle('whole', share || tl.fit === true); // (asked for whole: to the last edge. By itself a phone shows a wide picture as large as the page allows)
   if (el.classList.contains('contain') === fit) return;
   el.classList.toggle('contain', fit);
@@ -3017,7 +3032,7 @@ const newNet = (p) => { if (p.round) roundSet(p, false); p.rd = null; p.rsN = 0;
 function iceRestart(p, net) { // the one door for ICE restarts: never into a dead socket (the offer would be lost), not too often (5, 10, then 20 s apart), and with today's TURN credentials
   const pc = p.pc, now = performance.now(); if (!pc || pc.signalingState === 'closed' || !pc.localDescription) return;
   if (S.ws?.readyState !== 1 || S.probed || now < (p.rsNext || 0)) { p.needRestart = true; p.needAt = now; return; } // heal() does it as soon as it can (S.probed: the socket has been asked whether it still lives and has not answered yet)
-  if (p.round && !pcUp(pc)) { roundSet(p, false); p.rd = { ...roundNew(), next: now + 600000 }; } /* (the relay has died: every way is allowed again) */ p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN; logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the way is looked for again`);
+  if (p.round && !pcUp(pc)) { roundSet(p, false); p.rd = { ...roundNew(), next: now + 600000 }; } /* (the relay has died: every way is allowed again) */ p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN; logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the way is looked for again`); anewCut(p.bk, p.freshAt, now);
   // Only the impolite side makes offers; the polite side asks it to. If both offered at once the polite one would have to roll its own offer back,
   // and a rollback leaves its incoming video frozen for good in Chrome (reproduced in 158 with two bare RTCPeerConnections). A tab on the old protocol cannot be asked.
   if (p.polite && p.v >= 2) return sendSignal(p.id, { restart: net ? 2 : 1 });
@@ -3083,7 +3098,7 @@ function onRound(p, on) { if (!p.pc || p.round === !!on) return; roundSet(p, on,
 // One person's connection is replaced while the old one goes on being heard and seen (as in moveOver). The other page follows because of the higher number of the connection
 function roundMove(p, on, gen = 0, fresh = false) { // fresh: the same way, only begun anew (roamTick)
   if (S.sfuMode || peers.get(p.id) !== p || !p.pc || (!gen && (S.moved || S.ws?.readyState !== 1))) return null; const was = S.moved; if (was && !was.sfu && fresh) was.pcs = was.pcs.filter(([id, pc]) => { if (id !== p.id) return true; try { pc.close(); } catch {} return false; }); /* (a call of three: the other one may be on the way as well, and is still heard through the old connection) */ else moveDone(true); const pin = S.pin, seat = seatOf(p), live = pcUp(p.pc); closePeer(p.id, 'live');
-  const np = createPeer(p.id, p.name, gen || p.gen + 1, p.v || 0, p.state, live ? p : null, { round: !!on, resets: p.resets, resetNext: p.resetNext, everUp: p.everUp, hint: fresh && p.hint ? { ...p.hint, vg: 0, lv: 0, q: false } : p.hint, sideRes: p.sideRes, sideNext: p.sideNext, ...(fresh ? { fresh: true, bk: { gap: 20000, at: -1e9, ...p.bk, next: Math.max(p.bk?.next || 0, performance.now() + 20000), a: !p.bk?.on ? p.bk?.a || [] : p.bk.was && p.bk.gap <= 40000 /* (from the third in a row on it learns the line afresh: perhaps it is another one now) */ ? Array(10).fill([p.bk.was.est, p.bk.was.line, p.bk.was.late]) : [], on: 0, ok: 0, q: null }, ...(p.rd && p.rd.st !== 'ask' ? { rd: { ...p.rd, n: 0, t: 0 } } : {}) } : {}) }); renderPeerState(Object.assign(np, seat)); if (!gen) sendSignal(np.id, { round: on ? 1 : 0, ...(fresh ? { fresh: 1 } : {}) });
+  const np = createPeer(p.id, p.name, gen || p.gen + 1, p.v || 0, p.state, live ? p : null, { round: !!on, resets: p.resets, resetNext: p.resetNext, everUp: p.everUp, hint: fresh && p.hint ? { ...p.hint, vg: 0, lv: 0, q: false } : p.hint, sideRes: p.sideRes, sideNext: p.sideNext, ...(fresh ? { fresh: true, freshAt: performance.now(), bk: { gap: 20000, at: -1e9, ...p.bk, next: Math.max(p.bk?.next || 0, performance.now() + 20000), a: !p.bk?.on ? p.bk?.a || [] : p.bk.was && p.bk.gap <= 40000 /* (from the third in a row on it learns the line afresh: perhaps it is another one now) */ ? Array(10).fill([p.bk.was.est, p.bk.was.line, p.bk.was.late]) : [], on: 0, ok: 0, q: null }, ...(p.rd && p.rd.st !== 'ask' ? { rd: { ...p.rd, n: 0, t: 0 } } : {}) } : {}) }); renderPeerState(Object.assign(np, seat)); if (!gen) sendSignal(np.id, { round: on ? 1 : 0, ...(fresh ? { fresh: 1 } : {}) });
   if (live) { S.moved ||= { pcs: [] }; S.moved.ok = 0; oldGoes(p); S.moved.at = S.moved.t0 = performance.now(); clearInterval(S.moved.iv); S.moved.iv = setInterval(moveDone, 500); } else try { p.pc.close(); } catch {} pinBack(pin); applyQuality(); return np;
 }
 // ---- A line that is back. A real call, 2026-12-30: a phone walked from one Wi-Fi point of its house to the next. The line was bad for five and for twelve seconds, and right afterwards as good as before; but the picture needed 25 and 65 seconds to its full size, two minutes to its bits (on one side they never came back), and the voice was a second late for three quarters of a minute.
@@ -3094,42 +3109,52 @@ function roundMove(p, on, gen = 0, fresh = false) { // fresh: the same way, only
 // Not more often than every 20 s, and twice as long after every one that did not last a minute (somebody stands between two points, or sits in a bus).
 const mid = (a) => { const s = a.filter((x) => x != null).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
 const unseen = () => document.hidden && !inPip();
+// Told by a real call, 2026-12-31 (four people, two hours, 300 ms): begun anew eighteen times, mostly after a second's dip or because the camera of the phone had paused, with megabits left and the voice whole. Ten of the new connections were cut a few seconds later,
+// on both sides at once (that network does not like fresh ways), and 40 to 99 % of the voice was missing for 10-25 seconds each time. A picture that needs half a minute to its full size is nothing against that. So only what is really bad is worth it: next to nothing left for a picture (POOR), or a voice
+// that comes more than 0.7 s late; and where a fresh connection was cut, it is not tried again for four minutes (anewCut).
+const POOR = 350, LATE = 700; // kbit/s, ms
+const camGap = (now) => { if (S.rawVideo && (S.rawVideo.muted || camHeld() || S.rawVideo.readyState === 'ended')) S.camGapAt = now; return now - (S.camGapAt ?? -1e9) < 30000; }; // our own camera gave nothing a moment ago: little was sent, so the estimate says nothing about the line
+const anewCut = (b, at, now) => { // a way that is suddenly gone 1.5 to 16 s after its start. (With packets missing before it, it is the line itself that is bad again: nothing is learned from that)
+  if (now < (S.noAnew || 0) || !(now - at > 1500 && now - at < 16000) || (b?.lossy > at + 1000 && now - b.lossy < 9000)) return; S.noAnew = now + 240000; logRow(`the fresh connection was cut after ${Math.round((now - at) / 1000)} s: not again for four minutes`); };
 const NARROW = 700; // kbit/s. Without a break (slowTick) a line that has never carried more than this, theirs or ours, is left alone: it was not good before either, and two connections side by side take the voice apart for ten seconds. After a real break it helps even there (measured with 0.6 Mbit/s: seen and heard again after 4-17 s and not 12-23)
-const mayAnew = (p, b, now) => p.v >= 10 && now >= b.next && pcUp(p.pc) && !p.away && !unseen() && !S.moved && S.ws?.readyState === 1 && !S.probed && !S.echo?.mute && !(S.echo?.n && now - S.echo.at > 700);
+const mayAnew = (p, b, now) => now >= (S.noAnew || 0) && p.v >= 10 && now >= b.next && pcUp(p.pc) && !p.away && !unseen() && !S.moved && S.ws?.readyState === 1 && !S.probed && !S.echo?.mute && !(S.echo?.n && now - S.echo.at > 700);
 function anew(p, b, now, thin, why) { logRow(`#${[...peers.keys()].indexOf(p.id) + 1} ${why}: begins anew`); b.gap = now - b.at < b.gap + 60000 ? Math.min(b.gap * 2, 160000) : 20000; b.at = now; b.next = now + b.gap; b.try = { at: now, late: !thin }; roundMove(p, !!p.round, 0, true); }
 function slowTick(p, b, est, late, clean, now) {
   if (b.a.length >= 20) b.best = Math.max(b.best || 0, mid(b.a.map((x) => x[0])) || 0);
   if (b.try && now - b.try.at > 15000) { if (b.try.late ? late > 500 : est != null && est < (b.best || 0) * 0.35) { b.wait = Math.min((b.wait || 60000) * 2, 960000); b.till = now + b.wait; } else b.wait = 0; b.try = null; } // (did it help?)
   const seen = p.hint?.h > 0 && !p.hint.aw && p.hint.h > 360, cam = p.vSender?.track && !p.net?.paused && !S.sharing; if (!seen) b.sm = (b.sm || 0) + 1; else if (b.sm) { if (b.sm >= 5) b.free = now; b.sm = 0; } // (they had us in a small window, or did not look at all)
-  const thin = clean && seen && cam && est != null && est < (b.best || 0) * 0.35 && est < needFor(netPlan(p).top, p.codec || '') * 0.9, slow = clean && late > 500 + (p.lip?.set || 0); b.thin = thin || slow ? (b.thin || 0) + 1 : 0; const theirs = mid(b.a.map((x) => x[3]));
+  const thin = clean && seen && cam && est != null && est < (b.best || 0) * 0.35 && est < POOR && !camGap(now), slow = clean && late > LATE + (p.lip?.set || 0); b.thin = thin || slow ? (b.thin || 0) + 1 : 0; const theirs = mid(b.a.map((x) => x[3]));
   if (b.thin < (thin && now - (b.free ?? -1e9) < 15000 ? 3 : 12) || now < (b.till || 0) || (theirs != null && theirs < NARROW) || (cam && est != null && (b.best || est) < NARROW) || !mayAnew(p, b, now)) return; b.thin = 0; anew(p, b, now, thin, `${thin ? `${Math.round(est)} of ${Math.round(b.best)} on a clean line` : `the voice ${Math.round(late)} ms late on a clean line`}`);
 }
 function roamTick(p, rep, pair, heard, alive, now) {
-  if (S.sfuMode || !p.pc) return; const b = (p.bk ||= { a: [], on: 0, ok: 0, gap: 20000, at: -1e9, next: 0 }), gone = b.t && now - b.t > 2600; b.t = now;
+  if (S.sfuMode || !p.pc) return; camGap(now); const b = (p.bk ||= { a: [], on: 0, ok: 0, gap: 20000, at: -1e9, next: 0 }), gone = b.t && now - b.t > 2600; b.t = now;
   let lost = 0, got = 0, ts = 0, out = 0, rtt = null; rep.forEach((r) => { if (r.type === 'inbound-rtp') { lost += r.packetsLost || 0; got += r.packetsReceived || 0; } else if (r.type === 'remote-inbound-rtp' && r.timestamp > ts && r.roundTripTime > 0) { ts = r.timestamp; rtt = r.roundTripTime * 1000; out = r.fractionLost || 0; } });
   const q = b.q || {}, h = heard?.id === q.id ? heard : null, d = { lost: lost - (q.lost ?? lost), got: got - (q.got ?? got), s: h ? h.totalSamplesReceived - q.s : 0, c: h ? h.concealedSamples - q.c : 0, w: h ? h.jitterBufferDelay - q.w : 0, n: h ? h.jitterBufferEmittedCount - q.n : 0 }; if (ts === q.ts) { rtt = null; out = 0; }
   b.q = { lost, got, ts, id: heard?.id, s: heard?.totalSamplesReceived || 0, c: heard?.concealedSamples || 0, w: heard?.jitterBufferDelay || 0, n: heard?.jitterBufferEmittedCount || 0 };
   const inL = d.got + d.lost > 20 ? Math.max(0, d.lost) / (d.got + d.lost) : 0, miss = d.s > 0 && p.state.mic !== false ? d.c / d.s : 0, late = d.n > 0 ? (d.w / d.n) * 1000 : null; if (rtt != null) b.low = Math.min((b.low ?? 1e9) + 1, rtt);
   const est = pair?.availableOutgoingBitrate > 0 ? pair.availableOutgoingBitrate / 1000 : null, line = p.vSender?.track && !S.sharing && !p.net?.paused ? lineFor(p) / 1000 : null, hit = gone || !alive || inL > 0.15 || miss > 0.15 || out > 0.15 || (rtt ?? 0) > b.low + 400;
+  if (inL > 0.08 || out > 0.08) b.lossy = now; if (miss > 0.5 && inL < 0.15 && p.pc && !S.moved && b.miss) anewCut(b, p.freshAt, now); b.miss = miss > 0.5; // (two looks one after the other: most of the voice is missing, and not because packets were lost)
   if (hit) { if (!b.on) { const a = b.a.slice(0, -2); b.on = now; b.was = a.length >= 6 ? { est: mid(a.map((x) => x[0])), line: mid(a.map((x) => x[1])), late: mid(a.map((x) => x[2])) } : null; b.eased = false; } b.last = now; b.ok = 0; return; }
   const clean = inL < 0.03 && miss < 0.05 && out < 0.03 && (rtt ?? 0) < b.low + 80;
   if (!b.on) { b.a.push([est, line, late, camOn(p) && !p.vp && p.tx?.sh > 360 ? p.lineIn?.kb ?? null : null]); if (b.a.length > 20) b.a.shift(); return slowTick(p, b, est, late, clean, now); }
-  b.ok = clean ? b.ok + 1 : 0; const w = b.was, slow = late != null && w?.late != null && late > w.late + 350; if (!w || now - b.last > 60000 || (b.ok >= 12 && now >= b.next && !slow && !unseen())) { if (w && !(est >= w.est * 0.4)) b.a = []; b.on = b.ok = 0; return; } if (b.ok < 2) return; // (a short dip before the real break must not make us forget how good the line was; and what was only in the way - too soon after the last time, their page away for a moment, somebody else's change - is waited for)
-  const thin = !!(camTrackFor(p) || S.sharing) && w.est > 600 && est != null && est < w.est * 0.4 /* (only the voice is sent: the estimate means nothing) */, secs = Math.max(1, Math.round((b.last - b.on) / 1000));
+  b.ok = clean ? b.ok + 1 : 0; const w = b.was, slow = late != null && w?.late != null && late > Math.max(LATE, w.late + 350); if (!w || now - b.last > 60000 || (b.ok >= 12 && now >= b.next && !slow && !unseen())) { if (w && !(est >= w.est * 0.4)) b.a = []; b.on = b.ok = 0; return; } if (b.ok < 2) return; // (a short dip before the real break must not make us forget how good the line was; and what was only in the way - too soon after the last time, their page away for a moment, somebody else's change - is waited for)
+  const thin = !!(camTrackFor(p) || S.sharing) && w.est > 600 && est != null && est < w.est * 0.4 /* (only the voice is sent: the estimate means nothing) */ && est < POOR && !camGap(now), secs = Math.max(1, Math.round((b.last - b.on) / 1000));
   if ((thin || slow) && mayAnew(p, b, now)) return anew(p, b, now, thin, `the line is back after ${secs} s: ${Math.round(w.est || 0)} before, ${Math.round(est || 0)} now, voice ${Math.round(late || 0)} ms`);
-  if (!b.eased && !thin && line != null && w.line > 0 && line < w.line * 0.6) { b.eased = true; const n = p.net; if (n) { Object.assign(n, { h: Infinity, lossH: Infinity, lossN: 0, rateK: 0, top: 0, tm: null, vk: 0, vg: null, ls: null, loss: 0, bad: 0, soft: 0, good: 0, rxBad: 0 }); if (n.ask) n.ask = null; } E.back(p.id); logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the line is back after ${secs} s: no lids`); applyPeerQuality(p); }
+  if (!b.eased && line != null && w.line > 0 && line < w.line * 0.6) { b.eased = true; const n = p.net; if (n) { Object.assign(n, { h: Infinity, lossH: Infinity, lossN: 0, rateK: 0, top: 0, tm: null, vk: 0, vg: null, ls: null, loss: 0, bad: 0, soft: 0, good: 0, rxBad: 0 }); if (n.ask) n.ask = null; } E.back(p.id); logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the line is back after ${secs} s: no lids`); applyPeerQuality(p); }
 }
 // The same in a group, for our own line to the group server (from groupTick, once a second). A new session is made beside the old one, which goes on being heard on both sides until the new one brings something (S.moved.sfu, as when a call leaves the group server), and it begins with what was known of this line before the bad moment.
 function roamGroup(sfu, rep, G, pair, now) {
+  camGap(now);
   const b = (S.gbk ||= { a: [], on: 0, ok: 0, gap: 20000, at: -1e9, next: 0 }), other = b.sfu !== sfu, gone = !other && b.t && now - b.t > 2600; b.t = now; b.sfu = sfu; if (other) { b.q = b.low = null; b.next = Math.max(b.next, now + 20000); /* (it has just begun and is still filling) */ } if (b.on) echoTick(); /* (does our own way to the server answer as well? In a group nobody else asks) */
   let lost = 0, got = 0, ts = 0, out = 0, rtt = null; const v = new Map(); rep.forEach((r) => { if (r.type === 'inbound-rtp') { lost += r.packetsLost || 0; got += r.packetsReceived || 0; if (r.kind === 'audio' && sfu.midMap.get(r.mid)?.name === 'mic') v.set(r.id, [r.jitterBufferDelay || 0, r.jitterBufferEmittedCount || 0]); } else if (r.type === 'remote-inbound-rtp' && r.timestamp > ts && r.roundTripTime > 0) { ts = r.timestamp; rtt = r.roundTripTime * 1000; out = r.fractionLost || 0; } });
   const by = pair?.bytesReceived || 0, q = b.q; b.q = { lost, got, ts, by, v }; if (!q) return; if (ts === q.ts) { rtt = null; out = 0; }
   const dG = Math.max(0, got - q.got), dL = Math.max(0, lost - q.lost), inL = dG + dL > 20 ? dL / (dG + dL) : 0, waits = [...v].map(([id, [w, n]]) => { const o = q.v.get(id); return o && n > o[1] ? ((w - o[0]) / (n - o[1])) * 1000 : null; }).filter((x) => x != null), late = waits.length > 1 ? Math.min(...waits) : null; /* (all of them late: that is our line. One of them: theirs, and their own page puts it right for everybody) */ if (rtt != null) b.low = Math.min((b.low ?? 1e9) + 1, rtt);
   const est = pair?.availableOutgoingBitrate > 0 ? pair.availableOutgoingBitrate / 1000 : null, hit = gone || by <= q.by || inL > 0.15 || out > 0.15 || (rtt ?? 0) > b.low + 400;
+  if (inL > 0.08 || out > 0.08) b.lossy = now; if (gone || by <= q.by) { if (b.dead && !S.moved) anewCut(b, b.at, now); b.dead = true; } else b.dead = false;
   if (hit) { if (!b.on) { const a = b.a.slice(0, -2); b.on = now; b.was = a.length >= 6 ? { est: mid(a.map((x) => x[0])), late: mid(a.map((x) => x[1])), g: a.at(-1)[2], known: a.at(-1)[3] } : null; } b.last = now; b.ok = 0; return; }
   if (!b.on) { if (b.net) { b.net = false; b.a = []; } b.a.push([est, late, S.gWas, new Map([...(S.bigOk || [])].map(([k, x]) => [k, x instanceof Map ? new Map([...x].map(([n, y]) => [n, { ...y }])) : typeof x === 'object' ? { ...x } : x]))]); if (b.a.length > 20) b.a.shift(); return; }
   b.ok = inL < 0.03 && out < 0.03 && (rtt ?? 0) < b.low + 80 ? b.ok + 1 : 0; if (!b.was || now - b.last > 60000 || (b.ok >= 12 && now >= b.next + 3000)) { if (b.was && !(est >= b.was.est * 0.4)) b.a = []; b.on = b.ok = 0; b.net = false; return; } if (b.ok < 2) return;
-  const w = b.was, thin = !!camTrackFor(null) && w.est > 600 && est != null && est < w.est * 0.4, slow = late != null && w.late != null && late > w.late + 350; if (!(thin || slow) || now < b.next || S.sharing || unseen() || S.moved || S.sfu !== sfu || !S.sfuUp || !sfu.sound() || S.ws?.readyState !== 1 || S.probed || S.echo?.mute || (S.echo?.n && now - S.echo.at > 700)) return;
+  const w = b.was, thin = !!camTrackFor(null) && w.est > 600 && est != null && est < w.est * 0.4 && est < POOR && !camGap(now), slow = late != null && w.late != null && late > Math.max(LATE, w.late + 350); if (!(thin || slow) || now < (S.noAnew || 0) || now < b.next || S.sharing || unseen() || S.moved || S.sfu !== sfu || !S.sfuUp || !sfu.sound() || S.ws?.readyState !== 1 || S.probed || S.echo?.mute || (S.echo?.n && now - S.echo.at > 700)) return;
   logRow(`group: the line is back after ${Math.max(1, Math.round((b.last - b.on) / 1000))} s: ${Math.round(w.est || 0)} before, ${Math.round(est || 0)} now, voice ${Math.round(late || 0)} ms: a new session beside the old one`); b.gap = now - b.at < b.gap + 60000 ? Math.min(b.gap * 2, 160000) : 20000; b.at = now; b.next = now + b.gap; b.on = b.ok = 0; b.a = [];
   S.sfu = null; sfu.onTrack = () => {}; sfuDown(); S.moved = { pcs: [], sfu, at: now, t0: now, iv: setInterval(moveDone, 500) }; sfu.setEncoding({ videoBps: 1e6, half: true, hOff: true, qBps: 120000, fps: 20, camScale: camScaleNow(), audioBps: (S.studio ? VOICE.studio : VOICE.plain)[1], share: false, screen: null, low: null }); // (the old picture gives way, its voice is not touched)
   const same = !b.net; /* (perhaps another network: then nothing of before is taken along, see groupForget) */ groupForget(); b.net = false; S.gWas = same && w.g ? { ...w.g, at: now } : null; try { localStorage.removeItem('gc-line'); } catch {} S.bigOk = same ? w.known : new Map(); S.thin = null; E.back('sfu'); for (const p of peers.values()) { clearTimeout(p.pullT); Object.assign(p, { got: new Set(), busy: new Set(), wait: new Set(), tries: 0, held: p.got?.size > 0, thin: false, hTill: 0, hN: 0 }); } startSfu();
@@ -3422,6 +3447,18 @@ function kinTick(on) {
 // The last three calls stay on this device too: whoever is asked for the log is asked afterwards, and by then has often called somebody else
 let logOld = []; try { const a = JSON.parse(localStorage.getItem('gc-linkold')), l = JSON.parse(localStorage.getItem('gc-linklog')); logOld = Array.isArray(a) ? a.filter((x) => Array.isArray(x?.rows)) : []; logPush(l); } catch {}
 function logPush(L) { if (!L?.rows?.length || logOld[0]?.at === L.at && logOld[0].rows.length >= L.rows.length) return; logOld = [L, ...logOld.filter((x) => x.at !== L.at)].slice(0, 3); put('gc-linkold', JSON.stringify(logOld.map((x) => ({ ...x, rows: x.rows.slice(-400) })))); }
+// Who gives the others their own voices back? The filter of the browser should take what the speaker plays out of the microphone. Where it does not, the microphone gets louder and softer with the others, a moment later. Five looks a second, a verdict every twenty seconds, only for the log.
+const leak = { own: [], rest: [], at: 0, said: '' };
+function leakTick() {
+  const me = tiles.get('self'), on = S.micOn && S.audioTrack && !document.hidden && peers.size; if (!on) { leak.own.length = leak.rest.length = 0; return; }
+  let r = 0; for (const tl of tiles.values()) if (!tl.isSelf) r = Math.max(r, tl.lv || 0); const db = (x) => 20 * Math.log10(Math.max(x || 0, 1e-4)); leak.own.push(db(me?.lv)); leak.rest.push(db(r)); if (leak.own.length < 100) return;
+  const { own, rest } = leak; leak.own = []; leak.rest = []; const loud = rest.filter((x) => x > -34).length; if (loud < 20 || loud > 85) return; let best = 0, lag = 0;
+  for (let d = 0; d <= 4; d++) { const n = own.length - d; let a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < n; i++) { const x = own[i + d], y = rest[i]; a += x; b += y; aa += x * x; bb += y * y; ab += x * y; } const c = (n * ab - a * b) / Math.sqrt(Math.max(1e-9, (n * aa - a * a) * (n * bb - b * b))); if (c > best) { best = c; lag = d; } }
+  if (best > 0.55 && performance.now() - leak.at > 60000) { leak.at = performance.now(); logRow(`echo? our microphone follows the others: ${best.toFixed(2)}, ${lag * 200} ms later, ${Math.round(Math.max(...own))} dB at most`); }
+}
+function soundSay() { // how the sound is set, once and at every change
+  const s = S.rawAudio?.getSettings?.() || {}, x = `sound: echo filter ${s.echoCancellation ?? '?'}, noise ${s.noiseSuppression ?? '?'}${S.studio ? ', studio' : ''}${S.denoise ? ', own noise filter' : ''}${S.spatial ? ', spatial' : ''}${S.devices.spk ? ', chosen speaker' : ''}${S.devices.mic ? ', chosen microphone' : ''}, microphone ${S.micOn ? 'on' : 'off'}, camera ${S.videoTrack ? 'on' : 'off'}, players ${[...tiles.values()].flatMap(soundsOf).filter((e) => !e.muted && !e.paused && e.srcObject?.getAudioTracks?.().some((q) => !q.muted)).length} for ${peers.size}`; if (x !== leak.said) { leak.said = x; logRow(x); }
+}
 const logHead = () => `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}${kinSaid()}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
 function logText() {
   const one = (L) => (L?.rows?.length ? `${L.at} UTC\n${L.rows.join('\n')}` : ''), d = logHead();
@@ -4070,7 +4107,7 @@ async function adaptTick() {
 // The lobby stays on screen until the server lets us in: a password or the host's approval are asked for in the lobby's own column, never over a live call.
 async function joinCall() {
   ncStop(); if (keepP) { /* (the key of a room of one's own is just being fetched) */ const at = S.room; await Promise.race([keepP, sleep(2000)]); if (S.live) return; /* (a second tap) */ if (S.room !== at) { clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy'); return; } }
-  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; clearTimeout(S.wakeT); S.wakeT = 0; S.sfuMode = false; S.gbk = null; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.talkMs = S.talkAt = 0; S.fitHint = false;
+  ensureAudioCtx(); S.live = true; S.entered = false; S.leaving = false; S.movedTo = null; S.newId = false; S.beatAt = 0; clearTimeout(S.wakeT); S.wakeT = 0; S.sfuMode = false; S.gbk = null; S.noAnew = 0; S.camGapAt = -1e9; sfuDown(); S.sfuBad = S.sfuTry = 0; S.pin = null; S.hand = false; S.view = 'grid'; setUnread(0); S.met = new Set(); S.talkMs = S.talkAt = 0; S.fitHint = false;
   chatReset(); S.startedAt = Date.now(); logPush(S.linkLog); S.linkLog = null; armMuteWatch(); { const k = tokGet(S.room); if (k) S.token = k; }
   const me = makeTile('self', S.name, true);
   me.video.srcObject = S.videoTrack ? new MediaStream([S.videoTrack]) : null; me.video.play().catch(() => {}); me.el.classList.toggle('cam-off', !S.videoTrack);
@@ -4083,7 +4120,7 @@ async function joinCall() {
   if (!S.ice.length) S.ice = STUN_ONLY; // (the relay credentials come with the seat token, see iceAfterJoin)
   connectWS(); requestWakeLock(); enumerate().then((d) => { if (S.live) spkLook(d); }).catch(() => {}); for (const [k, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) if (tr?.readyState === 'ended') { Object.assign(LR[k], { want: true, ended: true }); reacquire(k); } // (a device that died before the call began is opened again: the key said "on" and nobody heard a word)
   S.timer = setInterval(() => { if (!S.entered) return; talkClock(); tickShare(); if (document.hidden) return; $('#timer').textContent = fmtTime(Math.floor(together() / 1000)); tickDesk(); }, 1000); // (the clock text and the desk are drawn only while the tab is seen)
-  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); groupTick(performance.now()); }, 1000); S.quietTimer = setInterval(quietTick, 250); // same tick: the browser answers both getStats() calls from one snapshot
+  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); groupTick(performance.now()); }, 1000); S.quietTimer = setInterval(quietTick, 250); leak.said = ''; leak.own.length = leak.rest.length = 0; S.leakTimer = setInterval(leakTick, 200); S.soundTimer = setInterval(soundSay, 4000); // same tick: the browser answers both getStats() calls from one snapshot
 }
 // the server let us in: the preview you were looking at becomes your own small window (one object, one move)
 function enterCall() {
@@ -4110,7 +4147,7 @@ document.addEventListener('visibilitychange', () => {
   if (vis && S.live) { requestWakeLock(); wsProbe(); sfuCheck(); adaptLayers(true); } // back from the background: timers were frozen, the socket may be long dead
   if (S.live) fxHidden(!vis);
   if (OWN_VOICE && !vis && S.live) for (const tl of tiles.values()) if (tl.spat) { unrouteSpatial(tl); S.spatHeld = true; } // (iOS stops Web Audio in the background: the voices go on from their own players, recover() puts them back)
-  if (vis) onReturn(); else S.hiddenAt = performance.now();
+  if (vis) onReturn(); else { S.hiddenAt = performance.now(); if (S.live) logRow('page hidden'); }
 });
 
 // ---------------- Device lifecycle: the phone locked, another app, a phone call or Siri, headphones, a camera taken away ----------------
@@ -4132,12 +4169,17 @@ function camSysSync() { // the system muted our camera (iOS in the background, a
 }
 const LR = { cam: { n: 0, t: 0 }, mic: { n: 0, t: 0 } }; // re-acquiring: want (something to fix), ended (the track ended rather than muted), force (its device is gone), n (attempts this time in front), told
 const coming = (kind) => !LR[kind].n && !!(LR[kind].busy || LR[kind].t), micShown = () => S.micOn && (!!S.audioTrack || coming('mic')), camShown = () => !!S.videoTrack || coming('cam'); // what the two keys show: "on" also while a device that dropped out is being opened again (the first try)
+// An iPhone takes both away together for a call that comes in, Siri or another app, and gives both back by itself. Whoever asks for them again meanwhile makes it worse: WebKit ends the microphones that are there (CoreAudioCaptureSource), and the two requests put each other to silence.
+// So there we wait: as long as the system says 'interrupted', and otherwise fifteen seconds (after a touch six). Then both are asked for in one request.
+const heldBack = () => navigator.audioSession?.state === 'interrupted', CAP = { cam: 0, mic: 0, now: {} }; // CAP: since when it is silent (ms, 0: it is not); now: the page itself has silenced it, and it is not given back
+const capSay = (kind, x) => S.live && logRow(`our ${kind === 'cam' ? 'camera' : 'microphone'} ${x}${document.hidden ? ', page hidden' : ''}${heldBack() ? ', the system is using the sound' : ''}`);
+const ripe = (kind, tap) => { const now = performance.now(), since = now - Math.max(CAP[kind] || 0, S.visAt || 0); return CAP.now[kind] || (IS_IOS ? since > (heldBack() ? (tap ? 10000 : 45000) /* (a state that is never taken back must not cost the voice) */ : tap ? 6000 : 15000) : tap || now - (S.visAt || 0) > 3000); };
 function guardTrack(tr, kind) {
-  if (!tr?.addEventListener) return; const mine = () => (kind === 'cam' ? S.rawVideo : S.rawAudio) === tr;
-  tr.addEventListener('ended', () => { if (!mine()) return; if (!S.live) { if (!$('#lobby').hidden) (kind === 'cam' ? startVideo() : startAudio()).then(() => { if (!$('#lobby').hidden) attachPreview(); }); return; } // (unplugged in the lobby: the default one takes over)
+  if (!tr?.addEventListener) return; CAP[kind] = tr.muted ? performance.now() : 0; CAP.now[kind] = false; if (kind === 'cam') S.camGapAt = performance.now(); const mine = () => (kind === 'cam' ? S.rawVideo : S.rawAudio) === tr;
+  tr.addEventListener('ended', () => { if (!mine()) return; CAP[kind] = 0; capSay(kind, 'was ended by the system'); if (!S.live) { if (!$('#lobby').hidden) (kind === 'cam' ? startVideo() : startAudio()).then(() => { if (!$('#lobby').hidden) attachPreview(); }); return; } // (unplugged in the lobby: the default one takes over)
     Object.assign(LR[kind], { want: true, ended: true }); reacquire(kind); }); // (stop() of our own never fires 'ended')
-  tr.addEventListener('mute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); else if (S.audioPipe) S.sfu?.mark('mic', false); if (!S.live || document.visibilityState === 'hidden') return; const ours = IS_IOS && Date.now() - (S.spokeAt || 0) < 9000, caps = kind === 'mic' && IS_IOS && S.caps && Date.now() - capAt < 4000; if (caps) { stopCaps(); updateControls(); toast({ icon: 'alert', text: t('capIos'), dwell: 7000 }); } clearTimeout(S.muteChkT); S.muteChkT = setTimeout(() => checkLocal(ours || caps), ours || caps ? 300 : 3500); }); // (an iPhone takes the microphone away for a spoken word of the page and for the captions, and never gives it back by itself)
-  tr.addEventListener('unmute', () => { if (!mine()) return; if (kind === 'cam') camSysSync(); else if (S.audioPipe) S.sfu?.mark('mic', true); });
+  tr.addEventListener('mute', () => { if (!mine()) return; CAP[kind] ||= performance.now(); if (kind === 'cam') S.camGapAt = performance.now(); capSay(kind, 'was silenced by the system'); if (kind === 'cam') camSysSync(); else if (S.audioPipe) S.sfu?.mark('mic', false); if (!S.live || document.visibilityState === 'hidden') return; const ours = IS_IOS && Date.now() - (S.spokeAt || 0) < 9000, caps = kind === 'mic' && IS_IOS && S.caps && Date.now() - capAt < 4000; if (caps) { stopCaps(); updateControls(); toast({ icon: 'alert', text: t('capIos'), dwell: 7000 }); } clearTimeout(S.muteChkT); CAP.now[kind] = ours || caps; S.muteChkT = setTimeout(checkLocal, ours || caps ? 300 : 3500); }); // (an iPhone takes the microphone away for a spoken word of the page and for the captions, and never gives it back by itself)
+  tr.addEventListener('unmute', () => { if (!mine()) return; if (CAP[kind]) capSay(kind, `is back after ${((performance.now() - CAP[kind]) / 1000).toFixed(1)} s`); CAP[kind] = 0; CAP.now[kind] = false; if (kind === 'cam') S.camGapAt = performance.now(); if (kind === 'cam') camSysSync(); else if (S.audioPipe) S.sfu?.mark('mic', true); });
 }
 // Only while the page is in front (getUserMedia fails or hands back another muted track in the background), with a capped backoff: 0, 1, 2, 4, 8 s, then a toast with a button.
 function reacquire(kind) {
@@ -4145,8 +4187,8 @@ function reacquire(kind) {
   if (r.n >= (r.ended ? 5 : 2)) { updateControls(); if (!r.told) { r.told = true; toast({ kind: 'err', icon: 'alert', text: t(kind === 'cam' ? 'camLost' : 'micLost'), dwell: 8000, actions: [{ label: t('camRetry'), run: () => { r.n = 0; r.told = false; r.want = true; reacquire(kind); } }] }); } return; }
   r.t = setTimeout(async () => {
     r.t = 0; if (!S.live || !r.want || document.visibilityState === 'hidden') return;
-    r.busy = true; let ok = false; try { ok = await (kind === 'cam' ? redoCam(r) : redoMic(r)); } catch (e) { console.warn('reacquire', kind, e); } r.busy = false;
-    if (!S.live || !r.want) return;
+    r.busy = true; const t0 = performance.now(); capSay(kind, `is opened again (${r.ended ? 'ended' : r.force ? 'its device is gone' : 'silent'}, try ${r.n + 1})`); let ok = false; try { ok = await (kind === 'cam' ? redoCam(r) : redoMic(r)); } catch (e) { console.warn('reacquire', kind, e); } r.busy = false;
+    capSay(kind, `${ok ? 'open' : 'not open'} after ${((performance.now() - t0) / 1000).toFixed(1)} s${(kind === 'cam' ? S.rawVideo : S.rawAudio)?.muted ? ', still silent' : ''}`); if (!S.live || !r.want) return;
     if (ok) { const said = r.ended || r.force; Object.assign(r, { want: false, ended: false, force: false, n: 0, told: false }); if (said) toast({ icon: kind, text: t(kind === 'cam' ? 'camBack' : 'micBack'), dwell: 3000 }); }
     else { r.n++; updateControls(); reacquire(kind); }
   }, r.n ? Math.min(8000, 1000 * 2 ** (r.n - 1)) : 0);
@@ -4163,14 +4205,16 @@ async function redoMic(r) {
   if (!r.force && healthy(S.rawAudio)) return true;
   await swapAudio(); if (S.live) broadcastState(); return !!S.audioTrack;
 }
-function checkLocal(gesture) { // ended, or still muted a few seconds after the page came back (with a tap: at once)
-  if (!S.live || document.visibilityState === 'hidden') return; const visFor = performance.now() - (S.visAt || 0);
+function checkLocal(gesture) { // ended, or still muted a few seconds after the page came back (with a tap: at once; an iPhone: see ripe)
+  if (!S.live || document.visibilityState === 'hidden') return; const go = []; let later = false;
   for (const [kind, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) {
     const r = LR[kind];
-    if (!tr) { if (r.want) reacquire(kind); continue; } // an attempt that failed left nothing: the camera was meant to be on
-    if (tr.readyState === 'ended' || (tr.muted && (gesture || visFor > 3000))) { if (tr.readyState === 'ended') r.ended = true; r.want = true; reacquire(kind); }
+    if (!tr) { if (r.want) go.push(kind); continue; } // an attempt that failed left nothing: the camera was meant to be on
+    if (tr.readyState === 'ended') { r.ended = r.want = true; go.push(kind); } else if (tr.muted) { if (ripe(kind, gesture)) { r.want = true; go.push(kind); } else later = true; }
   }
-  camSysSync();
+  if (later) { clearTimeout(S.muteChkT); S.muteChkT = setTimeout(checkLocal, IS_IOS ? 3000 : 1500); } // (what the page itself has silenced is ripe at once: nothing is put off by this)
+  if (IS_IOS && go.length === 2 && !pair && !LR.cam.busy && !LR.mic.busy && !LR.cam.t && !LR.mic.t && !LR.cam.n && !LR.mic.n) { stopVideo(); stopAudio(); askPair(); }
+  for (const k of go) reacquire(k); camSysSync();
 }
 // AudioContext: resume what is not running; one that says 'running' but whose clock stands still (seen on iOS after an interruption) is suspended and resumed
 function wake(ctx) {
@@ -4210,7 +4254,7 @@ async function recover(gesture) {
 function onReturn() { // visible again (or the page was restored from the back-forward cache)
   if (!S.live || document.visibilityState === 'hidden') return;
   S.visAt = performance.now(); for (const k of ['cam', 'mic']) if (!LR[k].busy) { LR[k].n = 0; LR[k].told = false; } // a new return is a new chance
-  recover(); armTap(); clearTimeout(S.muteChkT); S.muteChkT = setTimeout(checkLocal, 3500);
+  logRow(`page back${S.hiddenAt ? ` after ${Math.round((S.visAt - S.hiddenAt) / 1000)} s` : ''}`); recover(); armTap(); clearTimeout(S.muteChkT); S.muteChkT = setTimeout(checkLocal, 3500);
 }
 // The first touch, click or key after coming back runs the routine again, with the permission a tap gives (on iPhone that is pointerup/touchend, not pointerdown)
 const TAP_EV = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
@@ -4248,7 +4292,7 @@ function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
   try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered; if (wasIn && !toHome) { bin = []; setTimeout(() => bin && binOut(), 500); /* (whatever happens on the way: nothing stays open) */ for (const k of ['audioTrack', 'rawAudio']) if (S[k]) S[k].enabled = false; } const met = [...S.met], ms = !wasIn ? 0 : met.length ? together() : Date.now() - S.startedAt; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
   holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; S.noneReset = S.shareTold = null; S.fxW = 0; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
-  kinTick(false); clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); clearInterval(S.quietTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
+  kinTick(false); clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); clearInterval(S.quietTimer); clearInterval(S.leakTimer); clearInterval(S.soundTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => !p.o.keep && !['check', 'download', 'save'].includes(p.o.icon)).forEach((p) => dismiss(p, true)); lobbyFace('form'); // (a notice of the call goes with it: "Повторить" opened the camera and "Показать снова" the screen when nobody was there any more, and the next room saw it)
   const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(false, 1); dropWS(); moveDone(true); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
@@ -4326,7 +4370,7 @@ $('#bMic').onclick = async (e) => { if (e?.isTrusted) Mv.buzz(S.micOn ? 14 : 8);
   if (micBusy || !S.live) return; micBusy = true;
   try { // a press does the opposite of what the key shows. "Off" also counts while the microphone is being opened again (headphones that came back, a return from another app): it opens silent
     kbdFlag(e, $('#bMic'));
-    if (micShown()) { S.micOn = false; micSet(); } else { cancelReacquire('mic'); if (!S.audioTrack || S.rawAudio?.readyState === 'ended') await swapAudio(); S.micOn = true; micSet(); if (S.audioTrack) dismiss(devT.mic); else micFail(); }
+    if (micShown()) { S.micOn = false; micSet(); } else { cancelReacquire('mic'); if (!S.audioTrack || S.rawAudio?.readyState === 'ended' || (S.rawAudio?.muted && performance.now() - (CAP.mic || Infinity) > 4000)) await swapAudio(); S.micOn = true; micSet(); if (S.audioTrack) dismiss(devT.mic); else micFail(); }
     broadcastState(); updateControls(); live(t(S.micOn && S.audioTrack ? 'liveMicOn' : 'liveMicOff')); refreshTip();
   } finally { micBusy = false; }
 };
@@ -5479,7 +5523,7 @@ async function openSheet() {
 }
 function renderQuality() { $$('#qualitySeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.q === S.quality))); $('#qualityHint').textContent = t({ ultra: 'qHintUltra', max: 'qHintMax', balanced: 'qHintBal', saver: 'qHintSave' }[S.quality]); }
 function setOtherMon(on) { S.otherMon = !!on; try { localStorage.setItem('glass.mon2', on ? '1' : '0'); } catch {} renderSwitches(); if (S.sharing) layout(); live(t('monT')); }
-function renderSwitches() { const sw = $('#secShowWrap'); if (sw) sw.hidden = !S.stageUsed; $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['soundsBtn', S.sounds], ['simpleBtn', S.simple]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
+function renderSwitches() { $('#spatialBtn').hidden = IS_IOS; const sw = $('#secShowWrap'); if (sw) sw.hidden = !S.stageUsed; $('#monBtn')?.setAttribute('aria-checked', String(S.otherMon)); for (const [id, on] of [['studioBtn', S.studio], ['denoiseBtn', S.denoise && !S.studio], ['sharpBtn', S.sharp], ['autoHideBtn', S.autoHide], ['spatialBtn', S.spatial], ['glowBtn', S.glow], ['soundsBtn', S.sounds], ['simpleBtn', S.simple]]) $('#' + id).setAttribute('aria-checked', String(!!on)); }
 function placeThumbs(instant) { // one gliding thumb, moved by transform
   $$('.seg').forEach((seg) => {
     const on = seg.querySelector('[aria-checked="true"]'), th = seg.querySelector('.seg-thumb'); if (!on || !seg.offsetWidth) return;

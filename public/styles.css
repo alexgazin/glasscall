@@ -452,6 +452,8 @@ body[data-scene="alone"] .call{background:transparent}
 .tile.main.contain{display:grid;place-content:center;justify-items:center;background:var(--onyx-0)}
 .tile.main.contain > .tile-media{position:relative;inset:auto;aspect-ratio:var(--ar,16/9);width:min(100cqw,calc(100cqh * var(--arn,1.7778)));max-width:100cqw;max-height:100cqh;overflow:hidden;z-index:1}
 .tile:not(.main).contain .media{object-fit:contain}
+/* in a group and beside a game: a picture that would lose too much stands whole, or nearly (--pic: its shape, app.js fitIn), in the sky of its person */
+.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile.contain:not(.main,.share,.screen,.pip) .media{position:absolute;inset:0;margin:auto;width:min(100cqw,calc((100cqh - var(--foot,0px)) * var(--pic,1)));height:auto;aspect-ratio:var(--pic,1);object-fit:cover;object-position:50% 25%}
 /* afterglow: a small still of the frame, blurred once when it is made (glowSmooth), redrawn every 10 s (a phone: 30), cross-faded by opacity, dimmed towards the ground and faded out away from the picture */
 .glow{position:absolute;inset:0;z-index:0;overflow:hidden;display:none}
 .tile.main.contain > .glow{display:block}
@@ -542,9 +544,10 @@ body.no-glow .glow{display:none!important}
 
 /* three and more: the tiles keep clear bands for the top bar and the dock, so no chip ever sits on a face or on a shared screen */
 .grid[data-layout="grid"],.grid[data-layout="lead"],.grid[data-layout="present"]{display:grid;gap:var(--gap);padding:var(--s-56) max(var(--s-12),var(--safe-r)) var(--s-80) max(var(--s-12),var(--safe-l))}
-.grid[data-layout="lead"],.grid[data-layout="present"]{grid-template-columns:minmax(0,1fr) clamp(180px,17vw,248px);grid-auto-columns:minmax(0,1fr);grid-template-rows:repeat(var(--k,3),minmax(0,1fr));align-content:start}
+.grid[data-layout="lead"],.grid[data-layout="present"]{--strip:clamp(180px,17vw,248px);--strip-k:1.3;grid-template-columns:minmax(0,1fr) var(--strip);grid-auto-columns:minmax(0,1fr);grid-template-rows:repeat(var(--k,3),minmax(0,1fr));align-content:start}
 .grid[data-layout="lead"] > .lead,.grid[data-layout="present"] > .lead{grid-column:1;grid-row:1/-1}
-.grid[data-layout="lead"] > :not(.lead),.grid[data-layout="present"] > :not(.lead){grid-column:2;max-height:calc(clamp(180px,17vw,248px) * 1.3)}
+.grid[data-layout="lead"] > :not(.lead),.grid[data-layout="present"] > :not(.lead){grid-column:2;max-height:calc(var(--strip) * var(--strip-k))}
+.grid[data-layout="lead"][data-talls]{--strip-k:1.7}.grid[data-layout="lead"][data-slim]{--strip:clamp(200px,24vw,380px)}   /* (upright pictures in the strip: upright windows. An upright lead is narrow: the others get what it leaves) */
 .grid.portrait[data-layout="lead"],.grid.portrait[data-layout="present"]{grid-template-columns:repeat(calc(var(--kc,3) * 2),minmax(0,1fr));grid-template-rows:minmax(0,1fr);grid-auto-rows:clamp(96px,15dvh,132px)}.grid.portrait[data-two]{grid-auto-rows:clamp(80px,12dvh,120px)}
 .grid.portrait[data-layout="lead"] > .lead,.grid.portrait[data-layout="present"] > .lead{grid-column:1/-1;grid-row:1}
 .grid.portrait[data-layout="lead"] > :not(.lead),.grid.portrait[data-layout="present"] > :not(.lead){grid-row:auto;max-height:none}   /* (one row of equal windows; where they would be slivers, two rows, the shorter one centred: app.js, layout) */
@@ -2930,6 +2933,15 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 }
 @container tile (max-width:150px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot,.dk-faces > .tile:not(.inset) > .tile-foot:not(#x){flex-direction:row;align-items:flex-end;justify-content:flex-start}.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name{flex:0 1 auto} }
 @container tile (max-width:120px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name{padding:var(--s-4) var(--s-8) var(--s-4) var(--s-6)}.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name .nm{font-size:var(--t-13)} }
+/* a small window (the strip, a face beside a game, a group on a phone): the name never lies on the person. The picture ends where the name begins; the name stands under it, one line, on the sky of its person */
+@container tile (max-width:340px) or (max-height:230px){
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-media{bottom:var(--s-28);--foot:var(--s-28)}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot{height:var(--s-28);align-items:center;flex-direction:row}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot > .name:not(#y){flex-wrap:nowrap;height:var(--s-28);padding:0 var(--s-8);border-radius:0;background:transparent}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot > .name:not(#y) .nm{font-size:var(--t-14)}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot > .name:not(#y) .hr:not([hidden]){display:none}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot .state:not(#y):not(#z){height:var(--s-28)}
+}
 
 /* ---- notices: a sheet of the corner. Somebody at the door: their name is what is read, two large keys */
 .toast{min-height:60px;padding:var(--s-12) var(--s-12) var(--s-12) var(--s-20);gap:var(--s-12);border-radius:var(--cut-m);font-size:var(--t-17);line-height:1.3;overflow:hidden}
