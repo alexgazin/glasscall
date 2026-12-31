@@ -599,13 +599,28 @@ let audGen = 0, vidGen = 0; // a start that was overtaken (a second click, a dev
 const micSet = () => { for (const tr of [S.audioTrack, S.rawAudio]) if (tr) tr.enabled = S.micOn; }; // both ends of the noise filter: whichever of the two is on the wire, "off" is off
 async function startAudio() {
   stopAudio(); const my = ++audGen; const raw = await getTrack('audio'); if (my !== audGen) { raw?.stop(); return S.audioTrack; } S.rawAudio = raw; guardTrack(raw, 'mic'); if (!raw) { S.audioTrack = null; return null; }
-  S.audioTrack = raw; micSet(); if (S.live && S.denoise && !S.studio) sendAudio(raw);
-  if (S.denoise && !S.studio) {
-    let pipe = null; try { pipe = await Aud.denoise(raw); } catch (e) { console.warn('denoise unavailable', e); }
-    if (my !== audGen) { pipe?.stop(); return S.audioTrack; } // (switched off again while it was loading: the filter of a microphone that is closed gives silence)
-    if (pipe) { S.audioPipe = pipe; S.audioTrack = pipe.track; micSet(); if (S.live) sendAudio(S.audioTrack); const c = Aud.context(); if (c) { c.onstatechange = () => pipeSync(c); pipeSync(c); } } // (entered the call meanwhile: the raw microphone is on the wire)
-  }
+  S.audioTrack = raw; micSet(); if (S.live && (S.denoise || EG.known) && !S.studio) sendAudio(raw); if (await pipeUp(raw, my)) return S.audioTrack; // (true: it was overtaken)
   S.rec?.addAudio(S.audioTrack); S.watchTrack?.stop(); S.watchTrack = raw.clone(); S.watchTrack.enabled = true; if (S.live) armMuteWatch(); return S.audioTrack;
+}
+// The echo guard (echo-worklet.js). On a computer the page listens whether its own microphone gives back what the others say; once it is sure, their voices are taken out before anything is sent, and this computer remembers it for the next call. (An iPhone and an Android phone do it in the system; a microphone that passes through Web Audio there is lost at every interruption)
+const EG = { known: null, off: null, n: 0 }; try { const m = JSON.parse(localStorage.getItem('gc-echo') || 'null'); if (!IS_MOBILE && m?.c?.length && Date.now() - m.at < 30 * 864e5) EG.known = m; } catch {}
+const egTracks = () => [...tiles.values()].filter((x) => !x.isSelf).flatMap(soundsOf).filter((e) => !e.muted).flatMap((e) => e.srcObject?.getAudioTracks?.() || []).concat(S.shareAudio ? [S.shareAudio] : []).filter((x, i, a) => a.indexOf(x) === i);
+function egTell(m) {
+  if (m.hit || m.found) logRow(`echo ${S.audioPipe?.echo ? 'guard' : 'heard'}: ${Math.round(m.best * 100)}% alike, ${m.lag} ms behind, ${m.loud} dB, they spoke ${Math.round(m.far * 100)}%${S.audioPipe?.echo ? `, taken away ${Math.round(m.cut * 100)}%` : ''}`);
+  if (m.sure && m.raw >= 0 && (m.hit || m.found)) { const k = { raw: m.raw, c: m.c.map((x) => +x.toPrecision(3)), at: Date.now() }, first = !EG.known; EG.known = k; try { localStorage.setItem('gc-echo', JSON.stringify(k)); } catch {} if (first && S.live && S.rawAudio && !S.studio) { logRow('the echo guard is on'); pipeUp(S.rawAudio, audGen).then(() => selfLevel()); } }
+}
+function egTick() { // once a second: who is heard here; and the listening itself, as long as the guard does not stand in the way of the voice
+  if (IS_MOBILE || !window.AudioWorkletNode) return; const raw = S.rawAudio, want = S.live && peers.size && raw?.readyState === 'live' && !S.studio && !S.audioPipe?.echo && !/^Fake /.test(raw.label); /* (the test devices of a browser beep on both sides in the same moment) */
+  if (EG.off && (!want || EG.raw !== raw)) { EG.off(); EG.off = null; EG.n++; }
+  if (want && !EG.off) { const my = ++EG.n; EG.raw = raw; EG.off = () => {}; Aud.watch(raw, null, egTell).then((off) => { if (my === EG.n) EG.off = off; else off(); }, () => {}); }
+  if (S.live) Aud.far(egTracks());
+}
+async function pipeUp(raw, my) { // the noise filter and the echo guard, whichever is wanted. true: another start of the microphone has overtaken this one
+  const noise = S.denoise && !S.studio, echo = !S.studio && EG.known; if (!noise && !echo) return false;
+  let pipe = null; try { pipe = await Aud.pipe(raw, { noise, echo, tell: egTell }); } catch (e) { console.warn('sound filter unavailable', e); if (noise && echo) try { pipe = await Aud.pipe(raw, { noise: false, echo, tell: egTell }); } catch {} }
+  if (my !== audGen) { pipe?.stop(); return true; } // (switched off again while it was loading: the filter of a microphone that is closed gives silence)
+  if (pipe) { const old = S.audioPipe; pipe.echo = !!echo; S.audioPipe = pipe; S.audioTrack = pipe.track; micSet(); if (S.live) { Aud.far(egTracks()); sendAudio(S.audioTrack); } if (old) setTimeout(() => old.stop(), 400); const c = Aud.context(); if (c) { c.onstatechange = () => pipeSync(c); pipeSync(c); } } // (entered the call meanwhile: the raw microphone is on the wire)
+  return false;
 }
 function pipeSync(c) { // the filter's own context stopped (iOS: a call, Siri, the lock): its track is silent, so the microphone itself goes out until it runs again
   const pt = S.audioPipe?.track; if (!pt || !S.rawAudio || c.state === 'closed') return; const tr = c.state === 'running' ? pt : S.rawAudio; if (S.audioTrack === tr) return; S.audioTrack = tr; micSet(); if (S.live) sendAudio(tr);
@@ -1899,19 +1914,19 @@ function layout() {
   } else if (lay === 'lead' || lay === 'present') { // the lead takes the left, the strip fills the height; in portrait the strip is a row under the lead
     const k = lay === 'present' ? flow.length : flow.length - 1;
     g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; const up = w < h, two = k > 1 && (up ? (w - gap * (k - 1)) / k < 64 : !sharer && (h - gap * (k - 1)) / k < 80), row = up ? (two ? Math.ceil(k / 2) : Math.max(1, k)) : two ? 2 : 1, rows = Math.ceil(Math.max(1, k) / row);
-    g.toggleAttribute('data-two', two); { const f = flow.filter((x) => lay === 'present' || x !== main).map((x) => picShape(x) || 1.2), low = midShape(f) < 0.8; g.toggleAttribute('data-talls', low); g.toggleAttribute('data-slim', !low && !sharer && !!main && (picShape(main) || 9) < 0.8); } /* (upright pictures in the strip: higher windows. An upright lead leaves room: a wider strip) */ g.style.setProperty('--k', rows); g.style.setProperty('--kc', row);
+    g.toggleAttribute('data-two', two); { const f = flow.filter((x) => lay === 'present' || x !== main).map((x) => picShape(x) || 1.2), low = midShape(f) < 0.8; g.toggleAttribute('data-talls', low && !sharer); g.toggleAttribute('data-slim', !low && !sharer && !!main && (picShape(main) || 9) < 0.8); } /* (upright pictures in the strip: higher windows. An upright lead leaves room: a wider strip) */ g.style.setProperty('--k', rows); g.style.setProperty('--kc', row);
     if (up || two) flow.filter((x) => lay === 'present' || x !== main).forEach((x, i) => { const at = Math.floor(i / row), last = at === rows - 1 ? k - at * row : row; x.el.style.gridColumn = `${(up ? 1 : 2) + (row - last) + 2 * (i % row)} / span 2`; if (!up) x.el.style.gridRow = String(at + 1); });
     if (!up) g.style.gridTemplateRows = two ? '' : `repeat(${rows},minmax(0,calc(var(--strip) * var(--strip-k)))) minmax(0,1fr)`;
   } else { g.style.gridTemplateColumns = g.style.gridTemplateRows = ''; }
   for (const x of all) fitIn(x); // (now the windows have their size)
-  const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id)].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
+  const sig = [lay, g.clientWidth, g.clientHeight, main?.id || '', ...flow.map((x) => x.id + picShape(x).toFixed(1))].join('|'); if (sig !== S.gridSig) { S.gridSig = sig; every.forEach((x) => { x.bigW = x.bigH = 0; }); } // (see wantedLayer)
   $('#waiting').hidden = remotes.length > 0 || S.sharing || lay === 'present' || lay === 'play'; if (S.entered && !$('#waiting').hidden && !$('#waiting').classList.contains('calling') && !callNames[S.room]?.dial) paintArt($('#waitArt'), 'waiting', scene('s/waiting', '', !mNarrow.matches && !mShort.matches)); requestAnimationFrame(updatePan);
   paintRoom($('#roomChip'), 22, noName(S.room) ? '' : roomLabel(S.room)); $('#roomChip').hidden = noName(S.room); $('#timer').hidden = !remotes.length && !S.met.size; /* (nobody has come yet: there is no time to count) */ $('#roomUrl').textContent = S.room ? `${LINKS}/r/${S.room}`.replace(/^https?:\/\//, '') : '';
   const total = all.length, cnt = $('#count'); cnt.hidden = total < 3;
   if (!cnt.hidden && cnt.dataset.n !== String(total) + lang) { cnt.dataset.n = String(total) + lang; cnt.innerHTML = svg('users', 'ic-s') + `<span class="n">${total}</span><span class="w">${esc(plural('people', total).replace(/^\d+\s*/, ''))}</span>`; cnt.setAttribute('aria-label', plural('people', total)); }
   $('#lockIco').hidden = !(S.roomInfo.locked || S.roomInfo.hasPass || S.roomInfo.restricted);
   $('#mView').hidden = total < 3 || !!sharer || S.sharing || lay === 'present' || lay === 'play'; $('#mViewT').textContent = t(lay === 'lead' ? 'viewSpeaker' : 'viewGrid');
-  $('#mFit').hidden = lay !== 'solo'; if (main && lay === 'solo') $('#mFit').setAttribute('aria-checked', String(main.el.classList.contains('contain')));
+  $('#mFit').hidden = lay !== 'solo'; if (main && lay === 'solo') $('#mFit').setAttribute('aria-checked', String(isWhole(main)));
   if (S.entered && !$('#call').hidden) setAmbient(lay === 'alone' && !S.sharing ? 'alone' : null);
   document.documentElement.style.setProperty('--dock-w', $('#dock').offsetWidth + 'px');
   muteAllRow(); layoutPip(true); glowSync(); anSurfaces(); anRow(); anPerm(); anLesson(); if (BK) bookSync(); const onStage = !!(AN?.sess || S.sharing || sharer); if (onStage && !S.stageUsed) { S.stageUsed = true; renderSwitches(); } document.body.classList.toggle('on-stage', onStage); if (pile.length) toastFit(); if (deskMode) { deskSync(); fitStage(); } // (on-stage: a lesson page, a board or a share is on, so a phone's chat sheet stays short)
@@ -1937,12 +1952,14 @@ function mainParts(tl, on) {
 // ---- in a group and beside a game: a window is as large as the layout makes it, a picture as upright as the phone is held. How much of a picture may be cut off is one rule for every window, by the size of the window itself:
 // the one who was chosen (or speaks) never loses more than a quarter; a face beside them half of the sides of a wide picture, less than half of the height of an upright one. What would lose more is shown whole, in the sky of its person.
 const picShape = (tl) => { const v = tl?.video; return v?.videoWidth > 0 && v.videoHeight > 0 ? Math.max(0.5, Math.min(1.4, v.videoWidth / v.videoHeight)) : 0; }; // width : height. (Of a wide picture the outer sides are wall: it counts as 1.4)
-const seenIn = (shapes) => (tw, th) => (tw > 0 && th > 0 ? shapes.reduce((a, s) => a + tw * th * Math.min(tw / th / s, (s * th) / tw), 0) : 0); // how much picture all these faces show in windows of this size
+const nameLine = (w, h) => (h >= 90 && (w <= 340 || h <= 300) ? 28 : 0); // the name stands under the picture and takes this height (styles.css: the rule for a small window, the same numbers)
+const seenIn = (shapes) => (tw, wh) => { const th = wh - nameLine(tw, wh); return tw > 0 && th > 0 ? shapes.reduce((a, s) => a + tw * th * Math.min(tw / th / s, (s * th) / tw), 0) : 0; }; // how much picture all these faces show in windows of this size
 const midShape = (l) => [...l].sort((a, b) => a - b)[l.length >> 1] || 1.2;
 function fitIn(tl) {
-  const el = tl.el, v = tl.video, md = el.querySelector('.tile-media'), lead = el.classList.contains('lead'); tl.autoIn = false; if (el.classList.contains('main') || el.classList.contains('pip') || el.classList.contains('share')) return;
-  if (!deskMode && /^(grid|lead|play)$/.test(S.lastLay) && v?.videoWidth > 0 && v.videoHeight > 0 && md.clientWidth > 0 && md.clientHeight > 0) {
+  const el = tl.el, v = tl.video, md = el.querySelector('.tile-media'), lead = el.classList.contains('lead'); tl.autoIn = false; tl.cut = el.classList.contains('main') && mNarrow.matches && !!tl.auto && !tl.isSelf; /* (a wide picture on an upright phone fills it: only the middle of it is seen) */ if (el.classList.contains('main') || el.classList.contains('pip') || el.classList.contains('share')) { applyFit(tl); return; }
+  if (!deskMode && !grid().classList.contains('has-share') && /^(grid|lead|play)$/.test(S.lastLay) && v?.videoWidth > 0 && v.videoHeight > 0 && md.clientWidth > 0 && md.clientHeight > 0) {
     const ar = v.videoWidth / v.videoHeight, sa = md.clientWidth / md.clientHeight, sides = sa < ar; tl.autoIn = Math.min(sa / ar, ar / sa) < (lead ? 0.75 : sides ? 0.5 : 0.55);
+    tl.cut = !lead || sides; // (what it draws by itself is not the whole picture)
     el.style.setProperty('--pic', (tl.fit === true && !tl.fitMain ? ar : sides ? ar * (lead ? 0.75 : 0.55) : lead ? ar : ar / 0.75).toFixed(4)); // (the shape that is drawn: a quarter may go where it makes the face larger, in a small upright window nearly half of the wall beside it; an upright lead is whole)
   }
   applyFit(tl);
@@ -1957,11 +1974,13 @@ function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
   const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto && !tl.isSelf : !!tl.autoIn); // a choice made for the 1:1 stage does not follow the picture into a grid
   el.classList.toggle('whole', share || tl.fit === true); // (asked for whole: to the last edge. By itself a phone shows a wide picture as large as the page allows)
+  if (isMain) $('#mFit').setAttribute('aria-checked', String(fit && !(tl.cut && tl.fit !== true)));
   if (el.classList.contains('contain') === fit) return;
   el.classList.toggle('contain', fit);
-  if (isMain) { $('#mFit').setAttribute('aria-checked', String(fit)); glowSync(); if (fit) fitHint(tl); }
+  if (isMain) { glowSync(); if (fit) fitHint(tl); }
 }
-function setFit(tl, fit) { tl.fit = fit; tl.fitMain = tl.el.classList.contains('main'); const md = tl.el.querySelector('.tile-media'); applyFit(tl); if (!RM.matches && md) md.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); wakeUI(); }
+function setFit(tl, fit) { tl.fit = fit; tl.fitMain = tl.el.classList.contains('main'); const md = tl.el.querySelector('.tile-media'); fitIn(tl); if (!RM.matches && md) md.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); wakeUI(); }
+const isWhole = (tl) => tl.el.classList.contains('contain') && !(tl.cut && tl.fit !== true), fitNext = (tl) => (!isWhole(tl) ? true : tl.cut ? null : false); // the switch "whole picture" of a window, and what a press asks for (off: what the page would do by itself, if that is not the whole picture either)
 let hintSeen = false;
 function fitHint(tl) { const h = tl.el.querySelector('.plate-cap .hint'); if (!h) return; if (hintSeen) { h.classList.add('gone'); return; } if (!mNarrow.matches) return; hintSeen = true; setTimeout(() => h.classList.add('gone'), 4200); } // said once, then it leaves; the control beside it stays
 const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('main'));
@@ -1970,7 +1989,7 @@ const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('
   grid().addEventListener('pointerup', (e) => {
     const m = e.target.closest('.tile.main'); if (S.simple || !m || e.target.closest('button') || e.button) return;
     if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28 && m.classList.contains('selfview')) { if (S.rawVideo) setCamZoom(S.zoom > 1.05 ? 1 : 2, 0.5, 0.5); last.t = 0; } // yourself: a double tap is zoom 1x <-> 2x
-    else if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28) { const tl = mainTile(); if (tl) setFit(tl, m.classList.contains('contain') ? false : tl.auto && mNarrow.matches ? null : true); last.t = 0; }
+    else if (e.timeStamp - last.t < 320 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 28) { const tl = mainTile(); if (tl) setFit(tl, fitNext(tl)); last.t = 0; }
     else last = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   });
 })();
@@ -2190,7 +2209,7 @@ function openTileMenu(tl, trigger, byKey) {
   tileFor = tl; $('#tilePopName').textContent = tl.isSelf ? t('you') : tl.name;
   const pinRow = $('#tilePop [data-tile="pin"]'); pinRow.hidden = !canPin() || tl.el.classList.contains('share');
   $('#tPinL').textContent = t(S.pin === tl.id ? 'unpin' : 'pin'); $('#tPin').classList.toggle('is-on', S.pin === tl.id);
-  $('#tilePop [data-tile="fit"]').setAttribute('aria-checked', String(tl.el.classList.contains('contain')));
+  $('#tilePop [data-tile="fit"]').setAttribute('aria-checked', String(isWhole(tl)));
   $('#tilePop [data-tile="fit"]').hidden = (tl.isSelf && !tl.el.classList.contains('selfview')) || tl.el.classList.contains('share');
   const mod = S.hostId === S.id && !tl.isSelf && !tl.isScreen && !!peers.get(tl.id); // only the host sees these, and only on somebody else's face
   for (const a of ['mute', 'kick']) $(`#tilePop [data-tile="${a}"]`).hidden = !mod; $('#tilePop [data-tile="give"]').hidden = !(mod && S.cr); $('#tilePop .mod-sep').hidden = !mod;
@@ -2200,7 +2219,7 @@ function tileAct(a, tl) {
   if (!tl) return;
   if (a === 'pin') togglePin(tl.id);
   if (a === 'back') selfView(false, false);
-  if (a === 'fit' || a === 'fill') setFit(tl, a === 'fill' ? false : !tl.el.classList.contains('contain'));
+  if (a === 'fit' || a === 'fill') setFit(tl, a === 'fill' ? (tl.cut ? null : false) : fitNext(tl));
   if (a === 'snap') takeSnapshot(tl.id);
   if (a === 'mute') modMute(tl.id);
   if (a === 'kick') modKick(tl.id);
@@ -2224,7 +2243,7 @@ document.addEventListener('click', (e) => {
   if (b.classList.contains('tile-key')) { e.stopPropagation(); const tl = tiles.get(b.closest('.tile')?.dataset.id); if (tl) openTileMenu(tl, b, byKey); return; }
   if (b.dataset.tile) {
     const tl = b.closest('#tilePop') ? tileFor : tiles.get(b.closest('.tile')?.dataset.id); if (!tl) return;
-    if (b.closest('#tilePop') && b.dataset.tile !== 'fit') closeOverlay(); else if (b.closest('#tilePop')) b.setAttribute('aria-checked', String(!tl.el.classList.contains('contain')));
+    if (b.closest('#tilePop') && b.dataset.tile !== 'fit') closeOverlay(); else if (b.closest('#tilePop')) b.setAttribute('aria-checked', String(fitNext(tl) === true));
     tileAct(b.dataset.tile, tl); return;
   }
   if (b.dataset.e) { if (!S.live) return; wsSend({ type: 'react', emoji: b.dataset.e }); if (open && open.kind === 'sheet') closeOverlay(); return; }
@@ -2475,7 +2494,7 @@ function wantedLayer(peer) {
   const tl = tiles.get(peer.id); if (!tl) return 'h'; if (S.scrTight > performance.now() && !(peer.state.sharing && !peer.state.sv)) return 'q'; /* a shared screen does not fit beside the faces here: they give way first */ if (document.hidden && !S.rec && !inPip()) return 'q'; /* nobody is looking */ if (document.hidden && MW?.isOpen()) return 'h'; // (only the small window is seen)
   if (peer.state.sharing && !peer.state.sv) return 'f'; // a screen on the camera line is read, not watched: never a reduced copy (a screen with its own line has no layers; the face tile is sized like any other)
   // The tile is measured at its largest since the last real change of the layout: the panels hide and come back all the time and the tiles grow and shrink with them, which must not switch layers.
-  const v = tl.video, tw = (tl.bigW = Math.max(tl.bigW || 0, tl.el.clientWidth)), th = (tl.bigH = Math.max(tl.bigH || 0, tl.el.clientHeight)), cr = peer.state.camRes;
+  const v = tl.video, box = v?.clientWidth > 0 && v.clientHeight > 0 ? v : tl.el /* (a picture that stands whole is smaller than its window) */, tw = (tl.bigW = Math.max(tl.bigW || 0, box.clientWidth)), th = (tl.bigH = Math.max(tl.bigH || 0, box.clientHeight)), cr = peer.state.camRes;
   const short = cr ? Math.max(180, Math.min(cr[0], cr[1])) : 1080, ar = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : cr && cr[0] && cr[1] ? cr[0] / cr[1] : 16 / 9; // their camera as they report it, its shape as it arrives (a phone held upright sends an upright picture)
   const sw = ar >= 1 ? short * ar : short, sh = ar >= 1 ? short : short / ar;
   const k = layerFor(tw, th, sw, sh, Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 2 : 2.5), S.sfu?.layer.get(peer.id)); // a 3x phone screen gains nothing visible from 1080p in a tile, but pays for decoding it
@@ -3457,7 +3476,7 @@ function leakTick() {
   if (best > 0.55 && performance.now() - leak.at > 60000) { leak.at = performance.now(); logRow(`echo? our microphone follows the others: ${best.toFixed(2)}, ${lag * 200} ms later, ${Math.round(Math.max(...own))} dB at most`); }
 }
 function soundSay() { // how the sound is set, once and at every change
-  const s = S.rawAudio?.getSettings?.() || {}, x = `sound: echo filter ${s.echoCancellation ?? '?'}, noise ${s.noiseSuppression ?? '?'}${S.studio ? ', studio' : ''}${S.denoise ? ', own noise filter' : ''}${S.spatial ? ', spatial' : ''}${S.devices.spk ? ', chosen speaker' : ''}${S.devices.mic ? ', chosen microphone' : ''}, microphone ${S.micOn ? 'on' : 'off'}, camera ${S.videoTrack ? 'on' : 'off'}, players ${[...tiles.values()].flatMap(soundsOf).filter((e) => !e.muted && !e.paused && e.srcObject?.getAudioTracks?.().some((q) => !q.muted)).length} for ${peers.size}`; if (x !== leak.said) { leak.said = x; logRow(x); }
+  const s = S.rawAudio?.getSettings?.() || {}, x = `sound: echo filter ${s.echoCancellation ?? '?'}, noise ${s.noiseSuppression ?? '?'}${S.studio ? ', studio' : ''}${S.denoise ? ', own noise filter' : ''}${S.spatial ? ', spatial' : ''}${S.devices.spk ? ', chosen speaker' : ''}${S.devices.mic ? ', chosen microphone' : ''}${S.audioPipe?.echo ? ', echo guard' : ''}, microphone ${S.micOn ? 'on' : 'off'}, camera ${S.videoTrack ? 'on' : 'off'}, players ${[...tiles.values()].flatMap(soundsOf).filter((e) => !e.muted && !e.paused && e.srcObject?.getAudioTracks?.().some((q) => !q.muted)).length} for ${peers.size}`; if (x !== leak.said) { leak.said = x; logRow(x); }
 }
 const logHead = () => `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}${kinSaid()}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
 function logText() {
@@ -3987,7 +4006,7 @@ function qpRead(n, out, codec, least = 5) { // (least: so many pictures make a v
 // What the engine (engine.js) is told about the picture that goes to one person. More bits, a bigger size on the same bits, one experiment at a time for all lines of this page: that is decided there.
 function streamOf(p, n, { warm, kbps, line, avail, plan, rx, fps, ref, cpu }) {
   const calm = !p.hint?.hot && E.care.steady() /* (a smaller size, and it has been running smoothly for half a minute: the device keeps up, so this size may have more bits. They go first when it gets hot again, see cool) */, heat = !calm && ((!!n.ht && n.ht.st !== 'ok') || plan.heat || !!p.hint?.hot), torn = p.hint?.vg >= 5 && now0() - p.hint.at < 25000 /* (their browser has to make up a part of our voice: no more bits for the picture now) */, loss = n.loss >= (n.own ? 0.02 : 0.15), film = filmFace(p);
-  return { key: p.id, run: `${n.t0}/${n.pid}`, mem: `${E.codecOf(p.codec)}/${Math.round(plan.h)}`, src: p.vSender?.track?.id, h: plan.h, kbps: kbps ?? 0, max: line, base: capFor(p, 1) / 1000, cap: Math.max(line, moreBits(capFor(p, 1), plan.heat ? 1.5 : 30 /* (hot a moment ago: it has to cool down) */, MOST2) / 1000), avail: n.top ? Math.min(avail ?? Infinity, n.top) : avail, need: needFor(plan.h, p.codec || ''), q: n.q, qp: n.qp, fps, ref, cpu, still: now0() < (n.still || 0), lost: n.loss, own: n.own, held: !!n.rateK || !!n.vk || !!n.ask?.on || !!n.tm?.old || n.loss >= 0.03, small: p.hint?.h > 0 && p.hint.h <= 360,
+  return { key: p.id, run: `${n.t0}/${n.pid}`, mem: `${E.codecOf(p.codec)}/${Math.round(plan.h)}`, src: p.vSender?.track?.id, h: plan.h, kbps: kbps ?? 0, max: line, base: capFor(p, 1) / 1000, cap: Math.max(line, moreBits(capFor(p, 1), plan.heat ? 1.5 : 30 /* (hot a moment ago: it has to cool down) */, MOST2) / 1000), avail: n.top ? Math.min(avail ?? Infinity, n.top) : avail, need: needFor(plan.h, p.codec || ''), q: n.q, qp: n.qp, fps, ref, cpu, still: now0() < (n.still || 0), lost: n.loss, own: n.own, held: !!n.rateK || !!n.vk || !!n.ask?.on || !!n.tm?.old || n.loss >= 0.03, small: p.hint?.h > 0 && p.hint.h <= 360, magn: !IS_MOBILE && p.hint?.h >= plan.h * 1.2 && plan.h >= 1000 /* (a phone that sends stays cool) */,
     hard: warm || n.paused || S.sharing || film || !/^(max|ultra)$/.test(S.quality), worn: (plan.low && !(plan.heat && calm)) || heat, low: plan.low && !plan.heat && !heat && !(avail > line * 1.3) /* (small only until it has climbed back: the line is wide again, and nobody has to give anything) */, big: plan.top, heat, loss: n.loss >= 0.03, rx: !!rx, torn, hurt: !!rx || loss || torn || n.rtt > n.low + 100, full: n.rtt > n.low + 100, quiet: n.loss < 0.005 && n.rtt < n.low + 40, short: avail != null && avail < line * 0.97 && kbps > avail * 0.7, begin: warm && !n.paused && !S.sharing && !film && /^(max|ultra)$/.test(S.quality) };
 }
 const freshNet = (now, h = Infinity) => ({ h, cpuH: Infinity, lossH: Infinity, bad: 0, good: 0, soft: 0, cpu: 0, hold: 6, upAt: -1e9, downAt: -1e9, cpuAt: 0, t0: now, loss: 0, rtt: 0, lossN: 0, cleanN: 0, starve: 0, rxBad: 0 });
@@ -4120,7 +4139,7 @@ async function joinCall() {
   if (!S.ice.length) S.ice = STUN_ONLY; // (the relay credentials come with the seat token, see iceAfterJoin)
   connectWS(); requestWakeLock(); enumerate().then((d) => { if (S.live) spkLook(d); }).catch(() => {}); for (const [k, tr] of [['cam', S.rawVideo], ['mic', S.rawAudio]]) if (tr?.readyState === 'ended') { Object.assign(LR[k], { want: true, ended: true }); reacquire(k); } // (a device that died before the call began is opened again: the key said "on" and nobody heard a word)
   S.timer = setInterval(() => { if (!S.entered) return; talkClock(); tickShare(); if (document.hidden) return; $('#timer').textContent = fmtTime(Math.floor(together() / 1000)); tickDesk(); }, 1000); // (the clock text and the desk are drawn only while the tab is seen)
-  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); groupTick(performance.now()); }, 1000); S.quietTimer = setInterval(quietTick, 250); leak.said = ''; leak.own.length = leak.rest.length = 0; S.leakTimer = setInterval(leakTick, 200); S.soundTimer = setInterval(soundSay, 4000); // same tick: the browser answers both getStats() calls from one snapshot
+  S.statsTimer = setInterval(pollStats, 2000); S.netTimer = setInterval(() => { adaptTick(); rxTick(); groupTick(performance.now()); }, 1000); S.quietTimer = setInterval(quietTick, 250); leak.said = ''; leak.own.length = leak.rest.length = 0; S.leakTimer = IS_MOBILE ? setInterval(leakTick, 200) : setInterval(egTick, 1000); S.soundTimer = setInterval(soundSay, 4000); // same tick: the browser answers both getStats() calls from one snapshot
 }
 // the server let us in: the preview you were looking at becomes your own small window (one object, one move)
 function enterCall() {
@@ -4292,7 +4311,7 @@ function leave(toHome, note) {
   if (!S.live) { if (toHome && $('#home').hidden) { S.room = null; history.pushState({}, '', '/'); startHome(note); } return; } // a second tap of a double tap lands on nothing
   try { sessionStorage.removeItem('gc-reshare'); } catch {} const wasIn = S.entered; if (wasIn && !toHome) { bin = []; setTimeout(() => bin && binOut(), 500); /* (whatever happens on the way: nothing stays open) */ for (const k of ['audioTrack', 'rawAudio']) if (S[k]) S[k].enabled = false; } const met = [...S.met], ms = !wasIn ? 0 : met.length ? together() : Date.now() - S.startedAt; clearTimeout(S.busyT); $('#joinBtn').classList.remove('busy');
   holdSet(false); clearTimeout(S.darkT); S.leaving = true; S.seat = false; S.iceGate = null; S.noneReset = S.shareTold = null; S.fxW = 0; clearTimeout(S.wsTimer); clearTimeout(S.wsOpenT); clearTimeout(S.wsLostT); S.wsLost = false; S.wsTries = 0; // no pending retry may bring us back into the room after this
-  kinTick(false); clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); clearInterval(S.quietTimer); clearInterval(S.leakTimer); clearInterval(S.soundTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
+  kinTick(false); clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); clearInterval(S.quietTimer); clearInterval(S.leakTimer); EG.off?.(); EG.off = null; EG.n++; clearInterval(S.soundTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => !p.o.keep && !['check', 'download', 'save'].includes(p.o.icon)).forEach((p) => dismiss(p, true)); lobbyFace('form'); // (a notice of the call goes with it: "Повторить" opened the camera and "Показать снова" the screen when nobody was there any more, and the next room saw it)
   const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(false, 1); dropWS(); moveDone(true); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
   stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
@@ -4554,7 +4573,7 @@ $('#mCaps').onclick = () => { S.caps ? stopCaps() : startCaps(); $('#caps').hidd
 $('#mRec').onclick = () => { S.rec ? stopRec() : startRec(); updateControls(); closeMoreSoon(); };
 $('#mPip').onclick = () => { closeOverlay(true); togglePip(); };
 $('#mBoard').onclick = async () => { closeOverlay(true); if (AN?.sess?.kind === 'board') { if (AN.canClose()) boardClose(); return; } gameAsk(() => { hostNote(); openBoard(); }, true); };
-$('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); closeMoreSoon(); };
+$('#mFit').onclick = () => { const m = mainTile(); if (m) setFit(m, fitNext(m)); closeMoreSoon(); };
 $('#mView').onclick = () => { closeOverlay(); flip(flowEls(), () => { S.view = S.view === 'grid' && !S.pin ? 'speaker' : 'grid'; S.pin = null; layout(); }); updateControls(); };
 $('#mSnap').onclick = async () => { const all = $('#mSnap').dataset.k === 'all'; closeOverlay(all, all); if (all) { const p = await photoLoad(); if (!p) noLoad(); else if (!p.start()) toast({ kind: 'err', icon: 'alert', text: t('gmNoLoad'), dwell: 4000 }); return; } const pick = tiles.get(S.pin) || mainTile() || tiles.get(S.activeId) || [...tiles.values()].find((x) => !x.isSelf && x.video.videoWidth) || tiles.get('self'); if (pick) takeSnapshot(pick.id); };
 function floatEmoji(fromId, emojiChar) { // the one sanctioned playful moment: from the sender's tile, transform and opacity only, at most six in the air
@@ -4634,7 +4653,7 @@ addEventListener('keydown', (e) => { // shortcuts are bound to the physical key,
     case 'KeyH': if ($('#call').classList.contains('idle')) { S.focusMode = false; wakeUI(); } else hideUiNow(); break;
     case 'KeyY': setHand(!S.hand); break;
     case 'KeyB': if (!deskMode) return; deskFold(); break; // fold the panel of a share or a board
-    case 'KeyF': if (deskMode) { deskFull(); break; } else { const m = mainTile(); if (m) setFit(m, !m.el.classList.contains('contain')); break; }
+    case 'KeyF': if (deskMode) { deskFull(); break; } else { const m = mainTile(); if (m) setFit(m, fitNext(m)); break; }
     case 'KeyL': if (e.shiftKey) click('#bLeave'); break;
     default: return;
   }

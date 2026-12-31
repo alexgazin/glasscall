@@ -453,7 +453,7 @@ body[data-scene="alone"] .call{background:transparent}
 .tile.main.contain > .tile-media{position:relative;inset:auto;aspect-ratio:var(--ar,16/9);width:min(100cqw,calc(100cqh * var(--arn,1.7778)));max-width:100cqw;max-height:100cqh;overflow:hidden;z-index:1}
 .tile:not(.main).contain .media{object-fit:contain}
 /* in a group and beside a game: a picture that would lose too much stands whole, or nearly (--pic: its shape, app.js fitIn), in the sky of its person */
-.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile.contain:not(.main,.share,.screen,.pip) .media{position:absolute;inset:0;margin:auto;width:min(100cqw,calc((100cqh - var(--foot,0px)) * var(--pic,1)));height:auto;aspect-ratio:var(--pic,1);object-fit:cover;object-position:50% 25%}
+.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk],.has-share) > .tile.contain:not(.main,.share,.screen,.pip) .media{position:absolute;inset:0;margin:auto;width:min(100cqw,calc((100cqh - var(--foot,0px)) * var(--pic,1)));height:auto;aspect-ratio:var(--pic,1);object-fit:cover;object-position:50% 25%}
 /* afterglow: a small still of the frame, blurred once when it is made (glowSmooth), redrawn every 10 s (a phone: 30), cross-faded by opacity, dimmed towards the ground and faded out away from the picture */
 .glow{position:absolute;inset:0;z-index:0;overflow:hidden;display:none}
 .tile.main.contain > .glow{display:block}
@@ -2694,24 +2694,25 @@ body[data-scene="call"] .topbar,body[data-scene="alone"] .topbar,.topbar{top:max
   .grid[data-layout="solo"] > .tile.main > .tile-foot{left:0;bottom:calc(var(--dock-h) + var(--dock-t))}
   .grid[data-layout="solo"] > .tile.main > .tile-foot > .name{height:auto;min-height:56px;padding:var(--s-8) var(--s-24) var(--s-8) var(--s-20);font-size:var(--t-24);border-radius:var(--cut-e-r)}
   .tile.main.contain .plate-cap{padding:var(--s-20) var(--s-20) 0;gap:var(--s-4) var(--s-12);align-items:center}.plate-cap .hint{display:none}
-  /* the picture is as large as the page allows: from the very top, no emptiness over it; under it one compact block: the name and the hour there on the left, on the right a corner cut out of it, in my own sky, joined to my dock: my picture lies in it */
-  .grid[data-layout="solo"] > .tile.main.contain:not(.selfview){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;--foot:152px}
-  .grid[data-layout="solo"]:is([data-pip="tl"],[data-pip="tr"]) > .tile.main.contain:not(.selfview){--foot:112px}
-  .grid[data-layout="solo"] > .tile.main.contain:not(.whole):not(.selfview) > .tile-media{flex:none;width:100%;aspect-ratio:auto;max-height:none;height:max(56.25cqw,min(calc(100cqh - var(--dock-h) - var(--dock-t) - var(--foot)),164cqw))}
+  /* the picture is as large as the page allows: from the very top down to one line with the name and the hour there. That line lies at the very bottom; when the keys come it stands on them, and the picture does not move */
+  .grid[data-layout="solo"] > .tile.main.contain:not(.selfview){display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;--foot:calc(var(--h-m) + var(--dock-t))}
+  .grid[data-layout="solo"] > .tile.main.contain:not(.whole):not(.selfview) > .tile-media{flex:none;width:100%;aspect-ratio:auto;max-height:none;height:max(56.25cqw,min(calc(100cqh - var(--foot)),190cqw))}
   .grid[data-layout="solo"] > .tile.main.contain:not(.whole):not(.selfview) .media{object-fit:cover;object-position:50% 40%}
   .grid[data-layout="solo"] > .tile.main.contain.whole:not(.selfview){justify-content:center;padding-bottom:calc(var(--dock-h) + var(--h-xl))}
   .plate-cap .who{font:850 var(--d-l)/.96 var(--serif);font-stretch:116%;letter-spacing:-.045em;gap:var(--s-12);flex-wrap:wrap}.plate-cap .who .ic{width:var(--ic-xl);height:var(--ic-xl)}
   .plate-cap .who .nm{padding-bottom:var(--s-2)}.plate-cap .who .hr{flex:1 0 100%;order:3;font:600 var(--t-20)/1.2 var(--sans);letter-spacing:-.01em;color:var(--ivory-2);margin-top:var(--s-4)}
   .plate-cap .chip-btn{background:var(--onyx-3);height:var(--h-m);padding:0 var(--s-16)}
-  .tile.main.contain:not(.selfview):not(.whole) .plate-cap{display:block;padding-right:calc(var(--s-96) + var(--s-32))}.grid[data-pip="bl"] > .tile.main.contain:not(.selfview):not(.whole) .plate-cap{padding:var(--s-20) var(--s-20) 0 calc(var(--s-96) + var(--s-36))}.grid:is([data-pip="tl"],[data-pip="tr"]) > .tile.main.contain:not(.selfview):not(.whole) .plate-cap{padding-right:var(--s-20)}
+  .grid[data-layout="solo"] > .tile.main.contain:not(.selfview):not(.whole) > .plate-cap:not(#x){position:absolute;left:0;bottom:0;display:block;width:max-content;max-width:calc(100% - var(--s-96) - var(--s-16));overflow:hidden;padding:0 var(--s-20) var(--dock-t);background:var(--onyx-0);border-radius:var(--cut-e-r);transform:translateY(calc((var(--dock-h) + var(--dock-t)) * -1));transition:transform var(--d-chrome) var(--ease-out)}
+  #call.idle .grid[data-layout="solo"] > .tile.main.contain:not(.selfview):not(.whole) > .plate-cap:not(#x){transform:none;max-width:100%}.grid[data-layout="solo"][data-pip="bl"] > .tile.main.contain:not(.selfview):not(.whole) > .plate-cap:not(#x){left:auto;right:0;border-radius:var(--cut-e)}
+  .tile.main.contain:not(.selfview):not(.whole) > .plate-cap > .who:not(#x){height:var(--h-m);flex-wrap:nowrap;font-size:var(--t-24);line-height:1.2}.tile.main.contain:not(.selfview):not(.whole) > .plate-cap > .who > .nm:not(#x){display:block;flex:0 1 auto;min-width:0;white-space:nowrap;-webkit-line-clamp:none}.tile.main.contain:not(.selfview):not(.whole) > .plate-cap > .who > .hr:not(#x){flex:none;font-size:var(--t-17);margin-top:0}
   .tile.main.contain:is(.cam-off,[data-link="first"],[data-link="connecting"],[data-link="noconn"]) > .plate-cap:not(#x){display:none}
-  .tile.main.contain:not(.selfview):not(.whole) .plate-cap .chip-btn{position:absolute;right:0;bottom:100%;margin:0;border-radius:var(--cut-es);background:var(--onyx-0);font-weight:700}
+  .tile.main.contain:not(.selfview):not(.whole) > .plate-cap > .chip-btn:not(#x){display:none}
+  @media (max-width:359.98px){ #call:not(.idle) .tile.main.contain:not(.selfview):not(.whole) > .plate-cap > .who > .hr:not(#x){display:none} }   /* (a double tap and the menu show the whole picture) */
   .grid[data-layout="solo"] > .tile.main.contain{padding-bottom:0}
   .simple .grid[data-layout="solo"] > .tile.main > .tile-foot{bottom:calc(max(12px,var(--safe-b)) + 112px)}
 }
 .caps p{font-weight:600}
 @media (max-width:699.98px) and (orientation:portrait),(max-width:699.98px) and (min-height:480.02px),(max-width:479.98px){ #dock .key-leave{border-left-width:6px} }
-@media (max-width:699.98px) and (orientation:landscape){ .grid:not([data-pip="bl"],[data-pip="tl"],[data-pip="tr"]) > .tile.main.contain:not(.selfview):not(.whole) .plate-cap .chip-btn:not(#x){right:calc(var(--s-96) + var(--s-10))} }   /* (a low small window: one's own picture is higher than the plate, the key stands beside it) */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ #dock .key-leave{border-left:0;border-top:8px solid transparent} }
 .simple #dock .key-leave{border:0}
 /* the simple view keeps its three large plates */
@@ -2933,14 +2934,14 @@ body:not([data-view="call"]) .panel{box-shadow:none}
 }
 @container tile (max-width:150px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot,.dk-faces > .tile:not(.inset) > .tile-foot:not(#x){flex-direction:row;align-items:flex-end;justify-content:flex-start}.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name{flex:0 1 auto} }
 @container tile (max-width:120px){ .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name{padding:var(--s-4) var(--s-8) var(--s-4) var(--s-6)}.grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]) > .tile:not(.share):not(#x) > .tile-foot > .name .nm{font-size:var(--t-13)} }
-/* a small window (the strip, a face beside a game, a group on a phone): the name never lies on the person. The picture ends where the name begins; the name stands under it, one line, on the sky of its person */
-@container tile (max-width:340px) or (max-height:230px){
-  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-media{bottom:var(--s-28);--foot:var(--s-28)}
-  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot{height:var(--s-28);align-items:center;flex-direction:row}
-  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot > .name:not(#y){flex-wrap:nowrap;height:var(--s-28);padding:0 var(--s-8);border-radius:0;background:transparent}
-  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot > .name:not(#y) .nm{font-size:var(--t-14)}
-  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot > .name:not(#y) .hr:not([hidden]){display:none}
-  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk]) > .tile:not(.share,.main,.pip):not(#x) > .tile-foot .state:not(#y):not(#z){height:var(--s-28)}
+/* a small window (the strip, a face beside a game, a group on a phone): the name never lies on the person. The picture ends where the name begins; the name stands under it, one line, on the sky of its person. (app.js, nameLine, counts with the same numbers. A window lower than 90 has no room for a line of its own; beside a shared screen all stays as it was) */
+@container tile (min-height:90px) and ((max-width:340px) or (max-height:300px)){
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk],.has-share) > .tile:not(.share,.main,.pip,.selfview):not(#x) > .tile-media{bottom:var(--s-28);--foot:var(--s-28)}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk],.has-share) > .tile:not(.share,.main,.pip,.selfview):not(#x) > .tile-foot{height:var(--s-28);align-items:center;flex-direction:row}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk],.has-share) > .tile:not(.share,.main,.pip,.selfview):not(#x) > .tile-foot > .name:not(#y){flex-wrap:nowrap;height:var(--s-28);padding:0 var(--s-8);border-radius:0;background:transparent}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk],.has-share) > .tile:not(.share,.main,.pip,.selfview):not(#x) > .tile-foot > .name:not(#y) .nm{font-size:var(--t-14)}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk],.has-share) > .tile:not(.share,.main,.pip,.selfview):not(#x) > .tile-foot > .name:not(#y) .hr:not([hidden]){display:none}
+  .grid:is([data-layout="grid"],[data-layout="lead"],[data-layout="play"]):not([data-desk],.has-share) > .tile:not(.share,.main,.pip,.selfview):not(#x) > .tile-foot .state:not(#y):not(#z){height:var(--s-28)}
 }
 
 /* ---- notices: a sheet of the corner. Somebody at the door: their name is what is read, two large keys */
@@ -2980,9 +2981,9 @@ body:has(.toast.knock) .linkrow .wait-main:not(#x){background:var(--key-2);color
   body[data-scene="call"] .grid[data-pip="bl"] ~ .caps:not(#x){left:calc(var(--s-96) + var(--s-28));right:0}body[data-scene="call"] .grid:is([data-pip="tl"],[data-pip="tr"]) ~ .caps:not(#x){right:0}
   body[data-scene="call"] .grid:has(> .tile.main > .tile-foot > .badges > *) ~ .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + var(--h-m) + var(--s-16));max-height:calc(var(--t-15) * 1.3 * 4)}
   body[data-scene="call"] .grid:has(> .tile.main:not(.contain)) ~ .caps:not(#x){bottom:calc(var(--dock-h) + var(--dock-t) + var(--h-xl));max-height:calc(var(--t-15) * 1.3 * 4)}
-  body[data-scene="call"] #call:has(.caps:not([hidden]) > p) .plate-cap .who{visibility:hidden}
+  body[data-scene="call"] #call:has(.caps:not([hidden]) > p) .plate-cap{visibility:hidden}
   /* (a hand that is up: a badge of its own, one step above the lit keys) */
-  .grid[data-layout="solo"] > .tile.main.contain:not(.selfview) > .tile-foot > .badges:not(#x){left:var(--s-8);bottom:calc(100% + var(--s-8))}.grid[data-layout="solo"] > .tile.main.contain:not(.selfview) > .tile-foot > .badges > .state:not(#x):not(#y){border-radius:var(--cut-s);padding:0 var(--s-16) 0 var(--s-12)}
+  .grid[data-layout="solo"] > .tile.main.contain:not(.selfview) > .tile-foot > .badges:not(#x){left:var(--s-8);bottom:calc(100% + var(--s-8))}.grid[data-layout="solo"] > .tile.main.contain:not(.selfview):not(.whole) > .tile-foot > .badges:not(#x){bottom:calc(100% + var(--h-m) + var(--s-8))}.grid[data-layout="solo"] > .tile.main.contain:not(.selfview) > .tile-foot > .badges > .state:not(#x):not(#y){border-radius:var(--cut-s);padding:0 var(--s-16) 0 var(--s-12)}
 }
 
 /* ---- in front of the door */
@@ -3241,5 +3242,4 @@ body[data-view="home"] .panel{z-index:var(--z-sheet)}
 @media (max-width:359.98px){ .msg .msg-menu :is(.rx-pick,.rx-more){gap:0} }   /* (six keys of 44 make the whole breadth: nothing stands on the edge) */
 @media (max-height:480px) and (min-width:480px) and (orientation:landscape){ .desk-plate > .an-bar.an-compact:not(#x){left:0;border-radius:0} }   /* (the palette lies on the edge of the sheet: no strip of paper looks out behind it) */
 @media (min-width:700px) and (min-height:480.02px){ .big-text .dock-mini .key:not(#x){width:88px} }   /* (enlarged words: "Не слышно" is whole) */
-@media (max-width:699.98px) and (orientation:portrait){ .tile.main.contain:not(.selfview):not(.whole) .plate-cap:has(.hr:not([hidden])):not(#x){padding-top:var(--s-12)}.plate-cap .who .hr:not(#x){margin-top:0} }   /* (a name of two lines and the hour under it: air stays above the slab) */
 .emo-grid:not([hidden]):not(#x){position:static;order:-1;flex:1 1 100%;padding:0 0 var(--s-8);background:none}   /* (the signs stand over the field in the line of things, as the other small menus of the chat: no message is covered) */
