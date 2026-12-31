@@ -603,11 +603,11 @@ async function startAudio() {
   S.rec?.addAudio(S.audioTrack); S.watchTrack?.stop(); S.watchTrack = raw.clone(); S.watchTrack.enabled = true; if (S.live) armMuteWatch(); return S.audioTrack;
 }
 // The echo guard (echo-worklet.js). On a computer the page listens whether its own microphone gives back what the others say; once it is sure, their voices are taken out before anything is sent, and this computer remembers it for the next call. (An iPhone and an Android phone do it in the system; a microphone that passes through Web Audio there is lost at every interruption)
-const EG = { known: null, off: null, n: 0 }; try { const m = JSON.parse(localStorage.getItem('gc-echo') || 'null'); if (!IS_MOBILE && m?.c?.length && Date.now() - m.at < 30 * 864e5) EG.known = m; } catch {}
+// For now it ONLY LISTENS and writes to the log (EG.known stays null): in a real call it took a second device in the same room, and quick answers, for an echo and pushed the voice down
+const EG = { known: null, off: null, n: 0 }; try { localStorage.removeItem('gc-echo'); } catch {}
 const egTracks = () => [...tiles.values()].filter((x) => !x.isSelf).flatMap(soundsOf).filter((e) => !e.muted).flatMap((e) => e.srcObject?.getAudioTracks?.() || []).concat(S.shareAudio ? [S.shareAudio] : []).filter((x, i, a) => a.indexOf(x) === i);
 function egTell(m) {
   if (m.hit || m.found) logRow(`echo ${S.audioPipe?.echo ? 'guard' : 'heard'}: ${Math.round(m.best * 100)}% alike, ${m.lag} ms behind, ${m.loud} dB, they spoke ${Math.round(m.far * 100)}%${S.audioPipe?.echo ? `, taken away ${Math.round(m.cut * 100)}%` : ''}`);
-  if (m.sure && m.raw >= 0 && (m.hit || m.found)) { const k = { raw: m.raw, c: m.c.map((x) => +x.toPrecision(3)), at: Date.now() }, first = !EG.known; EG.known = k; try { localStorage.setItem('gc-echo', JSON.stringify(k)); } catch {} if (first && S.live && S.rawAudio && !S.studio) { logRow('the echo guard is on'); pipeUp(S.rawAudio, audGen).then(() => selfLevel()); } }
 }
 function egTick() { // once a second: who is heard here; and the listening itself, as long as the guard does not stand in the way of the voice
   if (IS_MOBILE || !window.AudioWorkletNode) return; const raw = S.rawAudio, want = S.live && peers.size && raw?.readyState === 'live' && !S.studio && !S.audioPipe?.echo && !/^Fake /.test(raw.label); /* (the test devices of a browser beep on both sides in the same moment) */
