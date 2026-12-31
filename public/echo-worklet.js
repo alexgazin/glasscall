@@ -3,6 +3,7 @@
 // What you say yourself goes on: it is louder than what is left of the echo. No sound leaves this device through this file, and nothing is kept.
 const N = 512, HOP = 256, BINS = 257, PAST = 520, LONG = 188, LAGS = 57; // 10.7 ms a frame, 5.3 ms a step; the past of the others: 2.8 s; a look: 2 s; an echo comes within 600 ms
 const EDGE = (() => { const e = [2]; for (let f = 2; f < 200; ) { f = Math.max(f + 2, Math.round(f * 1.22)); e.push(Math.min(f, BINS)); } return e; })(), B = EDGE.length - 1; // (pitches from 190 Hz up, in steps as the ear hears them)
+const SURE = 0.4; // how much alike the two patterns have to be, three times at the same distance (a talk without an echo reaches this now and then, but every time at another one)
 const db = (x) => 10 * Math.log10(x + 1e-12);
 class EchoGuard extends AudioWorkletProcessor {
   constructor(o) {
@@ -12,7 +13,7 @@ class EchoGuard extends AudioWorkletProcessor {
     this.mic = new Float32Array(N); this.far = new Float32Array(N); this.re = new Float32Array(N); this.im = new Float32Array(N); this.add = new Float32Array(N); this.out = new Float32Array(HOP); this.at = 0;
     this.M = new Float32Array(B); this.F = Array.from({ length: PAST }, () => new Float32Array(B)); this.t = 0; this.E = new Float32Array(B); this.G = new Float32Array(B).fill(1); this.noise = new Float32Array(B); this.low = new Float32Array(B).fill(1e9); this.lowAt = 0;
     this.lag = p.lag ?? -1; this.C = Float32Array.from({ length: B }, (_, i) => p.c?.[i] ?? 0); // what is known of this room from before
-    this.lm = new Float32Array(LONG); this.lf = new Float32Array(LONG + LAGS); this.k = 0; this.half = null; this.R = Array.from({ length: LONG }, () => new Float32Array(B)); this.seen = []; this.sure = !!p.c; this.sum = { far: 0, hit: 0, best: 0, n: 0, own: 0, cut: 0 };
+    this.lm = new Float32Array(LONG); this.SM = Array.from({ length: LONG }, () => new Float32Array(B)); this.SF = Array.from({ length: PAST }, () => new Float32Array(B)); this.lf = new Float32Array(PAST).fill(-120); this.k = 0; this.half = null; this.R = Array.from({ length: LONG }, () => new Float32Array(B)); this.seen = []; this.sure = !!p.c; this.sum = { far: 0, hit: 0, best: 0, n: 0, own: 0, cut: 0 };
     this.port.onmessage = (e) => { if (e.data === 'stop') this.dead = true; };
   }
   fft(re, im) {
@@ -39,24 +40,28 @@ class EchoGuard extends AudioWorkletProcessor {
     for (let i = 0; i < N; i++) im[i] = -im[i]; this.fft(re, im); const { add, win, out } = this; for (let i = 0; i < N; i++) add[i] += (re[i] / N) * win[i];
     out.set(add.subarray(0, HOP)); add.copyWithin(0, HOP); add.fill(0, N - HOP);
   }
-  look(m, f) { // does the microphone follow the others, and how far behind?
-    if (!this.half) { this.half = [m, f]; return; } const x = db((m + this.half[0]) / 2), y = db((f + this.half[1]) / 2), k = this.k; this.half = null;
-    this.lm[k % LONG] = x; this.lf[k % (LONG + LAGS)] = y; { let r = this.R[k % LONG]; r.set(this.M); } this.k++; if (y > -52) this.sum.far++; this.sum.n++;
-    if (this.k < LONG + LAGS || this.k % 94) { if (this.sum.n >= 1880) this.say(); return; }
-    const lm = this.lm, sorted = Float32Array.from(lm).sort(), quiet = sorted[Math.floor(LONG * 0.1)], top = sorted[Math.floor(LONG * 0.95)]; let on = 0; for (let i = 0; i < LONG; i++) if (this.lf[(k - i) % (LONG + LAGS)] > -52) on++;
-    if (on < 25 || top < quiet + 8 || top < -75) return; let best = 0, lag = -1; // (somebody spoke, and there was something to hear in the microphone)
-    for (let d = 0; d < LAGS; d++) { let a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < LONG; i++) { const p = Math.max(lm[(k - i) % LONG], quiet + 3), q = Math.max(this.lf[(k - i - d + 10 * (LONG + LAGS)) % (LONG + LAGS)], -58); a += p; b += q; aa += p * p; bb += q * q; ab += p * q; } const c = (LONG * ab - a * b) / Math.sqrt(Math.max(1e-6, (LONG * aa - a * a) * (LONG * bb - b * b))); if (c > best) { best = c; lag = d; } }
-    this.sum.best = Math.max(this.sum.best, best); if (best < 0.62) return; const at = this.t; this.seen = this.seen.filter((s) => at - s.at < 11250); /* (a minute) */ const same = this.seen.filter((s) => Math.abs(s.lag - lag) <= 3 && at - s.at >= 370); this.seen.push({ at, lag, best }); this.sum.hit++;
-    const was = this.sure; if (!same.length && !(was && Math.abs(lag * 2 - this.lag) <= 8)) return; if (!was || same.length >= 1) this.lag = lag * 2; this.learn(k, lag); this.sure = true; if (!was) this.say(true);
+  // Does the microphone say what the others said, a moment later? NOT by how loud it is: people answer each other, and then one is loud right after the other stops (a real call was taken for an echo that way). By the pattern of the pitches: every sound of speech has its own, and only an echo repeats the very same row of them, always at the same distance.
+  look(m, f) {
+    const y = db(f), row = this.SF[this.t % PAST], F = this.F[this.t % PAST]; { let a = 0; for (let b = 0; b < B; b++) a += row[b] = db(F[b] + 1e-9); a /= B; for (let b = 0; b < B; b++) row[b] -= a; } this.lf[this.t % PAST] = y;
+    if (!this.half) { this.half = 1; return; } this.half = null; const k = this.k++, r = this.SM[k % LONG]; this.lm[k % LONG] = db(m); this.R[k % LONG].set(this.M); { let a = 0; for (let b = 0; b < B; b++) a += r[b] = db(this.M[b] + 1e-9); a /= B; for (let b = 0; b < B; b++) r[b] -= a; }
+    if (y > -52) this.sum.far++; if (++this.sum.n >= 1880) this.say(); if (this.k < LONG + LAGS || this.k % 94) return;
+    const { lm, SM, SF, lf, t } = this, sorted = Float32Array.from(lm).sort(), quiet = sorted[Math.floor(LONG * 0.1)], use = []; for (let i = 0; i < LONG; i++) if (lm[(k - i) % LONG + (k - i < 0 ? LONG : 0)] > quiet + 4 && lm[(k - i + LONG * 4) % LONG] > -80) use.push(i); if (use.length < 30) return; // (there has to be something to hear in the microphone)
+    const mean = this.mean ||= new Float32Array(B), mf = this.mf ||= new Float32Array(B); mean.fill(0); for (const i of use) { const x = SM[(k - i + LONG * 4) % LONG]; for (let b = 0; b < B; b++) mean[b] += x[b] / use.length; }
+    const c = this.cor ||= new Float32Array(LAGS); let best = 0, lag = -1; for (let d = 0; d < LAGS; d++) {
+      let n = 0, xy = 0, xx = 0, yy = 0; mf.fill(0); for (const i of use) { const q = t - 2 * (i + d); if (lf[(q + PAST * 4) % PAST] < -52) continue; const v = SF[(q + PAST * 4) % PAST]; n++; for (let b = 0; b < B; b++) mf[b] += v[b]; } if (n < 30) { c[d] = 0; continue; } for (let b = 0; b < B; b++) mf[b] /= n;
+      for (const i of use) { const q = (t - 2 * (i + d) + PAST * 4) % PAST; if (lf[q] < -52) continue; const x = SM[(k - i + LONG * 4) % LONG], v = SF[q]; for (let b = 0; b < B; b++) { const p = x[b] - mean[b], w = v[b] - mf[b]; xy += p * w; xx += p * p; yy += w * w; } } c[d] = (xy / Math.sqrt(xx * yy + 1e-9)) * Math.min(1, Math.sqrt(n / 60)); if (c[d] > best) { best = c[d]; lag = d; } }
+    let other = 0; for (let d = 0; d < LAGS; d++) if (Math.abs(d - lag) > 8) other = Math.max(other, c[d]); // (the next best distance in time: with an echo there is one, and only one)
+    if (best > this.sum.best) { this.sum.best = best; this.sum.at = lag; } if (best < SURE || best < other * 1.6 || lag < 1) return;
+    const at = this.t; this.seen = this.seen.filter((s) => at - s.at < 22500); /* (two minutes) */ this.seen.push({ at, lag }); this.sum.hit++; const same = this.seen.filter((s) => Math.abs(s.lag - lag) <= 1); let apart = 0, last = -1e9; for (const s of same) if (s.at - last >= 370) { apart++; last = s.at; } if (apart < 3 || same.length < this.seen.length * 0.6) return; /* (three looks that share no sound, and most of all looks say the same) */ this.lag = lag * 2; this.learn(k, lag); const was = this.sure; this.sure = true; if (!was) this.say(true);
   }
   learn(k, lag) { // how much of each pitch comes back: nearly the most of what was seen while only the others spoke
     const fs = [], r = []; for (let b = 0; b < B; b++) {
       fs.length = r.length = 0; for (let i = 0; i < LONG - 4; i++) { let f = 0; for (let d = -2; d <= 2; d++) { const q = this.t - 2 * (i + lag) + d; if (q >= 0 && this.t - q < PAST) f = Math.max(f, this.F[q % PAST][b]); } fs.push(f); }
       const loud = Math.max(1e-7, Float32Array.from(fs).sort()[Math.floor(fs.length * 0.75)]); for (let i = 0; i < fs.length; i++) if (fs[i] >= loud) r.push(this.R[(k - i + LONG * 4) % LONG][b] / fs[i]); /* (only where they were loud at this pitch: else the room itself is taken for an echo) */ if (r.length < 12) continue;
-      r.sort((x, y) => x - y); const v = Math.min(4, r[Math.floor(r.length * 0.8)]); this.C[b] = !this.C[b] ? v : this.C[b] + (v - this.C[b]) * (v > this.C[b] ? 0.4 : 0.3);
+      r.sort((x, y) => x - y); const v = Math.min(0.5, r[Math.floor(r.length * 0.8)]); this.C[b] = !this.C[b] ? v : this.C[b] + (v - this.C[b]) * (v > this.C[b] ? 0.4 : 0.3);
     }
   }
-  say(found) { const s = this.sum; this.port.postMessage({ found: !!found, sure: this.sure, hit: s.hit, best: s.best, far: s.far / Math.max(1, s.n), cut: s.cut / Math.max(1, s.n * 2), lag: Math.round((this.lag * HOP) / 48), c: Array.from(this.C), raw: this.lag, loud: Math.round(db(Math.max(...this.C))) }); this.sum = { far: 0, hit: 0, best: 0, n: 0, own: 0, cut: 0 }; } // every twenty seconds, and at once when it is found
+  say(found) { const s = this.sum; this.port.postMessage({ found: !!found, sure: this.sure, hit: s.hit, best: s.best, far: s.far / Math.max(1, s.n), cut: s.cut / Math.max(1, s.n * 2), lag: Math.round(((this.lag >= 0 ? this.lag : (s.at ?? -1) * 2) * HOP) / 48), c: Array.from(this.C), raw: this.lag, loud: Math.round(db([...this.C].sort((x, y) => x - y)[B >> 1])), sees: s.hit }); this.sum = { far: 0, hit: 0, best: 0, n: 0, own: 0, cut: 0 }; } // every twenty seconds, and at once when it is found
   process(inp, outp) {
     if (this.dead) return false; const a = inp[0]?.[0], f = inp[1], o = outp[0], n = o[0]?.length || 128, at = this.at;
     for (let i = 0; i < n; i++) { let x = 0; if (f) for (let c = 0; c < f.length; c++) x += f[c][i]; const j = N - HOP + at + i; this.mic[j] = a ? a[i] : 0; this.far[j] = f?.length ? x / f.length : 0; if (o[0]) o[0][i] = this.cut ? this.out[at + i] : 0; }

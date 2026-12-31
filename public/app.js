@@ -20,7 +20,7 @@ const IS_IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel'
 // Three media conditions, nothing else: which keys the dock holds is decided by the pointer, never by the width
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const mTouch = matchMedia('(hover: none) and (pointer: coarse)');
-const mNarrow = matchMedia('(max-width: 699.98px)');
+const mNarrow = matchMedia('(max-width: 699.98px)'), mUpright = matchMedia('(max-width: 699.98px) and (orientation: portrait)');
 const mShort = matchMedia('(max-height: 480px) and (min-width: 480px) and (orientation: landscape)');
 const isTouch = () => mTouch.matches;
 const sheetMode = () => (mShort.matches ? 'side' : mNarrow.matches ? 'bottom' : null); // how overlays are presented
@@ -603,11 +603,11 @@ async function startAudio() {
   S.rec?.addAudio(S.audioTrack); S.watchTrack?.stop(); S.watchTrack = raw.clone(); S.watchTrack.enabled = true; if (S.live) armMuteWatch(); return S.audioTrack;
 }
 // The echo guard (echo-worklet.js). On a computer the page listens whether its own microphone gives back what the others say; once it is sure, their voices are taken out before anything is sent, and this computer remembers it for the next call. (An iPhone and an Android phone do it in the system; a microphone that passes through Web Audio there is lost at every interruption)
-// For now it ONLY LISTENS and writes to the log (EG.known stays null): in a real call it took a second device in the same room, and quick answers, for an echo and pushed the voice down
-const EG = { known: null, off: null, n: 0 }; try { localStorage.removeItem('gc-echo'); } catch {}
-const egTracks = () => [...tiles.values()].filter((x) => !x.isSelf).flatMap(soundsOf).filter((e) => !e.muted).flatMap((e) => e.srcObject?.getAudioTracks?.() || []).concat(S.shareAudio ? [S.shareAudio] : []).filter((x, i, a) => a.indexOf(x) === i);
+// For now it ONLY LISTENS and writes to the log (EG.known stays null): the first way to look for an echo (by loudness) took noise and quick answers for one in a real call and pushed the voice down. The new one goes by the pattern of the pitches; before it may touch a voice it has to be seen right in real calls
+const EG = { known: null, off: null, n: 0, quiet: 0 }; try { localStorage.removeItem('gc-echo'); } catch {}
+const egTracks = () => [...tiles.values()].filter((x) => !x.isSelf).flatMap(soundsOf).filter((e) => S.spatial || !e.muted).flatMap((e) => e.srcObject?.getAudioTracks?.() || []).concat(S.shareAudio ? [S.shareAudio] : []).filter((x, i, a) => a.indexOf(x) === i);
 function egTell(m) {
-  if (m.hit || m.found) logRow(`echo ${S.audioPipe?.echo ? 'guard' : 'heard'}: ${Math.round(m.best * 100)}% alike, ${m.lag} ms behind, ${m.loud} dB, they spoke ${Math.round(m.far * 100)}%${S.audioPipe?.echo ? `, taken away ${Math.round(m.cut * 100)}%` : ''}`);
+  EG.top = Math.max(EG.top || 0, m.best); if (!m.hit && !m.found && ++EG.quiet < 9) return; EG.quiet = 0; logRow(`echo ${m.sure ? 'FOUND' : m.hit ? 'perhaps' : 'none'}: pattern ${Math.round((m.hit || m.found ? m.best : EG.top) * 100)}% alike, ${m.lag} ms behind, ${m.loud} dB, they spoke ${Math.round(m.far * 100)}%`); EG.top = 0; // (none: one row in three minutes)
 }
 function egTick() { // once a second: who is heard here; and the listening itself, as long as the guard does not stand in the way of the voice
   if (IS_MOBILE || !window.AudioWorkletNode) return; const raw = S.rawAudio, want = S.live && peers.size && raw?.readyState === 'live' && !S.studio && !S.audioPipe?.echo && !/^Fake /.test(raw.label); /* (the test devices of a browser beep on both sides in the same moment) */
@@ -1956,7 +1956,7 @@ const nameLine = (w, h) => (h >= 90 && (w <= 340 || h <= 300) ? 28 : 0); // the 
 const seenIn = (shapes) => (tw, wh) => { const th = wh - nameLine(tw, wh); return tw > 0 && th > 0 ? shapes.reduce((a, s) => a + tw * th * Math.min(tw / th / s, (s * th) / tw), 0) : 0; }; // how much picture all these faces show in windows of this size
 const midShape = (l) => [...l].sort((a, b) => a - b)[l.length >> 1] || 1.2;
 function fitIn(tl) {
-  const el = tl.el, v = tl.video, md = el.querySelector('.tile-media'), lead = el.classList.contains('lead'); tl.autoIn = false; tl.cut = el.classList.contains('main') && mNarrow.matches && !!tl.auto && !tl.isSelf; /* (a wide picture on an upright phone fills it: only the middle of it is seen) */ if (el.classList.contains('main') || el.classList.contains('pip') || el.classList.contains('share')) { applyFit(tl); return; }
+  const el = tl.el, v = tl.video, md = el.querySelector('.tile-media'), lead = el.classList.contains('lead'); tl.autoIn = false; tl.cut = el.classList.contains('main') && mUpright.matches && !!tl.auto && !tl.isSelf; /* (a wide picture on an upright phone fills it: only the middle of it is seen) */ if (el.classList.contains('main') || el.classList.contains('pip') || el.classList.contains('share')) { applyFit(tl); return; }
   if (!deskMode && !grid().classList.contains('has-share') && /^(grid|lead|play)$/.test(S.lastLay) && v?.videoWidth > 0 && v.videoHeight > 0 && md.clientWidth > 0 && md.clientHeight > 0) {
     const ar = v.videoWidth / v.videoHeight, sa = md.clientWidth / md.clientHeight, sides = sa < ar; tl.autoIn = Math.min(sa / ar, ar / sa) < (lead ? 0.75 : sides ? 0.5 : 0.55);
     tl.cut = !lead || sides; // (what it draws by itself is not the whole picture)
@@ -1973,14 +1973,15 @@ function onVideoSize(tl) {
 function applyFit(tl) {
   const el = tl.el, isMain = el.classList.contains('main'), share = el.classList.contains('share');
   const fit = share || (tl.fit != null && tl.fitMain === isMain ? tl.fit : isMain ? !!tl.auto && !tl.isSelf : !!tl.autoIn); // a choice made for the 1:1 stage does not follow the picture into a grid
-  el.classList.toggle('whole', share || tl.fit === true); // (asked for whole: to the last edge. By itself a phone shows a wide picture as large as the page allows)
-  if (isMain) $('#mFit').setAttribute('aria-checked', String(fit && !(tl.cut && tl.fit !== true)));
+  el.classList.toggle('whole', share || asked(tl)); el.classList.toggle('tall', tl.video?.videoHeight > tl.video?.videoWidth); // (asked for whole: to the last edge. By itself a phone shows a wide picture as large as the page allows)
+  if (isMain) $('#mFit').setAttribute('aria-checked', String(fit && !(tl.cut && !asked(tl))));
   if (el.classList.contains('contain') === fit) return;
   el.classList.toggle('contain', fit);
   if (isMain) { glowSync(); if (fit) fitHint(tl); }
 }
 function setFit(tl, fit) { tl.fit = fit; tl.fitMain = tl.el.classList.contains('main'); const md = tl.el.querySelector('.tile-media'); fitIn(tl); if (!RM.matches && md) md.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }); wakeUI(); }
-const isWhole = (tl) => tl.el.classList.contains('contain') && !(tl.cut && tl.fit !== true), fitNext = (tl) => (!isWhole(tl) ? true : tl.cut ? null : false); // the switch "whole picture" of a window, and what a press asks for (off: what the page would do by itself, if that is not the whole picture either)
+const asked = (tl) => tl.fit === true && !!tl.fitMain === tl.el.classList.contains('main'), isWhole = (tl) => tl.el.classList.contains('contain') && !(tl.cut && !asked(tl)), byItself = (tl) => !tl.cut && (tl.el.classList.contains('main') ? !!tl.auto && !tl.isSelf : !!tl.autoIn);
+const fitNext = (tl) => (!isWhole(tl) ? true : byItself(tl) ? false : null); // the switch "whole picture" of a window, and what a press asks for (off: what the page would do by itself, if that is not the whole picture either)
 let hintSeen = false;
 function fitHint(tl) { const h = tl.el.querySelector('.plate-cap .hint'); if (!h) return; if (hintSeen) { h.classList.add('gone'); return; } if (!mNarrow.matches) return; hintSeen = true; setTimeout(() => h.classList.add('gone'), 4200); } // said once, then it leaves; the control beside it stays
 const mainTile = () => [...tiles.values()].find((x) => x.el.classList.contains('main'));
