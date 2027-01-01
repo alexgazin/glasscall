@@ -569,10 +569,12 @@ function videoConstraints() {
 }
 // 'all' (Chrome 141 and later): everything this computer plays is taken out of the microphone, with the system's own means where it has them, and not only what came over the connection. A real laptop, 2026-12-31: with plain true the others heard themselves a second time.
 // A browser without it reads any word here as true. A phone does it in the system anyway.
-const NO_ALL = { is: IS_MOBILE };
+const NO_ALL = { is: IS_MOBILE, film: false }; // is: it gave no sound here. film: somebody shows a film without its sound, which the others can hear through the microphone only
+const strongEcho = () => !NO_ALL.is && S.rawAudio?.getSettings?.().echoCancellation === 'all';
+async function plainEcho(why) { if (!S.live || LR.mic.busy || micBusy || !S.rawAudio) return; LR.mic.busy = true; logRow(`the plain echo filter: ${why}`); try { await swapAudio(); } finally { LR.mic.busy = false; updateControls(); } }
 function audioConstraints() {
   const c = S.studio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 }
-    : { echoCancellation: NO_ALL.is ? true : 'all', noiseSuppression: !S.denoise, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
+    : { echoCancellation: NO_ALL.is || NO_ALL.film ? true : 'all', noiseSuppression: !S.denoise, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
   if (S.devices.mic) c.deviceId = { exact: S.devices.mic };
   return c;
 }
@@ -587,12 +589,12 @@ async function getTrack(kind) {
   if (pair) { const h = await Promise.race([pair, sleep(20000)]), tr = h?.[kind]; if (tr) { h[kind] = null; if (tr.readyState === 'live') { if (kind === 'video') tr.contentHint = sharpNow() ? 'detail' : 'motion'; noDev[kind] = ''; return tr; } } if (h?.no && kind === 'video') { h.no = false; S.mediaDenied = true; noDev.video = 'No'; return null; } } // (refused together: the microphone is asked for once more by itself, the camera only by its key)
   const vc = kind === 'video' ? videoConstraints() : null;
   const exact = vc && S.quality !== 'ultra' ? { ...vc, width: { exact: 1920 }, height: { exact: 1080 } } : null; // Safari/Android/webcams silently give 720p for 'ideal': insist on 1080p first, then fall back
-  const best = kind === 'video' ? [...(exact ? [exact] : []), vc] : [audioConstraints()], usual = best.filter((c) => c.deviceId).map(({ deviceId, ...c }) => (kind === 'video' && IS_MOBILE ? { ...c, facingMode: S.facing } : c)); // (usual: the chosen device is unplugged; the other one, just as good, not 640x480 or without the echo filter)
+  const best = kind === 'video' ? [...(exact ? [exact] : []), vc] : [audioConstraints()].flatMap((c) => (c.echoCancellation === 'all' ? [c, { ...c, echoCancellation: true }] : [c])), usual = best.filter((c) => c.deviceId).map(({ deviceId, ...c }) => (kind === 'video' && IS_MOBILE ? { ...c, facingMode: S.facing } : c)); // (usual: the chosen device is unplugged; the other one, just as good, not 640x480 or without the echo filter)
   const attempts = [...best, ...usual, ...(kind === 'video' ? [{ facingMode: S.facing }] : []), true]; let why = 'None';
   for (const c of attempts) {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ [kind]: c }); const tr = s.getTracks()[0];
-      if (kind === 'video') tr.contentHint = sharpNow() ? 'detail' : 'motion'; noDev[kind] = ''; return tr;
+      if (kind === 'video') tr.contentHint = sharpNow() ? 'detail' : 'motion'; else if (c.echoCancellation === true && c !== best[0] && best[0].echoCancellation === 'all') NO_ALL.is = true; /* (this microphone does not open with the strong filter) */ noDev[kind] = ''; return tr;
     } catch (e) { if (e.name === 'NotAllowedError') { S.mediaDenied = true; noDev[kind] = 'No'; return null; } if (/NotReadable|TrackStart|Abort/.test(e.name)) why = 'Busy'; }
   }
   noDev[kind] = why; return null;
@@ -2705,19 +2707,19 @@ function holdMay(e) {
   if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || IS_MOBILE || !S.entered || S.micOn || !S.audioTrack || micBusy || $('dialog[open]') || (open && open.kind !== 'panel' && !(open.kind === 'pop' && byMouse)) || AN?.edit) return false;
   const a = document.activeElement; if (!a || a === document.body || a === document.documentElement || a.id === 'call') return true; if (a.isContentEditable || a.matches('input:not([type="range"]), textarea, select, video, iframe')) return false; return byMouse || !a.closest('button, a, summary, [role], [tabindex]');
 }
-function holdSet(on) { if (holding === on) return; holding = on; $('#holdSign').hidden = !on; if (!on && !S.micOn) return; if (S.audioTrack) { S.micOn = on; micSet(); } // (switched off by the key itself while it was held: nothing left to do)
+function holdSet(on) { if (holding === on) return; holding = on; $('#holdSign').hidden = !on; if (!on && !S.micOn) return; S.micOn = on; micSet(); // (also while the microphone is being opened again. Switched off by the key itself while it was held: nothing left to do)
   if (S.live) { broadcastState(); updateControls(); live(t(on ? 'liveMicOn' : 'liveMicOff')); } }
 addEventListener('keydown', (e) => { if (holding && e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); return; } if (!typedOn() && holdMay(e)) { e.preventDefault(); e.stopImmediatePropagation(); holdSet(true); } }, true);
 addEventListener('keyup', (e) => { if (e.code === 'Space' && holding) { e.preventDefault(); e.stopImmediatePropagation(); holdSet(false); } }, true);
 addEventListener('blur', () => holdSet(false)); document.addEventListener('visibilitychange', () => { if (document.hidden) holdSet(false); });
 // ---- "you are muted" alert: watch the raw microphone while muted ----
 let stopMuteWatch = null, loudScore = 0, lastMutedAlert = -1e9;
-function onMuteLevel(l, still) { if (IS_IOS) callMic(still); // speech has pauses: a score that rises with loud frames and decays in quiet ones
+function onMuteLevel(l, still) { if (IS_IOS || mute0.at || (still === 'dead' && strongEcho())) callMic(still); // speech has pauses: a score that rises with loud frames and decays in quiet ones
   if (S.micOn) { loudScore = 0; return; } loudScore = l > 0.03 ? loudScore + 1 : Math.max(0, loudScore - 0.4); const now = performance.now();
   if (loudScore >= 4 && now - lastMutedAlert > 20000) { lastMutedAlert = now; loudScore = 0; mutedToast(); }
 }
 const mute0 = { at: 0, n: 0, last: -1e9 }; // an iPhone's microphone that is "on" and gives nothing but zeros: opened again by itself, twice in a call at most
-function callMic(still) { const now = performance.now(); if (still !== 'dead' || !S.live || !S.micOn || document.hidden || LR.mic.busy || S.rawAudio?.muted) { mute0.at = 0; return; } mute0.at ||= now; if (now - mute0.at < 4000 || mute0.n >= 2 || now - mute0.last < 30000) return; mute0.n++; mute0.last = now; mute0.at = 0; Object.assign(LR.mic, { want: true, force: true }); reacquire('mic'); }
+function callMic(still) { const now = performance.now(); if (still !== 'dead' || !S.live || !S.micOn || document.hidden || LR.mic.busy || S.rawAudio?.muted) { mute0.at = 0; return; } mute0.at ||= now; if (!IS_IOS) { if (now - mute0.at > 8000) { mute0.at = 0; if (strongEcho()) { NO_ALL.is = true; plainEcho('the strong one gives no sound'); } } return; } if (now - mute0.at < 4000 || mute0.n >= 2 || now - mute0.last < 30000) return; mute0.n++; mute0.last = now; mute0.at = 0; Object.assign(LR.mic, { want: true, force: true }); reacquire('mic'); }
 function armMuteWatch() { stopMuteWatch?.(); stopMuteWatch = null; if (!S.watchTrack || (LITE && S.micOn)) return; loudScore = 0; stopMuteWatch = makeLevel(new MediaStream([S.watchTrack]), onMuteLevel); }
 // ---- spatial audio (like FaceTime): each voice is placed left/right where its tile is on screen; best with headphones ----
 function routeSpatial(tile) {
@@ -2908,7 +2910,7 @@ async function setRemote(peer, desc) { // the same care for the description we r
 }
 async function makeOffer(peer) { // the one place offers are made, one at a time (a second wish while one is under way is remembered in 'again')
   const pc = peer.pc; if (peer.makingOffer) { peer.again = true; return; }
-  try { peer.makingOffer = true; micPrefs(peer); const offer = await pc.createOffer(); if (pc.signalingState !== 'stable') return; await setLocal(peer, offer); peer.offerAt = performance.now(); sendSignal(peer.id, { description: pc.localDescription }); }
+  try { peer.makingOffer = true; micPrefs(peer); const offer = await pc.createOffer(); if (pc.signalingState !== 'stable') return; await setLocal(peer, offer); if (peers.get(peer.id) !== peer) return; peer.offerAt = performance.now(); sendSignal(peer.id, { description: pc.localDescription }); }
   catch (e) { console.warn('negotiation', e); } finally { peer.makingOffer = false; }
 }
 const offerAgain = (p) => { if (p.again && !p.makingOffer && p.pc?.signalingState === 'stable') { p.again = false; makeOffer(p); } };
@@ -2993,7 +2995,7 @@ async function onSignal(from, data) {
     v.replaceTrack(null).then(() => new Promise((ok) => setTimeout(ok, 150))).then(() => (v.track || peers.get(from) !== peer ? null : v.replaceTrack((sh ? S.sharing && S.screenTrack : camTrackFor(peer)) || null))).catch(() => {}); return;
   }
   if (data.kept) { if (!(performance.now() - (peer.keptAt ?? -1e9) < 30000) && mayStartOver(from)) { const np = rebuildPeer(peer, peer.gen + 1); sendSignal(np.id, { reset: 1 }); } return; } // (they kept the old connection through a restart of the server, this page did not: a new one for both)
-  if (data.way) { if (data.way === 1) { const say = (n) => { if (peers.get(from) !== peer) return; if (performance.now() - (peer.qAt || 0) > 300) sendSignal(from, { way: 2 }); else if (n) setTimeout(say, 200, n - 1); }; say(2); } else if (data.way === 2) { peer.wayOk = performance.now(); quietTick(); } return; } // (nothing comes from you. Do you hear us? No answer: yes, so the way is not dead, you have only paused. See wayDead)
+  if (data.way) { if (data.way === 1) { const say = (n, was) => { if (peers.get(from) !== peer || !(peer.state.mic || camOn(peer))) return; const ts = heardAt(peer); if (!ts) return; if (ts === was || (ts === peer.qTs && performance.now() - peer.qAt > 300)) sendSignal(from, { way: 2 }); else if (n) setTimeout(say, 200, n - 1, ts); }; say(3); } else if (data.way === 2) { peer.wayOk = performance.now(); quietTick(); } return; } // (nothing comes from you. Do you hear us? No answer: yes, so the way is not dead, you have only paused. See wayDead)
   if (data.scr) return onScr(peer, data.scr);
   if (data.hint) return onHint(peer, data.hint); if (data.side) return onSide(peer, data.side); if (data.round === 0 || data.round === 1) return onRound(peer, data.round);
   try {
@@ -3054,7 +3056,7 @@ function closePeer(id, keepTile) { // keepTile 'live': it goes on being heard an
 // ---------------- Keeping connections alive ----------------
 const newNet = (p) => { if (p.round) roundSet(p, false); p.rd = null; p.rsN = 0; p.rsNext = Math.min(p.rsNext || 0, (p.rsAt || 0) + 1500); }; // the network itself has changed: what was tried on the old one says nothing about this one, so the pause that grew there (up to 20 s) does not hold
 function iceRestart(p, net) { // the one door for ICE restarts: never into a dead socket (the offer would be lost), not too often (5, 10, then 20 s apart), and with today's TURN credentials
-  const pc = p.pc, now = performance.now(); if (!pc || pc.signalingState === 'closed' || !pc.localDescription) return;
+  const pc = p.pc, now = performance.now(); if (!pc || pc.signalingState === 'closed' || !pc.localDescription || peers.get(p.id) !== p /* (replaced a moment ago: a signal would carry the number of the new one) */) return;
   if (S.ws?.readyState !== 1 || S.probed || now < (p.rsNext || 0)) { p.needRestart = true; p.needAt = now; return; } // heal() does it as soon as it can (S.probed: the socket has been asked whether it still lives and has not answered yet)
   if (p.round && !pcUp(pc)) { roundSet(p, false); p.rd = { ...roundNew(), next: now + 600000 }; } /* (the relay has died: every way is allowed again) */ p.needRestart = false; p.rsN = Math.min((p.rsN || 0) + 1, 3); p.rsAt = now; p.rsNext = now + 2500 * 2 ** p.rsN; logRow(`#${[...peers.keys()].indexOf(p.id) + 1} the way is looked for again`); anewCut(p.bk, p.freshAt, now);
   // Only the impolite side makes offers; the polite side asks it to. If both offered at once the polite one would have to roll its own offer back,
@@ -3480,12 +3482,8 @@ function leakTick() {
   for (let d = 0; d <= 4; d++) { const n = own.length - d; let a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < n; i++) { const x = own[i + d], y = rest[i]; a += x; b += y; aa += x * x; bb += y * y; ab += x * y; } const c = (n * ab - a * b) / Math.sqrt(Math.max(1e-9, (n * aa - a * a) * (n * bb - b * b))); if (c > best) { best = c; lag = d; } }
   if (best > 0.55 && performance.now() - leak.at > 60000) { leak.at = performance.now(); logRow(`echo? our microphone follows the others: ${best.toFixed(2)}, ${lag * 200} ms later, ${Math.round(Math.max(...own))} dB at most`); }
 }
-async function allCheck() { // the stronger filter gives nothing at all, not even the noise of a room: back to the plain one, once
-  const raw = S.rawAudio, p = [...peers.values()].find((x) => x.pc && x.aSender?.track === raw); if (NO_ALL.is || !p || !S.micOn || raw?.muted || raw?.getSettings?.().echoCancellation !== 'all') return;
-  let m = null; try { (await p.aSender.getStats()).forEach((x) => { if (x.type === 'media-source') m = x; }); } catch {} if (!(m?.totalSamplesDuration > 8) || m.totalAudioEnergy > 0 || S.rawAudio !== raw || !S.micOn) return; NO_ALL.is = true; logRow('the strong echo filter gives no sound: the plain one'); swapAudio();
-}
 function soundSay() { // how the sound is set, once and at every change
-  allCheck(); const can = S.rawAudio?.getCapabilities?.().echoCancellation;
+  const can = S.rawAudio?.getCapabilities?.().echoCancellation;
   const s = S.rawAudio?.getSettings?.() || {}, x = `sound: echo filter ${s.echoCancellation ?? '?'}${Array.isArray(can) ? ` of ${can.join('/')}` : ''}, noise ${s.noiseSuppression ?? '?'}${S.studio ? ', studio' : ''}${S.denoise ? ', own noise filter' : ''}${S.spatial ? ', spatial' : ''}${S.devices.spk ? ', chosen speaker' : ''}${S.devices.mic ? ', chosen microphone' : ''}${S.audioPipe?.echo ? ', echo guard' : ''}, microphone ${S.micOn ? 'on' : 'off'}, camera ${S.videoTrack ? 'on' : 'off'}, players ${[...tiles.values()].flatMap(soundsOf).filter((e) => !e.muted && !e.paused && e.srcObject?.getAudioTracks?.().some((q) => !q.muted)).length} for ${peers.size}`; if (x !== leak.said) { leak.said = x; logRow(x); }
 }
 const logHead = () => `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}${kinSaid()}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
@@ -3598,14 +3596,14 @@ async function quietGroup() {
   sfu.qBusy = true; const b = await within(sfu.rxBytes()).catch(() => null); sfu.qBusy = false; if (b == null || b !== sfu.qBytes) { sfu.qBytes = b; sfu.qLast = now; return; } // (something still comes: they are only silent)
   if (!sfu.qSaid) { sfu.qSaid = 1; wsProbe(false, 900); } else if (now - sfu.qLast >= 1500 && S.sfu === sfu && S.ws?.readyState === 1 && !S.probed) { sfu.qSaid = 2; S.bigOk?.clear(); restartSfu(); }
 }
+const heardAt = (p) => { let ts = 0; try { for (const r of [p.aRecv, p.vRecv]) for (const s of r?.getSynchronizationSources?.() || []) ts = Math.max(ts, s.timestamp); } catch {} return ts; }; // when the last packet of their voice or picture came
 async function quietTick() {
   if (S.sfuMode && S.live) return quietGroup(); if (!S.live) return;
   for (const p of [...peers.values()]) {
-    if (p.qBusy || p.away || !p.pc || !(p.state.mic || camOn(p)) || !(pcUp(p.pc) || p.pc.iceConnectionState === 'disconnected')) continue; const now = performance.now(); let ts = 0;
-    try { for (const r of [p.aRecv, p.vRecv]) for (const s of r?.getSynchronizationSources?.() || []) ts = Math.max(ts, s.timestamp); } catch {}
+    if (p.qBusy || p.away || !p.pc || !(p.state.mic || camOn(p)) || !(pcUp(p.pc) || p.pc.iceConnectionState === 'disconnected')) continue; const now = performance.now(), ts = heardAt(p);
     if (ts !== p.qTs) { p.qTs = ts; if (!p.qAt || now - p.qAt > 500) p.qSince = now; p.qAt = now; p.qBytes = p.qSaid = 0; continue; }
     if (!ts || p.qSaid > 1 || now - p.qAt < 250 || p.qAt - p.qSince < 4000) continue; // (only a stream that has been flowing can fall silent)
-    let rx = 0; p.qBusy = true; try { (await statsOf(p)).forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; }); } catch { rx = null; } p.qBusy = false; if (rx == null) continue; // (no answer is no silence)
+    let rx = 0; p.qBusy = true; try { (await statsOf(p)).forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; }); } catch { rx = null; } p.qBusy = false; if (rx == null || peers.get(p.id) !== p) continue; // (no answer is no silence)
     if (rx !== p.qBytes) { p.qBytes = rx; continue; } // (something still arrives, so the way is there)
     if (now - p.qAt < 480) continue; if (!p.qSaid) { p.qSaid = 1; p.wayAsk = now; p.wayOk = 0; wsProbe(false, 900); if (!p.round && now >= (S.noAnew || 0)) sendSignal(p.id, { way: 1 }); } else if (p.qSaid === 1 && wayDead(p, now)) p.qSaid = 2; else if (now - p.qAt >= 1400) { p.qSaid = 2; iceRestart(p); }
   }
@@ -4442,7 +4440,7 @@ function shareFilm(sure) { // from 'Смотрим вместе': the tab with t
   if (NO_SHARE_SOUND && !sure) return void toast({ icon: 'alert', text: t('shFilmNo'), dwell: 20000, actions: [{ label: t('shFilmYes'), run: () => shareFilm(true) }] });
   const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; gameAsk(() => startShare(true));
 }
-const filmMute = () => { dismiss(S.shNoT, true); S.shNoT = toast({ icon: 'alert', text: t('shFilmMute'), dwell: 20000, actions: [{ label: t('shFilmTab'), primary: true, run: () => startShare(true) }] }); };
+const filmMute = () => { if (strongEcho()) { NO_ALL.film = true; plainEcho('a film without its sound'); } dismiss(S.shNoT, true); S.shNoT = toast({ icon: 'alert', text: t('shFilmMute'), dwell: 20000, actions: [{ label: t('shFilmTab'), primary: true, run: () => startShare(true) }] }); };
 function displayOpts(film) { const big = !IS_MOBILE && S.quality !== 'saver' && peers.size <= 3, h = big ? 1440 : 1080; return { ...DISPLAY_OPTS, video: { ...DISPLAY_OPTS.video, width: { ideal: Math.round((h * 16) / 9) }, height: { ideal: h }, ...(film ? { displaySurface: 'browser' } : {}) }, ...(film ? { audioSelection: 'preferred' } : {}) }; }
 function shareCapUp(lvl) { // five minutes without any shortage: the capture gets its size back (what is too much steps down again, and then it stays)
   const now = performance.now(); if (lvl > 0) S.capAt = now; if (S.shareCap !== 1080 || S.capBack || !S.capWas || S.frozen || now - (S.capAt || now) < 300000) return; S.capBack = true; S.shareCap = 0;
@@ -4502,7 +4500,7 @@ function tellLost(id, name, board) { if (S.lostTold === id) return; S.lostTold =
 function overTaken() { // somebody else's screen has come in place of mine (their page asked them, see shareAsk): mine ends as soon as theirs is really there. Two shares at once meant that one of the two showed to nobody and did not know
   if (!S.sharing) return; const p = [...peers.values()].find((x) => x.shAt > S.shAt && shReal(x) && (x.state.ov || (AN?.sess?.kind === 'share' && AN.sess.owner === x.id))); if (p) stopShare(p);
 }
-async function stopShare(by) {
+async function stopShare(by) { NO_ALL.film = false;
   shHintOff(); try { sessionStorage.removeItem('gc-reshare'); } catch {} if (!S.sharing) return; logRow(`our screen: ends after ${Math.round((performance.now() - S.shAt) / 1000)} s`); dismiss(S.shNoT, true); S.shareOver = false; S.shareMotion = false; anPageDone(); thawShare(true); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();
