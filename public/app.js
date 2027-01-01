@@ -567,9 +567,12 @@ function videoConstraints() {
   if (S.devices.cam && !IS_MOBILE) c.deviceId = { exact: S.devices.cam }; else if (IS_MOBILE) { if (S.facing === 'environment' && S.rearId) c.deviceId = { exact: S.rearId }; else c.facingMode = S.facing; }
   return c;
 }
+// 'all' (Chrome 141 and later): everything this computer plays is taken out of the microphone, with the system's own means where it has them, and not only what came over the connection. A real laptop, 2026-12-31: with plain true the others heard themselves a second time.
+// A browser without it reads any word here as true. A phone does it in the system anyway.
+const NO_ALL = { is: IS_MOBILE };
 function audioConstraints() {
   const c = S.studio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 }
-    : { echoCancellation: true, noiseSuppression: !S.denoise, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
+    : { echoCancellation: NO_ALL.is ? true : 'all', noiseSuppression: !S.denoise, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
   if (S.devices.mic) c.deviceId = { exact: S.devices.mic };
   return c;
 }
@@ -2990,6 +2993,7 @@ async function onSignal(from, data) {
     v.replaceTrack(null).then(() => new Promise((ok) => setTimeout(ok, 150))).then(() => (v.track || peers.get(from) !== peer ? null : v.replaceTrack((sh ? S.sharing && S.screenTrack : camTrackFor(peer)) || null))).catch(() => {}); return;
   }
   if (data.kept) { if (!(performance.now() - (peer.keptAt ?? -1e9) < 30000) && mayStartOver(from)) { const np = rebuildPeer(peer, peer.gen + 1); sendSignal(np.id, { reset: 1 }); } return; } // (they kept the old connection through a restart of the server, this page did not: a new one for both)
+  if (data.way) { if (data.way === 1) { const say = (n) => { if (peers.get(from) !== peer) return; if (performance.now() - (peer.qAt || 0) > 300) sendSignal(from, { way: 2 }); else if (n) setTimeout(say, 200, n - 1); }; say(2); } else if (data.way === 2) { peer.wayOk = performance.now(); quietTick(); } return; } // (nothing comes from you. Do you hear us? No answer: yes, so the way is not dead, you have only paused. See wayDead)
   if (data.scr) return onScr(peer, data.scr);
   if (data.hint) return onHint(peer, data.hint); if (data.side) return onSide(peer, data.side); if (data.round === 0 || data.round === 1) return onRound(peer, data.round);
   try {
@@ -3476,8 +3480,13 @@ function leakTick() {
   for (let d = 0; d <= 4; d++) { const n = own.length - d; let a = 0, b = 0, aa = 0, bb = 0, ab = 0; for (let i = 0; i < n; i++) { const x = own[i + d], y = rest[i]; a += x; b += y; aa += x * x; bb += y * y; ab += x * y; } const c = (n * ab - a * b) / Math.sqrt(Math.max(1e-9, (n * aa - a * a) * (n * bb - b * b))); if (c > best) { best = c; lag = d; } }
   if (best > 0.55 && performance.now() - leak.at > 60000) { leak.at = performance.now(); logRow(`echo? our microphone follows the others: ${best.toFixed(2)}, ${lag * 200} ms later, ${Math.round(Math.max(...own))} dB at most`); }
 }
+async function allCheck() { // the stronger filter gives nothing at all, not even the noise of a room: back to the plain one, once
+  const raw = S.rawAudio, p = [...peers.values()].find((x) => x.pc && x.aSender?.track === raw); if (NO_ALL.is || !p || !S.micOn || raw?.muted || raw?.getSettings?.().echoCancellation !== 'all') return;
+  let m = null; try { (await p.aSender.getStats()).forEach((x) => { if (x.type === 'media-source') m = x; }); } catch {} if (!(m?.totalSamplesDuration > 8) || m.totalAudioEnergy > 0 || S.rawAudio !== raw || !S.micOn) return; NO_ALL.is = true; logRow('the strong echo filter gives no sound: the plain one'); swapAudio();
+}
 function soundSay() { // how the sound is set, once and at every change
-  const s = S.rawAudio?.getSettings?.() || {}, x = `sound: echo filter ${s.echoCancellation ?? '?'}, noise ${s.noiseSuppression ?? '?'}${S.studio ? ', studio' : ''}${S.denoise ? ', own noise filter' : ''}${S.spatial ? ', spatial' : ''}${S.devices.spk ? ', chosen speaker' : ''}${S.devices.mic ? ', chosen microphone' : ''}${S.audioPipe?.echo ? ', echo guard' : ''}, microphone ${S.micOn ? 'on' : 'off'}, camera ${S.videoTrack ? 'on' : 'off'}, players ${[...tiles.values()].flatMap(soundsOf).filter((e) => !e.muted && !e.paused && e.srcObject?.getAudioTracks?.().some((q) => !q.muted)).length} for ${peers.size}`; if (x !== leak.said) { leak.said = x; logRow(x); }
+  allCheck(); const can = S.rawAudio?.getCapabilities?.().echoCancellation;
+  const s = S.rawAudio?.getSettings?.() || {}, x = `sound: echo filter ${s.echoCancellation ?? '?'}${Array.isArray(can) ? ` of ${can.join('/')}` : ''}, noise ${s.noiseSuppression ?? '?'}${S.studio ? ', studio' : ''}${S.denoise ? ', own noise filter' : ''}${S.spatial ? ', spatial' : ''}${S.devices.spk ? ', chosen speaker' : ''}${S.devices.mic ? ', chosen microphone' : ''}${S.audioPipe?.echo ? ', echo guard' : ''}, microphone ${S.micOn ? 'on' : 'off'}, camera ${S.videoTrack ? 'on' : 'off'}, players ${[...tiles.values()].flatMap(soundsOf).filter((e) => !e.muted && !e.paused && e.srcObject?.getAudioTracks?.().some((q) => !q.muted)).length} for ${peers.size}`; if (x !== leak.said) { leak.said = x; logRow(x); }
 }
 const logHead = () => `Glass ${ver.mine} ${IS_IOS ? 'iOS' : IS_MOBILE ? 'mobile' : 'computer'} ${UA.replace(/^Mozilla\/5\.0 /, '')}, screen ${innerWidth}x${innerHeight}@${devicePixelRatio}, quality ${S.quality}${kinSaid()}, codec ${[...peers.values()].map((p) => p.codec || '-').join(' ')}`;
 function logText() {
@@ -3595,11 +3604,17 @@ async function quietTick() {
     if (p.qBusy || p.away || !p.pc || !(p.state.mic || camOn(p)) || !(pcUp(p.pc) || p.pc.iceConnectionState === 'disconnected')) continue; const now = performance.now(); let ts = 0;
     try { for (const r of [p.aRecv, p.vRecv]) for (const s of r?.getSynchronizationSources?.() || []) ts = Math.max(ts, s.timestamp); } catch {}
     if (ts !== p.qTs) { p.qTs = ts; if (!p.qAt || now - p.qAt > 500) p.qSince = now; p.qAt = now; p.qBytes = p.qSaid = 0; continue; }
-    if (!ts || p.qSaid > 1 || now - p.qAt < 500 || p.qAt - p.qSince < 4000) continue; // (only a stream that has been flowing can fall silent)
+    if (!ts || p.qSaid > 1 || now - p.qAt < 250 || p.qAt - p.qSince < 4000) continue; // (only a stream that has been flowing can fall silent)
     let rx = 0; p.qBusy = true; try { (await statsOf(p)).forEach((r) => { if (r.type === 'candidate-pair') rx += r.bytesReceived || 0; }); } catch { rx = null; } p.qBusy = false; if (rx == null) continue; // (no answer is no silence)
     if (rx !== p.qBytes) { p.qBytes = rx; continue; } // (something still arrives, so the way is there)
-    if (!p.qSaid) { p.qSaid = 1; wsProbe(false, 900); } else if (now - p.qAt >= 1400) { p.qSaid = 2; iceRestart(p); }
+    if (now - p.qAt < 480) continue; if (!p.qSaid) { p.qSaid = 1; p.wayAsk = now; p.wayOk = 0; wsProbe(false, 900); if (!p.round && now >= (S.noAnew || 0)) sendSignal(p.id, { way: 1 }); } else if (p.qSaid === 1 && wayDead(p, now)) p.qSaid = 2; else if (now - p.qAt >= 1400) { p.qSaid = 2; iceRestart(p); }
   }
+}
+// Only the way between the two houses has died: both pages still reach our server, and nothing comes over the direct way any more. Told by real calls, 2026-12-29 and 31 (Cyprus and far away, 300 ms): ten seconds after the first picture, every time, four seconds without voice and picture.
+// A new search on the same connection takes that long whatever we do: the browser leaves a pair of addresses only three and a half seconds after its last packet, even when a living one stands beside it. A connection begun anew knows nothing of the dead pair (measured, test/farnet.mjs: voice back after 2.3 s and not 4.3). The old one stays beside it, in case the way comes back by itself.
+function wayDead(p, now) {
+  const b = (p.bk ||= { a: [], on: 0, ok: 0, gap: 20000, at: -1e9, next: 0 }); if (!(p.wayOk > p.wayAsk) || p.round || now - p.qAt < 850 || (b.on && b.on < p.qAt - 1800) /* (it was bad for a while before: that is the line, not the way; roamTick begins anew when it is good again) */ || !mayAnew(p, b, now)) return false;
+  anew(p, b, now, true, `nothing comes for ${((now - p.qAt) / 1000).toFixed(1)} s, both reach the server`); return true;
 }
 
 // Voice and picture together. On a long line with losses the picture waits for repairs and comes 130-250 ms behind the voice (measured at a 300 ms round trip): the lips no longer fit. The browser's own lip sync (one stream name
@@ -5769,7 +5784,7 @@ async function pollStats() {
     const soon = dt > 0 && dt < 0.8 && st.outM != null; if (!soon) { st.outM = o.out ? mbps(o.out.bytesSent, st.sent) : 0; st.inM = o.in ? mbps(o.in.bytesReceived, st.recv) : 0; st.t = now; st.sent = o.out?.bytesSent; st.recv = o.in?.bytesReceived; } const outMbps = st.outM, inMbps = st.inM; // (the panel has just been opened between two rounds: one burst in a tenth of a second is no rate)
     const rtt = pair?.currentRoundTripTime != null ? Math.round(pair.currentRoundTripTime * 1000) : null;
     let loss = 0; if (o.in) { const tot = o.in.packetsReceived + o.in.packetsLost; loss = tot ? (o.in.packetsLost / tot) * 100 : 0; const dl = o.in.packetsLost - (st.lost ?? o.in.packetsLost); st.lost = o.in.packetsLost; st.recentLoss = dl; }
-    const type = pair ? locals[pair.localCandidateId]?.candidateType : null; p.path = type; { const far = pair && rep.get(pair.remoteCandidateId)?.candidateType; p.pathFar = far && far !== type ? '>' + far : ''; } const ctypes = new Set(Object.values(locals).map((l) => l.candidateType).filter(Boolean)); const rtypes = new Set(); rep.forEach((r) => { if (r.type === 'remote-candidate' && r.candidateType) rtypes.add(r.candidateType); });
+    const type = pair ? locals[pair.localCandidateId]?.candidateType : null; p.path = type; { const far = pair && rep.get(pair.remoteCandidateId)?.candidateType; p.pathFar = (type === 'relay' && locals[pair.localCandidateId].relayProtocol !== 'udp' && locals[pair.localCandidateId].relayProtocol ? '/' + locals[pair.localCandidateId].relayProtocol : '') + (far && far !== type ? '>' + far : ''); } const ctypes = new Set(Object.values(locals).map((l) => l.candidateType).filter(Boolean)); const rtypes = new Set(); rep.forEach((r) => { if (r.type === 'remote-candidate' && r.candidateType) rtypes.add(r.candidateType); });
     // "Weak" is about what you SEE (stutter, lost packets), not about distance: a friend on another continent has 300 ms of delay on a perfect 1080p picture, and that is physics, not a bad line.
     const choppy = !!o.in?.frameHeight && camOn(p) && (o.in.framesPerSecond || 0) > 0 && jerky(p, o.in);
     const level = rtt == null ? '' : (st.recentLoss || 0) > 30 || choppy || rtt > 1000 ? 'poor' : rtt > 150 || (st.recentLoss || 0) > 8 ? 'fair' : 'good';
