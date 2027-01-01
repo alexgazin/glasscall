@@ -571,7 +571,7 @@ function videoConstraints() {
 // A browser without it reads any word here as true. A phone does it in the system anyway.
 const NO_ALL = { is: IS_MOBILE, film: false }; // is: it gave no sound here. film: somebody shows a film without its sound, which the others can hear through the microphone only
 const strongEcho = () => !NO_ALL.is && S.rawAudio?.getSettings?.().echoCancellation === 'all';
-async function plainEcho(why) { if (!S.live || LR.mic.busy || micBusy || !S.rawAudio) return; LR.mic.busy = true; logRow(`the plain echo filter: ${why}`); try { await swapAudio(); } finally { LR.mic.busy = false; updateControls(); } }
+async function echoAnew(why) { /* the microphone is opened again with the filter that is right now */ if (!S.live || LR.mic.busy || micBusy || !S.rawAudio) return; LR.mic.busy = true; logRow(`another echo filter: ${why}`); try { await swapAudio(); } finally { LR.mic.busy = false; updateControls(); } if (S.live && !S.audioTrack) { Object.assign(LR.mic, { want: true, force: true }); reacquire('mic'); } }
 function audioConstraints() {
   const c = S.studio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 }
     : { echoCancellation: NO_ALL.is || NO_ALL.film ? true : 'all', noiseSuppression: !S.denoise, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
@@ -2719,7 +2719,7 @@ function onMuteLevel(l, still) { if (IS_IOS || mute0.at || (still === 'dead' && 
   if (loudScore >= 4 && now - lastMutedAlert > 20000) { lastMutedAlert = now; loudScore = 0; mutedToast(); }
 }
 const mute0 = { at: 0, n: 0, last: -1e9 }; // an iPhone's microphone that is "on" and gives nothing but zeros: opened again by itself, twice in a call at most
-function callMic(still) { const now = performance.now(); if (still !== 'dead' || !S.live || !S.micOn || document.hidden || LR.mic.busy || S.rawAudio?.muted) { mute0.at = 0; return; } mute0.at ||= now; if (!IS_IOS) { if (now - mute0.at > 8000) { mute0.at = 0; if (strongEcho()) { NO_ALL.is = true; plainEcho('the strong one gives no sound'); } } return; } if (now - mute0.at < 4000 || mute0.n >= 2 || now - mute0.last < 30000) return; mute0.n++; mute0.last = now; mute0.at = 0; Object.assign(LR.mic, { want: true, force: true }); reacquire('mic'); }
+function callMic(still) { const now = performance.now(); if (still !== 'dead' || !S.live || !S.micOn || document.hidden || LR.mic.busy || S.rawAudio?.muted) { mute0.at = 0; return; } mute0.at ||= now; if (!IS_IOS) { if (now - mute0.at > 8000) { mute0.at = 0; if (strongEcho()) { NO_ALL.is = true; echoAnew('the strong one gives no sound'); } } return; } if (now - mute0.at < 4000 || mute0.n >= 2 || now - mute0.last < 30000) return; mute0.n++; mute0.last = now; mute0.at = 0; Object.assign(LR.mic, { want: true, force: true }); reacquire('mic'); }
 function armMuteWatch() { stopMuteWatch?.(); stopMuteWatch = null; if (!S.watchTrack || (LITE && S.micOn)) return; loudScore = 0; stopMuteWatch = makeLevel(new MediaStream([S.watchTrack]), onMuteLevel); }
 // ---- spatial audio (like FaceTime): each voice is placed left/right where its tile is on screen; best with headphones ----
 function routeSpatial(tile) {
@@ -4328,7 +4328,7 @@ function leave(toHome, note) {
   kinTick(false); clearInterval(S.timer); clearInterval(S.statsTimer); clearInterval(S.netTimer); clearInterval(S.quietTimer); clearInterval(S.leakTimer); EG.off?.(); EG.off = null; EG.n++; clearInterval(S.soundTimer); if (S.rec) stopRec(); closeOverlay(true, true); hideTip();
   stopCaps(); pile.filter((p) => !p.o.keep && !['check', 'download', 'save'].includes(p.o.icon)).forEach((p) => dismiss(p, true)); lobbyFace('form'); // (a notice of the call goes with it: "Повторить" opened the camera and "Показать снова" the screen when nobody was there any more, and the next room saw it)
   const kept = IOS ? [...xfHeld.values()].filter((h) => !h.tried) : []; closeViewer(true); xfReset(); outClear(); resetLifecycle(); sayBye(false, 1); dropWS(); moveDone(true); sfuDown(); S.sfuMode = false; for (const id of [...peers.keys()]) closePeer(id); removeTile('self');
-  stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
+  stopVideo(); zoomReset(); stopAudio(); thawShare(true); S.screenTrack?.stop(); S.shareAudio?.stop(); S.screenTrack = S.shareAudio = null; S.sharing = NO_ALL.film = false; S.shareMotion = false; shHintOff(); dropShareEl(); presentCard(); AN?.destroy(!!S.movedTo); WD?.leave(); GP?.leave(); GM?.leave(); FM?.leave(); MW?.close(); gpQ.length = gmQ.length = fmQ.length = 0; boardCard();
   previewStop?.(); previewStop = null; $('#previewVideo').srcObject = null;
   if (S.asMoved) { S.asMoved = false; S.noName = false; try { S.name = localStorage.getItem('gc-name') || ''; } catch { S.name = ''; } } // (the call came from somebody else's device under their name: this device is its owner's again)
   S.wakeLock?.release?.().catch(() => {}); S.micOn = S.camOn = true; S.facing = 'user'; S.doneRoom = S.room; S.pass = ''; S.prot = null; S.hostNoted = false; S.protCheck = false; S.roomInfo = {}; S.hostId = null; S.live = false; S.entered = false; S.focusMode = false;
@@ -4440,7 +4440,7 @@ function shareFilm(sure) { // from 'Смотрим вместе': the tab with t
   if (NO_SHARE_SOUND && !sure) return void toast({ icon: 'alert', text: t('shFilmNo'), dwell: 20000, actions: [{ label: t('shFilmYes'), run: () => shareFilm(true) }] });
   const who = otherPresenter(); if (who) return shareAsk(who); S.shareOver = false; gameAsk(() => startShare(true));
 }
-const filmMute = () => { if (strongEcho()) { NO_ALL.film = true; plainEcho('a film without its sound'); } dismiss(S.shNoT, true); S.shNoT = toast({ icon: 'alert', text: t('shFilmMute'), dwell: 20000, actions: [{ label: t('shFilmTab'), primary: true, run: () => startShare(true) }] }); };
+const filmMute = () => { NO_ALL.film = true; if (strongEcho()) echoAnew('a film without its sound'); dismiss(S.shNoT, true); S.shNoT = toast({ icon: 'alert', text: t('shFilmMute'), dwell: 20000, actions: [{ label: t('shFilmTab'), primary: true, run: () => startShare(true) }] }); };
 function displayOpts(film) { const big = !IS_MOBILE && S.quality !== 'saver' && peers.size <= 3, h = big ? 1440 : 1080; return { ...DISPLAY_OPTS, video: { ...DISPLAY_OPTS.video, width: { ideal: Math.round((h * 16) / 9) }, height: { ideal: h }, ...(film ? { displaySurface: 'browser' } : {}) }, ...(film ? { audioSelection: 'preferred' } : {}) }; }
 function shareCapUp(lvl) { // five minutes without any shortage: the capture gets its size back (what is too much steps down again, and then it stays)
   const now = performance.now(); if (lvl > 0) S.capAt = now; if (S.shareCap !== 1080 || S.capBack || !S.capWas || S.frozen || now - (S.capAt || now) < 300000) return; S.capBack = true; S.shareCap = 0;
@@ -4500,7 +4500,7 @@ function tellLost(id, name, board) { if (S.lostTold === id) return; S.lostTold =
 function overTaken() { // somebody else's screen has come in place of mine (their page asked them, see shareAsk): mine ends as soon as theirs is really there. Two shares at once meant that one of the two showed to nobody and did not know
   if (!S.sharing) return; const p = [...peers.values()].find((x) => x.shAt > S.shAt && shReal(x) && (x.state.ov || (AN?.sess?.kind === 'share' && AN.sess.owner === x.id))); if (p) stopShare(p);
 }
-async function stopShare(by) { NO_ALL.film = false;
+async function stopShare(by) { if (NO_ALL.film) { NO_ALL.film = false; if (!NO_ALL.is && !S.studio && S.micOn) echoAnew('the film is over'); }
   shHintOff(); try { sessionStorage.removeItem('gc-reshare'); } catch {} if (!S.sharing) return; logRow(`our screen: ends after ${Math.round((performance.now() - S.shAt) / 1000)} s`); dismiss(S.shNoT, true); S.shareOver = false; S.shareMotion = false; anPageDone(); thawShare(true); S.sharing = false; S.screenTrack?.stop(); S.screenTrack = null; S.shareAudio?.stop(); S.shareAudio = null; dropShareEl();
   sendShare(null); for (const p of peers.values()) p.shn = null;
   routeVideo(); renderSelf(); broadcastState(); updateControls(); applyQuality(); layout();

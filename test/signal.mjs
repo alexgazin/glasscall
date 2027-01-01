@@ -111,7 +111,7 @@ const mk = async (name, room, { id, port = PORT, join = true, init, route, pause
     class W extends OW {
       constructor(...a) { super(...a); const probe = /netcheck\.js/.test(new Error().stack), rec = (this.__rec = { sent: [], recv: [], closed: false, probe }); window.__sock.push(rec); this.addEventListener('message', (e) => { if (this.__stall) return; try { const m = JSON.parse(e.data); rec.recv.push(m.type + (m.resumed ? ':resumed' : '')); } catch {} }); this.addEventListener('close', () => (rec.closed = true)); }
       close(...a) { this.__rec.closing = true; super.close(...a); }
-      send(d) { if (this.__stall) return; try { const m = JSON.parse(d); if (m.type === 'join') for (const x of window.__sock) if (x.probe && !x.closed && !x.closing) window.__leak = (window.__leak || 0) + 1; this.__rec.sent.push(m.type === 'signal' ? 'signal:' + (m.data.description ? m.data.description.type : m.data.candidate ? 'cand' : m.data.reset ? 'reset' : '?') : m.type === 'join' ? 'join:' + !!m.resume : m.type); } catch {} super.send(d); }
+      send(d) { if (this.__stall) return; try { const m = JSON.parse(d); if (m.type === 'join') for (const x of window.__sock) if (x.probe && !x.closed && !x.closing) window.__leak = (window.__leak || 0) + 1; this.__rec.sent.push(m.type === 'signal' ? 'signal:' + (m.data.description ? m.data.description.type : m.data.candidate ? 'cand' : m.data.reset ? 'reset' : m.data.fresh ? 'round' : '?') : m.type === 'join' ? 'join:' + !!m.resume : m.type); } catch {} super.send(d); }
       set onmessage(f) { super.onmessage = f ? (e) => { if (this.__stall) return; if (window.__noGift && e.data.includes('"ice":')) { const m = JSON.parse(e.data); delete m.ice; e = { data: JSON.stringify(m) }; } f.call(this, e); } : null; } get onmessage() { return super.onmessage; }
     }
     window.WebSocket = function (...a) { if (window.__net.down) { window.__sock.push({ fake: true, sent: [], recv: [], closed: true }); return { readyState: 0, send() {}, close() { this.readyState = 3; } }; } return new W(...a); };
@@ -277,8 +277,8 @@ async function resetPart() {
   const t0 = Date.now(); const took = await until(async () => (await flowing(A, 1, 700)) && (await flowing(B, 1, 700)), 45000, 500);
   const pa = await peersOf(A), pb = await peersOf(B);
   check(took >= 0 && pa[0].gen >= 1 && pa[0].gen === pb[0].gen, `both sides rebuilt the connection together (generation ${pa[0]?.gen}/${pb[0]?.gen}) and media is back after ${Date.now() - t0} ms`);
-  const resets = [...(await socks(A)), ...(await socks(B))].flatMap((s) => s.sent).filter((x) => x === 'signal:reset').length;
-  check(resets >= 1 && (await A.evaluate(() => document.querySelector('.tile:not(.self)').__tag === 'orig')) && (await B.evaluate(() => document.querySelector('.tile:not(.self)').__tag === 'orig')), `done with a 'reset' signal (${resets}); the tiles stayed in place`);
+  const resets = [...(await socks(A)), ...(await socks(B))].flatMap((s) => s.sent).filter((x) => x === 'signal:reset' || x === 'signal:round').length; // (round: nothing came for a second although both reach the server, see wayDead)
+  check(resets >= 1 && (await A.evaluate(() => document.querySelector('.tile:not(.self)').__tag === 'orig')) && (await B.evaluate(() => document.querySelector('.tile:not(.self)').__tag === 'orig')), `done with a word to the other side (${resets}); the tiles stayed in place`);
   await close(A, B);
 }
 
