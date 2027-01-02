@@ -1,0 +1,15 @@
+// A microphone that the system ends as soon as it is opened (a real Mac, 2027-01-01): not opened again without end, a word about it, and a short trouble mends itself. And the echo filter is asked for in the plain way.
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
+const { chromium } = createRequire(import.meta.url)('playwright'), PORT = +process.env.PORT || 3199, srv = spawn('node', ['server.js'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 900));
+let failed = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failed++; };
+const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--no-sandbox'] });
+const mk = async (times, lobby) => { const c = await b.newContext({ permissions: ['camera', 'microphone'] }), p = await c.newPage(); p.on('pageerror', (e) => check(false, e.message)); await p.addInitScript(([times, lobby]) => { window.__noIdle = window.__robot = true; window.__bad = lobby ? times : 0; window.__asks = []; const md = navigator.mediaDevices, gum = md.getUserMedia.bind(md); md.getUserMedia = async (x) => { const s = await gum(x), a = s.getAudioTracks()[0]; if (a) { window.__asks.push(x.audio?.echoCancellation ?? 'bare'); if (window.__bad-- > 0) setTimeout(() => { a.stop(); a.dispatchEvent(new Event('ended')); }, 100); } return s; }; }, [times, lobby]);
+  await p.goto(`http://localhost:${PORT}/r/ends-${times}${lobby ? 'l' : ''}`); await p.fill('#lobbyName', 'Alex'); await p.waitForTimeout(lobby ? 6000 : 900); return p; };
+const look = (p) => p.evaluate(() => ({ n: window.__asks.length, asks: [...new Set(window.__asks)], live: window.__glass.S.rawAudio?.readyState }));
+const enter = async (p, times) => { await p.click('#joinBtn'); await p.waitForTimeout(2000); await p.evaluate((n) => { window.__asks.length = 0; window.__bad = n; const a = window.__glass.S.rawAudio; a.stop(); a.dispatchEvent(new Event('ended')); }, times); };
+await Promise.all([
+  (async () => { const p = await mk(1e9); await enter(p, 1e9); let told = false; for (let i = 0; i < 52; i++) { await p.waitForTimeout(500); told ||= await p.evaluate(() => !!document.querySelector('.toast.t-err button')); } const x = await look(p); check(x.n >= 3 && x.n <= 6, `it ends every time: opened ${x.n} times in 26 s, then a stop`); check(told, 'and a word about it with a button'); })().catch((e) => check(false, e.message)),
+  (async () => { const p = await mk(2); await enter(p, 2); await p.waitForTimeout(7000); const x = await look(p); check(x.live === 'live' && x.n === 3, `it ends twice: open again after the third time (${x.n})`); check(x.asks.every((a) => a === true), `the plain echo filter is asked for (${x.asks})`); })().catch((e) => check(false, e.message)),
+  (async () => { const p = await mk(1e9, true), x = await look(p); check(x.n <= 5, `in the lobby as well: opened ${x.n} times, no more`); })().catch((e) => check(false, e.message)),
+]);
+await b.close(); srv.kill(); console.log(failed ? `MICENDS FAILED: ${failed}` : 'MICENDS OK'); process.exit(failed ? 1 : 0);
